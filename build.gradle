@@ -28,6 +28,7 @@ sourceSets.main.resources {
 
 repositories {
     maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeModule 'maven.modrinth', 'kaleidoscope-cookery' } }
     maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'; content { includeGroup 'software.bernie.geckolib' } }
 }
 
@@ -122,6 +123,7 @@ dependencies {
     localRuntime 'curse.maven:curios-309927:6529130'
     localRuntime 'curse.maven:jei-238222:7416339'
     localRuntime 'curse.maven:jade-324717:8591319'
+    localRuntime 'maven.modrinth:kaleidoscope-cookery:COtTVhOl'
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
