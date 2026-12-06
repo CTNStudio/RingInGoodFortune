@@ -1,6 +1,6 @@
 ---
 name: minecraft-mod-development
-description: 在 New Year 国际基岩版分支开发、维护或排查 Minecraft Bedrock Add-On。
+description: 在年声送福（Ring in Good Fortune）的国际基岩版分支开发、维护或排查 Minecraft Bedrock Add-On。
 ---
 
 # 国际版 Minecraft Bedrock
