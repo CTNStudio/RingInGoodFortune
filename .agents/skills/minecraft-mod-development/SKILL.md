@@ -1,6 +1,6 @@
 ---
 name: minecraft-mod-development
-description: 在 New Year 的 Minecraft Java 1.20.1 Forge 分支开发、维护或排查模组与资源。
+description: 在年声送福（Ring in Good Fortune）的 Minecraft Java 1.20.1 Forge 分支开发、维护或排查模组与资源。
 ---
 
 # Minecraft 1.20.1 · Forge

@@ -12,7 +12,7 @@ plugins {
 
 version = '1.0'
 group = 'com.example'
-base.archivesName = 'examplemod'
+base.archivesName = mod_id
 
 // Mojang ships Java 17 to end users in 1.18+, so your mod should target Java 17.
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -112,7 +112,7 @@ tasks.named('jar', Jar) {
     // This artifact will not be renamed. While this will not launch in production
     // the artifact may be helpful for other developers if your mod is used as a library.
     // By assigning this archive classifier, jar file name will end in '-unobfuscated'
-    // e.g. 'examplemod-1.0-unobfuscated.jar'
+    // e.g. 'ring_in_good_fortune-1.0-unobfuscated.jar'
     archiveClassifier = 'unobfuscated'
 }
 
@@ -132,7 +132,7 @@ renamer.mappings.from minecraft.dependency.toSrgFile
 renamer.classes(tasks.named('jar', Jar)) {
     // This artifact will be remapped according to the provided mappings file
     // Setting the classifier to '' will attach no extra details to the file name.
-    // e.g. 'examplemod-1.0.jar'
+    // e.g. 'ring_in_good_fortune-1.0.jar'
     archiveClassifier = ''
     // Unless set globally like above, You need to point to the mappings you wish to apply, typically this is
     // the Mapped names to SRG for older versions.
