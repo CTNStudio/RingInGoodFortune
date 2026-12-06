@@ -1,6 +1,6 @@
 ---
 name: minecraft-mod-development
-description: 在 New Year 的 Minecraft Java 26.1.2 NeoForge 分支开发、维护或排查模组与资源。
+description: 在年声送福（Ring in Good Fortune）的 Minecraft Java 26.1.2 NeoForge 分支开发、维护或排查模组与资源。
 ---
 
 # Minecraft 26.1.2 · NeoForge

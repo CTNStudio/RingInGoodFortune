@@ -1,0 +1,13 @@
+{
+  "itemGroup.ring_in_good_fortune": "Ring in Good Fortune",
+  "block.ring_in_good_fortune.example_block": "Example Block",
+  "item.ring_in_good_fortune.example_item": "Example Item",
+
+  "ring_in_good_fortune.configuration.title": "Ring in Good Fortune Configs",
+  "ring_in_good_fortune.configuration.section.ring_in_good_fortune.common.toml": "Ring in Good Fortune Configs",
+  "ring_in_good_fortune.configuration.section.ring_in_good_fortune.common.toml.title": "Ring in Good Fortune Configs",
+  "ring_in_good_fortune.configuration.items": "Item List",
+  "ring_in_good_fortune.configuration.logDirtBlock": "Log Dirt Block",
+  "ring_in_good_fortune.configuration.magicNumberIntroduction": "Magic Number Text",
+  "ring_in_good_fortune.configuration.magicNumber": "Magic Number"
+}
