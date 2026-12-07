@@ -27,6 +27,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -125,7 +126,7 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
         double pivot = EntityContactBoxes.pivotY(this);
         Vec3 localOffset = new Vec3(0.0, PASSENGER_OFFSET_Y - pivot, 0.0);
         return EntityContactBoxes.localToWorldVector(this, localOffset, partialTick)
-                .add(0.0, pivot + EntityContactBoxes.renderOffsetY(this, partialTick), 0.0);
+                .add(0.0, pivot, 0.0);
     }
 
     @Override
@@ -141,6 +142,11 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
     @Override
     public boolean shouldRenderAtSqrDistance(double distance) {
         return distance < RENDER_DISTANCE_SQR;
+    }
+
+    @Override
+    public ItemStack getPickedResult(HitResult target) {
+        return recoverCoating(new ItemStack(ModBlocks.BIG_FIREWORK.get()));
     }
 
     @Override
@@ -206,6 +212,20 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
     @Override
     public void tick() {
         super.tick();
+        if (isRemoved()) {
+            return;
+        }
+        if (level() instanceof ServerLevel server) {
+            if (FuseIgnitionUtil.isInLavaHazard(server, this)) {
+                explode(server);
+                return;
+            }
+            if (!isIgnited() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
+                ignite(ownerUuid);
+                server.playSound(null, getX(), getY(), getZ(), SoundEvents.TNT_PRIMED,
+                        SoundSource.BLOCKS, 1.0F, 1.0F);
+            }
+        }
 
         if (!isIgnited()) {
             return;

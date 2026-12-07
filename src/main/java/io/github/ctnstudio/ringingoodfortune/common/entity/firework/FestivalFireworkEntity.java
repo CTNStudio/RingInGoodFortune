@@ -23,6 +23,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -122,6 +123,11 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity {
     }
 
     @Override
+    public ItemStack getPickedResult(HitResult target) {
+        return recoverCoating(new ItemStack(ModItems.FESTIVAL_FIREWORK.get()));
+    }
+
+    @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (isIgnited()) {
             return InteractionResult.PASS;
@@ -168,6 +174,20 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity {
     @Override
     public void tick() {
         super.tick();
+        if (isRemoved()) {
+            return;
+        }
+        if (level() instanceof ServerLevel server) {
+            if (FuseIgnitionUtil.isInLavaHazard(server, this)) {
+                explode(server);
+                return;
+            }
+            if (!isIgnited() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
+                ignite(ownerUuid);
+                server.playSound(null, getX(), getY(), getZ(), SoundEvents.TNT_PRIMED,
+                        SoundSource.BLOCKS, 0.9F, 1.2F);
+            }
+        }
         if (!isIgnited()) {
             return;
         }

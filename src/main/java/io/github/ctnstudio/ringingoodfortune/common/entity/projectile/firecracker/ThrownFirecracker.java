@@ -34,6 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -132,9 +133,31 @@ public class ThrownFirecracker extends PhysicsPropEntity {
     public void tick() {
         super.tick();
         if (!isRemoved() && level() instanceof ServerLevel server) {
+            if (FuseIgnitionUtil.isInLavaHazard(server, this)) {
+                FuseState fuse = getItem().get(ModDataComponents.FUSE.get());
+                UUID blastOwner = fuse != null ? fuse.owner() : ownerUuid;
+                Vec3 position = position();
+                discard();
+                FirecrackerExplosion.burst(server, position, this, blastOwner);
+                return;
+            }
+            if (!isLit() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
+                ItemStack lit = getItem().copyWithCount(1);
+                lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid));
+                setItem(lit);
+                server.playSound(null, getX(), getY(), getZ(), SoundEvents.FLINTANDSTEEL_USE,
+                        SoundSource.BLOCKS, 0.8F, 1.2F);
+            }
             FuseExposure.tickThrown(server, this);
             checkFuse(server);
         }
+    }
+
+    @Override
+    public ItemStack getPickedResult(HitResult target) {
+        ItemStack stack = getItem().copyWithCount(1);
+        stack.remove(ModDataComponents.FUSE.get());
+        return stack;
     }
 
     public void checkFuse(ServerLevel server) {

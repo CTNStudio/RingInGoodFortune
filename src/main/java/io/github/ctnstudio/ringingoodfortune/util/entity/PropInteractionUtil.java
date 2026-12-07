@@ -37,7 +37,9 @@ public final class PropInteractionUtil {
 
         if (prop.level() instanceof ServerLevel server) {
             prop.discard();
-            player.setItemInHand(hand, item);
+            if (!player.getAbilities().instabuild) {
+                player.setItemInHand(hand, item);
+            }
             server.playSound(null, prop.getX(), prop.getY(), prop.getZ(), sound, SoundSource.BLOCKS, volume, pitch);
         }
         return InteractionResult.sidedSuccess(prop.level().isClientSide);

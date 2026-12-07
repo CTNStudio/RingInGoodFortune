@@ -2,18 +2,61 @@ package io.github.ctnstudio.ringingoodfortune.util.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public final class FuseIgnitionUtil {
     private FuseIgnitionUtil() {}
+
+    public static boolean isInLavaHazard(ServerLevel server, Entity entity) {
+        if (entity.isInLava()) {
+            return true;
+        }
+        BlockPos feet = entity.blockPosition();
+        if (server.hasChunkAt(feet) && server.getFluidState(feet).is(FluidTags.LAVA)) {
+            return true;
+        }
+        BlockPos center = BlockPos.containing(entity.getBoundingBox().getCenter());
+        return server.hasChunkAt(center) && server.getFluidState(center).is(FluidTags.LAVA);
+    }
+
+    public static boolean isTouchingFireHazard(ServerLevel server, Entity entity) {
+        if (entity.isOnFire()) {
+            return true;
+        }
+        BlockPos feet = entity.blockPosition();
+        if (isFireHazardBlock(server, feet) || isFireHazardBlock(server, feet.below())) {
+            return true;
+        }
+        BlockPos under = BlockPos.containing(entity.getX(), entity.getBoundingBox().minY - 0.05, entity.getZ());
+        return !under.equals(feet) && !under.equals(feet.below()) && isFireHazardBlock(server, under);
+    }
+
+    private static boolean isFireHazardBlock(ServerLevel server, BlockPos pos) {
+        if (!server.hasChunkAt(pos)) {
+            return false;
+        }
+        BlockState state = server.getBlockState(pos);
+        if (state.getBlock() instanceof BaseFireBlock) {
+            return true;
+        }
+        return state.getBlock() instanceof CampfireBlock
+                && state.hasProperty(CampfireBlock.LIT)
+                && state.getValue(CampfireBlock.LIT);
+    }
 
     public static @Nullable InteractionHand findIgnitionHand(Player player, InteractionHand itemHand) {
         InteractionHand ignitionHand = itemHand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;

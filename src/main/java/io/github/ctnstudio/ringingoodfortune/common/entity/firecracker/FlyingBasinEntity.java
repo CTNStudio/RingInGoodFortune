@@ -57,6 +57,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -384,6 +385,11 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     @Override
+    protected double getFloatingWaveOffset() {
+        return Math.sin(tickCount * 0.14 + getId()) * 0.045;
+    }
+
+    @Override
     public boolean fireImmune() {
         return true;
     }
@@ -620,6 +626,11 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
         }
 
         discard();
+    }
+
+    @Override
+    public ItemStack getPickedResult(HitResult target) {
+        return new ItemStack(isBucket() ? Items.BUCKET : ModItems.IRON_BASIN.get());
     }
 
     @Override

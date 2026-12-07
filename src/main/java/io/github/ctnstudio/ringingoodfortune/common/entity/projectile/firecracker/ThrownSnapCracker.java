@@ -5,6 +5,7 @@ import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurs
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.util.collision.SnapCrackerHitSelection.SurfaceHit;
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -23,6 +24,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
@@ -84,6 +86,17 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
             return;
         }
         super.tick();
+        if (!isRemoved() && level() instanceof ServerLevel server && FuseIgnitionUtil.isInLavaHazard(server, this)) {
+            Vec3 impact = position();
+            detonate(server, impact, impact);
+            discard();
+        }
+    }
+
+    @Override
+    public ItemStack getPickedResult(HitResult target) {
+        ItemStack stack = getItem();
+        return stack.isEmpty() ? new ItemStack(ModItems.SNAP_CRACKER.get()) : stack.copyWithCount(1);
     }
 
     @Override
