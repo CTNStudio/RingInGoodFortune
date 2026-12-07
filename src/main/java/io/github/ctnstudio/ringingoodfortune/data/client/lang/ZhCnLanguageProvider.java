@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.data.client.lang;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.api.creative.CreativeTabLayout;
 import io.github.ctnstudio.ringingoodfortune.data.server.advancement.ModAdvancementProvider;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
@@ -27,7 +28,8 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
         add(ModEntityTypes.THROWN_SNAP_CRACKER.get(), "摔炮");
         add(ModEntityTypes.FESTIVAL_FIREWORK.get(), "春节烟花");
         add(ModEntityTypes.RIDEABLE_FIREWORK.get(), "大烟花");
-        add(ModEntityTypes.FLYING_BASIN.get(), "飞天铁盆");
+        add(ModEntityTypes.FLYING_BASIN.get(), "铁盆");
+        add(FlyingBasinEntity.BUCKET_NAME_KEY, "铁桶");
         add(ModAdvancementProvider.titleKey("root"), "年声送福");
         add(ModAdvancementProvider.descriptionKey("root"), "获得任意鞭炮、摔炮、仙女棒或烟花");
         add(ModAdvancementProvider.titleKey("snap_pop"), "一摔即响");

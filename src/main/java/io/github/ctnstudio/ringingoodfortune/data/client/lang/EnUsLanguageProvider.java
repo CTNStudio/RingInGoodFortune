@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.data.client.lang;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.api.creative.CreativeTabLayout;
 import io.github.ctnstudio.ringingoodfortune.data.server.advancement.ModAdvancementProvider;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
@@ -27,7 +28,8 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(ModEntityTypes.THROWN_SNAP_CRACKER.get(), "Snap Cracker");
         add(ModEntityTypes.FESTIVAL_FIREWORK.get(), "Festival Firework");
         add(ModEntityTypes.RIDEABLE_FIREWORK.get(), "Big Firework");
-        add(ModEntityTypes.FLYING_BASIN.get(), "Flying Basin");
+        add(ModEntityTypes.FLYING_BASIN.get(), "Iron Basin");
+        add(FlyingBasinEntity.BUCKET_NAME_KEY, "Iron Bucket");
         add(ModAdvancementProvider.titleKey("root"), "Ring in Good Fortune");
         add(ModAdvancementProvider.descriptionKey("root"), "Obtain any festive firecracker, sparkler, or firework");
         add(ModAdvancementProvider.titleKey("snap_pop"), "Snap and Pop");

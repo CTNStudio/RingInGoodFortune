@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -43,6 +44,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class FlyingBasinEntity extends PhysicsPropEntity {
+    public static final String BUCKET_NAME_KEY = "entity.ring_in_good_fortune.flying_basin.bucket";
     private static final double BLAST_VERTICAL_SPEED = 0.55;
     private static final float FALL_HEAD_CHANCE = 0.45F;
     private static final double IMPACT_SPEED_SQR_THRESHOLD = 0.08;
@@ -72,6 +74,11 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     public boolean isBucket() {
         return entityData.get(IS_BUCKET);
+    }
+
+    @Override
+    protected Component getTypeName() {
+        return isBucket() ? Component.translatable(BUCKET_NAME_KEY) : super.getTypeName();
     }
 
     public void setBucket(boolean bucket) {
