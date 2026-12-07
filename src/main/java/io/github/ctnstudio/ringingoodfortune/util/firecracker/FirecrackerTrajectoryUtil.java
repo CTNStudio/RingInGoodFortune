@@ -9,7 +9,7 @@ public final class FirecrackerTrajectoryUtil {
     private static final int FULL_CHARGE_TICKS = 20;
     private static final float MIN_THROW_SPEED = 0.4F;
     private static final float MAX_THROW_SPEED = 1.5F;
-    private static final double NORMAL_RESTITUTION = 0.15;
+    public static final double NORMAL_RESTITUTION = 0.15;
     private static final double TANGENT_DAMPING = 0.72;
     private static final double SETTLE_SPEED_SQR = 0.015;
     private static final int MAX_BOUNCES = 3;
