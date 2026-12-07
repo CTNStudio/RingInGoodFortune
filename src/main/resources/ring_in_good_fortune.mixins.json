@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "ringingoodfortune.firecracker.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "FirecrackerContainerMixin",
+    "FirecrackerHopperMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

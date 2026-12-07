@@ -1,0 +1,146 @@
+package ringingoodfortune.firecracker;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
+
+public class FirecrackerBlock extends BaseEntityBlock {
+    public static final MapCodec<FirecrackerBlock> CODEC = simpleCodec(FirecrackerBlock::new);
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    private static final VoxelShape SHAPE = Block.box(6, 0, 2, 10, 4, 14);
+    private final FuseMode fuseMode;
+    private final int randomTickReduction;
+
+    public enum FuseMode {
+        DEADLINE,
+        BLOCK_ENTITY_TICKS,
+        RANDOM_TICK_ACCELERATION
+    }
+
+    public FirecrackerBlock(BlockBehaviour.Properties properties) {
+        this(properties, FuseMode.DEADLINE, 0);
+    }
+
+    public FirecrackerBlock(BlockBehaviour.Properties properties, FuseMode fuseMode, int randomTickReduction) {
+        super(properties);
+        if (fuseMode == FuseMode.RANDOM_TICK_ACCELERATION && randomTickReduction <= 0) {
+            throw new IllegalArgumentException("randomTickReduction must be positive");
+        }
+
+        this.fuseMode = fuseMode;
+        this.randomTickReduction = randomTickReduction;
+        registerDefaultState(stateDefinition.any().setValue(LIT, false));
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
+    public FuseMode fuseMode() {
+        return fuseMode;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(LIT);
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos position, CollisionContext context) {
+        return SHAPE;
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos position, CollisionContext context) {
+        return SHAPE;
+    }
+
+    @Override
+    @Nullable
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(LIT, context.getItemInHand().has(FirecrackerContent.FUSE.get()));
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos position, BlockState state) {
+        return new FirecrackerBlockEntity(position, state);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos position, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        if (level instanceof ServerLevel server && level.getBlockEntity(position) instanceof FirecrackerBlockEntity blockEntity) {
+            FuseState fuse = stack.get(FirecrackerContent.FUSE.get());
+            if (fuse != null) {
+                blockEntity.startFuse(server, fuse);
+            }
+        }
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos position,
+            Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!FirecrackerItem.isIgniter(stack)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+
+        if (level instanceof ServerLevel server && level.getBlockEntity(position) instanceof FirecrackerBlockEntity blockEntity
+                && blockEntity.ignite(server, player.getUUID())) {
+            FirecrackerItem.consumeIgniter(player, hand, stack);
+        }
+
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        return state.getValue(LIT) && fuseMode == FuseMode.RANDOM_TICK_ACCELERATION;
+    }
+
+    @Override
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos position, RandomSource random) {
+        if (isRandomlyTicking(state) && level.getBlockEntity(position) instanceof FirecrackerBlockEntity blockEntity) {
+            blockEntity.accelerateDeadline(level, randomTickReduction);
+        }
+    }
+
+    @Override
+    @Nullable
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (!(level instanceof ServerLevel server) || !state.getValue(LIT) || fuseMode == FuseMode.DEADLINE) {
+            return null;
+        }
+
+        return createTickerHelper(type, FirecrackerContent.BLOCK_ENTITY.get(),
+                (world, position, blockState, blockEntity) -> blockEntity.advance(server));
+    }
+}

@@ -1,0 +1,61 @@
+package ringingoodfortune.firecracker;
+
+import java.util.List;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+public class FirecrackerExplosion {
+    private static final float RETREAT_RADIUS = 6.0F;
+    private static final int RETREAT_DISTANCE = 8;
+    private static final int RETREAT_HEIGHT = 4;
+    private static final double RETREAT_SPEED = 1.3;
+
+    public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
+        Entity igniter = owner == null ? null : level.getEntity(owner);
+        Entity directSource = source == null ? igniter : source;
+        Explosion explosion = new Explosion(level, directSource, level.damageSources().explosion(directSource, igniter),
+                null, pos.x, pos.y, pos.z, RETREAT_RADIUS / 2.0F, false, Explosion.BlockInteraction.KEEP,
+                ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE);
+
+        if (EventHooks.onExplosionStart(level, explosion)) {
+            return;
+        }
+
+        level.gameEvent(directSource, GameEvent.EXPLODE, pos);
+
+        List<Entity> affected = level.getEntities(directSource, new AABB(pos, pos).inflate(RETREAT_RADIUS),
+                entity -> canRetreat(entity, pos));
+        EventHooks.onExplosionDetonate(level, explosion, affected, RETREAT_RADIUS);
+
+        for (Entity entity : affected) {
+            if (entity instanceof PathfinderMob mob && mob.level() == level && canRetreat(mob, pos)) {
+                Vec3 destination = DefaultRandomPos.getPosAway(mob, RETREAT_DISTANCE, RETREAT_HEIGHT, pos);
+                if (destination != null) {
+                    mob.getNavigation().moveTo(destination.x, destination.y, destination.z, RETREAT_SPEED);
+                }
+            }
+        }
+
+        PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(BlockPos.containing(pos)),
+                new FirecrackerBurstPayload(pos));
+    }
+
+    private static boolean canRetreat(Entity entity, Vec3 pos) {
+        return entity.getType().is(FirecrackerContent.FRIGHTENED_BY_FIRECRACKERS)
+                && entity.isAlive() && entity.distanceToSqr(pos) <= RETREAT_RADIUS * RETREAT_RADIUS;
+    }
+}

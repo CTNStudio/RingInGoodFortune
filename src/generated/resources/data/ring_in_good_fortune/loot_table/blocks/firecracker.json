@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:block",
+  "functions": [
+    {
+      "function": "minecraft:copy_components",
+      "include": [
+        "ring_in_good_fortune:fuse"
+      ],
+      "source": "block_entity"
+    }
+  ],
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ring_in_good_fortune:firecracker"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "ring_in_good_fortune:blocks/firecracker"
+}
