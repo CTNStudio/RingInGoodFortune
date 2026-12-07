@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.registry;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
@@ -31,6 +32,10 @@ public final class ModEntityTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<RideableFireworkEntity>> RIDEABLE_FIREWORK =
             ENTITIES.register("rideable_firework", id -> EntityType.Builder.<RideableFireworkEntity>of(RideableFireworkEntity::new, MobCategory.MISC)
                     .sized(0.65F, 0.95F).clientTrackingRange(10).updateInterval(1)
+                    .build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<FlyingBasinEntity>> FLYING_BASIN =
+            ENTITIES.register("flying_basin", id -> EntityType.Builder.<FlyingBasinEntity>of(FlyingBasinEntity::new, MobCategory.MISC)
+                    .sized(0.75F, 0.4F).clientTrackingRange(8).updateInterval(1)
                     .build(id.toString()));
 
     private ModEntityTypes() {}

@@ -65,5 +65,12 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('B', Items.BAMBOO)
                 .unlockedBy("has_festival_firework", has(ModItems.FESTIVAL_FIREWORK.get()))
                 .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.IRON_BASIN.get())
+                .pattern("I I")
+                .pattern("III")
+                .define('I', Items.IRON_INGOT)
+                .unlockedBy("has_iron_ingot", has(Items.IRON_INGOT))
+                .save(recipeOutput);
     }
 }

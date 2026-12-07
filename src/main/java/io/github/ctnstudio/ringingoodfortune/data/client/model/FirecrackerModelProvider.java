@@ -17,6 +17,7 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
         registerFirecrackerBlock();
         registerFestivalFireworkBlock();
         registerBigFireworkBlock();
+        registerIronBasinBlock();
         registerItemModels();
     }
 
@@ -64,6 +65,29 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
                     case UP, DOWN -> "#top";
                     default -> "#body";
                 })).end();
+        simpleBlock(block, model);
+        simpleBlockItem(block, model);
+    }
+
+    private void registerIronBasinBlock() {
+        var block = ModBlocks.IRON_BASIN.get();
+        var model = models().withExistingParent(ModBlocks.IRON_BASIN.getId().getPath(), mcLoc("block/block"))
+                .texture("particle", modLoc("block/iron_basin_side"))
+                .texture("side", modLoc("block/iron_basin_side"))
+                .texture("bottom", modLoc("block/iron_basin_bottom"));
+        model.element().from(2, 0, 2).to(14, 1, 14)
+                .allFaces((direction, face) -> face.texture(switch (direction) {
+                    case UP, DOWN -> "#bottom";
+                    default -> "#side";
+                })).end();
+        model.element().from(2, 1, 2).to(14, 6, 3)
+                .allFaces((direction, face) -> face.texture("#side")).end();
+        model.element().from(2, 1, 13).to(14, 6, 14)
+                .allFaces((direction, face) -> face.texture("#side")).end();
+        model.element().from(2, 1, 3).to(3, 6, 13)
+                .allFaces((direction, face) -> face.texture("#side")).end();
+        model.element().from(13, 1, 3).to(14, 6, 13)
+                .allFaces((direction, face) -> face.texture("#side")).end();
         simpleBlock(block, model);
         simpleBlockItem(block, model);
     }

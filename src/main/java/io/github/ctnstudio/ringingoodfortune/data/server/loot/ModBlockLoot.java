@@ -23,6 +23,7 @@ public final class ModBlockLoot extends BlockLootSubProvider {
                         .include(ModDataComponents.FUSE.get())));
         dropSelf(ModBlocks.FESTIVAL_FIREWORK.get());
         dropSelf(ModBlocks.BIG_FIREWORK.get());
+        dropSelf(ModBlocks.IRON_BASIN.get());
     }
 
     @Override
@@ -30,6 +31,7 @@ public final class ModBlockLoot extends BlockLootSubProvider {
         return List.of(
                 ModBlocks.FIRECRACKER.get(),
                 ModBlocks.FESTIVAL_FIREWORK.get(),
-                ModBlocks.BIG_FIREWORK.get());
+                ModBlocks.BIG_FIREWORK.get(),
+                ModBlocks.IRON_BASIN.get());
     }
 }

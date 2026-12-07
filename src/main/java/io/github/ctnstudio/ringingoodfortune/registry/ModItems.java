@@ -3,6 +3,7 @@ package io.github.ctnstudio.ringingoodfortune.registry;
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.IronBasinItem;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SnapCrackerItem;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import net.minecraft.world.item.BlockItem;
@@ -23,6 +24,9 @@ public final class ModItems {
             ITEMS.register("sparkler", () -> new SparklerItem(new Item.Properties()));
     public static final DeferredItem<BlockItem> FESTIVAL_FIREWORK = registerBlockItem(ModBlocks.FESTIVAL_FIREWORK);
     public static final DeferredItem<BlockItem> BIG_FIREWORK = registerBlockItem(ModBlocks.BIG_FIREWORK);
+    public static final DeferredItem<IronBasinItem> IRON_BASIN = ITEMS.register(
+            ModBlocks.IRON_BASIN.getId().getPath(),
+            () -> new IronBasinItem(ModBlocks.IRON_BASIN.get(), new Item.Properties()));
 
     private ModItems() {}
 

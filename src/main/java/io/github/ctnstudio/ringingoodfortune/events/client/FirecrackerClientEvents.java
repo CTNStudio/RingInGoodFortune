@@ -4,6 +4,7 @@ import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.client.effect.firecracker.FirecrackerEffects;
 import io.github.ctnstudio.ringingoodfortune.client.render.blockentity.FirecrackerBlockEntityRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.FestivalFireworkRenderer;
+import io.github.ctnstudio.ringingoodfortune.client.render.entity.FlyingBasinRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.RideableFireworkRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.item.FirecrackerFuseBar;
 import io.github.ctnstudio.ringingoodfortune.client.render.trajectory.FirecrackerTrajectoryPreview;
@@ -70,6 +71,7 @@ public class FirecrackerClientEvents {
         event.registerEntityRenderer(ModEntityTypes.THROWN_SNAP_CRACKER.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.FESTIVAL_FIREWORK.get(), FestivalFireworkRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.RIDEABLE_FIREWORK.get(), RideableFireworkRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.FLYING_BASIN.get(), FlyingBasinRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.FIRECRACKER.get(),
                 context -> new FirecrackerBlockEntityRenderer());
     }
