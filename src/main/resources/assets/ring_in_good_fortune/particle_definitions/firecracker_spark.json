@@ -2,6 +2,10 @@
   "format_version": "1.10.0",
   "particle_effect": {
     "components": {
+      "minecraft:emitter_local_space": {
+        "position": true,
+        "rotation": true
+      },
       "minecraft:emitter_lifetime_once": {
         "active_time": 0.05
       },
@@ -18,8 +22,8 @@
       "minecraft:particle_appearance_billboard": {
         "facing_camera_mode": "rotate_xyz",
         "size": [
-          0.045,
-          0.045
+          "0.045 + variable.rgf_fuse_size_bonus",
+          "0.045 + variable.rgf_fuse_size_bonus"
         ],
         "uv": {
           "texture_height": 1,

@@ -6,6 +6,7 @@ import io.github.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.util.client.particle.HandParticlePositionUtil;
+import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -15,10 +16,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4x3f;
 import org.mesdag.particlestorm.particle.MolangParticleEngine;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
 
 public class FirecrackerEffects {
+    private static final Vec3 THROWN_FUSE_TIP = new Vec3(0.0, 2.5 / 16.0, -7.0 / 16.0);
+
     public static void burst(Level level, Vec3 pos) {
         if (!level.isClientSide()) {
             return;
@@ -46,7 +50,12 @@ public class FirecrackerEffects {
 
     private static void tickFirecrackerSparks(Level level, Entity entity) {
         if (entity instanceof ThrownFirecracker thrown && lit(thrown.getItem())) {
-            spark(level, thrown.position().add(0, 0.10, 0));
+            Vec3 tip = EntityContactBoxes.localToWorldPosition(thrown, THROWN_FUSE_TIP, 1.0F);
+            ParticleEmitter emitter = new ParticleEmitter(level, tip, ModParticleEffects.FIRECRACKER_SPARK);
+            emitter.getVars().setValue("variable.rgf_fuse_size_bonus", instance -> 0.045F);
+            emitter.setLocalSpace(new Matrix4x3f().rotation(
+                    EntityContactBoxes.rotation(thrown, 1.0F).rotateX((float) (-Math.PI / 2.0))), false);
+            MolangParticleEngine.INSTANCE.addEmitter(emitter);
         } else if (entity instanceof ItemEntity drop && lit(drop.getItem())) {
             spark(level, drop.position().add(0, 0.20, 0));
         } else if (entity instanceof Player player && !player.isSpectator()) {
