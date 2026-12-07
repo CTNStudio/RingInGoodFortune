@@ -18,8 +18,8 @@
       "minecraft:particle_appearance_billboard": {
         "facing_camera_mode": "rotate_xyz",
         "size": [
-          0.048,
-          0.028
+          0.06,
+          0.06
         ],
         "uv": {
           "texture_height": 1,
@@ -37,9 +37,9 @@
       "minecraft:particle_appearance_tinting": {
         "color": {
           "gradient": {
-            "0.0": "#FFFF5040",
-            "0.65": "#FFD62425",
-            "1.0": "#00B51216"
+            "0.0": "#FFFFFFFF",
+            "0.7": "#FFFFEAE6",
+            "1.0": "#00FFFFFF"
           },
           "interpolant": "v.particle_age / v.particle_lifetime"
         }
@@ -64,7 +64,7 @@
     "description": {
       "basic_render_parameters": {
         "material": "particles_blend",
-        "texture": "minecraft:generic_0"
+        "texture": "ring_in_good_fortune:firecracker_confetti"
       },
       "identifier": "ring_in_good_fortune:firecracker_burst"
     }

@@ -4,7 +4,6 @@ import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracke
 import io.github.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -26,6 +25,7 @@ public class FirecrackerEffects {
         level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
                 SoundSource.BLOCKS, 1.2F, 1.6F, false);
         MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_BURST));
+        MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SPARK));
     }
 
     public static void tickSparks(Entity entity) {
@@ -57,6 +57,9 @@ public class FirecrackerEffects {
     }
 
     public static void spark(Level level, Vec3 position) {
-        level.addParticle(ParticleTypes.SMALL_FLAME, position.x, position.y, position.z, 0, 0.02, 0);
+        if (!level.isClientSide()) {
+            return;
+        }
+        MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, position, ModParticleEffects.FIRECRACKER_SPARK));
     }
 }

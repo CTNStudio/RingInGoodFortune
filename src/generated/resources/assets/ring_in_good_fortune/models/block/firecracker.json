@@ -34,6 +34,26 @@
       ]
     },
     {
+      "faces": {
+        "down": {
+          "texture": "#fuse"
+        },
+        "east": {
+          "texture": "#fuse"
+        },
+        "north": {
+          "texture": "#fuse"
+        },
+        "south": {
+          "texture": "#fuse"
+        },
+        "up": {
+          "texture": "#fuse"
+        },
+        "west": {
+          "texture": "#fuse"
+        }
+      },
       "from": [
         7.5,
         2,
@@ -47,9 +67,9 @@
     }
   ],
   "textures": {
-    "cap": "minecraft:block/bamboo_block_top",
-    "fuse": "minecraft:block/brown_terracotta",
-    "paper": "minecraft:block/red_concrete",
-    "particle": "minecraft:block/red_concrete"
+    "cap": "ring_in_good_fortune:block/firecracker_end",
+    "fuse": "ring_in_good_fortune:block/firecracker_fuse",
+    "paper": "ring_in_good_fortune:block/firecracker_body",
+    "particle": "ring_in_good_fortune:block/firecracker_body"
   }
 }
