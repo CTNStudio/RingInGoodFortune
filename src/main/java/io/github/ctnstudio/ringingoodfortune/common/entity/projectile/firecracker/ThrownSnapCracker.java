@@ -1,5 +1,6 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker;
 
+import io.github.ctnstudio.ringingoodfortune.events.SnapCrackerTickEvents;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
@@ -31,6 +32,14 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
 
     public ThrownSnapCracker(EntityType<? extends ThrownSnapCracker> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    public void tick() {
+        if (level() instanceof ServerLevel server && !isPassenger() && SnapCrackerTickEvents.defer(server, this)) {
+            return;
+        }
+        super.tick();
     }
 
     @Override

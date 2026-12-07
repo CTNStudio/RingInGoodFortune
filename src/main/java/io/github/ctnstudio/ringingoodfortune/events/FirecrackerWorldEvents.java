@@ -19,6 +19,9 @@ import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
+import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
+import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
+import io.github.ctnstudio.ringingoodfortune.util.entity.BasinHeadLandingUtil;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -218,10 +221,13 @@ public class FirecrackerWorldEvents {
             return;
         }
 
-        Vec3 topPos = new Vec3(target.getX(), target.getBoundingBox().maxY + 0.02, target.getZ());
         if (isBasinItem(stack)) {
-            spawnBasin(server, player, stack, topPos, null);
-        } else if (stack.is(ModItems.FIRECRACKER.get())) {
+            Vec3 basinPos = BasinHeadLandingUtil.topCenter(EntityContactBoxes.at(target)).add(0.0, 0.02, 0.0);
+            spawnBasin(server, player, stack, basinPos, null);
+            return;
+        }
+        Vec3 topPos = new Vec3(target.getX(), target.getBoundingBox().maxY + 0.02, target.getZ());
+        if (stack.is(ModItems.FIRECRACKER.get())) {
             ThrownFirecracker placed = new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), server);
             placed.setOwner(player);
             placed.setPos(topPos.x, topPos.y, topPos.z);
@@ -236,7 +242,8 @@ public class FirecrackerWorldEvents {
                 placed.checkFuse(server);
             }
         } else {
-            spawnFireworkProp(server, player, stack, topPos);
+            Vec3 fireworkPos = BasinHeadLandingUtil.topCenter(EntityContactBoxes.at(target)).add(0.0, 0.02, 0.0);
+            spawnFireworkProp(server, player, stack, fireworkPos);
         }
     }
 
@@ -334,13 +341,11 @@ public class FirecrackerWorldEvents {
                 basin -> basin.isAlive() && basin.position().distanceToSqr(center) <= rangeSqr);
 
         for (FlyingBasinEntity basin : basins) {
-            AABB basinBox = basin.getBoundingBox();
-            if (center.y <= basinBox.maxY + 0.1) {
-                AABB riderZone = basinBox.inflate(0.25, 0.0, 0.25).expandTowards(0.0, 0.8, 0.0);
-                double minRiderY = basinBox.minY + 0.05;
+            OrientedBox basinBox = EntityContactBoxes.at(basin);
+            if (center.subtract(BasinHeadLandingUtil.topCenter(basinBox)).dot(BasinHeadLandingUtil.upAxis(basinBox)) <= 0.1) {
+                OrientedBox riderZone = BasinHeadLandingUtil.riderZone(basinBox, 0.25, 0.8);
                 event.getAffectedEntities().removeIf(entity -> entity != basin
-                        && entity.getY() >= minRiderY
-                        && entity.getBoundingBox().intersects(riderZone));
+                        && BasinHeadLandingUtil.standsAbove(riderZone, EntityContactBoxes.at(entity)));
             }
         }
 
@@ -387,6 +392,7 @@ public class FirecrackerWorldEvents {
     }
 
     public static void itemTicked(EntityTickEvent.Post event) {
+        EntityMotionEvents.afterEntityTick(event.getEntity());
         if (event.getEntity() instanceof ItemEntity item && item.level() instanceof ServerLevel level) {
             FirecrackerScheduler.itemTicked(level, item);
         }
@@ -394,8 +400,13 @@ public class FirecrackerWorldEvents {
 
     @SubscribeEvent
     public static void levelUnloaded(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof Level level) {
+            BasinHeadLandingEvents.levelUnloaded(level);
+        }
         if (event.getLevel() instanceof ServerLevel level) {
             FirecrackerScheduler.levelUnloaded(level);
+            EntityMotionEvents.levelUnloaded(level);
+            SnapCrackerTickEvents.levelUnloaded(level);
         }
     }
 

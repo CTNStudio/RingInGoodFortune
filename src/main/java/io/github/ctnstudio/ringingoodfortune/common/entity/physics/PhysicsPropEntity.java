@@ -1,5 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.physics;
 
+import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
+import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -13,15 +15,22 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 public abstract class PhysicsPropEntity extends Entity {
     private static final double SETTLE_SPEED_Y = 0.14;
     private static final double SETTLE_SPEED_HORIZ_SQR = 0.0025;
     private static final double PUSH_STRENGTH = 0.045;
+    private static final double SUPPORT_REACH = 0.06;
+    private static final double SUPPORT_STEP = 0.16;
     private static final String ANG_VEL_X_TAG = "AngVelX";
     private static final String ANG_VEL_Y_TAG = "AngVelY";
     private static final String ANG_VEL_Z_TAG = "AngVelZ";
     private static final String AIRBORNE_TAG = "Airborne";
+    private static final String ROT_X_TAG = "RotX";
+    private static final String ROT_Y_TAG = "RotY";
+    private static final String ROT_Z_TAG = "RotZ";
+    private static final String BASIN_LANDING_POSE_TAG = "BasinLandingPose";
 
     private static final EntityDataAccessor<Float> ANG_VEL_X = SynchedEntityData.defineId(
             PhysicsPropEntity.class, EntityDataSerializers.FLOAT);
@@ -33,6 +42,8 @@ public abstract class PhysicsPropEntity extends Entity {
             PhysicsPropEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> BASIN_LANDING_POSE = SynchedEntityData.defineId(
             PhysicsPropEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Vector3f> CONTACT_ROTATION = SynchedEntityData.defineId(
+            PhysicsPropEntity.class, EntityDataSerializers.VECTOR3);
 
     private long lastBlastTick = -10L;
     private float rotX;
@@ -41,6 +52,7 @@ public abstract class PhysicsPropEntity extends Entity {
     private float prevRotX;
     private float prevRotY;
     private float prevRotZ;
+    private boolean receivedContactRotation;
     private int lerpSteps;
     private double lerpX;
     private double lerpY;
@@ -58,6 +70,7 @@ public abstract class PhysicsPropEntity extends Entity {
         builder.define(ANG_VEL_Z, 0.0F);
         builder.define(AIRBORNE, false);
         builder.define(BASIN_LANDING_POSE, false);
+        builder.define(CONTACT_ROTATION, new Vector3f());
     }
 
     public float getAngVelX() {
@@ -87,17 +100,15 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     public float getRenderRotX(float partialTick) {
-        return usesBasinLandingPose() ? Mth.rotLerp(partialTick, prevRotX, rotX)
-                : Mth.lerp(partialTick, prevRotX, rotX);
+        return Mth.rotLerp(partialTick, prevRotX, rotX);
     }
 
     public float getRenderRotY(float partialTick) {
-        return Mth.lerp(partialTick, prevRotY, rotY);
+        return Mth.rotLerp(partialTick, prevRotY, rotY);
     }
 
     public float getRenderRotZ(float partialTick) {
-        return usesBasinLandingPose() ? Mth.rotLerp(partialTick, prevRotZ, rotZ)
-                : Mth.lerp(partialTick, prevRotZ, rotZ);
+        return Mth.rotLerp(partialTick, prevRotZ, rotZ);
     }
 
     protected double getPhysicsGravity() {
@@ -204,15 +215,14 @@ public abstract class PhysicsPropEntity extends Entity {
     public void tick() {
         super.tick();
 
-        prevRotX = rotX;
-        prevRotY = rotY;
-        prevRotZ = rotZ;
-
-        float angX = getAngVelX();
-        float angY = getAngVelY();
-        float angZ = getAngVelZ();
+        if (!receivedContactRotation) {
+            prevRotX = rotX;
+            prevRotY = rotY;
+            prevRotZ = rotZ;
+        }
 
         if (level().isClientSide) {
+            receivedContactRotation = false;
             if (lerpSteps > 0) {
                 double nextX = getX() + (lerpX - getX()) / lerpSteps;
                 double nextY = getY() + (lerpY - getY()) / lerpSteps;
@@ -220,22 +230,37 @@ public abstract class PhysicsPropEntity extends Entity {
                 lerpSteps--;
                 setPos(nextX, nextY, nextZ);
             }
-            if (skipsFreePropPhysics()) {
-                return;
-            }
-            if (usesBasinLandingPose() && entityData.get(BASIN_LANDING_POSE)) {
-                relaxTiltToFlat();
-                return;
-            }
-            rotX += angX;
-            rotY += angY;
-            rotZ += angZ;
-            if (!usesBasinLandingPose() && !isAirborne() && Math.abs(angX) < 0.05F && Math.abs(angZ) < 0.05F) {
-                relaxTiltToFlat();
-            }
             return;
         }
 
+        tickFreePhysics(getAngVelX(), getAngVelY(), getAngVelZ());
+        if (rotX != prevRotX || rotY != prevRotY || rotZ != prevRotZ) {
+            syncContactRotation();
+        }
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+        super.onSyncedDataUpdated(accessor);
+        if (!level().isClientSide || !CONTACT_ROTATION.equals(accessor)) {
+            return;
+        }
+
+        Vector3f rotation = entityData.get(CONTACT_ROTATION);
+        prevRotX = tickCount <= 1 ? rotation.x : rotX;
+        prevRotY = tickCount <= 1 ? rotation.y : rotY;
+        prevRotZ = tickCount <= 1 ? rotation.z : rotZ;
+        rotX = rotation.x;
+        rotY = rotation.y;
+        rotZ = rotation.z;
+        receivedContactRotation = true;
+    }
+
+    private void syncContactRotation() {
+        entityData.set(CONTACT_ROTATION, new Vector3f(rotX, rotY, rotZ));
+    }
+
+    private void tickFreePhysics(float angX, float angY, float angZ) {
         if (skipsFreePropPhysics() || !shouldSimulatePhysics()) {
             return;
         }
@@ -259,13 +284,16 @@ public abstract class PhysicsPropEntity extends Entity {
                     setDeltaMovement(Vec3.ZERO);
                     relaxTiltToFlat();
                 }
+                if (support != null && !hasBlockSupport()) {
+                    landOnEntity(getY());
+                }
                 return;
             }
         }
 
-        rotX += angX;
-        rotY += angY;
-        rotZ += angZ;
+        rotX = Mth.wrapDegrees(rotX + angX);
+        rotY = Mth.wrapDegrees(rotY + angY);
+        rotZ = Mth.wrapDegrees(rotZ + angZ);
 
         Vec3 prevVel = getDeltaMovement();
         double drag = getAirDrag();
@@ -273,6 +301,7 @@ public abstract class PhysicsPropEntity extends Entity {
         double vy = prevVel.y - getPhysicsGravity();
         double vz = prevVel.z * drag;
 
+        double startY = getY();
         setDeltaMovement(vx, vy, vz);
         move(MoverType.SELF, getDeltaMovement());
 
@@ -306,7 +335,7 @@ public abstract class PhysicsPropEntity extends Entity {
             hitWall = true;
         }
 
-        boolean groundedNow = onGround() || ((!usesBasinLandingPose() || vy <= 0.0) && findSupportEntity() != null);
+        boolean groundedNow = vy <= 0.0 && (hasBlockSupport() || landOnEntity(startY));
         if (groundedNow) {
             double friction = getGroundFriction();
             if (Math.abs(prevVel.y) > SETTLE_SPEED_Y) {
@@ -363,12 +392,15 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     private void pushNearbyEntities() {
-        AABB ownBox = getBoundingBox();
-        List<Entity> nearby = level().getEntities(this, ownBox.inflate(0.08, -0.04, 0.08),
+        OrientedBox contactBox = EntityContactBoxes.at(this);
+        AABB ownBox = contactBox.bounds();
+        List<Entity> nearby = level().getEntities(this, ownBox.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
                 entity -> entity.isAlive() && !entity.isSpectator() && !isPassengerOfSameVehicle(entity));
         for (Entity other : nearby) {
-            AABB otherBox = other.getBoundingBox();
-            if (otherBox.minY >= ownBox.maxY - 0.12 || ownBox.minY >= otherBox.maxY - 0.12) {
+            OrientedBox otherContact = EntityContactBoxes.at(other);
+            AABB otherBox = otherContact.bounds();
+            if (otherBox.minY >= ownBox.maxY - 0.12 || ownBox.minY >= otherBox.maxY - 0.12
+                    || !contactBox.intersects(otherContact)) {
                 continue;
             }
             double dx = getX() - other.getX();
@@ -392,21 +424,61 @@ public abstract class PhysicsPropEntity extends Entity {
 
     @Nullable
     protected Entity findSupportEntity() {
-        AABB probe = getBoundingBox().move(0.0, -0.06, 0.0);
-        List<Entity> candidates = level().getEntities(this, probe,
+        SurfaceContact support = findSurfaceContact(SUPPORT_STEP);
+        return support == null ? null : support.entity;
+    }
+
+    @Nullable
+    private SurfaceContact findSurfaceContact(double raise) {
+        OrientedBox start = EntityContactBoxes.atOffset(this, new Vec3(0.0, raise, 0.0));
+        Vec3 down = new Vec3(0.0, -raise - SUPPORT_REACH, 0.0);
+        AABB query = start.bounds().expandTowards(down).inflate(EntityContactBoxes.BROAD_PHASE_MARGIN);
+        List<Entity> candidates = level().getEntities(this, query,
                 entity -> entity.isAlive() && entity.canBeCollidedWith() && !isPassengerOfSameVehicle(entity));
+        SurfaceContact nearest = null;
         for (Entity candidate : candidates) {
-            double topY = candidate.getBoundingBox().maxY;
-            if (Math.abs(topY - getY()) <= 0.16) {
-                return candidate;
+            double hit = start.sweep(EntityContactBoxes.at(candidate), down);
+            if (hit > 0.0 && hit <= 1.0) {
+                double lift = raise + down.y * hit;
+                if (nearest == null || lift > nearest.lift) {
+                    nearest = new SurfaceContact(candidate, lift);
+                }
             }
         }
-        return null;
+        return nearest;
+    }
+
+    private boolean landOnEntity(double startY) {
+        SurfaceContact contact = findSurfaceContact(Math.max(SUPPORT_STEP, startY - getY() + SUPPORT_REACH));
+        if (contact == null) {
+            return false;
+        }
+
+        AABB path = getBoundingBox().expandTowards(0.0, contact.lift, 0.0);
+        if (level().getBlockCollisions(this, path).iterator().hasNext()) {
+            return false;
+        }
+
+        setPos(getX(), getY() + contact.lift, getZ());
+        return true;
     }
 
     protected boolean hasSupportBelow() {
-        AABB probe = getBoundingBox().move(0.0, -0.05, 0.0);
-        return !level().noCollision(this, probe);
+        return hasBlockSupport() || findSupportEntity() != null;
+    }
+
+    private boolean hasBlockSupport() {
+        return level().getBlockCollisions(this, getBoundingBox().move(0.0, -0.05, 0.0)).iterator().hasNext();
+    }
+
+    private static final class SurfaceContact {
+        private final Entity entity;
+        private final double lift;
+
+        private SurfaceContact(Entity entity, double lift) {
+            this.entity = entity;
+            this.lift = lift;
+        }
     }
 
     protected void relaxTiltToFlat() {
@@ -426,6 +498,11 @@ public abstract class PhysicsPropEntity extends Entity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         setAngularVelocity(tag.getFloat(ANG_VEL_X_TAG), tag.getFloat(ANG_VEL_Y_TAG), tag.getFloat(ANG_VEL_Z_TAG));
         setAirborne(tag.getBoolean(AIRBORNE_TAG));
+        prevRotX = rotX = tag.getFloat(ROT_X_TAG);
+        prevRotY = rotY = tag.getFloat(ROT_Y_TAG);
+        prevRotZ = rotZ = tag.getFloat(ROT_Z_TAG);
+        entityData.set(BASIN_LANDING_POSE, tag.getBoolean(BASIN_LANDING_POSE_TAG));
+        syncContactRotation();
     }
 
     @Override
@@ -434,5 +511,9 @@ public abstract class PhysicsPropEntity extends Entity {
         tag.putFloat(ANG_VEL_Y_TAG, getAngVelY());
         tag.putFloat(ANG_VEL_Z_TAG, getAngVelZ());
         tag.putBoolean(AIRBORNE_TAG, isAirborne());
+        tag.putFloat(ROT_X_TAG, rotX);
+        tag.putFloat(ROT_Y_TAG, rotY);
+        tag.putFloat(ROT_Z_TAG, rotZ);
+        tag.putBoolean(BASIN_LANDING_POSE_TAG, entityData.get(BASIN_LANDING_POSE));
     }
 }

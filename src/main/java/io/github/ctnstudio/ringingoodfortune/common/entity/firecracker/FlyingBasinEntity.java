@@ -3,6 +3,10 @@ package io.github.ctnstudio.ringingoodfortune.common.entity.firecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
 import io.github.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
+import io.github.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
+import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
+import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
+import io.github.ctnstudio.ringingoodfortune.util.entity.BasinHeadLandingUtil;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import java.util.HashMap;
@@ -39,7 +43,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -48,6 +51,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     private static final double BLAST_VERTICAL_SPEED = 0.55;
     private static final float FALL_HEAD_CHANCE = 0.45F;
     private static final double IMPACT_SPEED_SQR_THRESHOLD = 0.08;
+    private static final double RESTING_SPEED_SQR = 1.0E-4;
+    private static final double BLOCK_SUPPORT_PROBE = 0.05;
     private static final long IMPACT_HIT_COOLDOWN_TICKS = 10L;
     private static final long LAUNCHER_GRACE_TICKS = 6L;
     private static final String IS_BUCKET_TAG = "IsBucket";
@@ -111,6 +116,14 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
         return isFireworkCarried() || getVehicle() instanceof PrimedTnt || wasReleasedThisTick();
     }
 
+    public boolean needsMotionSampling() {
+        if (!isAlive() || !shouldSimulatePhysics() || skipsFreePropPhysics()) {
+            return false;
+        }
+        return isAirborne() || getDeltaMovement().lengthSqr() >= RESTING_SPEED_SQR
+                || !level().getBlockCollisions(this, getBoundingBox().move(0.0, -BLOCK_SUPPORT_PROBE, 0.0)).iterator().hasNext();
+    }
+
     @Override
     public boolean canBeCollidedWith() {
         return !isFireworkCarried() && super.canBeCollidedWith();
@@ -144,7 +157,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     public static Vec3 tntTopPosition(PrimedTnt tnt) {
-        return new Vec3(tnt.getX(), tnt.getBoundingBox().maxY, tnt.getZ());
+        return BasinHeadLandingUtil.topCenter(EntityContactBoxes.at(tnt));
     }
 
     public void onFireworkReleased(Vec3 velocity) {
@@ -233,6 +246,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
         lastLauncher = launcher != null ? launcher.getUUID() : null;
 
         if (level() instanceof ServerLevel server) {
+            EntityMotionEvents.activate(server);
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND,
                     SoundSource.BLOCKS, 0.9F, 1.3F);
 
@@ -242,10 +256,11 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     private void launchRidersOnTop(ServerLevel server, Vec3 launchVel, @Nullable FireworkCarrierEntity formerCarrier) {
-        AABB riderBox = getBoundingBox().inflate(0.2, 0.0, 0.2).expandTowards(0.0, 0.65, 0.0);
-        List<Entity> riders = server.getEntities(this, riderBox,
+        OrientedBox riderZone = BasinHeadLandingUtil.riderZone(EntityContactBoxes.at(this), 0.2, 0.65);
+        List<Entity> riders = server.getEntities(this, riderZone.bounds().inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
                 entity -> entity.isAlive() && !entity.isSpectator()
-                        && (formerCarrier == null || !entity.isPassengerOfSameVehicle(formerCarrier)));
+                        && (formerCarrier == null || !entity.isPassengerOfSameVehicle(formerCarrier))
+                        && BasinHeadLandingUtil.standsAbove(riderZone, EntityContactBoxes.at(entity)));
         double riderY = Math.max(launchVel.y, 0.85);
         for (Entity rider : riders) {
             rider.setDeltaMovement(launchVel.x * 0.85, riderY, launchVel.z * 0.85);
@@ -262,30 +277,45 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     @Override
     public void tick() {
         Level startLevel = level();
-        AABB start = startLevel instanceof ServerLevel && !skipsFreePropPhysics() && shouldSimulatePhysics()
-                ? getBoundingBox() : null;
+        if (startLevel instanceof ServerLevel server && needsMotionSampling()) {
+            EntityMotionEvents.activate(server);
+        }
+        Vec3 startPosition = position();
+        Vec3 startVelocity = getDeltaMovement();
+        boolean wasFlying = isAirborne() && !onGround();
+        OrientedBox start = startLevel instanceof ServerLevel && !skipsFreePropPhysics() && shouldSimulatePhysics()
+                ? EntityContactBoxes.at(this) : null;
         super.tick();
-        if (!(level() instanceof ServerLevel server) || isRemoved() || skipsFreePropPhysics()) {
+        if (!(level() instanceof ServerLevel server) || startLevel != server || start == null || isRemoved()
+                || skipsFreePropPhysics() || !BasinHeadLandingEvents.isContinuous(this, startPosition)) {
             return;
         }
 
-        Vec3 impactVelocity = getDeltaMovement();
-        List<LivingEntity> impactTargets = findImpactTargets(server, impactVelocity);
-        AABB end = getBoundingBox();
+        Vec3 endVelocity = getDeltaMovement();
+        Vec3 impactVelocity = wasFlying && startVelocity.lengthSqr() > endVelocity.lengthSqr() ? startVelocity : endVelocity;
+        boolean impact = (wasFlying || (isAirborne() && !onGround())) && impactVelocity.lengthSqr() > IMPACT_SPEED_SQR_THRESHOLD;
+        OrientedBox end = EntityContactBoxes.at(this);
+        if (!impact && end.center().y >= start.center().y) {
+            return;
+        }
+        Vec3 endPosition = position();
         long launchTick = lastLaunchTick;
-        if (start != null && startLevel == server && end.minY < start.minY
-                && BasinHeadLandingEvents.queue(server, start, end, candidates -> {
-                    if (isRemoved() || level() != server || skipsFreePropPhysics() || launchTick != lastLaunchTick) {
+        if (BasinHeadLandingEvents.queue(server, start, end, impact, (heads, impacts) -> {
+                    if (isRemoved() || level() != server || !position().equals(endPosition)
+                            || skipsFreePropPhysics() || launchTick != lastLaunchTick) {
                         return;
                     }
-                    if (!end.equals(getBoundingBox()) || !tryEquipHead(server, candidates)) {
-                        handleFlyingImpacts(server, impactVelocity, impactTargets);
+                    if (!tryEquipHead(server, heads)) {
+                        handleFlyingImpacts(server, impactVelocity, impacts);
                     }
                 })) {
             return;
         }
 
-        handleFlyingImpacts(server, impactVelocity, impactTargets);
+        if (impact) {
+            handleFlyingImpacts(server, impactVelocity, server.getEntitiesOfClass(LivingEntity.class, end.bounds(),
+                    entity -> entity.isAlive() && !entity.isSpectator() && end.intersects(EntityContactBoxes.at(entity))));
+        }
     }
 
     private void playBounceClang(float volume, float pitch) {
@@ -306,14 +336,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
         }
 
         return false;
-    }
-
-    private List<LivingEntity> findImpactTargets(ServerLevel server, Vec3 velocity) {
-        if (!isAirborne() || onGround() || velocity.lengthSqr() <= IMPACT_SPEED_SQR_THRESHOLD) {
-            return List.of();
-        }
-        return server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.15),
-                entity -> entity.isAlive() && !entity.isSpectator());
     }
 
     private void handleFlyingImpacts(ServerLevel server, Vec3 vel, List<LivingEntity> targets) {

@@ -6,7 +6,11 @@
     "container.FirecrackerContainerMixin",
     "container.FirecrackerHopperMixin",
     "item.BucketEquipmentMixin",
-    "entity.ServerPlayerTeleportSequenceAccessor"
+    "entity.ServerPlayerTeleportSequenceAccessor",
+    "entity.PhysicsPropTrackingMixin",
+    "entity.EntityMovementCollisionMixin",
+    "entity.ServerPlayerCollisionValidationMixin",
+    "entity.ThrowableProjectileCollisionMixin"
   ],
   "client": [
     "client.creative.CreativeInventoryScreenMixin"

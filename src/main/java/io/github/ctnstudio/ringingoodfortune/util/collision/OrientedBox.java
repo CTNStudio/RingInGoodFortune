@@ -1,0 +1,207 @@
+package io.github.ctnstudio.ringingoodfortune.util.collision;
+
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3d;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
+
+public final class OrientedBox {
+    private static final Vec3 AXIS_X = new Vec3(1.0, 0.0, 0.0);
+    private static final Vec3 AXIS_Y = new Vec3(0.0, 1.0, 0.0);
+    private static final Vec3 AXIS_Z = new Vec3(0.0, 0.0, 1.0);
+    private static final double BASIS_TOLERANCE = 1.0E-6;
+    private static final double EXTENT_TOLERANCE = 1.0E-7;
+    private static final double MIN_AXIS_LENGTH_SQUARED = 1.0E-24;
+    private static final double MAX_ROTATION_STEP = Math.toRadians(5.0);
+
+    private final Vec3 center;
+    private final Vec3 halfExtents;
+    private final Vec3[] axes;
+
+    public OrientedBox(Vec3 center, Vec3 halfExtents, Vec3 axisX, Vec3 axisY, Vec3 axisZ) {
+        if (!isFinite(center) || !isFinite(halfExtents)
+                || halfExtents.x < 0.0 || halfExtents.y < 0.0 || halfExtents.z < 0.0) {
+            throw new IllegalArgumentException("Expected a finite center and non-negative finite half extents");
+        }
+        if (!isUnit(axisX) || !isUnit(axisY) || !isUnit(axisZ)
+                || Math.abs(axisX.dot(axisY)) > BASIS_TOLERANCE
+                || Math.abs(axisX.dot(axisZ)) > BASIS_TOLERANCE
+                || Math.abs(axisY.dot(axisZ)) > BASIS_TOLERANCE) {
+            throw new IllegalArgumentException("Expected three orthonormal axes");
+        }
+        this.center = center;
+        this.halfExtents = halfExtents;
+        this.axes = new Vec3[] {axisX, axisY, axisZ};
+    }
+
+    public static OrientedBox fromAabb(AABB aabb) {
+        return new OrientedBox(aabb.getCenter(),
+                new Vec3(aabb.getXsize() * 0.5, aabb.getYsize() * 0.5, aabb.getZsize() * 0.5),
+                AXIS_X, AXIS_Y, AXIS_Z);
+    }
+
+    public Vec3 center() {
+        return center;
+    }
+
+    public Vec3 halfExtents() {
+        return halfExtents;
+    }
+
+    public Vec3 axisX() {
+        return axes[0];
+    }
+
+    public Vec3 axisY() {
+        return axes[1];
+    }
+
+    public Vec3 axisZ() {
+        return axes[2];
+    }
+
+    public AABB bounds() {
+        double x = projectedRadius(AXIS_X);
+        double y = projectedRadius(AXIS_Y);
+        double z = projectedRadius(AXIS_Z);
+        return new AABB(center.x - x, center.y - y, center.z - z, center.x + x, center.y + y, center.z + z);
+    }
+
+    public boolean intersects(OrientedBox target) {
+        return sweep(target, Vec3.ZERO) == 0.0;
+    }
+
+    public double sweep(OrientedBox target, Vec3 relativeDisplacement) {
+        if (!isFinite(relativeDisplacement)) {
+            throw new IllegalArgumentException("Expected finite relative displacement");
+        }
+        Vec3 separation = target.center.subtract(center);
+        double[] overlapTime = {0.0, 1.0};
+        for (Vec3 axis : axes) {
+            if (!clipAxis(target, separation, relativeDisplacement, axis, overlapTime)) {
+                return Double.POSITIVE_INFINITY;
+            }
+        }
+        for (Vec3 axis : target.axes) {
+            if (!clipAxis(target, separation, relativeDisplacement, axis, overlapTime)) {
+                return Double.POSITIVE_INFINITY;
+            }
+        }
+        for (Vec3 axis : axes) {
+            for (Vec3 targetAxis : target.axes) {
+                Vec3 cross = axis.cross(targetAxis);
+                if (cross.lengthSqr() > MIN_AXIS_LENGTH_SQUARED
+                        && !clipAxis(target, separation, relativeDisplacement, cross, overlapTime)) {
+                    return Double.POSITIVE_INFINITY;
+                }
+            }
+        }
+        return overlapTime[0];
+    }
+
+    public double sweep(OrientedBox end, OrientedBox targetStart, OrientedBox targetEnd) {
+        if (!sameExtents(end) || !targetStart.sameExtents(targetEnd)) {
+            throw new IllegalArgumentException("Each box must keep the same half extents during the sweep");
+        }
+        Vec3 movement = end.center.subtract(center);
+        Vec3 targetMovement = targetEnd.center.subtract(targetStart.center);
+        Vec3 relativeMovement = movement.subtract(targetMovement);
+        if (sameBasis(end) && targetStart.sameBasis(targetEnd)) {
+            return sweep(targetStart, relativeMovement);
+        }
+        if (intersects(targetStart)) {
+            return 0.0;
+        }
+
+        Quaterniond startRotation = rotation();
+        Quaterniond endRotation = end.rotation();
+        Quaterniond targetStartRotation = targetStart.rotation();
+        Quaterniond targetEndRotation = targetEnd.rotation();
+        double angle = Math.max(rotationDistance(startRotation, endRotation),
+                rotationDistance(targetStartRotation, targetEndRotation));
+        int steps = Math.max(1, (int) Math.ceil(angle / MAX_ROTATION_STEP));
+        Vec3 stepDisplacement = relativeMovement.scale(1.0 / steps);
+        Quaterniond sampledRotation = new Quaterniond();
+        Vector3d axis = new Vector3d();
+        for (int step = 0; step < steps; step++) {
+            double from = (double) step / steps;
+            double midpoint = (step + 0.5) / steps;
+            startRotation.slerp(endRotation, midpoint, sampledRotation);
+            OrientedBox sampled = atRotation(center.add(movement.scale(from)), sampledRotation, axis);
+            targetStartRotation.slerp(targetEndRotation, midpoint, sampledRotation);
+            OrientedBox sampledTarget = targetStart.atRotation(
+                    targetStart.center.add(targetMovement.scale(from)), sampledRotation, axis);
+            double hit = sampled.sweep(sampledTarget, stepDisplacement);
+            if (hit != Double.POSITIVE_INFINITY) {
+                return (step + hit) / steps;
+            }
+        }
+        return end.intersects(targetEnd) ? 1.0 : Double.POSITIVE_INFINITY;
+    }
+
+    private boolean clipAxis(OrientedBox target, Vec3 separation, Vec3 displacement, Vec3 axis, double[] interval) {
+        double radius = projectedRadius(axis) + target.projectedRadius(axis);
+        double distance = separation.dot(axis);
+        double speed = displacement.dot(axis);
+        if (speed == 0.0) {
+            return Math.abs(distance) <= radius;
+        }
+        double first = (distance - radius) / speed;
+        double last = (distance + radius) / speed;
+        interval[0] = Math.max(interval[0], Math.min(first, last));
+        interval[1] = Math.min(interval[1], Math.max(first, last));
+        return interval[0] <= interval[1];
+    }
+
+    private double projectedRadius(Vec3 axis) {
+        return halfExtents.x * Math.abs(axis.dot(axisX()))
+                + halfExtents.y * Math.abs(axis.dot(axisY()))
+                + halfExtents.z * Math.abs(axis.dot(axisZ()));
+    }
+
+    private boolean sameBasis(OrientedBox other) {
+        return axisX().equals(other.axisX()) && axisY().equals(other.axisY()) && axisZ().equals(other.axisZ());
+    }
+
+    private boolean sameExtents(OrientedBox other) {
+        return Math.abs(halfExtents.x - other.halfExtents.x) <= EXTENT_TOLERANCE
+                && Math.abs(halfExtents.y - other.halfExtents.y) <= EXTENT_TOLERANCE
+                && Math.abs(halfExtents.z - other.halfExtents.z) <= EXTENT_TOLERANCE;
+    }
+
+    private Quaterniond rotation() {
+        Vec3 axisX = axisX();
+        Vec3 axisY = axisY();
+        Vec3 axisZ = axisZ();
+        if (axisX.cross(axisY).dot(axisZ) < 0.0) {
+            axisZ = axisZ.scale(-1.0);
+        }
+        return new Quaterniond().setFromNormalized(new Matrix3d(
+                axisX.x, axisX.y, axisX.z, axisY.x, axisY.y, axisY.z, axisZ.x, axisZ.y, axisZ.z)).normalize();
+    }
+
+    private OrientedBox atRotation(Vec3 position, Quaterniond rotation, Vector3d axis) {
+        return new OrientedBox(position, halfExtents,
+                toVec3(rotation.transform(1.0, 0.0, 0.0, axis)),
+                toVec3(rotation.transform(0.0, 1.0, 0.0, axis)),
+                toVec3(rotation.transform(0.0, 0.0, 1.0, axis)));
+    }
+
+    private static double rotationDistance(Quaterniond first, Quaterniond second) {
+        double cosine = first.x * second.x + first.y * second.y + first.z * second.z + first.w * second.w;
+        return 2.0 * Math.acos(Math.min(1.0, Math.abs(cosine)));
+    }
+
+    private static Vec3 toVec3(Vector3d vector) {
+        return new Vec3(vector.x, vector.y, vector.z);
+    }
+
+    private static boolean isUnit(Vec3 axis) {
+        return Math.abs(axis.lengthSqr() - 1.0) <= BASIS_TOLERANCE;
+    }
+
+    private static boolean isFinite(Vec3 vector) {
+        return Double.isFinite(vector.x) && Double.isFinite(vector.y) && Double.isFinite(vector.z);
+    }
+}

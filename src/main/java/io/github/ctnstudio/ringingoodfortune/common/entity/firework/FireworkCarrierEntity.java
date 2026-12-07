@@ -3,8 +3,14 @@ package io.github.ctnstudio.ringingoodfortune.common.entity.firework;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.IronBasinBlock;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
+import io.github.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
+import io.github.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
-import java.util.Comparator;
+import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
+import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
+import io.github.ctnstudio.ringingoodfortune.util.entity.BasinHeadLandingUtil;
+import java.util.LinkedHashSet;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -18,7 +24,6 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     private static final double CONTACT_MARGIN = 0.1;
-    private static final double MIN_TOP_OVERLAP = 0.05;
 
     protected FireworkCarrierEntity(EntityType<? extends FireworkCarrierEntity> type, Level level) {
         super(type, level);
@@ -46,11 +51,16 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         if (!(level() instanceof ServerLevel server) || !isAddedToLevel() || isRemoved() || carriedBasin() != null) {
             return;
         }
-        double entityTop = getBoundingBox().maxY;
-        if (blockTop != null && catchBasin(server, blockTop.getY(), blockTop.getY())) {
-            return;
+        OrientedBox carrierBox = EntityContactBoxes.at(this);
+        OrientedBox top = BasinHeadLandingUtil.riderZone(carrierBox, -0.05, CONTACT_MARGIN);
+        if (blockTop != null) {
+            double difference = blockTop.getY() - BasinHeadLandingUtil.topCenter(carrierBox).y;
+            OrientedBox originalTop = BasinHeadLandingUtil.shifted(top, new Vec3(0.0, difference, 0.0));
+            if (catchBasin(server, originalTop, originalTop)) {
+                return;
+            }
         }
-        if (!catchBasin(server, entityTop, entityTop) && blockTop != null) {
+        if (!catchBasin(server, top, top) && blockTop != null) {
             convertBasinBlock(server, blockTop, this);
         }
     }
@@ -67,10 +77,24 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     }
 
     protected final boolean moveInFlight(ServerLevel server, Vec3 movement) {
-        double oldTop = getBoundingBox().maxY;
+        Vec3 oldPosition = position();
+        OrientedBox oldTop = BasinHeadLandingUtil.riderZone(EntityContactBoxes.at(this), -0.05, CONTACT_MARGIN);
         move(MoverType.SELF, movement);
-        double newTop = getBoundingBox().maxY;
-        boolean caught = movement.y > 0.0 && newTop >= oldTop && carriedBasin() == null && catchBasin(server, oldTop, newTop);
+        OrientedBox newTop = BasinHeadLandingUtil.riderZone(EntityContactBoxes.at(this), -0.05, CONTACT_MARGIN);
+        if (movement.y <= 0.0 || newTop.center().y < oldTop.center().y || carriedBasin() != null
+                || level() != server || !BasinHeadLandingEvents.isContinuous(this, oldPosition)) {
+            return false;
+        }
+
+        boolean caught = catchBasin(server, oldTop, newTop);
+        if (!caught) {
+            Vec3 endPosition = position();
+            BasinHeadLandingEvents.queueCarrierCatch(server, () -> {
+                if (isAlive() && level() == server && carriedBasin() == null && position().equals(endPosition)) {
+                    catchBasin(server, oldTop, newTop);
+                }
+            });
+        }
         if (caught && verticalCollision && !verticalCollisionBelow) {
             Vec3 velocity = getDeltaMovement();
             setDeltaMovement(velocity.x, movement.y, velocity.z);
@@ -78,15 +102,43 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         return caught;
     }
 
-    private boolean catchBasin(ServerLevel server, double fromTop, double toTop) {
-        AABB box = getBoundingBox();
-        AABB search = new AABB(box.minX + MIN_TOP_OVERLAP, fromTop - CONTACT_MARGIN, box.minZ + MIN_TOP_OVERLAP,
-                box.maxX - MIN_TOP_OVERLAP, toTop + CONTACT_MARGIN, box.maxZ - MIN_TOP_OVERLAP);
-        return server.getEntitiesOfClass(FlyingBasinEntity.class, search, basin -> basin.isAlive()
+    private boolean catchBasin(ServerLevel server, OrientedBox topStart, OrientedBox topEnd) {
+        AABB bounds = BasinHeadLandingUtil.sweptBounds(topStart, topEnd);
+        var candidates = new LinkedHashSet<>(server.getEntitiesOfClass(FlyingBasinEntity.class,
+                bounds.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN)));
+        if (topStart != topEnd) {
+            candidates.addAll(BasinHeadLandingEvents.movingBasins(server, bounds));
+        }
+        return candidates.stream().filter(basin -> basin.isAlive() && basin.level() == server
                         && !basin.isPassenger() && !basin.isAirborne() && !basin.wasReleasedThisTick()
-                        && basin.getY() >= fromTop - CONTACT_MARGIN && basin.getY() <= toTop + CONTACT_MARGIN)
-                .stream().sorted(Comparator.comparingDouble(basin -> basin.distanceToSqr(this)))
-                .anyMatch(this::attachBasin);
+                        && !EntityMotionEvents.isDiscontinuous(server, basin))
+                .map(basin -> Map.entry(basin, catchTime(server, topStart, topEnd, bounds, basin)))
+                .filter(candidate -> Double.isFinite(candidate.getValue()))
+                .sorted(Map.Entry.<FlyingBasinEntity, Double>comparingByValue()
+                        .thenComparingDouble(candidate -> candidate.getKey().distanceToSqr(this)))
+                .anyMatch(candidate -> attachBasin(candidate.getKey()));
+    }
+
+    private double catchTime(ServerLevel server, OrientedBox topStart, OrientedBox topEnd, AABB bounds, FlyingBasinEntity basin) {
+        OrientedBox basinEnd = EntityContactBoxes.at(basin);
+        OrientedBox bottomEnd = BasinHeadLandingUtil.faceLayer(basinEnd, false);
+        if (topStart == topEnd) {
+            return topEnd.intersects(bottomEnd) ? 0.0 : Double.POSITIVE_INFINITY;
+        }
+
+        OrientedBox basinStart = BasinHeadLandingEvents.startBox(server, basin, basinEnd);
+        if (basinStart == null) {
+            return topEnd.intersects(bottomEnd) ? 1.0 : Double.POSITIVE_INFINITY;
+        }
+        OrientedBox bottomStart = BasinHeadLandingUtil.faceLayer(basinStart, false);
+        Vec3 up = BasinHeadLandingUtil.upAxis(topStart);
+        double startGap = bottomStart.center().subtract(topStart.center()).dot(up);
+        double endGap = bottomEnd.center().subtract(topEnd.center()).dot(up);
+        if (startGap < -CONTACT_MARGIN || endGap >= startGap
+                || !bounds.intersects(BasinHeadLandingUtil.sweptBounds(bottomStart, bottomEnd))) {
+            return Double.POSITIVE_INFINITY;
+        }
+        return topStart.sweep(topEnd, bottomStart, bottomEnd);
     }
 
     private boolean attachBasin(FlyingBasinEntity basin) {
@@ -121,9 +173,12 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
 
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction move) {
-        if (passenger instanceof FlyingBasinEntity) {
-            if (!(level() instanceof ServerLevel server) || server.hasChunkAt(blockPosition())) {
-                move.accept(passenger, getX(), getBoundingBox().maxY, getZ());
+        if (passenger instanceof FlyingBasinEntity basin) {
+            Vec3 top = BasinHeadLandingUtil.topCenter(EntityContactBoxes.at(this));
+            Vec3 bottomOffset = BasinHeadLandingUtil.bottomCenter(EntityContactBoxes.at(basin)).subtract(basin.position());
+            Vec3 position = top.subtract(bottomOffset);
+            if (!(level() instanceof ServerLevel server) || server.hasChunkAt(BlockPos.containing(position))) {
+                move.accept(basin, position.x, position.y, position.z);
             }
         } else {
             super.positionRider(passenger, move);
