@@ -18,4 +18,4 @@ CTNStudio 的 Minecraft 春节模组。本分支 `neo/1.21.1_dev` 面向 Minecra
 
 ## 许可
 
-项目原创内容采用 [All Rights Reserved](LICENSE)。NeoForge MDK 模板文件适用其[原始 MIT 许可](TEMPLATE_LICENSE.txt)。开发环境使用的 Mojang 映射另有[许可说明](https://github.com/NeoForged/NeoForm/blob/main/Mojang.md)。
+项目原创代码采用 MIT 许可，原创美术与音频资源保留所有权利（详见 [LICENSE](LICENSE)）。NeoForge MDK 模板文件适用其[原始 MIT 许可](TEMPLATE_LICENSE.txt)。开发环境使用的 Mojang 映射另有[许可说明](https://github.com/NeoForged/NeoForm/blob/main/Mojang.md)。
