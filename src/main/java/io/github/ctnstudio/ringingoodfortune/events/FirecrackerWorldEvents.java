@@ -4,6 +4,9 @@ import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.IronBasinBlock;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
@@ -13,6 +16,7 @@ import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SnapCracker
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -25,10 +29,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -91,19 +95,29 @@ public class FirecrackerWorldEvents {
             ammo.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID()));
         }
 
-        ThrowableItemProjectile projectile = isFirecracker
-                ? new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), server)
-                : new ThrownSnapCracker(ModEntityTypes.THROWN_SNAP_CRACKER.get(), server);
-        projectile.setOwner(player);
-        projectile.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
-        projectile.setItem(ammo);
-        projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F,
-                power * BOW_LAUNCH_MULTIPLIER, 0.5F);
-
-        if (server.addFreshEntity(projectile)) {
-            if (projectile instanceof ThrownFirecracker thrown) {
+        boolean spawned;
+        if (isFirecracker) {
+            ThrownFirecracker thrown = new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), server);
+            thrown.setOwner(player);
+            thrown.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
+            thrown.setItem(ammo);
+            thrown.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F,
+                    power * BOW_LAUNCH_MULTIPLIER, 0.5F);
+            spawned = server.addFreshEntity(thrown);
+            if (spawned) {
                 thrown.checkFuse(server);
             }
+        } else {
+            ThrownSnapCracker snap = new ThrownSnapCracker(ModEntityTypes.THROWN_SNAP_CRACKER.get(), server);
+            snap.setOwner(player);
+            snap.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
+            snap.setItem(ammo);
+            snap.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F,
+                    power * BOW_LAUNCH_MULTIPLIER, 0.5F);
+            spawned = server.addFreshEntity(snap);
+        }
+
+        if (spawned) {
             if (!player.getAbilities().instabuild) {
                 offhand.shrink(1);
             }
@@ -122,37 +136,132 @@ public class FirecrackerWorldEvents {
     @SubscribeEvent
     public static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         ItemStack stack = event.getItemStack();
-        if (!stack.is(Items.BUCKET)) {
+        Level level = event.getLevel();
+        BlockPos pos = event.getPos();
+        Player player = event.getEntity();
+        Direction face = event.getFace() != null ? event.getFace() : Direction.UP;
+
+        if (stack.is(Items.BUCKET)) {
+            Block block = level.getBlockState(pos).getBlock();
+            boolean isFirecracker = block instanceof FirecrackerBlock;
+            boolean isTnt = block instanceof TntBlock;
+            boolean forceEntity = player.isShiftKeyDown();
+            if (!isFirecracker && !isTnt && !forceEntity) {
+                return;
+            }
+
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+            if (level instanceof ServerLevel server) {
+                Vec3 spawnPos = IronBasinItem.computeEntitySpawnPos(pos, face, isFirecracker, isTnt);
+                spawnBucketBasin(server, player, stack, spawnPos);
+            }
+            return;
+        }
+
+        if (player.isShiftKeyDown() && (stack.is(ModItems.FESTIVAL_FIREWORK.get()) || stack.is(ModItems.BIG_FIREWORK.get()))) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+            if (level instanceof ServerLevel server) {
+                Vec3 spawnPos = IronBasinItem.computeEntitySpawnPos(pos, face, false, false);
+                spawnFireworkProp(server, player, stack, spawnPos);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void entityInteract(PlayerInteractEvent.EntityInteract event) {
+        Player player = event.getEntity();
+        if (!player.isShiftKeyDown()) {
+            return;
+        }
+
+        ItemStack stack = event.getItemStack();
+        boolean supported = stack.is(ModItems.IRON_BASIN.get())
+                || stack.is(Items.BUCKET)
+                || stack.is(ModItems.FIRECRACKER.get())
+                || stack.is(ModItems.FESTIVAL_FIREWORK.get())
+                || stack.is(ModItems.BIG_FIREWORK.get());
+        if (!supported) {
             return;
         }
 
         Level level = event.getLevel();
-        BlockPos pos = event.getPos();
-        Block block = level.getBlockState(pos).getBlock();
-        boolean isFirecracker = block instanceof FirecrackerBlock;
-        boolean isTnt = block instanceof TntBlock;
-        boolean forceEntity = event.getEntity().isShiftKeyDown();
-        if (!isFirecracker && !isTnt && !forceEntity) {
-            return;
-        }
-
+        Entity target = event.getTarget();
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
         if (!(level instanceof ServerLevel server)) {
             return;
         }
 
-        Direction face = event.getFace() != null ? event.getFace() : Direction.UP;
-        Vec3 spawnPos = IronBasinItem.computeEntitySpawnPos(pos, face, isFirecracker, isTnt);
+        Vec3 topPos = new Vec3(target.getX(), target.getBoundingBox().maxY + 0.02, target.getZ());
+        if (stack.is(ModItems.IRON_BASIN.get())) {
+            FlyingBasinEntity basin = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), server);
+            basin.setBucket(false);
+            basin.setInverted(true);
+            basin.setPos(topPos.x, topPos.y, topPos.z);
+            if (server.addFreshEntity(basin)) {
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
+                }
+                server.playSound(null, topPos.x, topPos.y, topPos.z, SoundEvents.LANTERN_PLACE,
+                        SoundSource.BLOCKS, 0.9F, 0.85F);
+            }
+        } else if (stack.is(Items.BUCKET)) {
+            spawnBucketBasin(server, player, stack, topPos);
+        } else if (stack.is(ModItems.FIRECRACKER.get())) {
+            ThrownFirecracker placed = new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), server);
+            placed.setOwner(player);
+            placed.setPos(topPos.x, topPos.y, topPos.z);
+            placed.setItem(stack.copyWithCount(1));
+            if (server.addFreshEntity(placed)) {
+                boolean lit = stack.has(ModDataComponents.FUSE.get());
+                if (lit || !player.getAbilities().instabuild) {
+                    stack.shrink(1);
+                }
+                server.playSound(null, topPos.x, topPos.y, topPos.z, SoundEvents.BAMBOO_PLACE,
+                        SoundSource.BLOCKS, 0.8F, 1.1F);
+                placed.checkFuse(server);
+            }
+        } else {
+            spawnFireworkProp(server, player, stack, topPos);
+        }
+    }
+
+    private static void spawnBucketBasin(ServerLevel server, Player player, ItemStack stack, Vec3 spawnPos) {
         FlyingBasinEntity basin = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), server);
         basin.setBucket(true);
         basin.setInverted(true);
         basin.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
         if (server.addFreshEntity(basin)) {
-            if (!event.getEntity().getAbilities().instabuild) {
+            if (!player.getAbilities().instabuild) {
                 stack.shrink(1);
             }
-            server.playSound(null, pos, SoundEvents.LANTERN_PLACE, SoundSource.BLOCKS, 0.9F, 0.85F);
+            server.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z, SoundEvents.LANTERN_PLACE,
+                    SoundSource.BLOCKS, 0.9F, 0.85F);
+        }
+    }
+
+    private static void spawnFireworkProp(ServerLevel server, Player player, ItemStack stack, Vec3 spawnPos) {
+        boolean spawned;
+        if (stack.is(ModItems.FESTIVAL_FIREWORK.get())) {
+            FestivalFireworkEntity firework = new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), server);
+            firework.setIgnited(false);
+            firework.setFuseTicks(0);
+            firework.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
+            spawned = server.addFreshEntity(firework);
+        } else {
+            RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
+            firework.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
+            spawned = server.addFreshEntity(firework);
+        }
+
+        if (spawned) {
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
+            server.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z, SoundEvents.BAMBOO_PLACE,
+                    SoundSource.BLOCKS, 0.85F, 1.0F);
         }
     }
 
@@ -217,6 +326,14 @@ public class FirecrackerWorldEvents {
 
         for (FlyingBasinEntity basin : basins) {
             basin.launchFromBlast(center, launcher, power);
+        }
+
+        List<PhysicsPropEntity> otherProps = server.getEntitiesOfClass(PhysicsPropEntity.class,
+                new AABB(center, center).inflate(range),
+                prop -> !(prop instanceof FlyingBasinEntity) && prop.isAlive()
+                        && prop.position().distanceToSqr(center) <= rangeSqr);
+        for (PhysicsPropEntity prop : otherProps) {
+            prop.applyBlastImpulse(center, power, 0.75F, 1.2F);
         }
     }
 

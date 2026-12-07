@@ -9,6 +9,8 @@ import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerTraject
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -22,6 +24,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.Vec3;
 
 public class FirecrackerItem extends BlockItem {
     public static final int FULL_CHARGE_TICKS = 20;
@@ -35,7 +38,28 @@ public class FirecrackerItem extends BlockItem {
     public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
         ItemStack stack = context.getItemInHand();
-        if (player != null && !player.isSecondaryUseActive()
+        if (player != null && player.isSecondaryUseActive()) {
+            if (context.getLevel() instanceof ServerLevel server) {
+                Vec3 spawnPos = IronBasinItem.computeEntitySpawnPos(
+                        context.getClickedPos(), context.getClickedFace(), false, false);
+                ThrownFirecracker placed = new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), server);
+                placed.setOwner(player);
+                placed.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
+                placed.setItem(stack.copyWithCount(1));
+                if (server.addFreshEntity(placed)) {
+                    boolean lit = stack.has(ModDataComponents.FUSE.get());
+                    if (lit || !player.getAbilities().instabuild) {
+                        stack.shrink(1);
+                    }
+                    server.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z,
+                            SoundEvents.BAMBOO_PLACE, SoundSource.BLOCKS, 0.8F, 1.1F);
+                    placed.checkFuse(server);
+                }
+            }
+            return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        }
+
+        if (player != null
                 && (stack.has(ModDataComponents.FUSE.get()) || FuseIgnitionUtil.findIgnitionHand(player, context.getHand()) != null)) {
             return InteractionResult.PASS;
         }

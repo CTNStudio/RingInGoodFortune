@@ -1,5 +1,6 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.firework;
 
+import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
@@ -27,14 +28,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-public class RideableFireworkEntity extends Entity {
+public class RideableFireworkEntity extends PhysicsPropEntity {
     public static final int DEFAULT_FUSE_TICKS = 20;
     public static final int MAX_FLIGHT_TICKS = 45;
     private static final double PASSENGER_OFFSET_Y = 0.95;
     private static final double LAUNCH_SPEED_Y = 0.85;
     private static final double ACCELERATION_Y = 0.03;
     private static final double MAX_SPEED_Y = 1.45;
-    private static final double STANDBY_GRAVITY = 0.04;
     private static final double RENDER_DISTANCE_SQR = 16384.0;
     private static final String IGNITED_TAG = "Ignited";
     private static final String FUSE_TICKS_TAG = "FuseTicks";
@@ -53,7 +53,6 @@ public class RideableFireworkEntity extends Entity {
 
     public RideableFireworkEntity(EntityType<? extends RideableFireworkEntity> type, Level level) {
         super(type, level);
-        this.noPhysics = false;
     }
 
     public boolean isIgnited() {
@@ -85,9 +84,15 @@ public class RideableFireworkEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
         builder.define(IGNITED, false);
         builder.define(FUSE_TICKS, 0);
         builder.define(FLIGHT_TICKS, 0);
+    }
+
+    @Override
+    protected boolean shouldSimulatePhysics() {
+        return !isIgnited();
     }
 
     @Override
@@ -180,7 +185,6 @@ public class RideableFireworkEntity extends Entity {
         super.tick();
 
         if (!isIgnited()) {
-            tickStandby();
             return;
         }
 
@@ -216,19 +220,10 @@ public class RideableFireworkEntity extends Entity {
         }
     }
 
-    private void tickStandby() {
-        if (!isNoGravity()) {
-            setDeltaMovement(0.0, getDeltaMovement().y - STANDBY_GRAVITY, 0.0);
-        }
-        move(MoverType.SELF, getDeltaMovement());
-        if (onGround()) {
-            setDeltaMovement(Vec3.ZERO);
-        }
-    }
-
     private void launch(ServerLevel server) {
         setDeltaMovement(0.0, LAUNCH_SPEED_Y, 0.0);
-        hasImpulse = true;
+        this.hasImpulse = true;
+        this.hurtMarked = true;
         server.playSound(null, getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_LAUNCH,
                 SoundSource.AMBIENT, 3.5F, 0.85F);
     }
@@ -285,6 +280,7 @@ public class RideableFireworkEntity extends Entity {
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
         entityData.set(IGNITED, tag.getBoolean(IGNITED_TAG));
         setFuseTicks(tag.getInt(FUSE_TICKS_TAG));
         setFlightTicks(tag.getInt(FLIGHT_TICKS_TAG));
@@ -293,6 +289,7 @@ public class RideableFireworkEntity extends Entity {
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
         tag.putBoolean(IGNITED_TAG, isIgnited());
         tag.putInt(FUSE_TICKS_TAG, getFuseTicks());
         tag.putInt(FLIGHT_TICKS_TAG, getFlightTicks());
