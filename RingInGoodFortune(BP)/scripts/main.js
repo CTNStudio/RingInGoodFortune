@@ -21,10 +21,14 @@ function popOnImpact(event) {
 
   // 2.x 的 applyKnockback 只收 (VectorXZ, 竖直强度)，旧的四参数写法会直接抛错
   for (const target of dimension.getEntities({ location: { x, y, z }, maxDistance: KNOCKBACK_RADIUS })) {
-    if (target.typeId === SNAP_CRACKER_PROJECTILE) continue;
+    if (!target.isValid || target.typeId === SNAP_CRACKER_PROJECTILE) continue;
+
     const dx = target.x - x;
     const dz = target.z - z;
-    const distance = Math.hypot(dx, dz) || 1;
+    const distance = Math.hypot(dx, dz);
+    // 同一个方块上时 distance 为 0，实体已被回收时坐标为 NaN，两种情况都不推
+    if (!(distance >= 0.01)) continue;
+
     target.applyKnockback(
       {
         x: (dx / distance) * KNOCKBACK_HORIZONTAL,
