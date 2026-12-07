@@ -5,6 +5,8 @@ const BURST_PARTICLE = "ring_in_good_fortune:snap_cracker_burst";
 const POP_SOUND = "firework.blast";
 // 摔炮是轻蹦档：只推一下周围实体，不产生爆炸、不伤方块
 const KNOCKBACK_RADIUS = 1.5;
+const KNOCKBACK_HORIZONTAL = 0.35;
+const KNOCKBACK_VERTICAL = 0.2;
 
 function popOnImpact(event) {
   // 命中后实体可能已被引擎回收，typeId 仍可读，所以不先判 isValid
@@ -17,12 +19,19 @@ function popOnImpact(event) {
   dimension.playSound(POP_SOUND, { x, y, z });
   dimension.spawnParticle(BURST_PARTICLE, { x, y, z });
 
+  // 2.x 的 applyKnockback 只收 (VectorXZ, 竖直强度)，旧的四参数写法会直接抛错
   for (const target of dimension.getEntities({ location: { x, y, z }, maxDistance: KNOCKBACK_RADIUS })) {
     if (target.typeId === SNAP_CRACKER_PROJECTILE) continue;
     const dx = target.x - x;
     const dz = target.z - z;
     const distance = Math.hypot(dx, dz) || 1;
-    target.applyKnockback(dx / distance, dz / distance, 0.15, 0.6);
+    target.applyKnockback(
+      {
+        x: (dx / distance) * KNOCKBACK_HORIZONTAL,
+        z: (dz / distance) * KNOCKBACK_HORIZONTAL,
+      },
+      KNOCKBACK_VERTICAL
+    );
   }
 
   if (projectile.isValid) {
