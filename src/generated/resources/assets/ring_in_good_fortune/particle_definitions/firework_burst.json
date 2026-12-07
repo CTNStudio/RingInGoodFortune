@@ -1,0 +1,70 @@
+{
+  "format_version": "1.10.0",
+  "particle_effect": {
+    "components": {
+      "minecraft:emitter_lifetime_once": {
+        "active_time": 0.1
+      },
+      "minecraft:emitter_rate_instant": {
+        "num_particles": 36
+      },
+      "minecraft:emitter_shape_sphere": {
+        "direction": "outwards",
+        "radius": 0.15
+      },
+      "minecraft:particle_appearance_billboard": {
+        "facing_camera_mode": "rotate_xyz",
+        "size": [
+          0.11,
+          0.11
+        ],
+        "uv": {
+          "texture_height": 1,
+          "texture_width": 1,
+          "uv": [
+            0,
+            0
+          ],
+          "uv_size": [
+            1,
+            1
+          ]
+        }
+      },
+      "minecraft:particle_appearance_tinting": {
+        "color": {
+          "gradient": {
+            "0.0": "#FFFFF0B8",
+            "0.35": "#FFFF4A3D",
+            "0.75": "#FFFFB830",
+            "1.0": "#00D92626"
+          },
+          "interpolant": "v.particle_age / v.particle_lifetime"
+        }
+      },
+      "minecraft:particle_initial_speed": "math.random(2.4, 4.8)",
+      "minecraft:particle_initial_spin": {
+        "rotation": "math.random(0, 360)",
+        "rotation_rate": "math.random(-260, 260)"
+      },
+      "minecraft:particle_lifetime_expression": {
+        "max_lifetime": "math.random(0.65, 1.15)"
+      },
+      "minecraft:particle_motion_dynamic": {
+        "linear_acceleration": [
+          0,
+          -3.2,
+          0
+        ],
+        "linear_drag_coefficient": 1.8
+      }
+    },
+    "description": {
+      "basic_render_parameters": {
+        "material": "particles_blend",
+        "texture": "ring_in_good_fortune:firework_star"
+      },
+      "identifier": "ring_in_good_fortune:firework_burst"
+    }
+  }
+}

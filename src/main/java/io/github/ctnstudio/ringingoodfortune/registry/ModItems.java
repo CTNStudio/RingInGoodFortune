@@ -3,7 +3,11 @@ package io.github.ctnstudio.ringingoodfortune.registry;
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SnapCrackerItem;
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -13,6 +17,12 @@ public final class ModItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RingInGoodFortune.MOD_ID);
 
     public static final DeferredItem<FirecrackerItem> FIRECRACKER = registerFirecrackerBlockItem(ModBlocks.FIRECRACKER);
+    public static final DeferredItem<SnapCrackerItem> SNAP_CRACKER =
+            ITEMS.register("snap_cracker", () -> new SnapCrackerItem(new Item.Properties()));
+    public static final DeferredItem<SparklerItem> SPARKLER =
+            ITEMS.register("sparkler", () -> new SparklerItem(new Item.Properties()));
+    public static final DeferredItem<BlockItem> FESTIVAL_FIREWORK = registerBlockItem(ModBlocks.FESTIVAL_FIREWORK);
+    public static final DeferredItem<BlockItem> BIG_FIREWORK = registerBlockItem(ModBlocks.BIG_FIREWORK);
 
     private ModItems() {}
 
@@ -22,5 +32,9 @@ public final class ModItems {
 
     private static DeferredItem<FirecrackerItem> registerFirecrackerBlockItem(DeferredBlock<FirecrackerBlock> block) {
         return ITEMS.register(block.getId().getPath(), () -> new FirecrackerItem(block.get(), new Item.Properties()));
+    }
+
+    private static DeferredItem<BlockItem> registerBlockItem(DeferredBlock<? extends Block> block) {
+        return ITEMS.register(block.getId().getPath(), () -> new BlockItem(block.get(), new Item.Properties()));
     }
 }

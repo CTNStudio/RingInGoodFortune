@@ -1,7 +1,10 @@
 package io.github.ctnstudio.ringingoodfortune.registry;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
+import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -16,6 +19,18 @@ public final class ModEntityTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<ThrownFirecracker>> THROWN_FIRECRACKER =
             ENTITIES.register("firecracker", id -> EntityType.Builder.<ThrownFirecracker>of(ThrownFirecracker::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(3)
+                    .build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<ThrownSnapCracker>> THROWN_SNAP_CRACKER =
+            ENTITIES.register("thrown_snap_cracker", id -> EntityType.Builder.<ThrownSnapCracker>of(ThrownSnapCracker::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(10)
+                    .build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<FestivalFireworkEntity>> FESTIVAL_FIREWORK =
+            ENTITIES.register("festival_firework", id -> EntityType.Builder.<FestivalFireworkEntity>of(FestivalFireworkEntity::new, MobCategory.MISC)
+                    .sized(0.4F, 0.65F).clientTrackingRange(8).updateInterval(1)
+                    .build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<RideableFireworkEntity>> RIDEABLE_FIREWORK =
+            ENTITIES.register("rideable_firework", id -> EntityType.Builder.<RideableFireworkEntity>of(RideableFireworkEntity::new, MobCategory.MISC)
+                    .sized(0.65F, 0.95F).clientTrackingRange(10).updateInterval(1)
                     .build(id.toString()));
 
     private ModEntityTypes() {}

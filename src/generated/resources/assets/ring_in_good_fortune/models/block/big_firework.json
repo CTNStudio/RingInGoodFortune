@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#top"
+        },
+        "east": {
+          "texture": "#body"
+        },
+        "north": {
+          "texture": "#body"
+        },
+        "south": {
+          "texture": "#body"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "west": {
+          "texture": "#body"
+        }
+      },
+      "from": [
+        3,
+        0,
+        3
+      ],
+      "to": [
+        13,
+        15,
+        13
+      ]
+    }
+  ],
+  "textures": {
+    "body": "ring_in_good_fortune:block/big_firework_body",
+    "particle": "ring_in_good_fortune:block/big_firework_body",
+    "top": "ring_in_good_fortune:block/big_firework_top"
+  }
+}

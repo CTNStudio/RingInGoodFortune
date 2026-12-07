@@ -21,10 +21,15 @@ public final class ModBlockLoot extends BlockLootSubProvider {
         add(ModBlocks.FIRECRACKER.get(), createSingleItemTable(ModItems.FIRECRACKER.get())
                 .apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
                         .include(ModDataComponents.FUSE.get())));
+        dropSelf(ModBlocks.FESTIVAL_FIREWORK.get());
+        dropSelf(ModBlocks.BIG_FIREWORK.get());
     }
 
     @Override
     protected Iterable<Block> getKnownBlocks() {
-        return List.of(ModBlocks.FIRECRACKER.get());
+        return List.of(
+                ModBlocks.FIRECRACKER.get(),
+                ModBlocks.FESTIVAL_FIREWORK.get(),
+                ModBlocks.BIG_FIREWORK.get());
     }
 }

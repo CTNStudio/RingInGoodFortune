@@ -7,6 +7,7 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
 import net.minecraft.world.item.Items;
 
@@ -23,6 +24,46 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .requires(Items.BAMBOO)
                 .requires(Items.GUNPOWDER)
                 .unlockedBy("has_gunpowder", has(Items.GUNPOWDER))
+                .save(recipeOutput);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.SNAP_CRACKER.get(), 4)
+                .requires(Items.PAPER)
+                .requires(Items.SAND)
+                .requires(Items.GUNPOWDER)
+                .unlockedBy("has_gunpowder", has(Items.GUNPOWDER))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.SPARKLER.get(), 2)
+                .pattern(" G ")
+                .pattern(" N ")
+                .pattern(" S ")
+                .define('G', Items.GUNPOWDER)
+                .define('N', Items.GOLD_NUGGET)
+                .define('S', Items.STICK)
+                .unlockedBy("has_gunpowder", has(Items.GUNPOWDER))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.FESTIVAL_FIREWORK.get())
+                .pattern("PRP")
+                .pattern("PGP")
+                .pattern("BGB")
+                .define('P', Items.PAPER)
+                .define('R', Items.RED_DYE)
+                .define('G', Items.GUNPOWDER)
+                .define('B', Items.BAMBOO)
+                .unlockedBy("has_gunpowder", has(Items.GUNPOWDER))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.BIG_FIREWORK.get())
+                .pattern("GRG")
+                .pattern("PFP")
+                .pattern("BGB")
+                .define('G', Items.GUNPOWDER)
+                .define('R', Items.RED_DYE)
+                .define('P', Items.PAPER)
+                .define('F', ModItems.FESTIVAL_FIREWORK.get())
+                .define('B', Items.BAMBOO)
+                .unlockedBy("has_festival_firework", has(ModItems.FESTIVAL_FIREWORK.get()))
                 .save(recipeOutput);
     }
 }

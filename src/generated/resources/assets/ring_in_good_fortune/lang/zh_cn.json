@@ -1,5 +1,17 @@
 {
+  "block.ring_in_good_fortune.big_firework": "大烟花",
+  "block.ring_in_good_fortune.festival_firework": "春节烟花",
   "block.ring_in_good_fortune.firecracker": "小鞭炮",
+  "creative.ring_in_good_fortune.all": "全部",
+  "creative.ring_in_good_fortune.category.festivities": "节庆用品",
+  "creative.ring_in_good_fortune.category.select": "选择分类",
+  "creative.ring_in_good_fortune.group.firecrackers": "鞭炮",
+  "creative.ring_in_good_fortune.other": "其他",
+  "entity.ring_in_good_fortune.festival_firework": "春节烟花",
   "entity.ring_in_good_fortune.firecracker": "小鞭炮",
+  "entity.ring_in_good_fortune.rideable_firework": "大烟花",
+  "entity.ring_in_good_fortune.thrown_snap_cracker": "摔炮",
+  "item.ring_in_good_fortune.snap_cracker": "摔炮",
+  "item.ring_in_good_fortune.sparkler": "仙女棒",
   "itemGroup.ring_in_good_fortune.main": "年声送福"
 }

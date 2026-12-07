@@ -1,5 +1,17 @@
 {
+  "block.ring_in_good_fortune.big_firework": "Big Firework",
+  "block.ring_in_good_fortune.festival_firework": "Festival Firework",
   "block.ring_in_good_fortune.firecracker": "Small Firecracker",
+  "creative.ring_in_good_fortune.all": "All",
+  "creative.ring_in_good_fortune.category.festivities": "Festive Supplies",
+  "creative.ring_in_good_fortune.category.select": "Select Category",
+  "creative.ring_in_good_fortune.group.firecrackers": "Firecrackers",
+  "creative.ring_in_good_fortune.other": "Other",
+  "entity.ring_in_good_fortune.festival_firework": "Festival Firework",
   "entity.ring_in_good_fortune.firecracker": "Small Firecracker",
+  "entity.ring_in_good_fortune.rideable_firework": "Big Firework",
+  "entity.ring_in_good_fortune.thrown_snap_cracker": "Snap Cracker",
+  "item.ring_in_good_fortune.snap_cracker": "Snap Cracker",
+  "item.ring_in_good_fortune.sparkler": "Sparkler",
   "itemGroup.ring_in_good_fortune.main": "Ring in Good Fortune"
 }

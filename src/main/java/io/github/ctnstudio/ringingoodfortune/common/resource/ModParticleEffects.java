@@ -8,6 +8,10 @@ public final class ModParticleEffects {
             ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "firecracker_burst");
     public static final ResourceLocation FIRECRACKER_SPARK =
             ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "firecracker_spark");
+    public static final ResourceLocation SPARKLER_STAR =
+            ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "sparkler_star");
+    public static final ResourceLocation FIREWORK_BURST =
+            ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "firework_burst");
 
     private ModParticleEffects() {}
 }
