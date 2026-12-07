@@ -3,7 +3,6 @@ package io.github.ctnstudio.ringingoodfortune.data;
 import io.github.ctnstudio.ringingoodfortune.data.client.lang.EnUsLanguageProvider;
 import io.github.ctnstudio.ringingoodfortune.data.client.lang.ZhCnLanguageProvider;
 import io.github.ctnstudio.ringingoodfortune.data.client.model.FirecrackerModelProvider;
-import io.github.ctnstudio.ringingoodfortune.data.client.particle.FirecrackerParticleProvider;
 import io.github.ctnstudio.ringingoodfortune.data.server.advancement.ModAdvancementProvider;
 import io.github.ctnstudio.ringingoodfortune.data.server.loot.ModBlockLoot;
 import io.github.ctnstudio.ringingoodfortune.data.server.recipe.ModRecipeProvider;
@@ -26,7 +25,6 @@ public final class ModDataGenerators {
         generator.addProvider(event.includeClient(), new FirecrackerModelProvider(output, existingFiles));
         generator.addProvider(event.includeClient(), new EnUsLanguageProvider(output));
         generator.addProvider(event.includeClient(), new ZhCnLanguageProvider(output));
-        generator.addProvider(event.includeClient(), new FirecrackerParticleProvider(output));
 
         generator.addProvider(event.includeServer(), new ModEntityTypeTagsProvider(output, registries, existingFiles));
         generator.addProvider(event.includeServer(), new ModRecipeProvider(output, registries));
