@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:block",
+  "functions": [
+    {
+      "components": {
+        "ring_in_good_fortune:honeycomb_waterproof": true
+      },
+      "conditions": [
+        {
+          "block": "ring_in_good_fortune:two_stage_firecracker",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "honeycomb_waterproof": "true"
+          }
+        }
+      ],
+      "function": "minecraft:set_components"
+    }
+  ],
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ring_in_good_fortune:two_stage_firecracker"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "ring_in_good_fortune:blocks/two_stage_firecracker"
+}

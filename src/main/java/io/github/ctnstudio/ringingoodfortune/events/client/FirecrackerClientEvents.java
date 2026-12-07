@@ -13,6 +13,7 @@ import io.github.ctnstudio.ringingoodfortune.client.render.entity.FlyingBasinRen
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.RideableFireworkRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.ThrownFirecrackerRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.ThrownSnapCrackerRenderer;
+import io.github.ctnstudio.ringingoodfortune.client.render.entity.TwoStageFirecrackerRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.hud.BasinOverlay;
 import io.github.ctnstudio.ringingoodfortune.client.render.item.FirecrackerFuseBar;
 import io.github.ctnstudio.ringingoodfortune.client.render.trajectory.FirecrackerTrajectoryPreview;
@@ -22,6 +23,7 @@ import io.github.ctnstudio.ringingoodfortune.events.FirecrackerWorldEvents;
 import io.github.ctnstudio.ringingoodfortune.events.FireworkAimEvents;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FireworkBurstPayload;
+import io.github.ctnstudio.ringingoodfortune.network.clientbound.TwoStageBurstPayload;
 import io.github.ctnstudio.ringingoodfortune.network.serverbound.FireworkAimPayload;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
@@ -60,6 +62,7 @@ public class FirecrackerClientEvents {
     public static void entityTick(EntityTickEvent.Post event) {
         FirecrackerWorldEvents.itemTicked(event);
         FirecrackerEffects.tickSparks(event.getEntity());
+        FireworkEffects.tickTwoStageSparks(event.getEntity());
         FireworkEffects.tickDistantExhaust(event.getEntity());
     }
 
@@ -92,6 +95,8 @@ public class FirecrackerClientEvents {
                 (payload, context) -> FirecrackerEffects.burst(context.player().level(), payload.position()));
         FireworkBurstPayload.register(event, (payload, context) ->
                 FireworkEffects.burst(context.player().level(), payload.position(), payload.large()));
+        TwoStageBurstPayload.register(event, (payload, context) ->
+                FireworkEffects.twoStageBurst(context.player().level(), payload.position(), payload.aerial()));
         FireworkAimPayload.register(event);
     }
 
@@ -136,6 +141,7 @@ public class FirecrackerClientEvents {
         event.registerEntityRenderer(ModEntityTypes.THROWN_FIRECRACKER.get(), ThrownFirecrackerRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.THROWN_SNAP_CRACKER.get(), ThrownSnapCrackerRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.FESTIVAL_FIREWORK.get(), FestivalFireworkRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), TwoStageFirecrackerRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.RIDEABLE_FIREWORK.get(), RideableFireworkRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.FLYING_BASIN.get(), FlyingBasinRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.FIRECRACKER.get(),

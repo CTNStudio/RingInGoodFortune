@@ -9,6 +9,7 @@ import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBas
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
@@ -178,7 +179,8 @@ public class FirecrackerWorldEvents {
             return;
         }
 
-        if (player.isShiftKeyDown() && (stack.is(ModItems.FESTIVAL_FIREWORK.get()) || stack.is(ModItems.BIG_FIREWORK.get()))) {
+        if (player.isShiftKeyDown() && (stack.is(ModItems.FESTIVAL_FIREWORK.get())
+                || stack.is(ModItems.BIG_FIREWORK.get()) || stack.is(ModItems.TWO_STAGE_FIRECRACKER.get()))) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
             if (level instanceof ServerLevel server) {
@@ -198,12 +200,14 @@ public class FirecrackerWorldEvents {
         BlockState state = level.getBlockState(pos);
         boolean firecrackerBlock = state.getBlock() instanceof FirecrackerBlock;
         if (!firecrackerBlock && !state.is(ModBlocks.IRON_BASIN.get())
-                && !state.is(ModBlocks.FESTIVAL_FIREWORK.get()) && !state.is(ModBlocks.BIG_FIREWORK.get())) {
+                && !state.is(ModBlocks.FESTIVAL_FIREWORK.get()) && !state.is(ModBlocks.BIG_FIREWORK.get())
+                && !state.is(ModBlocks.TWO_STAGE_FIRECRACKER.get())) {
             return false;
         }
 
         if (PropInteractionUtil.hasPendingOffhandIgnition(player, hand)
                 && (state.is(ModBlocks.FESTIVAL_FIREWORK.get()) || state.is(ModBlocks.BIG_FIREWORK.get())
+                        || state.is(ModBlocks.TWO_STAGE_FIRECRACKER.get())
                         || firecrackerBlock && !state.getValue(FirecrackerBlock.LIT))) {
             return false;
         }
@@ -262,7 +266,8 @@ public class FirecrackerWorldEvents {
         boolean supported = isBasinItem(stack)
                 || stack.getItem() instanceof FirecrackerItem
                 || stack.is(ModItems.FESTIVAL_FIREWORK.get())
-                || stack.is(ModItems.BIG_FIREWORK.get());
+                || stack.is(ModItems.BIG_FIREWORK.get())
+                || stack.is(ModItems.TWO_STAGE_FIRECRACKER.get());
         if (!supported) {
             return;
         }
@@ -333,6 +338,14 @@ public class FirecrackerWorldEvents {
             firework.setWaterproof(FirecrackerWaterproof.hasCoating(stack));
             firework.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
             spawned = server.addFreshEntity(firework);
+        } else if (stack.is(ModItems.TWO_STAGE_FIRECRACKER.get())) {
+            TwoStageFirecrackerEntity firecracker = new TwoStageFirecrackerEntity(
+                    ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), server);
+            firecracker.setIgnited(false);
+            firecracker.setFuseTicks(0);
+            firecracker.setWaterproof(FirecrackerWaterproof.hasCoating(stack));
+            firecracker.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
+            spawned = server.addFreshEntity(firecracker);
         } else {
             RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
             firework.setWaterproof(FirecrackerWaterproof.hasCoating(stack));

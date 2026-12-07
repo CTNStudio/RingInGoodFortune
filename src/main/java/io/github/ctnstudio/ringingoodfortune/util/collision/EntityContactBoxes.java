@@ -3,6 +3,7 @@ package io.github.ctnstudio.ringingoodfortune.util.collision;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
@@ -92,6 +93,10 @@ public final class EntityContactBoxes {
             return PropLayout.FESTIVAL_FIREWORK;
         }
 
+        if (prop instanceof TwoStageFirecrackerEntity) {
+            return PropLayout.TWO_STAGE_FIRECRACKER;
+        }
+
         if (prop instanceof RideableFireworkEntity) {
             return PropLayout.RIDEABLE_FIREWORK;
         }
@@ -102,6 +107,7 @@ public final class EntityContactBoxes {
     private enum PropLayout {
         FIRECRACKER(2, 4, 4, 12),
         FESTIVAL_FIREWORK(5, 6, 10, 6),
+        TWO_STAGE_FIRECRACKER(5.75, 5, 11.5, 5),
         RIDEABLE_FIREWORK(7.5, 10, 15, 10),
         BASIN(3, 12, 6, 12);
 

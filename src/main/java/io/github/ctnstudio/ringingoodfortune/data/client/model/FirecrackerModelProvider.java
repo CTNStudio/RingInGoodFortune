@@ -21,6 +21,8 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
         simpleBlock(ModBlocks.WATER_FIRECRACKER.get(), waterFirecrackerModel);
         simpleBlockItem(ModBlocks.WATER_FIRECRACKER.get(), waterFirecrackerModel);
         registerExistingBlockModel(ModBlocks.FESTIVAL_FIREWORK);
+        simpleBlock(ModBlocks.TWO_STAGE_FIRECRACKER.get(),
+                models().getExistingFile(modLoc("block/" + ModBlocks.TWO_STAGE_FIRECRACKER.getId().getPath())));
         registerExistingBlockModel(ModBlocks.BIG_FIREWORK);
         registerExistingBlockModel(ModBlocks.IRON_BASIN);
         registerItemModels();
@@ -34,6 +36,7 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
 
     private void registerItemModels() {
         itemModels().basicItem(ModItems.SNAP_CRACKER.get());
+        itemModels().basicItem(ModItems.TWO_STAGE_FIRECRACKER.get());
         var sparklerLit = itemModels().withExistingParent("sparkler_lit", mcLoc("item/generated"))
                 .texture("layer0", modLoc("item/sparkler_lit"));
         itemModels().withExistingParent(ModItems.SPARKLER.getId().getPath(), mcLoc("item/generated"))

@@ -4,6 +4,7 @@ import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 import net.minecraft.core.registries.Registries;
@@ -28,6 +29,10 @@ public final class ModEntityTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<FestivalFireworkEntity>> FESTIVAL_FIREWORK =
             ENTITIES.register("festival_firework", id -> EntityType.Builder.<FestivalFireworkEntity>of(FestivalFireworkEntity::new, MobCategory.MISC)
                     .sized(0.4F, 0.65F).clientTrackingRange(8).updateInterval(1)
+                    .build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<TwoStageFirecrackerEntity>> TWO_STAGE_FIRECRACKER =
+            ENTITIES.register("two_stage_firecracker", id -> EntityType.Builder.<TwoStageFirecrackerEntity>of(TwoStageFirecrackerEntity::new, MobCategory.MISC)
+                    .sized(0.35F, 0.72F).clientTrackingRange(8).updateInterval(1)
                     .build(id.toString()));
     public static final DeferredHolder<EntityType<?>, EntityType<RideableFireworkEntity>> RIDEABLE_FIREWORK =
             ENTITIES.register("rideable_firework", id -> EntityType.Builder.<RideableFireworkEntity>of(RideableFireworkEntity::new, MobCategory.MISC)

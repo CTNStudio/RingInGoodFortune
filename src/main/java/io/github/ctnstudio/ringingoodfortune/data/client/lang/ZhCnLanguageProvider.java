@@ -25,6 +25,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
         add(FireworkAimEvents.CANCELLED_KEY, "已取消烟花选中。");
         add(ModBlocks.FIRECRACKER.get(), "小鞭炮");
         add(ModBlocks.WATER_FIRECRACKER.get(), "水上鞭炮");
+        add(ModBlocks.TWO_STAGE_FIRECRACKER.get(), "二踢脚");
         add(FirecrackerWaterproof.COATED_TOOLTIP, "已上蜡");
         add(FirecrackerWaterproof.FLOATING_TOOLTIP, "可浮在水面");
         add(FirecrackerWaterproof.COATING_HINT, "可上蜡");
@@ -36,6 +37,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
         add(ModEntityTypes.THROWN_FIRECRACKER.get(), "小鞭炮");
         add(ModEntityTypes.THROWN_SNAP_CRACKER.get(), "摔炮");
         add(ModEntityTypes.FESTIVAL_FIREWORK.get(), "春节烟花");
+        add(ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), "二踢脚");
         add(ModEntityTypes.RIDEABLE_FIREWORK.get(), "大烟花");
         add(ModEntityTypes.FLYING_BASIN.get(), "铁盆");
         add(FlyingBasinEntity.BUCKET_NAME_KEY, "铁桶");

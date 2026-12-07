@@ -2,6 +2,8 @@ package io.github.ctnstudio.ringingoodfortune.client.effect.firework;
 
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
+import io.github.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FireworkFlightUtil;
 import net.minecraft.client.Minecraft;
@@ -11,6 +13,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.mesdag.particlestorm.particle.MolangParticleEngine;
+import org.mesdag.particlestorm.particle.ParticleEmitter;
 
 public final class FireworkEffects {
     private static final double VANILLA_RANGE_SQUARED = 32.0 * 32.0;
@@ -32,6 +36,36 @@ public final class FireworkEffects {
         Vec3 velocity = FireworkFlightUtil.exhaust(axis, large ? 0.43 : 0.32);
         firework.level().addParticle(ParticleTypes.FIREWORK, true, bottom.x, bottom.y, bottom.z,
                 velocity.x, velocity.y, velocity.z);
+    }
+
+    public static void tickTwoStageSparks(Entity entity) {
+        if (!entity.level().isClientSide() || !(entity instanceof TwoStageFirecrackerEntity twoStage)
+                || !twoStage.isIgnited() || twoStage.getFuseTicks() <= 0 || (twoStage.tickCount + twoStage.getId()) % 2 != 0) {
+            return;
+        }
+        Vec3 tip = twoStage.fuseTipWorldPosition(1.0F);
+        MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(twoStage.level(), tip, ModParticleEffects.TWO_STAGE_SPARK));
+    }
+
+    public static void twoStageBurst(Level level, Vec3 center, boolean aerial) {
+        if (!level.isClientSide()) {
+            return;
+        }
+        if (!aerial) {
+            MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, center, ModParticleEffects.TWO_STAGE_FLASH_1));
+            MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, center, ModParticleEffects.TWO_STAGE_SMOKE));
+            MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, center.add(0.0, 0.15, 0.0), ModParticleEffects.TWO_STAGE_SPARK));
+            return;
+        }
+        MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, center, ModParticleEffects.TWO_STAGE_FLASH_2));
+        level.addParticle(ParticleTypes.FLASH, center.x, center.y, center.z, 0.0, 0.0, 0.0);
+        double distanceSquared = cameraDistanceSquared(center);
+        if (distanceSquared <= VANILLA_RANGE_SQUARED) {
+            radial(level, center, ParticleTypes.FIREWORK, 36, 0.28, 0.38, false);
+        } else if (inDistantRange(distanceSquared)) {
+            radial(level, center, ParticleTypes.FIREWORK, 14, 0.28, 0.38, true);
+        }
+        radial(level, center, ParticleTypes.FLAME, 16, 0.2, 0.14, false);
     }
 
     public static void burst(Level level, Vec3 center, boolean large) {

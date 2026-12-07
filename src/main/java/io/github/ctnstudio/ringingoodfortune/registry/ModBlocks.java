@@ -5,6 +5,7 @@ import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.Firecracke
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.IronBasinBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.BigFireworkBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.FestivalFireworkBlock;
+import io.github.ctnstudio.ringingoodfortune.common.block.firework.TwoStageFirecrackerBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
@@ -18,6 +19,8 @@ public final class ModBlocks {
             new FirecrackerBlock(BlockBehaviour.Properties.of().strength(0.2F).sound(SoundType.BAMBOO).noOcclusion()));
     public static final DeferredBlock<FirecrackerBlock> WATER_FIRECRACKER = BLOCKS.register("water_firecracker", () ->
             new FirecrackerBlock(BlockBehaviour.Properties.of().strength(0.2F).sound(SoundType.BAMBOO).noOcclusion()));
+    public static final DeferredBlock<TwoStageFirecrackerBlock> TWO_STAGE_FIRECRACKER = BLOCKS.register("two_stage_firecracker", () ->
+            new TwoStageFirecrackerBlock(BlockBehaviour.Properties.of().strength(0.25F).sound(SoundType.BAMBOO).noOcclusion()));
     public static final DeferredBlock<FestivalFireworkBlock> FESTIVAL_FIREWORK = BLOCKS.register("festival_firework", () ->
             new FestivalFireworkBlock(BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.BAMBOO).noOcclusion()));
     public static final DeferredBlock<BigFireworkBlock> BIG_FIREWORK = BLOCKS.register("big_firework", () ->

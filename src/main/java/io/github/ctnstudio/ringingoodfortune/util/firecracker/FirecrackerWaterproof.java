@@ -23,7 +23,8 @@ public final class FirecrackerWaterproof {
 
     public static boolean canCoat(ItemStack stack) {
         return stack.is(ModItems.FIRECRACKER.get()) || isFloating(stack) || stack.is(ModItems.SPARKLER.get())
-                || stack.is(ModItems.FESTIVAL_FIREWORK.get()) || stack.is(ModItems.BIG_FIREWORK.get());
+                || stack.is(ModItems.FESTIVAL_FIREWORK.get()) || stack.is(ModItems.BIG_FIREWORK.get())
+                || stack.is(ModItems.TWO_STAGE_FIRECRACKER.get());
     }
 
     public static boolean hasCoating(ItemStack stack) {

@@ -25,6 +25,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(FireworkAimEvents.CANCELLED_KEY, "Firework selection cleared.");
         add(ModBlocks.FIRECRACKER.get(), "Small Firecracker");
         add(ModBlocks.WATER_FIRECRACKER.get(), "Water Firecracker");
+        add(ModBlocks.TWO_STAGE_FIRECRACKER.get(), "Two-Stage Firecracker");
         add(FirecrackerWaterproof.COATED_TOOLTIP, "Waxed");
         add(FirecrackerWaterproof.FLOATING_TOOLTIP, "Floats on water");
         add(FirecrackerWaterproof.COATING_HINT, "Waxable");
@@ -36,6 +37,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(ModEntityTypes.THROWN_FIRECRACKER.get(), "Small Firecracker");
         add(ModEntityTypes.THROWN_SNAP_CRACKER.get(), "Snap Cracker");
         add(ModEntityTypes.FESTIVAL_FIREWORK.get(), "Festival Firework");
+        add(ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), "Two-Stage Firecracker");
         add(ModEntityTypes.RIDEABLE_FIREWORK.get(), "Big Firework");
         add(ModEntityTypes.FLYING_BASIN.get(), "Iron Basin");
         add(FlyingBasinEntity.BUCKET_NAME_KEY, "Iron Bucket");
