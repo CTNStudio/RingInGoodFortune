@@ -134,8 +134,8 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
     }
 
     @Override
-    public boolean canBeCollidedWith() {
-        return shouldSimulatePhysics() && super.canBeCollidedWith();
+    public boolean participatesInObbContact() {
+        return shouldSimulatePhysics() && super.participatesInObbContact();
     }
 
     @Override

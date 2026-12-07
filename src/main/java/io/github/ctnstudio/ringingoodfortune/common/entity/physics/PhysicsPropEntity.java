@@ -75,6 +75,21 @@ public abstract class PhysicsPropEntity extends Entity {
     protected PhysicsPropEntity(EntityType<? extends PhysicsPropEntity> type, Level level) {
         super(type, level);
         this.noPhysics = false;
+        refreshContactBoundingBox();
+    }
+
+    @Override
+    protected AABB makeBoundingBox() {
+        if (rotation == null || previousRotation == null || entityData == null) {
+            return super.makeBoundingBox();
+        }
+        return EntityContactBoxes.at(this).bounds();
+    }
+
+    protected final void refreshContactBoundingBox() {
+        if (rotation != null && previousRotation != null && entityData != null) {
+            setBoundingBox(EntityContactBoxes.at(this).bounds());
+        }
     }
 
     @Override
@@ -139,6 +154,7 @@ public abstract class PhysicsPropEntity extends Entity {
             rotation.set(initialRotation).normalize();
             previousRotation.set(rotation);
             syncContactRotation();
+            refreshContactBoundingBox();
         }
     }
 
@@ -201,6 +217,10 @@ public abstract class PhysicsPropEntity extends Entity {
 
     @Override
     public boolean canBeCollidedWith() {
+        return false;
+    }
+
+    public boolean participatesInObbContact() {
         return !isRemoved();
     }
 
@@ -284,6 +304,7 @@ public abstract class PhysicsPropEntity extends Entity {
                 lerpSteps--;
                 setPos(nextX, nextY, nextZ);
             }
+            refreshContactBoundingBox();
             return;
         }
 
@@ -292,6 +313,7 @@ public abstract class PhysicsPropEntity extends Entity {
                 && (!hasSpin(getAngVelX(), getAngVelY(), getAngVelZ()) || tickCount % ROTATION_CORRECTION_INTERVAL == 0)) {
             syncContactRotation();
         }
+        refreshContactBoundingBox();
     }
 
     @Override
@@ -306,11 +328,13 @@ public abstract class PhysicsPropEntity extends Entity {
             previousRotation.set(tickCount <= 1 ? updated : rotation);
             rotation.set(updated);
             receivedContactRotation = true;
+            refreshContactBoundingBox();
         } else if (CONTACT_GROUND_OFFSET.equals(accessor)) {
             float updated = entityData.get(CONTACT_GROUND_OFFSET);
             previousGroundOffset = tickCount <= 1 ? updated : groundOffset;
             groundOffset = updated;
             receivedGroundOffset = true;
+            refreshContactBoundingBox();
         }
     }
 
@@ -325,12 +349,14 @@ public abstract class PhysicsPropEntity extends Entity {
     private void advanceRotation(float angX, float angY, float angZ) {
         if (hasSpin(angX, angY, angZ)) {
             rotation.premul(PropPoseUtil.fromDegrees(angX, angY, angZ)).normalize();
+            refreshContactBoundingBox();
         }
     }
 
     private void setContactGroundOffset(float offset) {
         groundOffset = Math.abs(offset) < 1.0E-6F ? 0.0F : offset;
         entityData.set(CONTACT_GROUND_OFFSET, groundOffset);
+        refreshContactBoundingBox();
     }
 
     private void tickFreePhysics(float angX, float angY, float angZ) {
@@ -519,7 +545,7 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     protected boolean supportsPropTop() {
-        return canBeCollidedWith();
+        return participatesInObbContact();
     }
 
     private boolean canStandOn(Entity entity) {
@@ -577,7 +603,7 @@ public abstract class PhysicsPropEntity extends Entity {
 
     private void alignContactBoxToBlock() {
         double bottom = EntityContactBoxes.at(this).bounds().minY;
-        setContactGroundOffset((float) (getBoundingBox().minY + groundOffset - bottom));
+        setContactGroundOffset((float) (getY() + groundOffset - bottom));
     }
 
     private void pushNearbyEntities() {
@@ -631,7 +657,7 @@ public abstract class PhysicsPropEntity extends Entity {
         List<Entity> candidates = level().getEntities(this, query, this::canStandOn);
         SurfaceContact nearest = null;
         for (Entity candidate : candidates) {
-            double hit = start.sweep(OrientedBox.fromAabb(candidate.getBoundingBox()), down);
+            double hit = start.sweep(EntityContactBoxes.at(candidate), down);
             if (hit > 0.0 && hit <= 1.0) {
                 double lift = raise + down.y * hit;
                 if (nearest == null || lift > nearest.lift) {

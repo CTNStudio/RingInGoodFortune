@@ -123,6 +123,15 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     public void setInverted(boolean inverted) {
         entityData.set(INVERTED, inverted);
+        refreshContactBoundingBox();
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+        super.onSyncedDataUpdated(accessor);
+        if (INVERTED.equals(accessor)) {
+            refreshContactBoundingBox();
+        }
     }
 
     public boolean isFireworkCarried() {
@@ -153,8 +162,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     @Override
-    public boolean canBeCollidedWith() {
-        return !(getVehicle() instanceof FireworkCarrierEntity) && super.canBeCollidedWith();
+    public boolean participatesInObbContact() {
+        return !(getVehicle() instanceof FireworkCarrierEntity) && super.participatesInObbContact();
     }
 
     @Override

@@ -152,6 +152,10 @@ public final class EntityMovementContacts {
         if (mover instanceof FlyingBasinEntity basin && target instanceof PrimedTnt tnt && basin.isSupportedByTnt(tnt)) {
             return false;
         }
+        if (target instanceof PhysicsPropEntity prop) {
+            return mover != target && EntitySelector.NO_SPECTATORS.test(target)
+                    && prop.participatesInObbContact() && !mover.isPassengerOfSameVehicle(prop);
+        }
         return mover != target && EntitySelector.NO_SPECTATORS.test(target) && mover.canCollideWith(target);
     }
 
