@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.events;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
+import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.IronBasinBlock;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
@@ -22,6 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -162,14 +164,57 @@ public class FirecrackerWorldEvents {
 
         Explosion explosion = event.getExplosion();
         Vec3 center = explosion.center();
-        float power = explosion.radius();
-        double searchRadius = Math.max(3.5, power * 1.4);
-        double searchRadiusSqr = searchRadius * searchRadius;
+        float power = Math.max(1.2F, explosion.radius());
+        double range = Math.max(3.5, explosion.radius() * 1.4);
+        double rangeSqr = range * range;
         ServerPlayer launcher = explosion.getIndirectSourceEntity() instanceof ServerPlayer player ? player : null;
 
+        int minX = Mth.floor(center.x - range);
+        int maxX = Mth.floor(center.x + range);
+        int minY = Mth.floor(center.y - range);
+        int maxY = Mth.floor(center.y + range);
+        int minZ = Mth.floor(center.z - range);
+        int maxZ = Mth.floor(center.z + range);
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    cursor.set(x, y, z);
+                    double dx = x + 0.5 - center.x;
+                    double dy = y + 0.5 - center.y;
+                    double dz = z + 0.5 - center.z;
+                    if (dx * dx + dy * dy + dz * dz > rangeSqr) {
+                        continue;
+                    }
+                    if (server.getBlockState(cursor).getBlock() instanceof IronBasinBlock) {
+                        BlockPos blockPos = cursor.immutable();
+                        server.removeBlock(blockPos, false);
+                        event.getAffectedBlocks().remove(blockPos);
+                        FlyingBasinEntity spawned = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), server);
+                        spawned.setBucket(false);
+                        spawned.setInverted(true);
+                        spawned.setPos(blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5);
+                        server.addFreshEntity(spawned);
+                    }
+                }
+            }
+        }
+
         List<FlyingBasinEntity> basins = server.getEntitiesOfClass(FlyingBasinEntity.class,
-                new AABB(center, center).inflate(searchRadius),
-                basin -> basin.isAlive() && basin.position().distanceToSqr(center) <= searchRadiusSqr);
+                new AABB(center, center).inflate(range),
+                basin -> basin.isAlive() && basin.position().distanceToSqr(center) <= rangeSqr);
+
+        for (FlyingBasinEntity basin : basins) {
+            AABB basinBox = basin.getBoundingBox();
+            if (center.y <= basinBox.maxY + 0.1) {
+                AABB riderZone = basinBox.inflate(0.25, 0.0, 0.25).expandTowards(0.0, 0.8, 0.0);
+                double minRiderY = basinBox.minY + 0.05;
+                event.getAffectedEntities().removeIf(entity -> entity != basin
+                        && entity.getY() >= minRiderY
+                        && entity.getBoundingBox().intersects(riderZone));
+            }
+        }
+
         for (FlyingBasinEntity basin : basins) {
             basin.launchFromBlast(center, launcher, power);
         }

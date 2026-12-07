@@ -1,6 +1,5 @@
 package io.github.ctnstudio.ringingoodfortune.server.firecracker;
 
-import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypeTags;
@@ -33,7 +32,6 @@ public class FirecrackerExplosion {
     private static final double RETREAT_SPEED = 1.3;
     private static final double BLAST_FISHING_RADIUS = 4.0;
     private static final float BLAST_FISHING_DAMAGE = 6.0F;
-    private static final double BASIN_LAUNCH_RADIUS = 2.6;
 
     public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
         Entity igniter = owner == null ? null : level.getEntity(owner);
@@ -64,7 +62,6 @@ public class FirecrackerExplosion {
 
         ServerPlayer ownerPlayer = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
         handleUnderwaterBlastFishing(level, pos, damageSource, ownerPlayer);
-        launchNearbyBasins(level, pos, ownerPlayer);
 
         PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(BlockPos.containing(pos)),
                 new FirecrackerBurstPayload(pos));
@@ -93,15 +90,6 @@ public class FirecrackerExplosion {
 
         if (hitAny && ownerPlayer != null) {
             ModCriteriaTriggers.BLAST_FISHING.get().trigger(ownerPlayer);
-        }
-    }
-
-    private static void launchNearbyBasins(ServerLevel level, Vec3 pos, @Nullable ServerPlayer ownerPlayer) {
-        List<FlyingBasinEntity> basins = level.getEntitiesOfClass(FlyingBasinEntity.class,
-                new AABB(pos, pos).inflate(BASIN_LAUNCH_RADIUS),
-                basin -> basin.isAlive() && basin.distanceToSqr(pos) <= BASIN_LAUNCH_RADIUS * BASIN_LAUNCH_RADIUS);
-        for (FlyingBasinEntity basin : basins) {
-            basin.launchFromBlast(pos, ownerPlayer);
         }
     }
 

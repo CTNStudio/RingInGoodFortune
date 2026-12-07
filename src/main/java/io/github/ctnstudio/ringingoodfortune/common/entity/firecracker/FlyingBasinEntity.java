@@ -29,6 +29,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -61,6 +62,8 @@ public class FlyingBasinEntity extends Entity {
             FlyingBasinEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> INVERTED = SynchedEntityData.defineId(
             FlyingBasinEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> LAUNCHED = SynchedEntityData.defineId(
+            FlyingBasinEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> ANG_VEL_X = SynchedEntityData.defineId(
             FlyingBasinEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> ANG_VEL_Y = SynchedEntityData.defineId(
@@ -70,14 +73,17 @@ public class FlyingBasinEntity extends Entity {
 
     @Nullable
     private UUID lastLauncher;
-    private long lastLaunchTick = Long.MIN_VALUE;
-    private boolean launched;
+    private long lastLaunchTick = -10L;
     private float rotX;
     private float rotY;
     private float rotZ;
     private float prevRotX;
     private float prevRotY;
     private float prevRotZ;
+    private int lerpSteps;
+    private double lerpX;
+    private double lerpY;
+    private double lerpZ;
     private final Set<UUID> triedHeadTargets = new HashSet<>();
     private final Map<UUID, Long> recentImpactHits = new HashMap<>();
 
@@ -121,7 +127,11 @@ public class FlyingBasinEntity extends Entity {
     }
 
     public boolean isLaunched() {
-        return launched;
+        return entityData.get(LAUNCHED);
+    }
+
+    public void setLaunched(boolean launched) {
+        entityData.set(LAUNCHED, launched);
     }
 
     public float getRotX(float partialTick) {
@@ -140,6 +150,7 @@ public class FlyingBasinEntity extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(IS_BUCKET, false);
         builder.define(INVERTED, true);
+        builder.define(LAUNCHED, false);
         builder.define(ANG_VEL_X, 0.0F);
         builder.define(ANG_VEL_Y, 0.0F);
         builder.define(ANG_VEL_Z, 0.0F);
@@ -156,6 +167,11 @@ public class FlyingBasinEntity extends Entity {
     }
 
     @Override
+    public boolean canCollideWith(Entity other) {
+        return (other.canBeCollidedWith() || other.isPushable()) && !isPassengerOfSameVehicle(other);
+    }
+
+    @Override
     public boolean isPushable() {
         return false;
     }
@@ -163,6 +179,19 @@ public class FlyingBasinEntity extends Entity {
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
         return source.is(DamageTypeTags.IS_EXPLOSION) || super.isInvulnerableTo(source);
+    }
+
+    @Override
+    public boolean ignoreExplosion(Explosion explosion) {
+        return true;
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        lerpX = x;
+        lerpY = y;
+        lerpZ = z;
+        lerpSteps = Math.max(steps, 3);
     }
 
     public void launchFromBlast(Vec3 blastPos, @Nullable ServerPlayer launcher) {
@@ -190,8 +219,9 @@ public class FlyingBasinEntity extends Entity {
 
         setDeltaMovement(launchVel);
         setOnGround(false);
-        hasImpulse = true;
-        launched = true;
+        this.hasImpulse = true;
+        this.hurtMarked = true;
+        setLaunched(true);
         triedHeadTargets.clear();
         recentImpactHits.clear();
         setInverted(true);
@@ -246,6 +276,30 @@ public class FlyingBasinEntity extends Entity {
         float angX = getAngVelX();
         float angY = getAngVelY();
         float angZ = getAngVelZ();
+
+        if (level().isClientSide) {
+            if (lerpSteps > 0) {
+                double nextX = getX() + (lerpX - getX()) / lerpSteps;
+                double nextY = getY() + (lerpY - getY()) / lerpSteps;
+                double nextZ = getZ() + (lerpZ - getZ()) / lerpSteps;
+                lerpSteps--;
+                setPos(nextX, nextY, nextZ);
+            }
+            rotX += angX;
+            rotY += angY;
+            rotZ += angZ;
+            if (!isLaunched() && Math.abs(angX) < 0.05F && Math.abs(angZ) < 0.05F) {
+                relaxTiltToFlat();
+            }
+            return;
+        }
+
+        if (!isLaunched() && onGround() && getDeltaMovement().lengthSqr() < 1.0E-4 && hasSupportBelow()) {
+            setDeltaMovement(Vec3.ZERO);
+            relaxTiltToFlat();
+            return;
+        }
+
         rotX += angX;
         rotY += angY;
         rotZ += angZ;
@@ -297,7 +351,7 @@ public class FlyingBasinEntity extends Entity {
                 double settledVz = nextVz * GROUND_FRICTION;
                 if (settledVx * settledVx + settledVz * settledVz < SETTLE_SPEED_HORIZ_SQR) {
                     setDeltaMovement(Vec3.ZERO);
-                    launched = false;
+                    setLaunched(false);
                     setAngularVelocity(0.0F, 0.0F, 0.0F);
                     relaxTiltToFlat();
                 } else {
@@ -309,10 +363,15 @@ public class FlyingBasinEntity extends Entity {
             if (bounced) {
                 setDeltaMovement(nextVx, nextVy, nextVz);
             }
-            if (level() instanceof ServerLevel server && launched) {
+            if (level() instanceof ServerLevel server && isLaunched()) {
                 handleFlyingImpacts(server);
             }
         }
+    }
+
+    private boolean hasSupportBelow() {
+        AABB probe = getBoundingBox().move(0.0, -0.05, 0.0);
+        return !level().noCollision(this, probe);
     }
 
     private void relaxTiltToFlat() {
@@ -434,7 +493,7 @@ public class FlyingBasinEntity extends Entity {
         setBucket(tag.getBoolean(IS_BUCKET_TAG));
         setInverted(tag.getBoolean(INVERTED_TAG));
         setAngularVelocity(tag.getFloat(ANG_VEL_X_TAG), tag.getFloat(ANG_VEL_Y_TAG), tag.getFloat(ANG_VEL_Z_TAG));
-        launched = tag.getBoolean(LAUNCHED_TAG);
+        setLaunched(tag.getBoolean(LAUNCHED_TAG));
         lastLauncher = tag.hasUUID(LAST_LAUNCHER_TAG) ? tag.getUUID(LAST_LAUNCHER_TAG) : null;
     }
 
@@ -445,7 +504,7 @@ public class FlyingBasinEntity extends Entity {
         tag.putFloat(ANG_VEL_X_TAG, getAngVelX());
         tag.putFloat(ANG_VEL_Y_TAG, getAngVelY());
         tag.putFloat(ANG_VEL_Z_TAG, getAngVelZ());
-        tag.putBoolean(LAUNCHED_TAG, launched);
+        tag.putBoolean(LAUNCHED_TAG, isLaunched());
         if (lastLauncher != null) {
             tag.putUUID(LAST_LAUNCHER_TAG, lastLauncher);
         }
