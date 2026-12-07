@@ -1,10 +1,10 @@
 package io.github.ctnstudio.ringingoodfortune.client.render.trajectory;
 
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerTrajectoryUtil;
 import java.util.ArrayList;
 import java.util.List;
@@ -52,7 +52,7 @@ public class FirecrackerTrajectoryPreview {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (player == null || minecraft.screen != null || !player.isUsingItem()
-                || !player.getUseItem().is(ModItems.FIRECRACKER.get())) {
+                || !(player.getUseItem().getItem() instanceof FirecrackerItem)) {
             return;
         }
 

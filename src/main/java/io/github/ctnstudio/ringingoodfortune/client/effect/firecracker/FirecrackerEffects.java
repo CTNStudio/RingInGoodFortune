@@ -1,10 +1,10 @@
 package io.github.ctnstudio.ringingoodfortune.client.effect.firecracker;
 
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import io.github.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.util.client.particle.HandParticlePositionUtil;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import net.minecraft.sounds.SoundEvents;
@@ -82,7 +82,7 @@ public class FirecrackerEffects {
     }
 
     private static boolean lit(ItemStack stack) {
-        return stack.is(ModItems.FIRECRACKER.get()) && stack.has(ModDataComponents.FUSE.get());
+        return stack.getItem() instanceof FirecrackerItem && stack.has(ModDataComponents.FUSE.get());
     }
 
     public static void spark(Level level, Vec3 position) {
