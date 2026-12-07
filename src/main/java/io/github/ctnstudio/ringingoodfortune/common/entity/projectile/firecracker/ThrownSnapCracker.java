@@ -1,11 +1,13 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
+import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -79,5 +81,8 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
 
         PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(BlockPos.containing(impact)),
                 new FirecrackerBurstPayload(impact));
+        if (owner instanceof ServerPlayer serverPlayer) {
+            ModCriteriaTriggers.SNAP_POP.get().trigger(serverPlayer);
+        }
     }
 }

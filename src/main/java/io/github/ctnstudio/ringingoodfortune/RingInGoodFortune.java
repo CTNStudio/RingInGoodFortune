@@ -5,6 +5,7 @@ import net.neoforged.fml.common.Mod;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCreativeModeTabs;
+import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
@@ -19,6 +20,7 @@ public final class RingInGoodFortune {
         ModItems.register(modBus);
         ModBlockEntityTypes.register(modBus);
         ModEntityTypes.register(modBus);
+        ModCriteriaTriggers.register(modBus);
         ModCreativeModeTabs.register(modBus);
     }
 }

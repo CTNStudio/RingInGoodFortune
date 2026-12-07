@@ -1,8 +1,10 @@
 package io.github.ctnstudio.ringingoodfortune.common.item.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
+import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -40,6 +42,9 @@ public class SparklerItem extends Item {
             }
 
             FuseIgnitionUtil.consumeIgniter(player, ignitionHand, igniter);
+            if (player instanceof ServerPlayer serverPlayer) {
+                ModCriteriaTriggers.SPARKLER_NIGHT.get().trigger(serverPlayer);
+            }
         }
 
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);

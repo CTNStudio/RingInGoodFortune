@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.common.entity.firework;
 
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
+import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
@@ -10,6 +11,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -244,6 +246,11 @@ public class RideableFireworkEntity extends Entity {
         server.sendParticles(ParticleTypes.FLAME, pos.x, pos.y + 0.5, pos.z, 32, 0.4, 0.4, 0.4, 0.2);
 
         FirecrackerExplosion.burst(server, pos, this, ownerUuid);
+        for (Entity passenger : getPassengers()) {
+            if (passenger instanceof ServerPlayer serverPlayer) {
+                ModCriteriaTriggers.SKY_RIDER.get().trigger(serverPlayer);
+            }
+        }
         ejectPassengers();
         discard();
     }
