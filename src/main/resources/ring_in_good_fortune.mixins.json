@@ -5,7 +5,8 @@
   "mixins": [
     "container.FirecrackerContainerMixin",
     "container.FirecrackerHopperMixin",
-    "item.BucketEquipmentMixin"
+    "item.BucketEquipmentMixin",
+    "entity.ServerPlayerTeleportSequenceAccessor"
   ],
   "client": [
     "client.creative.CreativeInventoryScreenMixin"

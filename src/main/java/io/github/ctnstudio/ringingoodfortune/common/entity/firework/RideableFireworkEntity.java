@@ -1,6 +1,6 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.firework;
 
-import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
@@ -28,7 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-public class RideableFireworkEntity extends PhysicsPropEntity {
+public class RideableFireworkEntity extends FireworkCarrierEntity {
     public static final int DEFAULT_FUSE_TICKS = 20;
     public static final int MAX_FLIGHT_TICKS = 45;
     private static final double PASSENGER_OFFSET_Y = 0.95;
@@ -80,6 +80,7 @@ public class RideableFireworkEntity extends PhysicsPropEntity {
         entityData.set(IGNITED, true);
         setFuseTicks(DEFAULT_FUSE_TICKS);
         setFlightTicks(0);
+        claimBasin();
     }
 
     @Override
@@ -97,7 +98,10 @@ public class RideableFireworkEntity extends PhysicsPropEntity {
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return getPassengers().isEmpty();
+        if (passenger instanceof FlyingBasinEntity) {
+            return super.canAddPassenger(passenger);
+        }
+        return getPassengers().stream().noneMatch(rider -> !(rider instanceof FlyingBasinEntity));
     }
 
     @Override
@@ -209,14 +213,15 @@ public class RideableFireworkEntity extends PhysicsPropEntity {
         Vec3 velocity = getDeltaMovement();
         double nextY = Math.min(velocity.y + ACCELERATION_Y, MAX_SPEED_Y);
         setDeltaMovement(0.0, nextY, 0.0);
-        move(MoverType.SELF, getDeltaMovement());
-
         if (level() instanceof ServerLevel server) {
+            boolean caughtBasin = moveInFlight(server, getDeltaMovement());
             int nextFlight = getFlightTicks() + 1;
             setFlightTicks(nextFlight);
-            if (nextFlight >= MAX_FLIGHT_TICKS || (verticalCollision && !verticalCollisionBelow)) {
+            if (nextFlight >= MAX_FLIGHT_TICKS || (verticalCollision && !verticalCollisionBelow && !caughtBasin)) {
                 explode(server);
             }
+        } else {
+            move(MoverType.SELF, getDeltaMovement());
         }
     }
 

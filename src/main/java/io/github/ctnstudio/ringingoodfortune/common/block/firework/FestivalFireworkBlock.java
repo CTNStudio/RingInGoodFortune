@@ -73,8 +73,7 @@ public class FestivalFireworkBlock extends Block {
             FestivalFireworkEntity firework = new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), server);
             firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             firework.ignite(player.getUUID());
-            if (server.addFreshEntity(firework)) {
-                server.removeBlock(pos, false);
+            if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
                 FuseIgnitionUtil.consumeIgniter(player, hand, stack);
                 server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 0.9F, 1.2F);
             }

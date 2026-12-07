@@ -1,9 +1,10 @@
 package io.github.ctnstudio.ringingoodfortune.events;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
-import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.IronBasinBlock;
+import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
@@ -43,6 +44,7 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.TntBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -295,15 +297,13 @@ public class FirecrackerWorldEvents {
                     if (dx * dx + dy * dy + dz * dz > rangeSqr) {
                         continue;
                     }
-                    if (server.getBlockState(cursor).getBlock() instanceof IronBasinBlock) {
-                        BlockPos blockPos = cursor.immutable();
-                        server.removeBlock(blockPos, false);
-                        event.getAffectedBlocks().remove(blockPos);
-                        FlyingBasinEntity spawned = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), server);
-                        spawned.setBucket(false);
-                        spawned.setInverted(true);
-                        spawned.setPos(blockPos.getX() + 0.5, blockPos.getY(), blockPos.getZ() + 0.5);
-                        server.addFreshEntity(spawned);
+                    if (server.hasChunkAt(cursor) && server.getBlockState(cursor).getBlock() instanceof IronBasinBlock) {
+                        BlockPos basinPos = cursor.immutable();
+                        BlockState original = server.getBlockState(basinPos);
+                        if (FireworkCarrierEntity.convertBasinBlock(server, basinPos, null)
+                                || server.getBlockState(basinPos) == original) {
+                            event.getAffectedBlocks().removeIf(basinPos::equals);
+                        }
                     }
                 }
             }
@@ -324,6 +324,13 @@ public class FirecrackerWorldEvents {
             }
         }
 
+        if (explosion.getDirectSourceEntity() instanceof FireworkCarrierEntity carrier) {
+            FlyingBasinEntity carried = carrier.carriedBasin();
+            if (carried != null) {
+                carried.releaseFromFireworkBlast(center, launcher, power);
+            }
+        }
+
         for (FlyingBasinEntity basin : basins) {
             basin.launchFromBlast(center, launcher, power);
         }
@@ -331,6 +338,7 @@ public class FirecrackerWorldEvents {
         List<PhysicsPropEntity> otherProps = server.getEntitiesOfClass(PhysicsPropEntity.class,
                 new AABB(center, center).inflate(range),
                 prop -> !(prop instanceof FlyingBasinEntity) && prop.isAlive()
+                        && !(prop instanceof FireworkCarrierEntity && prop == explosion.getDirectSourceEntity())
                         && prop.position().distanceToSqr(center) <= rangeSqr);
         for (PhysicsPropEntity prop : otherProps) {
             prop.applyBlastImpulse(center, power, 0.75F, 1.2F);

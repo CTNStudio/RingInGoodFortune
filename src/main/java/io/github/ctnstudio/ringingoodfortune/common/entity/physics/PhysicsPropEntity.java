@@ -31,6 +31,8 @@ public abstract class PhysicsPropEntity extends Entity {
             PhysicsPropEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> AIRBORNE = SynchedEntityData.defineId(
             PhysicsPropEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> BASIN_LANDING_POSE = SynchedEntityData.defineId(
+            PhysicsPropEntity.class, EntityDataSerializers.BOOLEAN);
 
     private long lastBlastTick = -10L;
     private float rotX;
@@ -55,6 +57,7 @@ public abstract class PhysicsPropEntity extends Entity {
         builder.define(ANG_VEL_Y, 0.0F);
         builder.define(ANG_VEL_Z, 0.0F);
         builder.define(AIRBORNE, false);
+        builder.define(BASIN_LANDING_POSE, false);
     }
 
     public float getAngVelX() {
@@ -84,7 +87,8 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     public float getRenderRotX(float partialTick) {
-        return Mth.lerp(partialTick, prevRotX, rotX);
+        return usesBasinLandingPose() ? Mth.rotLerp(partialTick, prevRotX, rotX)
+                : Mth.lerp(partialTick, prevRotX, rotX);
     }
 
     public float getRenderRotY(float partialTick) {
@@ -92,7 +96,8 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     public float getRenderRotZ(float partialTick) {
-        return Mth.lerp(partialTick, prevRotZ, rotZ);
+        return usesBasinLandingPose() ? Mth.rotLerp(partialTick, prevRotZ, rotZ)
+                : Mth.lerp(partialTick, prevRotZ, rotZ);
     }
 
     protected double getPhysicsGravity() {
@@ -117,6 +122,14 @@ public abstract class PhysicsPropEntity extends Entity {
 
     protected boolean shouldSimulatePhysics() {
         return true;
+    }
+
+    protected boolean usesBasinLandingPose() {
+        return false;
+    }
+
+    protected boolean skipsFreePropPhysics() {
+        return false;
     }
 
     protected void onPhysicsImpact(Vec3 oldVel, Vec3 newVel, boolean hitGround, boolean hitWall) {}
@@ -172,6 +185,9 @@ public abstract class PhysicsPropEntity extends Entity {
         this.hasImpulse = true;
         this.hurtMarked = true;
         setAirborne(true);
+        if (usesBasinLandingPose()) {
+            entityData.set(BASIN_LANDING_POSE, false);
+        }
 
         float angX = (float) ((dirZ * 18.0 + (random.nextDouble() - 0.5) * 26.0) * powerScale * spinScale);
         float angY = (float) (((random.nextDouble() - 0.5) * 32.0) * powerScale * spinScale);
@@ -200,16 +216,23 @@ public abstract class PhysicsPropEntity extends Entity {
                 lerpSteps--;
                 setPos(nextX, nextY, nextZ);
             }
+            if (skipsFreePropPhysics()) {
+                return;
+            }
+            if (usesBasinLandingPose() && entityData.get(BASIN_LANDING_POSE)) {
+                relaxTiltToFlat();
+                return;
+            }
             rotX += angX;
             rotY += angY;
             rotZ += angZ;
-            if (!isAirborne() && Math.abs(angX) < 0.05F && Math.abs(angZ) < 0.05F) {
+            if (!usesBasinLandingPose() && !isAirborne() && Math.abs(angX) < 0.05F && Math.abs(angZ) < 0.05F) {
                 relaxTiltToFlat();
             }
             return;
         }
 
-        if (!shouldSimulatePhysics()) {
+        if (skipsFreePropPhysics() || !shouldSimulatePhysics()) {
             return;
         }
 
@@ -226,8 +249,12 @@ public abstract class PhysicsPropEntity extends Entity {
                 }
             }
             if (hasSupportBelow()) {
-                setDeltaMovement(Vec3.ZERO);
-                relaxTiltToFlat();
+                if (usesBasinLandingPose()) {
+                    settleOnSurface(0.0, 0.0, angX, angY, angZ);
+                } else {
+                    setDeltaMovement(Vec3.ZERO);
+                    relaxTiltToFlat();
+                }
                 return;
             }
         }
@@ -275,12 +302,15 @@ public abstract class PhysicsPropEntity extends Entity {
             hitWall = true;
         }
 
-        boolean groundedNow = onGround() || findSupportEntity() != null;
+        boolean groundedNow = onGround() || ((!usesBasinLandingPose() || vy <= 0.0) && findSupportEntity() != null);
         if (groundedNow) {
             double friction = getGroundFriction();
             if (Math.abs(prevVel.y) > SETTLE_SPEED_Y) {
                 double bounceY = -prevVel.y * restitution;
                 if (bounceY > 0.04) {
+                    if (usesBasinLandingPose()) {
+                        entityData.set(BASIN_LANDING_POSE, false);
+                    }
                     setDeltaMovement(nextVx * friction, bounceY, nextVz * friction);
                     setOnGround(false);
                     setAngularVelocity(angX * 0.55F, angY * 0.55F, angZ * 0.55F);
@@ -292,8 +322,13 @@ public abstract class PhysicsPropEntity extends Entity {
             } else {
                 settleOnSurface(nextVx * friction, nextVz * friction, angX, angY, angZ);
             }
-        } else if (hitWall) {
-            setDeltaMovement(nextVx, nextVy, nextVz);
+        } else {
+            if (usesBasinLandingPose()) {
+                entityData.set(BASIN_LANDING_POSE, false);
+            }
+            if (hitWall) {
+                setDeltaMovement(nextVx, nextVy, nextVz);
+            }
         }
 
         if (hitGround || hitWall) {
@@ -303,6 +338,10 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     private void settleOnSurface(double settledVx, double settledVz, float angX, float angY, float angZ) {
+        boolean levelTilt = usesBasinLandingPose();
+        if (levelTilt) {
+            entityData.set(BASIN_LANDING_POSE, true);
+        }
         if (settledVx * settledVx + settledVz * settledVz < SETTLE_SPEED_HORIZ_SQR) {
             setDeltaMovement(Vec3.ZERO);
             setAirborne(false);
@@ -310,7 +349,12 @@ public abstract class PhysicsPropEntity extends Entity {
             relaxTiltToFlat();
         } else {
             setDeltaMovement(settledVx, 0.0, settledVz);
-            setAngularVelocity(angX * 0.5F, angY * 0.5F, angZ * 0.5F);
+            if (levelTilt) {
+                setAngularVelocity(0.0F, 0.0F, 0.0F);
+                relaxTiltToFlat();
+            } else {
+                setAngularVelocity(angX * 0.5F, angY * 0.5F, angZ * 0.5F);
+            }
         }
     }
 

@@ -1,6 +1,8 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
+import io.github.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import java.util.HashMap;
@@ -10,6 +12,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -36,9 +42,6 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class FlyingBasinEntity extends PhysicsPropEntity {
-    private static final double BLAST_DIRECT_HEAD_RANGE = 2.2;
-    private static final float BLAST_DIRECT_HEAD_CHANCE = 0.30F;
-    private static final double FALL_HEAD_INFLATE = 0.35;
     private static final float FALL_HEAD_CHANCE = 0.45F;
     private static final double IMPACT_SPEED_SQR_THRESHOLD = 0.08;
     private static final long IMPACT_HIT_COOLDOWN_TICKS = 10L;
@@ -46,6 +49,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     private static final String IS_BUCKET_TAG = "IsBucket";
     private static final String INVERTED_TAG = "Inverted";
     private static final String LAST_LAUNCHER_TAG = "LastLauncher";
+    private static final String TRIED_HEAD_TARGETS_TAG = "TriedHeadTargets";
 
     private static final EntityDataAccessor<Boolean> IS_BUCKET = SynchedEntityData.defineId(
             FlyingBasinEntity.class, EntityDataSerializers.BOOLEAN);
@@ -55,6 +59,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     @Nullable
     private UUID lastLauncher;
     private long lastLaunchTick = -10L;
+    private long releaseTick = Long.MIN_VALUE;
+    private boolean releasingForBlast;
     private final Set<UUID> triedHeadTargets = new HashSet<>();
     private final Map<UUID, Long> recentImpactHits = new HashMap<>();
 
@@ -76,6 +82,65 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     public void setInverted(boolean inverted) {
         entityData.set(INVERTED, inverted);
+    }
+
+    public boolean isFireworkCarried() {
+        return getVehicle() instanceof FireworkCarrierEntity;
+    }
+
+    public boolean wasReleasedThisTick() {
+        return level() instanceof ServerLevel server && releaseTick == server.getGameTime();
+    }
+
+    @Override
+    protected boolean usesBasinLandingPose() {
+        return true;
+    }
+
+    @Override
+    protected boolean skipsFreePropPhysics() {
+        return isFireworkCarried() || wasReleasedThisTick();
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+        return !isFireworkCarried() && super.canBeCollidedWith();
+    }
+
+    @Override
+    public boolean isPushable() {
+        return !isFireworkCarried() && super.isPushable();
+    }
+
+    public void onFireworkReleased(Vec3 velocity) {
+        releaseTick = level().getGameTime();
+        if (!releasingForBlast) {
+            inheritFireworkVelocity(velocity);
+        }
+    }
+
+    public void releaseFromFireworkBlast(Vec3 center, @Nullable ServerPlayer launcher, float power) {
+        if (!(getVehicle() instanceof FireworkCarrierEntity carrier)) {
+            return;
+        }
+        Vec3 velocity = carrier.getDeltaMovement();
+        releasingForBlast = true;
+        try {
+            stopRiding();
+        } finally {
+            releasingForBlast = false;
+        }
+        if (!isFireworkCarried() && !tryLaunchFromBlast(center, launcher, power, carrier)) {
+            inheritFireworkVelocity(velocity);
+        }
+    }
+
+    private void inheritFireworkVelocity(Vec3 velocity) {
+        setDeltaMovement(velocity);
+        setOnGround(false);
+        setAirborne(true);
+        hasImpulse = true;
+        hurtMarked = true;
     }
 
     @Override
@@ -105,8 +170,15 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     public void launchFromBlast(Vec3 blastPos, @Nullable ServerPlayer launcher, float power) {
+        if (!isFireworkCarried() && !wasReleasedThisTick()) {
+            tryLaunchFromBlast(blastPos, launcher, power, null);
+        }
+    }
+
+    private boolean tryLaunchFromBlast(Vec3 blastPos, @Nullable ServerPlayer launcher, float power,
+                                       @Nullable FireworkCarrierEntity formerCarrier) {
         if (!applyBlastImpulse(blastPos, power, 1.0F, 1.0F)) {
-            return;
+            return false;
         }
         lastLaunchTick = level().getGameTime();
         triedHeadTargets.clear();
@@ -118,27 +190,16 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND,
                     SoundSource.BLOCKS, 0.9F, 1.3F);
 
-            launchRidersOnTop(server, getDeltaMovement());
-
-            double maxRangeSqr = BLAST_DIRECT_HEAD_RANGE * BLAST_DIRECT_HEAD_RANGE;
-            List<ServerPlayer> nearby = server.getEntitiesOfClass(ServerPlayer.class,
-                    new AABB(blastPos, blastPos).inflate(BLAST_DIRECT_HEAD_RANGE),
-                    player -> player.isAlive() && !player.isSpectator()
-                            && player.getItemBySlot(EquipmentSlot.HEAD).isEmpty()
-                            && player.position().distanceToSqr(blastPos) <= maxRangeSqr);
-            for (ServerPlayer target : nearby) {
-                if (random.nextFloat() < BLAST_DIRECT_HEAD_CHANCE) {
-                    equipOntoHead(server, target);
-                    return;
-                }
-            }
+            launchRidersOnTop(server, getDeltaMovement(), formerCarrier);
         }
+        return true;
     }
 
-    private void launchRidersOnTop(ServerLevel server, Vec3 launchVel) {
+    private void launchRidersOnTop(ServerLevel server, Vec3 launchVel, @Nullable FireworkCarrierEntity formerCarrier) {
         AABB riderBox = getBoundingBox().inflate(0.2, 0.0, 0.2).expandTowards(0.0, 0.65, 0.0);
         List<Entity> riders = server.getEntities(this, riderBox,
-                entity -> entity.isAlive() && !entity.isSpectator());
+                entity -> entity.isAlive() && !entity.isSpectator()
+                        && (formerCarrier == null || !entity.isPassengerOfSameVehicle(formerCarrier)));
         double riderY = Math.max(launchVel.y, 0.85);
         for (Entity rider : riders) {
             rider.setDeltaMovement(launchVel.x * 0.85, riderY, launchVel.z * 0.85);
@@ -154,10 +215,31 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     @Override
     public void tick() {
+        Level startLevel = level();
+        AABB start = startLevel instanceof ServerLevel && !skipsFreePropPhysics() && shouldSimulatePhysics()
+                ? getBoundingBox() : null;
         super.tick();
-        if (level() instanceof ServerLevel server && isAirborne() && !onGround()) {
-            handleFlyingImpacts(server);
+        if (!(level() instanceof ServerLevel server) || isRemoved() || skipsFreePropPhysics()) {
+            return;
         }
+
+        Vec3 impactVelocity = getDeltaMovement();
+        List<LivingEntity> impactTargets = findImpactTargets(server, impactVelocity);
+        AABB end = getBoundingBox();
+        long launchTick = lastLaunchTick;
+        if (start != null && startLevel == server && end.minY < start.minY
+                && BasinHeadLandingEvents.queue(server, start, end, candidates -> {
+                    if (isRemoved() || level() != server || skipsFreePropPhysics() || launchTick != lastLaunchTick) {
+                        return;
+                    }
+                    if (!end.equals(getBoundingBox()) || !tryEquipHead(server, candidates)) {
+                        handleFlyingImpacts(server, impactVelocity, impactTargets);
+                    }
+                })) {
+            return;
+        }
+
+        handleFlyingImpacts(server, impactVelocity, impactTargets);
     }
 
     private void playBounceClang(float volume, float pitch) {
@@ -167,32 +249,39 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
         }
     }
 
-    private void handleFlyingImpacts(ServerLevel server) {
-        Vec3 vel = getDeltaMovement();
-        double speedSqr = vel.lengthSqr();
-        long now = server.getGameTime();
-
-        List<ServerPlayer> headCandidates = server.getEntitiesOfClass(ServerPlayer.class,
-                getBoundingBox().inflate(FALL_HEAD_INFLATE),
-                player -> player.isAlive() && !player.isSpectator()
-                        && player.getItemBySlot(EquipmentSlot.HEAD).isEmpty());
-        for (ServerPlayer target : headCandidates) {
-            if (triedHeadTargets.add(target.getUUID()) && random.nextFloat() < FALL_HEAD_CHANCE) {
+    private boolean tryEquipHead(ServerLevel server, List<ServerPlayer> candidates) {
+        for (ServerPlayer target : candidates) {
+            if (target.level() == server && target.isAlive() && !target.isSpectator()
+                    && target.getItemBySlot(EquipmentSlot.HEAD).isEmpty()
+                    && triedHeadTargets.add(target.getUUID()) && random.nextFloat() < FALL_HEAD_CHANCE) {
                 equipOntoHead(server, target);
-                return;
+                return true;
             }
         }
 
-        if (speedSqr <= IMPACT_SPEED_SQR_THRESHOLD) {
+        return false;
+    }
+
+    private List<LivingEntity> findImpactTargets(ServerLevel server, Vec3 velocity) {
+        if (!isAirborne() || onGround() || velocity.lengthSqr() <= IMPACT_SPEED_SQR_THRESHOLD) {
+            return List.of();
+        }
+        return server.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.15),
+                entity -> entity.isAlive() && !entity.isSpectator());
+    }
+
+    private void handleFlyingImpacts(ServerLevel server, Vec3 vel, List<LivingEntity> targets) {
+        if (targets.isEmpty()) {
             return;
         }
 
-        double speed = Math.sqrt(speedSqr);
+        long now = server.getGameTime();
+        double speed = vel.length();
         float damage = Mth.lerp(Mth.clamp((float) ((speed - 0.28) / 0.92), 0.0F, 1.0F), 2.0F, 4.0F);
-        List<LivingEntity> targets = server.getEntitiesOfClass(LivingEntity.class,
-                getBoundingBox().inflate(0.15),
-                entity -> entity.isAlive() && !entity.isSpectator());
         for (LivingEntity target : targets) {
+            if (target.level() != server || !target.isAlive() || target.isSpectator()) {
+                continue;
+            }
             if (lastLauncher != null && lastLauncher.equals(target.getUUID())
                     && now - lastLaunchTick < LAUNCHER_GRACE_TICKS) {
                 continue;
@@ -267,6 +356,12 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
         setBucket(tag.getBoolean(IS_BUCKET_TAG));
         setInverted(tag.getBoolean(INVERTED_TAG));
         lastLauncher = tag.hasUUID(LAST_LAUNCHER_TAG) ? tag.getUUID(LAST_LAUNCHER_TAG) : null;
+        triedHeadTargets.clear();
+        for (Tag entry : tag.getList(TRIED_HEAD_TARGETS_TAG, Tag.TAG_INT_ARRAY)) {
+            if (entry instanceof IntArrayTag uuid && uuid.size() == 4) {
+                triedHeadTargets.add(NbtUtils.loadUUID(uuid));
+            }
+        }
     }
 
     @Override
@@ -276,6 +371,13 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
         tag.putBoolean(INVERTED_TAG, isInverted());
         if (lastLauncher != null) {
             tag.putUUID(LAST_LAUNCHER_TAG, lastLauncher);
+        }
+        if (!triedHeadTargets.isEmpty()) {
+            ListTag targets = new ListTag();
+            for (UUID target : triedHeadTargets) {
+                targets.add(NbtUtils.createUUID(target));
+            }
+            tag.put(TRIED_HEAD_TARGETS_TAG, targets);
         }
     }
 }

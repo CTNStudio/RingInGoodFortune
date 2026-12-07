@@ -74,8 +74,7 @@ public class BigFireworkBlock extends Block {
             RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
             firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             firework.ignite(player.getUUID());
-            if (server.addFreshEntity(firework)) {
-                server.removeBlock(pos, false);
+            if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
                 FuseIgnitionUtil.consumeIgniter(player, hand, stack);
                 server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.0F, 1.0F);
             }
@@ -90,8 +89,7 @@ public class BigFireworkBlock extends Block {
         if (level instanceof ServerLevel server) {
             RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
             firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            if (server.addFreshEntity(firework)) {
-                server.removeBlock(pos, false);
+            if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
                 player.startRiding(firework);
             }
         }

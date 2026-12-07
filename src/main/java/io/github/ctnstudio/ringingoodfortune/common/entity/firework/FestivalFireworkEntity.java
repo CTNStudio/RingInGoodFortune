@@ -1,6 +1,5 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.firework;
 
-import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
@@ -24,7 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-public class FestivalFireworkEntity extends PhysicsPropEntity {
+public class FestivalFireworkEntity extends FireworkCarrierEntity {
     public static final int DEFAULT_FUSE_TICKS = 16;
     public static final int MAX_FLIGHT_TICKS = 36;
     private static final double LAUNCH_SPEED_Y = 0.72;
@@ -64,6 +63,7 @@ public class FestivalFireworkEntity extends PhysicsPropEntity {
         setIgnited(true);
         setFuseTicks(DEFAULT_FUSE_TICKS);
         setFlightTicks(0);
+        claimBasin();
     }
 
     public int getFuseTicks() {
@@ -186,14 +186,15 @@ public class FestivalFireworkEntity extends PhysicsPropEntity {
         Vec3 velocity = getDeltaMovement();
         double nextY = Math.min(velocity.y + ACCELERATION_Y, MAX_SPEED_Y);
         setDeltaMovement(velocity.x, nextY, velocity.z);
-        move(MoverType.SELF, getDeltaMovement());
-
         if (level() instanceof ServerLevel server) {
+            boolean caughtBasin = moveInFlight(server, getDeltaMovement());
             int nextFlight = getFlightTicks() + 1;
             setFlightTicks(nextFlight);
-            if (nextFlight >= MAX_FLIGHT_TICKS || (verticalCollision && !verticalCollisionBelow)) {
+            if (nextFlight >= MAX_FLIGHT_TICKS || (verticalCollision && !verticalCollisionBelow && !caughtBasin)) {
                 explode(server);
             }
+        } else {
+            move(MoverType.SELF, getDeltaMovement());
         }
     }
 
