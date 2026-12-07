@@ -26,7 +26,7 @@ public class FestivalFireworkRenderer extends EntityRenderer<FestivalFireworkEnt
             MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         double pivot = EntityContactBoxes.pivotY(entity);
-        poseStack.translate(0.0, pivot + EntityContactBoxes.renderOffsetY(entity, partialTick), 0.0);
+        poseStack.translate(0.0, pivot, 0.0);
         poseStack.mulPose(EntityContactBoxes.rotation(entity, partialTick));
         poseStack.translate(-0.5, -pivot, -0.5);
         blockRenderer.renderSingleBlock(ModBlocks.FESTIVAL_FIREWORK.get().defaultBlockState(),

@@ -33,7 +33,7 @@ public class RideableFireworkRenderer extends EntityRenderer<RideableFireworkEnt
             poseStack.translate(Math.sin(time * 2.7) * intensity, 0.0, Math.cos(time * 3.1) * intensity);
         }
         double pivot = EntityContactBoxes.pivotY(entity);
-        poseStack.translate(0.0, pivot + EntityContactBoxes.renderOffsetY(entity, partialTick), 0.0);
+        poseStack.translate(0.0, pivot, 0.0);
         poseStack.mulPose(EntityContactBoxes.rotation(entity, partialTick));
         poseStack.translate(-0.5, -pivot, -0.5);
         blockRenderer.renderSingleBlock(ModBlocks.BIG_FIREWORK.get().defaultBlockState(),

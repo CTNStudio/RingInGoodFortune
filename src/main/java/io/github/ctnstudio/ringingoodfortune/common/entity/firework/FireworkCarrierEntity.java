@@ -106,7 +106,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
             manuallyAimed = true;
             setAngularVelocity(0.0F, 0.0F, 0.0F);
             setPhysicsRotation(FireworkFlightUtil.aim(direction));
-            refreshContactGroundOffsetAtRest();
+            resolveBlockInterpenetration();
             FlyingBasinEntity basin = carriedBasin();
             if (basin != null) {
                 updateBasinSupport(basin);

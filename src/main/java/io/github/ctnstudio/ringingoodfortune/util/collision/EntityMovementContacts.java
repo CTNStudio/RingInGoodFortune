@@ -72,11 +72,13 @@ public final class EntityMovementContacts {
 
     public static float[] stepHeights(Entity mover, AABB box, float maxStep, float deltaY,
                                       float[] vanilla, List<OrientedBox> contacts) {
-        double bottom = at(mover, box).bounds().minY;
+        OrientedBox moving = at(mover, box);
+        double bottom = moving.bounds().minY;
         float[] merged = Arrays.copyOf(vanilla, vanilla.length + contacts.size());
         int count = vanilla.length;
         for (OrientedBox contact : contacts) {
-            double rise = contact.bounds().maxY - bottom;
+            double topY = actualContactTopY(moving, contact);
+            double rise = topY - bottom;
             if (rise >= 0.0 && rise <= maxStep && rise > deltaY) {
                 float rounded = (float) rise;
                 merged[count++] = rounded < rise ? Math.nextUp(rounded) : rounded;
@@ -90,6 +92,24 @@ public final class EntityMovementContacts {
             }
         }
         return Arrays.copyOf(merged, unique);
+    }
+
+    private static double actualContactTopY(OrientedBox moving, OrientedBox contact) {
+        AABB movingBounds = moving.bounds();
+        AABB contactBounds = contact.bounds();
+        double clampedX = Math.max(contactBounds.minX, Math.min(moving.center().x, contactBounds.maxX));
+        double clampedZ = Math.max(contactBounds.minZ, Math.min(moving.center().z, contactBounds.maxZ));
+        double probeBottom = contactBounds.maxY + 0.05;
+        double probeOffsetY = probeBottom - movingBounds.minY;
+        OrientedBox probe = translate(moving, new Vec3(
+                clampedX - moving.center().x, probeOffsetY, clampedZ - moving.center().z));
+        double span = (contactBounds.maxY - contactBounds.minY) + 0.1;
+        Vec3 down = new Vec3(0.0, -span, 0.0);
+        double hit = probe.sweep(contact, down);
+        if (Double.isFinite(hit) && hit >= 0.0 && hit <= 1.0) {
+            return probeBottom + down.y * hit;
+        }
+        return contactBounds.maxY;
     }
 
     public static Vec3 clip(Entity mover, Vec3 motion, AABB box, List<VoxelShape> shapes, List<OrientedBox> contacts) {
@@ -116,9 +136,24 @@ public final class EntityMovementContacts {
         }
         Vec3 travel = Vec3.ZERO.with(axis, clipped);
         double fraction = 1.0;
+        AABB movingBounds = moving.bounds();
         for (OrientedBox target : contacts) {
             double hit = moving.sweep(target, travel);
-            if (hit >= fraction || !increasesPenetration(
+            if (hit >= fraction) {
+                continue;
+            }
+            if (axis == Axis.Y) {
+                AABB targetBounds = target.bounds();
+                if (clipped < 0.0 && (hit > 0.0 || movingBounds.minY >= targetBounds.maxY - 0.18)) {
+                    fraction = Math.min(fraction, hit);
+                    continue;
+                }
+                if (clipped > 0.0 && (hit > 0.0 || movingBounds.maxY <= targetBounds.minY + 0.18)) {
+                    fraction = Math.min(fraction, hit);
+                    continue;
+                }
+            }
+            if (!increasesPenetration(
                     hit == 0.0 ? moving : translate(moving, travel.scale(hit)),
                     target, travel)) {
                 continue;

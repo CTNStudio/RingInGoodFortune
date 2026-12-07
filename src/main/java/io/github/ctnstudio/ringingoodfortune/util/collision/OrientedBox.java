@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.util.collision;
 
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3d;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
@@ -13,6 +14,10 @@ public final class OrientedBox {
     private static final double BASIS_TOLERANCE = 1.0E-6;
     private static final double EXTENT_TOLERANCE = 1.0E-7;
     private static final double MIN_AXIS_LENGTH_SQUARED = 1.0E-24;
+    private static final double MTV_SKIN = 1.0E-4;
+    private static final double UPWARD_NORMAL_THRESHOLD = 0.7;
+    private static final double UPWARD_PREFERENCE_MARGIN = 0.02;
+    private static final double EDGE_AXIS_BIAS = 1.0E-5;
     private static final double MAX_ROTATION_STEP = Math.toRadians(5.0);
 
     private final Vec3 center;
@@ -70,6 +75,94 @@ public final class OrientedBox {
 
     public boolean intersects(OrientedBox target) {
         return sweep(target, Vec3.ZERO) == 0.0;
+    }
+
+    public @Nullable Vec3 minimumTranslationVector(OrientedBox other) {
+        Vec3 centerDelta = center.subtract(other.center);
+        double bestOverlap = Double.POSITIVE_INFINITY;
+        Vec3 bestAxis = null;
+        double bestUpOverlap = Double.POSITIVE_INFINITY;
+        Vec3 bestUpAxis = null;
+
+        for (Vec3 axis : axes) {
+            double overlap = overlapOnUnitAxis(other, centerDelta, axis);
+            if (overlap <= 0.0) {
+                return null;
+            }
+            Vec3 pushDir = orientPushAxis(axis, centerDelta);
+            if (overlap < bestOverlap) {
+                bestOverlap = overlap;
+                bestAxis = pushDir;
+            }
+            if (pushDir.y > UPWARD_NORMAL_THRESHOLD && overlap < bestUpOverlap) {
+                bestUpOverlap = overlap;
+                bestUpAxis = pushDir;
+            }
+        }
+
+        for (Vec3 axis : other.axes) {
+            double overlap = overlapOnUnitAxis(other, centerDelta, axis);
+            if (overlap <= 0.0) {
+                return null;
+            }
+            Vec3 pushDir = orientPushAxis(axis, centerDelta);
+            if (overlap < bestOverlap) {
+                bestOverlap = overlap;
+                bestAxis = pushDir;
+            }
+            if (pushDir.y > UPWARD_NORMAL_THRESHOLD && overlap < bestUpOverlap) {
+                bestUpOverlap = overlap;
+                bestUpAxis = pushDir;
+            }
+        }
+
+        for (Vec3 axis : axes) {
+            for (Vec3 otherAxis : other.axes) {
+                Vec3 cross = axis.cross(otherAxis);
+                double lenSqr = cross.lengthSqr();
+                if (lenSqr <= MIN_AXIS_LENGTH_SQUARED) {
+                    continue;
+                }
+                Vec3 unit = cross.scale(1.0 / Math.sqrt(lenSqr));
+                double overlap = overlapOnUnitAxis(other, centerDelta, unit);
+                if (overlap <= 0.0) {
+                    return null;
+                }
+                Vec3 pushDir = orientPushAxis(unit, centerDelta);
+                if (overlap < bestOverlap - EDGE_AXIS_BIAS) {
+                    bestOverlap = overlap;
+                    bestAxis = pushDir;
+                }
+                if (pushDir.y > UPWARD_NORMAL_THRESHOLD && overlap < bestUpOverlap - EDGE_AXIS_BIAS) {
+                    bestUpOverlap = overlap;
+                    bestUpAxis = pushDir;
+                }
+            }
+        }
+
+        if (bestAxis == null) {
+            return null;
+        }
+        if (bestUpAxis != null && bestUpOverlap <= bestOverlap + UPWARD_PREFERENCE_MARGIN) {
+            return bestUpAxis.scale(bestUpOverlap + MTV_SKIN);
+        }
+        return bestAxis.scale(bestOverlap + MTV_SKIN);
+    }
+
+    private double overlapOnUnitAxis(OrientedBox other, Vec3 centerDelta, Vec3 unitAxis) {
+        double radiusSum = projectedRadius(unitAxis) + other.projectedRadius(unitAxis);
+        return radiusSum - Math.abs(centerDelta.dot(unitAxis));
+    }
+
+    private static Vec3 orientPushAxis(Vec3 unitAxis, Vec3 centerDelta) {
+        double signed = centerDelta.dot(unitAxis);
+        if (signed < -1.0E-9) {
+            return unitAxis.scale(-1.0);
+        }
+        if (Math.abs(signed) <= 1.0E-9 && unitAxis.y < 0.0) {
+            return unitAxis.scale(-1.0);
+        }
+        return unitAxis;
     }
 
     public double sweep(OrientedBox target, Vec3 relativeDisplacement) {

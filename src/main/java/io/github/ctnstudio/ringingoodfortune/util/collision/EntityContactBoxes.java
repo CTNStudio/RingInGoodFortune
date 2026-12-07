@@ -38,7 +38,7 @@ public final class EntityContactBoxes {
             if (layout != null) {
                 Quaternionf rotation = rotation(prop, partialTick);
                 Vec3 localCenter = new Vec3(0.0, layout.halfExtents.y, 0.0);
-                Vec3 center = transformPosition(prop, localCenter, position, layout.pivotY, partialTick, rotation);
+                Vec3 center = transformPosition(localCenter, position, layout.pivotY, rotation);
                 return orientedBox(center, layout.halfExtents, rotation);
             }
         }
@@ -66,23 +66,17 @@ public final class EntityContactBoxes {
         return layout == null ? prop.getBbHeight() * 0.5 : layout.pivotY;
     }
 
-    public static double renderOffsetY(PhysicsPropEntity prop, float partialTick) {
-        return prop.getContactGroundOffset(partialTick);
-    }
-
     public static Vec3 localToWorldPosition(PhysicsPropEntity prop, Vec3 local, float partialTick) {
-        return transformPosition(prop, local, position(prop, partialTick), pivotY(prop), partialTick,
-                rotation(prop, partialTick));
+        return transformPosition(local, position(prop, partialTick), pivotY(prop), rotation(prop, partialTick));
     }
 
     public static Vec3 localToWorldVector(PhysicsPropEntity prop, Vec3 local, float partialTick) {
         return axis(rotation(prop, partialTick), new Vector3f((float) local.x, (float) local.y, (float) local.z));
     }
 
-    private static Vec3 transformPosition(PhysicsPropEntity prop, Vec3 local, Vec3 position, double pivotY,
-            float partialTick, Quaternionf rotation) {
+    private static Vec3 transformPosition(Vec3 local, Vec3 position, double pivotY, Quaternionf rotation) {
         Vec3 relative = axis(rotation, new Vector3f((float) local.x, (float) (local.y - pivotY), (float) local.z));
-        return position.add(0.0, pivotY + renderOffsetY(prop, partialTick), 0.0).add(relative);
+        return position.add(0.0, pivotY, 0.0).add(relative);
     }
 
     private static Vec3 position(Entity entity, float partialTick) {

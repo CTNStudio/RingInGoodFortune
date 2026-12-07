@@ -33,7 +33,7 @@ public class FlyingBasinRenderer extends EntityRenderer<FlyingBasinEntity> {
             MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         double pivotY = EntityContactBoxes.pivotY(entity);
-        poseStack.translate(0.0, pivotY + EntityContactBoxes.renderOffsetY(entity, partialTick), 0.0);
+        poseStack.translate(0.0, pivotY, 0.0);
         poseStack.mulPose(EntityContactBoxes.rotation(entity, partialTick));
 
         if (entity.isBucket()) {

@@ -28,7 +28,7 @@ public class ThrownFirecrackerRenderer extends EntityRenderer<ThrownFirecracker>
             MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
         double pivotY = EntityContactBoxes.pivotY(entity);
-        poseStack.translate(0.0, pivotY + EntityContactBoxes.renderOffsetY(entity, partialTick), 0.0);
+        poseStack.translate(0.0, pivotY, 0.0);
         poseStack.mulPose(EntityContactBoxes.rotation(entity, partialTick));
         poseStack.translate(-0.5, -pivotY, -0.5);
         BlockState state = ModBlocks.FIRECRACKER.get().defaultBlockState()
