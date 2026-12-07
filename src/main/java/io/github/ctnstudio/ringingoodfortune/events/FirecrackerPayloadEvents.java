@@ -4,7 +4,6 @@ import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FireworkBurstPayload;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.TwoStageBurstPayload;
-import io.github.ctnstudio.ringingoodfortune.network.serverbound.FireworkAimPayload;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -25,6 +24,5 @@ public final class FirecrackerPayloadEvents {
         TwoStageBurstPayload.register(event, (payload, context) -> {
             throw new IllegalStateException("Clientbound two-stage firecracker effect received on a dedicated server");
         });
-        FireworkAimPayload.register(event);
     }
 }

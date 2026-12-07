@@ -18,6 +18,7 @@ public final class OrientedBox {
     private static final double UPWARD_NORMAL_THRESHOLD = 0.7;
     private static final double UPWARD_PREFERENCE_MARGIN = 0.02;
     private static final double EDGE_AXIS_BIAS = 1.0E-5;
+    private static final double CONTACT_POINT_TOLERANCE = 0.02;
     private static final double MAX_ROTATION_STEP = Math.toRadians(5.0);
 
     private final Vec3 center;
@@ -147,6 +148,44 @@ public final class OrientedBox {
             return bestUpAxis.scale(bestUpOverlap + MTV_SKIN);
         }
         return bestAxis.scale(bestOverlap + MTV_SKIN);
+    }
+
+    public Vec3 deepestContactPoint(Vec3 pushOutNormal) {
+        double lenSqr = pushOutNormal.lengthSqr();
+        if (lenSqr <= MIN_AXIS_LENGTH_SQUARED) {
+            return center;
+        }
+        Vec3 normal = pushOutNormal.scale(1.0 / Math.sqrt(lenSqr));
+        double minProjection = -projectedRadius(normal);
+        double threshold = minProjection + CONTACT_POINT_TOLERANCE;
+        Vec3 extentX = axes[0].scale(halfExtents.x);
+        Vec3 extentY = axes[1].scale(halfExtents.y);
+        Vec3 extentZ = axes[2].scale(halfExtents.z);
+
+        double sumX = 0.0;
+        double sumY = 0.0;
+        double sumZ = 0.0;
+        int count = 0;
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sy = -1; sy <= 1; sy += 2) {
+                for (int sz = -1; sz <= 1; sz += 2) {
+                    double rx = extentX.x * sx + extentY.x * sy + extentZ.x * sz;
+                    double ry = extentX.y * sx + extentY.y * sy + extentZ.y * sz;
+                    double rz = extentX.z * sx + extentY.z * sy + extentZ.z * sz;
+                    double projection = rx * normal.x + ry * normal.y + rz * normal.z;
+                    if (projection <= threshold) {
+                        sumX += center.x + rx;
+                        sumY += center.y + ry;
+                        sumZ += center.z + rz;
+                        count++;
+                    }
+                }
+            }
+        }
+        if (count == 0) {
+            return center;
+        }
+        return new Vec3(sumX / count, sumY / count, sumZ / count);
     }
 
     private double overlapOnUnitAxis(OrientedBox other, Vec3 centerDelta, Vec3 unitAxis) {

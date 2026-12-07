@@ -5,7 +5,6 @@ import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBas
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
 import io.github.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
-import io.github.ctnstudio.ringingoodfortune.events.FireworkAimEvents;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FireworkBurstPayload;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
@@ -20,15 +19,11 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FuseExposure;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,9 +35,7 @@ import org.jetbrains.annotations.Nullable;
 public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     private static final double CONTACT_MARGIN = 0.1;
     private static final double MOUTH_CONTACT_DEPTH = 0.04;
-    private static final String MANUALLY_AIMED_TAG = "ManuallyAimed";
     private static final String FUSE_EXPOSED_TAG = "FuseEnvironmentExposed";
-    private boolean manuallyAimed;
     private boolean honeycombWaterproof;
     private boolean fuseEnvironmentExposed;
     private @Nullable FlyingBasinEntity supportedBasin;
@@ -87,38 +80,6 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         return true;
     }
 
-    protected final InteractionResult aimWithStick(Player player, InteractionHand hand) {
-        if (hand != InteractionHand.MAIN_HAND || !player.isShiftKeyDown() || !player.getMainHandItem().is(Items.STICK)) {
-            return InteractionResult.PASS;
-        }
-        FireworkAimEvents.select(player, this);
-        return InteractionResult.sidedSuccess(level().isClientSide());
-    }
-
-    protected final void aimOnSneakUse(Player player) {
-        if (player.isShiftKeyDown()) {
-            aimBarrel(player.getLookAngle());
-        }
-    }
-
-    public final void aimBarrel(Vec3 direction) {
-        if (level() instanceof ServerLevel && !isIgnited()) {
-            manuallyAimed = true;
-            setAngularVelocity(0.0F, 0.0F, 0.0F);
-            setPhysicsRotation(FireworkFlightUtil.aim(direction));
-            resolveBlockInterpenetration();
-            FlyingBasinEntity basin = carriedBasin();
-            if (basin != null) {
-                updateBasinSupport(basin);
-            }
-        }
-    }
-
-    @Override
-    protected final boolean shouldAlignRestingRotation() {
-        return !manuallyAimed;
-    }
-
     @Override
     public void tick() {
         if (level() instanceof ServerLevel) {
@@ -130,11 +91,6 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
                     }
                 }
             }
-        }
-        if (manuallyAimed && level() instanceof ServerLevel && shouldSimulatePhysics()
-                && (isAirborne() || getAngVelX() != 0.0F || getAngVelY() != 0.0F || getAngVelZ() != 0.0F
-                || (!onGround() && getDeltaMovement().lengthSqr() > 0.0025))) {
-            manuallyAimed = false;
         }
         super.tick();
         if (level() instanceof ServerLevel server && !isRemoved() && isIgnited() && getFuseTicks() > 0
@@ -149,15 +105,6 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         }
     }
 
-    @Override
-    public boolean applyBlastImpulse(Vec3 position, float power, float upwardScale, float spinScale) {
-        boolean applied = super.applyBlastImpulse(position, power, upwardScale, spinScale);
-        if (applied) {
-            manuallyAimed = false;
-        }
-        return applied;
-    }
-
     public final void markTntImpulse(PrimedTnt source) {
         customTntSourceId = source.getId();
         customTntImpulseTick = level().getGameTime();
@@ -170,7 +117,6 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        manuallyAimed = tag.getBoolean(MANUALLY_AIMED_TAG);
         honeycombWaterproof = tag.getBoolean("HoneycombWaterproof");
         fuseEnvironmentExposed = tag.getBoolean(FUSE_EXPOSED_TAG);
     }
@@ -178,7 +124,6 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putBoolean(MANUALLY_AIMED_TAG, manuallyAimed);
         if (honeycombWaterproof) {
             tag.putBoolean("HoneycombWaterproof", true);
         }

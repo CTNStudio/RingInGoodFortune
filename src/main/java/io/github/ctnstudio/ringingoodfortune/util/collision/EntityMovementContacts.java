@@ -20,6 +20,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class EntityMovementContacts {
     private static final double EPSILON = 1.0E-7;
     private static final double PACKET_INSET = 1.0E-5F;
+    private static final double UPWARD_SLOPE_RATIO = 0.5;
+    private static final int MAX_SLIDE_ITERATIONS = 3;
 
     private EntityMovementContacts() {
     }
@@ -114,27 +116,94 @@ public final class EntityMovementContacts {
 
     public static Vec3 clip(Entity mover, Vec3 motion, AABB box, List<VoxelShape> shapes, List<OrientedBox> contacts) {
         OrientedBox moving = at(mover, box);
-        double vertical = clipAxis(Axis.Y, motion.y, box, shapes, moving, contacts);
+        double vertical = clipVertical(motion.y, box, shapes, moving, contacts);
         Vec3 rise = new Vec3(0.0, vertical, 0.0);
         box = box.move(rise);
         moving = translate(moving, rise);
-        boolean zFirst = Math.abs(motion.x) < Math.abs(motion.z);
-        Axis firstAxis = zFirst ? Axis.Z : Axis.X;
-        Axis secondAxis = zFirst ? Axis.X : Axis.Z;
-        double first = clipAxis(firstAxis, zFirst ? motion.z : motion.x, box, shapes, moving, contacts);
-        Vec3 firstOffset = Vec3.ZERO.with(firstAxis, first);
-        double second = clipAxis(secondAxis, zFirst ? motion.x : motion.z, box.move(firstOffset), shapes,
-                translate(moving, firstOffset), contacts);
-        return zFirst ? new Vec3(second, vertical, first) : new Vec3(first, vertical, second);
+
+        double dx = motion.x;
+        double dz = motion.z;
+        if (dx != 0.0 || dz != 0.0) {
+            boolean zFirst = Math.abs(dx) < Math.abs(dz);
+            if (zFirst) {
+                dz = Shapes.collide(Axis.Z, box, shapes, dz);
+                dx = Shapes.collide(Axis.X, box.move(0.0, 0.0, dz), shapes, dx);
+            } else {
+                dx = Shapes.collide(Axis.X, box, shapes, dx);
+                dz = Shapes.collide(Axis.Z, box.move(dx, 0.0, 0.0), shapes, dz);
+            }
+        }
+
+        double liftY = 0.0;
+        double maxStep = mover.maxUpStep();
+        for (int iter = 0; iter < MAX_SLIDE_ITERATIONS; iter++) {
+            boolean adjusted = false;
+            OrientedBox trial = translate(moving, new Vec3(dx, liftY, dz));
+            for (OrientedBox target : contacts) {
+                Vec3 mtv = trial.minimumTranslationVector(target);
+                if (mtv == null) {
+                    continue;
+                }
+                double mtvLen = mtv.length();
+                if (mtvLen <= EPSILON) {
+                    continue;
+                }
+
+                if (mtv.y > UPWARD_SLOPE_RATIO * mtvLen) {
+                    double slopeLift = (mtvLen * mtvLen) / mtv.y;
+                    double allowedLift = Shapes.collide(Axis.Y, box.move(dx, liftY, dz), shapes, slopeLift);
+                    if (allowedLift >= slopeLift - EPSILON) {
+                        liftY += slopeLift;
+                        trial = translate(moving, new Vec3(dx, liftY, dz));
+                        adjusted = true;
+                        continue;
+                    }
+                } else if (mtv.y >= -UPWARD_SLOPE_RATIO * mtvLen && maxStep > 0.0) {
+                    double topY = actualContactTopY(trial, target);
+                    double stepRise = topY - trial.bounds().minY;
+                    if (stepRise > 0.0 && liftY + stepRise <= maxStep + EPSILON) {
+                        double allowedStep = Shapes.collide(Axis.Y, box.move(dx, liftY, dz), shapes, stepRise);
+                        OrientedBox stepped = translate(trial, new Vec3(0.0, stepRise + EPSILON, 0.0));
+                        if (allowedStep >= stepRise - EPSILON && !stepped.intersects(target)) {
+                            liftY += stepRise;
+                            trial = translate(moving, new Vec3(dx, liftY, dz));
+                            adjusted = true;
+                            continue;
+                        }
+                    }
+                }
+
+                if (mtv.x != 0.0 || mtv.z != 0.0) {
+                    dx += mtv.x;
+                    dz += mtv.z;
+                    AABB liftedBox = box.move(0.0, liftY, 0.0);
+                    boolean zFirst = Math.abs(dx) < Math.abs(dz);
+                    if (zFirst) {
+                        dz = Shapes.collide(Axis.Z, liftedBox, shapes, dz);
+                        dx = Shapes.collide(Axis.X, liftedBox.move(0.0, 0.0, dz), shapes, dx);
+                    } else {
+                        dx = Shapes.collide(Axis.X, liftedBox, shapes, dx);
+                        dz = Shapes.collide(Axis.Z, liftedBox.move(dx, 0.0, 0.0), shapes, dz);
+                    }
+                    trial = translate(moving, new Vec3(dx, liftY, dz));
+                    adjusted = true;
+                }
+            }
+            if (!adjusted) {
+                break;
+            }
+        }
+
+        return new Vec3(dx, vertical + liftY, dz);
     }
 
-    private static double clipAxis(Axis axis, double delta, AABB box, List<VoxelShape> shapes,
-                                   OrientedBox moving, List<OrientedBox> contacts) {
-        double clipped = delta == 0.0 ? 0.0 : Shapes.collide(axis, box, shapes, delta);
+    private static double clipVertical(double delta, AABB box, List<VoxelShape> shapes,
+                                       OrientedBox moving, List<OrientedBox> contacts) {
+        double clipped = delta == 0.0 ? 0.0 : Shapes.collide(Axis.Y, box, shapes, delta);
         if (clipped == 0.0) {
             return 0.0;
         }
-        Vec3 travel = Vec3.ZERO.with(axis, clipped);
+        Vec3 travel = new Vec3(0.0, clipped, 0.0);
         double fraction = 1.0;
         AABB movingBounds = moving.bounds();
         for (OrientedBox target : contacts) {
@@ -142,23 +211,21 @@ public final class EntityMovementContacts {
             if (hit >= fraction) {
                 continue;
             }
-            if (axis == Axis.Y) {
-                AABB targetBounds = target.bounds();
-                if (clipped < 0.0 && (hit > 0.0 || movingBounds.minY >= targetBounds.maxY - 0.18)) {
-                    fraction = Math.min(fraction, hit);
-                    continue;
-                }
-                if (clipped > 0.0 && (hit > 0.0 || movingBounds.maxY <= targetBounds.minY + 0.18)) {
-                    fraction = Math.min(fraction, hit);
-                    continue;
-                }
-            }
-            if (!increasesPenetration(
-                    hit == 0.0 ? moving : translate(moving, travel.scale(hit)),
-                    target, travel)) {
+            AABB targetBounds = target.bounds();
+            if (clipped < 0.0 && (hit > 0.0 || movingBounds.minY >= targetBounds.maxY - 0.18)) {
+                fraction = Math.min(fraction, hit);
                 continue;
             }
-            fraction = Math.min(fraction, hit);
+            if (clipped > 0.0 && (hit > 0.0 || movingBounds.maxY <= targetBounds.minY + 0.18)) {
+                fraction = Math.min(fraction, hit);
+                continue;
+            }
+            if (hit == 0.0) {
+                Vec3 mtv = moving.minimumTranslationVector(target);
+                if (mtv != null && mtv.y * clipped < -EPSILON) {
+                    fraction = 0.0;
+                }
+            }
         }
         return clipped * fraction;
     }
@@ -192,44 +259,5 @@ public final class EntityMovementContacts {
                     && prop.participatesInObbContact() && !mover.isPassengerOfSameVehicle(prop);
         }
         return mover != target && EntitySelector.NO_SPECTATORS.test(target) && mover.canCollideWith(target);
-    }
-
-    private static boolean increasesPenetration(OrientedBox moving, OrientedBox target, Vec3 travel) {
-        Vec3[] movingAxes = {moving.axisX(), moving.axisY(), moving.axisZ()};
-        Vec3[] targetAxes = {target.axisX(), target.axisY(), target.axisZ()};
-        Vec3[] axes = new Vec3[15];
-        System.arraycopy(movingAxes, 0, axes, 0, 3);
-        System.arraycopy(targetAxes, 0, axes, 3, 3);
-        int next = 6;
-        for (Vec3 movingAxis : movingAxes) {
-            for (Vec3 targetAxis : targetAxes) {
-                axes[next++] = movingAxis.cross(targetAxis);
-            }
-        }
-        Vec3 separation = moving.center().subtract(target.center());
-        double shallowest = Double.POSITIVE_INFINITY;
-        double shallowestNonInward = Double.POSITIVE_INFINITY;
-        for (Vec3 candidate : axes) {
-            double length = candidate.length();
-            if (length < EPSILON) {
-                continue;
-            }
-            Vec3 axis = candidate.scale(1.0 / length);
-            double offset = separation.dot(axis);
-            double depth = radius(moving, axis) + radius(target, axis) - Math.abs(offset);
-            double speed = travel.dot(axis);
-            shallowest = Math.min(shallowest, depth);
-            if (Math.abs(offset) <= EPSILON || Math.abs(speed) <= EPSILON
-                    || Math.signum(speed) == Math.signum(offset)) {
-                shallowestNonInward = Math.min(shallowestNonInward, depth);
-            }
-        }
-        return shallowestNonInward > shallowest + EPSILON;
-    }
-
-    private static double radius(OrientedBox box, Vec3 axis) {
-        return box.halfExtents().x * Math.abs(box.axisX().dot(axis))
-                + box.halfExtents().y * Math.abs(box.axisY().dot(axis))
-                + box.halfExtents().z * Math.abs(box.axisZ().dot(axis));
     }
 }
