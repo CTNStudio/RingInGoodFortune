@@ -1,13 +1,11 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.firework;
 
-import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.IronBasinBlock;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
 import io.github.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FireworkBurstPayload;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import io.github.ctnstudio.ringingoodfortune.util.entity.BasinHeadLandingUtil;
@@ -183,9 +181,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
                 return;
             }
         }
-        if (!catchBasin(server, top, top) && blockTop != null) {
-            convertBasinBlock(server, blockTop, this);
-        }
+        catchBasin(server, top, top);
     }
 
     @Override
@@ -343,27 +339,5 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
                 && reason != null && reason.shouldDestroy()) {
             basin.onFireworkReleased(getDeltaMovement());
         }
-    }
-
-    public static boolean convertBasinBlock(ServerLevel server, BlockPos pos, @Nullable FireworkCarrierEntity carrier) {
-        if (!server.hasChunkAt(pos)) {
-            return false;
-        }
-        BlockState original = server.getBlockState(pos);
-        if (!(original.getBlock() instanceof IronBasinBlock)) {
-            return false;
-        }
-        FlyingBasinEntity basin = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), server);
-        basin.setInverted(carrier == null);
-        basin.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-        if (!server.addFreshEntity(basin)) {
-            return false;
-        }
-        if (basin.isRemoved() || (carrier != null && (!carrier.attachBasin(basin) || !carrier.hasValidBasin(basin)))
-                || server.getBlockState(pos) != original || !server.removeBlock(pos, false)) {
-            basin.discard();
-            return false;
-        }
-        return true;
     }
 }

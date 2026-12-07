@@ -23,7 +23,6 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
         registerExistingBlockOnly(ModBlocks.FESTIVAL_FIREWORK);
         registerExistingBlockOnly(ModBlocks.TWO_STAGE_FIRECRACKER);
         registerExistingBlockOnly(ModBlocks.BIG_FIREWORK);
-        registerExistingBlockOnly(ModBlocks.IRON_BASIN);
 
         registerGeoPropBlock(ModBlocks.MATCH_CRACKER);
         registerGeoPropBlock(ModBlocks.LIGHTER);

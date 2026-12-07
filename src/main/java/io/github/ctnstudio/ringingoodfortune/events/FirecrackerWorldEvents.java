@@ -2,7 +2,6 @@ package io.github.ctnstudio.ringingoodfortune.events;
 
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
-import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.IronBasinBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.BigFireworkBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.FestivalFireworkBlock;
@@ -60,12 +59,18 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.AbstractCauldronBlock;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.TntBlock;
+import net.minecraft.world.level.block.BucketPickup;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -165,7 +170,7 @@ public class FirecrackerWorldEvents {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         ItemStack stack = event.getItemStack();
         Level level = event.getLevel();
@@ -177,19 +182,23 @@ public class FirecrackerWorldEvents {
             return;
         }
 
-        if (stack.is(Items.BUCKET)) {
-            Block block = level.getBlockState(pos).getBlock();
-            boolean isFirecracker = block instanceof FirecrackerBlock;
-            boolean isTnt = block instanceof TntBlock;
-            boolean forceEntity = player.isShiftKeyDown();
-            if (!isFirecracker && !isTnt && !forceEntity) {
+        if (isBasinItem(stack)) {
+            if (face != Direction.UP || !canPlaceBasin(player, level, pos)
+                    || stack.is(Items.BUCKET) && shouldUseVanillaBucket(level, player, pos)) {
                 return;
             }
 
+            var shape = level.getBlockState(pos).getCollisionShape(level, pos, CollisionContext.of(player));
+            if (shape.isEmpty()) {
+                return;
+            }
+
+            AABB top = shape.bounds();
+            Vec3 spawnPos = new Vec3(pos.getX() + top.getCenter().x, pos.getY() + top.maxY,
+                    pos.getZ() + top.getCenter().z);
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
             if (level instanceof ServerLevel server) {
-                Vec3 spawnPos = IronBasinItem.computeEntitySpawnPos(pos, face, isFirecracker, isTnt);
                 spawnBasin(server, player, stack, spawnPos, null);
             }
             return;
@@ -206,6 +215,26 @@ public class FirecrackerWorldEvents {
         }
     }
 
+    private static boolean shouldUseVanillaBucket(Level level, Player player, BlockPos clicked) {
+        Block block = level.getBlockState(clicked).getBlock();
+        if (block instanceof AbstractCauldronBlock || block == Blocks.POWDER_SNOW) {
+            return true;
+        }
+
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getViewVector(1.0F).scale(player.blockInteractionRange()));
+        BlockHitResult hit = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE,
+                ClipContext.Fluid.SOURCE_ONLY, player));
+        return hit.getType() == HitResult.Type.BLOCK
+                && level.getBlockState(hit.getBlockPos()).getBlock() instanceof BucketPickup
+                && (level.getFluidState(hit.getBlockPos()).isSource()
+                        || level.getBlockState(hit.getBlockPos()).is(Blocks.POWDER_SNOW));
+    }
+
+    private static boolean canPlaceBasin(Player player, Level level, BlockPos pos) {
+        return !player.isSpectator() && player.mayBuild() && level.mayInteract(player, pos);
+    }
+
     private static boolean recoverPlacedBlock(PlayerInteractEvent.RightClickBlock event, Player player, Level level,
             BlockPos pos) {
         InteractionHand hand = event.getHand();
@@ -215,8 +244,7 @@ public class FirecrackerWorldEvents {
 
         BlockState state = level.getBlockState(pos);
         boolean firecrackerBlock = state.getBlock() instanceof FirecrackerBlock;
-        if (!firecrackerBlock && !state.is(ModBlocks.IRON_BASIN.get())
-                && !state.is(ModBlocks.FESTIVAL_FIREWORK.get()) && !state.is(ModBlocks.BIG_FIREWORK.get())
+        if (!firecrackerBlock && !state.is(ModBlocks.FESTIVAL_FIREWORK.get()) && !state.is(ModBlocks.BIG_FIREWORK.get())
                 && !state.is(ModBlocks.TWO_STAGE_FIRECRACKER.get())) {
             return false;
         }
@@ -251,21 +279,55 @@ public class FirecrackerWorldEvents {
     public static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
         Player player = event.getEntity();
         ItemStack stack = event.getItemStack();
-        if (!player.isShiftKeyDown() || !isBasinItem(stack) || !(event.getTarget() instanceof PrimedTnt tnt)
-                || tnt.getType() != EntityType.TNT || !tnt.isAlive()) {
+        Entity target = event.getTarget();
+        Level level = event.getLevel();
+        if (!isBasinItem(stack) || !target.isAlive() || !canPlaceBasin(player, level, target.blockPosition())) {
             return;
         }
+
         Vec3 eye = player.getEyePosition();
         Vec3 end = eye.add(player.getViewVector(1.0F).scale(player.entityInteractionRange()));
-        if (!TntBasinContact.entersTop(tnt.getBoundingBox(), eye, end)) {
+        PrimedTnt tnt = target instanceof PrimedTnt primed && target.getType() == EntityType.TNT ? primed : null;
+        Vec3 spawnPos;
+        if (tnt != null) {
+            if (!TntBasinContact.entersTop(tnt.getBoundingBox(), eye, end)) {
+                return;
+            }
+            spawnPos = FlyingBasinEntity.tntTopPosition(tnt);
+        } else {
+            boolean supportsBasin = target instanceof PhysicsPropEntity prop
+                    ? prop.participatesInObbContact() : target.canBeCollidedWith();
+            if (!supportsBasin) {
+                return;
+            }
+
+            OrientedBox support = EntityContactBoxes.at(target);
+            Vec3 half = support.halfExtents();
+            AABB localBounds = new AABB(-half.x, -half.y, -half.z, half.x, half.y, half.z);
+            if (support.axisY().y <= 0.5 || !TntBasinContact.entersTop(localBounds,
+                    relativeToSupport(eye, support), relativeToSupport(end, support))) {
+                return;
+            }
+            spawnPos = BasinHeadLandingUtil.topCenter(support);
+            if (support.axisY().y < 1.0) {
+                spawnPos = new Vec3(spawnPos.x, support.bounds().maxY, spawnPos.z);
+            }
+        }
+
+        if (!canPlaceBasin(player, level, BlockPos.containing(spawnPos))) {
             return;
         }
 
         event.setCanceled(true);
-        event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
-        if (event.getLevel() instanceof ServerLevel server && !FlyingBasinEntity.hasTntBasin(server, tnt)) {
-            spawnBasin(server, player, stack, FlyingBasinEntity.tntTopPosition(tnt), tnt);
+        event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+        if (level instanceof ServerLevel server && (tnt == null || !FlyingBasinEntity.hasTntBasin(server, tnt))) {
+            spawnBasin(server, player, stack, spawnPos, tnt);
         }
+    }
+
+    private static Vec3 relativeToSupport(Vec3 point, OrientedBox support) {
+        Vec3 offset = point.subtract(support.center());
+        return new Vec3(offset.dot(support.axisX()), offset.dot(support.axisY()), offset.dot(support.axisZ()));
     }
 
     @SubscribeEvent
@@ -276,11 +338,7 @@ public class FirecrackerWorldEvents {
         }
 
         ItemStack stack = event.getItemStack();
-        if (isBasinItem(stack) && event.getTarget().getType() == EntityType.TNT) {
-            return;
-        }
-        boolean supported = isBasinItem(stack)
-                || stack.getItem() instanceof FirecrackerItem
+        boolean supported = stack.getItem() instanceof FirecrackerItem
                 || stack.is(ModItems.FESTIVAL_FIREWORK.get())
                 || stack.is(ModItems.BIG_FIREWORK.get())
                 || stack.is(ModItems.TWO_STAGE_FIRECRACKER.get());
@@ -296,11 +354,6 @@ public class FirecrackerWorldEvents {
             return;
         }
 
-        if (isBasinItem(stack)) {
-            Vec3 basinPos = BasinHeadLandingUtil.topCenter(EntityContactBoxes.at(target)).add(0.0, 0.02, 0.0);
-            spawnBasin(server, player, stack, basinPos, null);
-            return;
-        }
         Vec3 topPos = new Vec3(target.getX(), target.getBoundingBox().maxY + 0.02, target.getZ());
         if (stack.getItem() instanceof FirecrackerItem) {
             ThrownFirecracker placed = new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), server);
@@ -329,8 +382,16 @@ public class FirecrackerWorldEvents {
     private static void spawnBasin(ServerLevel server, Player player, ItemStack stack, Vec3 spawnPos, @Nullable PrimedTnt tnt) {
         FlyingBasinEntity basin = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), server);
         basin.setBucket(stack.is(Items.BUCKET));
-        basin.setInverted(true);
+        basin.setInverted(false);
         basin.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
+        OrientedBox body = EntityContactBoxes.at(basin);
+        if (!canPlaceBasin(player, server, basin.blockPosition()) || !server.noCollision(basin, body.bounds())
+                || !server.getEntitiesOfClass(PhysicsPropEntity.class, body.bounds().inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
+                        prop -> prop.participatesInObbContact()
+                                && body.minimumTranslationVector(EntityContactBoxes.at(prop)) != null).isEmpty()) {
+            return;
+        }
+
         if (!server.addFreshEntity(basin) || basin.isRemoved()) {
             return;
         }
@@ -393,35 +454,6 @@ public class FirecrackerWorldEvents {
         double range = Math.max(3.5, explosion.radius() * 1.4);
         double rangeSqr = range * range;
         ServerPlayer launcher = explosion.getIndirectSourceEntity() instanceof ServerPlayer player ? player : null;
-
-        int minX = Mth.floor(center.x - range);
-        int maxX = Mth.floor(center.x + range);
-        int minY = Mth.floor(center.y - range);
-        int maxY = Mth.floor(center.y + range);
-        int minZ = Mth.floor(center.z - range);
-        int maxZ = Mth.floor(center.z + range);
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        for (int x = minX; x <= maxX; x++) {
-            for (int y = minY; y <= maxY; y++) {
-                for (int z = minZ; z <= maxZ; z++) {
-                    cursor.set(x, y, z);
-                    double dx = x + 0.5 - center.x;
-                    double dy = y + 0.5 - center.y;
-                    double dz = z + 0.5 - center.z;
-                    if (dx * dx + dy * dy + dz * dz > rangeSqr) {
-                        continue;
-                    }
-                    if (server.hasChunkAt(cursor) && server.getBlockState(cursor).getBlock() instanceof IronBasinBlock) {
-                        BlockPos basinPos = cursor.immutable();
-                        BlockState original = server.getBlockState(basinPos);
-                        if (FireworkCarrierEntity.convertBasinBlock(server, basinPos, null)
-                                || server.getBlockState(basinPos) == original) {
-                            event.getAffectedBlocks().removeIf(basinPos::equals);
-                        }
-                    }
-                }
-            }
-        }
 
         List<FlyingBasinEntity> basins = server.getEntitiesOfClass(FlyingBasinEntity.class,
                 new AABB(center, center).inflate(range),

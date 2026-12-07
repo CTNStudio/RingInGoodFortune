@@ -2,7 +2,6 @@ package io.github.ctnstudio.ringingoodfortune.registry;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
-import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.IronBasinBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.BigFireworkBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.FestivalFireworkBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock;
@@ -30,8 +29,6 @@ public final class ModBlocks {
             new FestivalFireworkBlock(BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.BAMBOO).noOcclusion()));
     public static final DeferredBlock<BigFireworkBlock> BIG_FIREWORK = BLOCKS.register("big_firework", () ->
             new BigFireworkBlock(BlockBehaviour.Properties.of().strength(0.5F).sound(SoundType.BAMBOO).noOcclusion()));
-    public static final DeferredBlock<IronBasinBlock> IRON_BASIN = BLOCKS.register("iron_basin", () ->
-            new IronBasinBlock(BlockBehaviour.Properties.of().strength(1.2F).sound(SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<GeoPropBlock> LIGHTER = BLOCKS.register("lighter", () ->
             new GeoPropBlock(BlockBehaviour.Properties.of().strength(0.5F).sound(SoundType.METAL).noOcclusion(),
                     Block.box(6.0, 0.0, 6.0, 10.0, 6.0, 10.0)));

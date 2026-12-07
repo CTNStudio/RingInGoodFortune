@@ -29,8 +29,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> FESTIVAL_FIREWORK = registerBlockItem(ModBlocks.FESTIVAL_FIREWORK);
     public static final DeferredItem<BlockItem> BIG_FIREWORK = registerBlockItem(ModBlocks.BIG_FIREWORK);
     public static final DeferredItem<IronBasinItem> IRON_BASIN = ITEMS.register(
-            ModBlocks.IRON_BASIN.getId().getPath(),
-            () -> new IronBasinItem(ModBlocks.IRON_BASIN.get(), new Item.Properties()));
+            "iron_basin", () -> new IronBasinItem(new Item.Properties()));
     public static final DeferredItem<LighterItem> LIGHTER = ITEMS.register(
             ModBlocks.LIGHTER.getId().getPath(),
             () -> new LighterItem(ModBlocks.LIGHTER.get(), new Item.Properties()));
