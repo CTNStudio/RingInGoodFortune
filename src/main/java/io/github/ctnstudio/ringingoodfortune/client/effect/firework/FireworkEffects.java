@@ -54,7 +54,6 @@ public final class FireworkEffects {
         if (!aerial) {
             MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, center, ModParticleEffects.TWO_STAGE_FLASH_1));
             MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, center, ModParticleEffects.TWO_STAGE_SMOKE));
-            MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, center.add(0.0, 0.15, 0.0), ModParticleEffects.TWO_STAGE_SPARK));
             return;
         }
         MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, center, ModParticleEffects.TWO_STAGE_FLASH_2));

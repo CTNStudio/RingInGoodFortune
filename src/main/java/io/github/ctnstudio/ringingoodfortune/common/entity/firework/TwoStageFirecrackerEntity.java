@@ -118,6 +118,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 
     public Vec3 fuseTipWorldPosition(float partialTick) {
         float elapsedSeconds = (DEFAULT_FUSE_TICKS - getFuseTicks()) / 20.0F;
+        double localX = -0.5 / 16.0;
         double localY;
         double localZ;
         if (elapsedSeconds <= 1.5F) {
@@ -129,7 +130,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
             localY = Mth.lerp(progress, 1.0 / 16.0, 4.0 / 16.0);
             localZ = Mth.lerp(progress, -4.0 / 16.0, -2.0 / 16.0);
         }
-        return EntityContactBoxes.localToWorldPosition(this, new Vec3(0.0, localY, localZ), partialTick);
+        return EntityContactBoxes.localToWorldPosition(this, new Vec3(localX, localY, localZ), partialTick);
     }
 
     @Override
@@ -171,13 +172,8 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
             return InteractionResult.PASS;
         }
         ItemStack stack = player.getItemInHand(hand);
-        InteractionResult aim = aimWithStick(player, hand);
-        if (aim.consumesAction()) {
-            return aim;
-        }
         if (FuseIgnitionUtil.isIgniter(stack)) {
             if (level() instanceof ServerLevel server) {
-                aimOnSneakUse(player);
                 ignite(player.getUUID());
                 FuseIgnitionUtil.consumeIgniter(player, hand, stack);
                 server.playSound(null, getX(), getY(), getZ(), SoundEvents.TNT_PRIMED,
@@ -273,6 +269,13 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
         setDeltaMovement(flightDirection().scale(LAUNCH_SPEED));
         this.hasImpulse = true;
         this.hurtMarked = true;
+    }
+
+    public void detonateNow(ServerLevel server, @Nullable UUID owner) {
+        if (owner != null) {
+            this.ownerUuid = owner;
+        }
+        detonateAerial(server);
     }
 
     private void detonateAerial(ServerLevel server) {
