@@ -37,8 +37,13 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class ThrownFirecracker extends PhysicsPropEntity {
+public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
+    private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
     private static final String ITEM_TAG = "Item";
     private static final String OWNER_TAG = "Owner";
 
@@ -248,5 +253,13 @@ public class ThrownFirecracker extends PhysicsPropEntity {
             setItem(ItemStack.parseOptional(registryAccess(), tag.getCompound(ITEM_TAG)));
         }
         ownerUuid = tag.hasUUID(OWNER_TAG) ? tag.getUUID(OWNER_TAG) : null;
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {}
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animatableCache;
     }
 }

@@ -60,8 +60,13 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class FlyingBasinEntity extends PhysicsPropEntity {
+public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
+    private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
     public static final String BUCKET_NAME_KEY = "entity.ring_in_good_fortune.flying_basin.bucket";
     private static final double PLAYER_STRIKE_SPEED = 0.55;
     private static final float FALL_HEAD_CHANCE = 0.45F;
@@ -145,11 +150,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     public boolean wasReleasedThisTick() {
         return level() instanceof ServerLevel server && releaseTick == server.getGameTime();
-    }
-
-    @Override
-    protected boolean usesBasinLandingPose() {
-        return true;
     }
 
     @Override
@@ -711,5 +711,13 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
             }
             tag.put(TRIED_HEAD_TARGETS_TAG, targets);
         }
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {}
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animatableCache;
     }
 }

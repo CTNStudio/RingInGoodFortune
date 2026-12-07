@@ -16,27 +16,47 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
 
     @Override
     protected void registerStatesAndModels() {
-        registerExistingBlockModel(ModBlocks.FIRECRACKER);
+        registerExistingBlockOnly(ModBlocks.FIRECRACKER);
         var waterFirecrackerModel = models().getExistingFile(modLoc("block/" + ModBlocks.FIRECRACKER.getId().getPath()));
         simpleBlock(ModBlocks.WATER_FIRECRACKER.get(), waterFirecrackerModel);
         simpleBlockItem(ModBlocks.WATER_FIRECRACKER.get(), waterFirecrackerModel);
-        registerExistingBlockModel(ModBlocks.FESTIVAL_FIREWORK);
-        simpleBlock(ModBlocks.TWO_STAGE_FIRECRACKER.get(),
-                models().getExistingFile(modLoc("block/" + ModBlocks.TWO_STAGE_FIRECRACKER.getId().getPath())));
-        registerExistingBlockModel(ModBlocks.BIG_FIREWORK);
-        registerExistingBlockModel(ModBlocks.IRON_BASIN);
+        registerExistingBlockOnly(ModBlocks.FESTIVAL_FIREWORK);
+        registerExistingBlockOnly(ModBlocks.TWO_STAGE_FIRECRACKER);
+        registerExistingBlockOnly(ModBlocks.BIG_FIREWORK);
+        registerExistingBlockOnly(ModBlocks.IRON_BASIN);
+
+        registerGeoPropBlock(ModBlocks.FIREWORK);
+        registerGeoPropBlock(ModBlocks.LIGHTER);
+        registerGeoPropBlock(ModBlocks.FIRECRACKER_STRING);
+        registerGeoPropBlock(ModBlocks.EXPLOSIVE_BAMBOO);
+
         registerItemModels();
     }
 
-    private void registerExistingBlockModel(DeferredBlock<? extends Block> block) {
+    private void registerExistingBlockOnly(DeferredBlock<? extends Block> block) {
         var model = models().getExistingFile(modLoc("block/" + block.getId().getPath()));
         simpleBlock(block.get(), model);
-        simpleBlockItem(block.get(), model);
+    }
+
+    private void registerGeoPropBlock(DeferredBlock<? extends Block> block) {
+        String path = block.getId().getPath();
+        var model = models().getBuilder("block/" + path)
+                .texture("particle", modLoc("geo/" + path));
+        simpleBlock(block.get(), model);
     }
 
     private void registerItemModels() {
-        itemModels().basicItem(ModItems.SNAP_CRACKER.get());
+        itemModels().basicItem(ModItems.FIRECRACKER.get());
         itemModels().basicItem(ModItems.TWO_STAGE_FIRECRACKER.get());
+        itemModels().basicItem(ModItems.SNAP_CRACKER.get());
+        itemModels().basicItem(ModItems.FESTIVAL_FIREWORK.get());
+        itemModels().basicItem(ModItems.BIG_FIREWORK.get());
+        itemModels().basicItem(ModItems.FIREWORK.get());
+        itemModels().basicItem(ModItems.IRON_BASIN.get());
+        itemModels().basicItem(ModItems.LIGHTER.get());
+        itemModels().basicItem(ModItems.FIRECRACKER_STRING.get());
+        itemModels().basicItem(ModItems.EXPLOSIVE_BAMBOO.get());
+
         var sparklerLit = itemModels().withExistingParent("sparkler_lit", mcLoc("item/generated"))
                 .texture("layer0", modLoc("item/sparkler_lit"));
         itemModels().withExistingParent(ModItems.SPARKLER.getId().getPath(), mcLoc("item/generated"))

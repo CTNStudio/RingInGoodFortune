@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.common.block.firework;
 
 import com.mojang.serialization.MapCodec;
+import io.github.ctnstudio.ringingoodfortune.common.blockentity.geo.GeoPropBlockEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
@@ -21,14 +22,18 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
-public class TwoStageFirecrackerBlock extends Block {
+public class TwoStageFirecrackerBlock extends Block implements EntityBlock {
     public static final MapCodec<TwoStageFirecrackerBlock> CODEC = simpleCodec(TwoStageFirecrackerBlock::new);
     private static final VoxelShape SHAPE = Block.box(5.5, 0.0, 5.5, 10.5, 11.5, 10.5);
 
@@ -51,6 +56,17 @@ public class TwoStageFirecrackerBlock extends Block {
     @Override
     protected MapCodec<? extends Block> codec() {
         return CODEC;
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.ENTITYBLOCK_ANIMATED;
+    }
+
+    @Override
+    @Nullable
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new GeoPropBlockEntity(pos, state);
     }
 
     @Override

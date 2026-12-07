@@ -30,8 +30,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class RideableFireworkEntity extends FireworkCarrierEntity {
+public class RideableFireworkEntity extends FireworkCarrierEntity implements GeoEntity {
+    private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
     public static final int DEFAULT_FUSE_TICKS = 20;
     public static final int MAX_FLIGHT_TICKS = 45;
     private static final double PASSENGER_OFFSET_Y = 0.95;
@@ -152,18 +157,11 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!isIgnited()) {
-            InteractionResult aim = aimWithStick(player, hand);
-            if (aim.consumesAction()) {
-                return aim;
-            }
-        }
         if (FuseIgnitionUtil.isIgniter(stack)) {
             if (isIgnited()) {
                 return InteractionResult.PASS;
             }
             if (level() instanceof ServerLevel server) {
-                aimOnSneakUse(player);
                 ignite(player.getUUID());
                 FuseIgnitionUtil.consumeIgniter(player, hand, stack);
                 server.playSound(null, getX(), getY(), getZ(), SoundEvents.TNT_PRIMED,
@@ -269,6 +267,13 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
                 SoundSource.AMBIENT, 3.5F, 0.85F);
     }
 
+    public void detonateNow(ServerLevel server, @Nullable UUID owner) {
+        if (owner != null) {
+            this.ownerUuid = owner;
+        }
+        explode(server);
+    }
+
     private void explode(ServerLevel server) {
         Vec3 pos = position();
         server.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST,
@@ -334,5 +339,13 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
         if (ownerUuid != null) {
             tag.putUUID(OWNER_TAG, ownerUuid);
         }
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {}
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animatableCache;
     }
 }

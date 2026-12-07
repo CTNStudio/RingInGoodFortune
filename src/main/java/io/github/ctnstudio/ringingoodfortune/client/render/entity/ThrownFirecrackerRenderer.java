@@ -1,45 +1,24 @@
 package io.github.ctnstudio.ringingoodfortune.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
+import io.github.ctnstudio.ringingoodfortune.client.render.geo.SimpleGeoModel;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
-import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.block.state.BlockState;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class ThrownFirecrackerRenderer extends EntityRenderer<ThrownFirecracker> {
-    private final BlockRenderDispatcher blockRenderer;
-
+public class ThrownFirecrackerRenderer extends GeoEntityRenderer<ThrownFirecracker> {
     public ThrownFirecrackerRenderer(EntityRendererProvider.Context context) {
-        super(context);
-        this.blockRenderer = context.getBlockRenderDispatcher();
+        super(context, new SimpleGeoModel<>("firecracker"));
         this.shadowRadius = 0.15F;
     }
 
     @Override
-    public void render(ThrownFirecracker entity, float entityYaw, float partialTick, PoseStack poseStack,
-            MultiBufferSource buffer, int packedLight) {
-        poseStack.pushPose();
-        double pivotY = EntityContactBoxes.pivotY(entity);
+    protected void applyRotations(ThrownFirecracker animatable, PoseStack poseStack, float ageInTicks,
+            float rotationYaw, float partialTick, float nativeScale) {
+        double pivotY = EntityContactBoxes.pivotY(animatable);
         poseStack.translate(0.0, pivotY, 0.0);
-        poseStack.mulPose(EntityContactBoxes.rotation(entity, partialTick));
-        poseStack.translate(-0.5, -pivotY, -0.5);
-        BlockState state = ModBlocks.FIRECRACKER.get().defaultBlockState()
-                .setValue(FirecrackerBlock.LIT, entity.isLit());
-        blockRenderer.renderSingleBlock(state, poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY);
-        poseStack.popPose();
-        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(ThrownFirecracker entity) {
-        return InventoryMenu.BLOCK_ATLAS;
+        poseStack.mulPose(EntityContactBoxes.rotation(animatable, partialTick));
+        poseStack.translate(0.0, -pivotY, 0.0);
     }
 }

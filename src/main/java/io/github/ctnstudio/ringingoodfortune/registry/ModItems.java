@@ -4,6 +4,7 @@ import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.IronBasinItem;
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.LighterItem;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SnapCrackerItem;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import net.minecraft.world.item.BlockItem;
@@ -29,6 +30,12 @@ public final class ModItems {
     public static final DeferredItem<IronBasinItem> IRON_BASIN = ITEMS.register(
             ModBlocks.IRON_BASIN.getId().getPath(),
             () -> new IronBasinItem(ModBlocks.IRON_BASIN.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> FIREWORK = registerBlockItem(ModBlocks.FIREWORK);
+    public static final DeferredItem<LighterItem> LIGHTER = ITEMS.register(
+            ModBlocks.LIGHTER.getId().getPath(),
+            () -> new LighterItem(ModBlocks.LIGHTER.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> FIRECRACKER_STRING = registerBlockItem(ModBlocks.FIRECRACKER_STRING);
+    public static final DeferredItem<BlockItem> EXPLOSIVE_BAMBOO = registerBlockItem(ModBlocks.EXPLOSIVE_BAMBOO);
 
     private ModItems() {}
 

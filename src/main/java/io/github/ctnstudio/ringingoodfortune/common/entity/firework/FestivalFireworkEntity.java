@@ -26,8 +26,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class FestivalFireworkEntity extends FireworkCarrierEntity {
+public class FestivalFireworkEntity extends FireworkCarrierEntity implements GeoEntity {
+    private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
     public static final int DEFAULT_FUSE_TICKS = 16;
     public static final int MAX_FLIGHT_TICKS = 36;
     private static final double LAUNCH_SPEED = 0.72;
@@ -133,13 +138,8 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity {
             return InteractionResult.PASS;
         }
         ItemStack stack = player.getItemInHand(hand);
-        InteractionResult aim = aimWithStick(player, hand);
-        if (aim.consumesAction()) {
-            return aim;
-        }
         if (FuseIgnitionUtil.isIgniter(stack)) {
             if (level() instanceof ServerLevel server) {
-                aimOnSneakUse(player);
                 ignite(player.getUUID());
                 FuseIgnitionUtil.consumeIgniter(player, hand, stack);
                 server.playSound(null, getX(), getY(), getZ(), SoundEvents.TNT_PRIMED,
@@ -230,6 +230,13 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity {
                 SoundSource.AMBIENT, 3.0F, 1.0F);
     }
 
+    public void detonateNow(ServerLevel server, @Nullable UUID owner) {
+        if (owner != null) {
+            this.ownerUuid = owner;
+        }
+        explode(server);
+    }
+
     private void explode(ServerLevel server) {
         Vec3 pos = position();
         server.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST,
@@ -280,5 +287,13 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity {
         if (ownerUuid != null) {
             tag.putUUID(OWNER_TAG, ownerUuid);
         }
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {}
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animatableCache;
     }
 }

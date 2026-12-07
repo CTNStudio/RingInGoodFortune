@@ -1,42 +1,24 @@
 package io.github.ctnstudio.ringingoodfortune.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import io.github.ctnstudio.ringingoodfortune.client.render.geo.SimpleGeoModel;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
-import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class FestivalFireworkRenderer extends EntityRenderer<FestivalFireworkEntity> {
-    private final BlockRenderDispatcher blockRenderer;
-
+public class FestivalFireworkRenderer extends GeoEntityRenderer<FestivalFireworkEntity> {
     public FestivalFireworkRenderer(EntityRendererProvider.Context context) {
-        super(context);
-        this.blockRenderer = context.getBlockRenderDispatcher();
+        super(context, new SimpleGeoModel<>("festival_firework"));
         this.shadowRadius = 0.25F;
     }
 
     @Override
-    public void render(FestivalFireworkEntity entity, float entityYaw, float partialTick, PoseStack poseStack,
-            MultiBufferSource buffer, int packedLight) {
-        poseStack.pushPose();
-        double pivot = EntityContactBoxes.pivotY(entity);
+    protected void applyRotations(FestivalFireworkEntity animatable, PoseStack poseStack, float ageInTicks,
+            float rotationYaw, float partialTick, float nativeScale) {
+        double pivot = EntityContactBoxes.pivotY(animatable);
         poseStack.translate(0.0, pivot, 0.0);
-        poseStack.mulPose(EntityContactBoxes.rotation(entity, partialTick));
-        poseStack.translate(-0.5, -pivot, -0.5);
-        blockRenderer.renderSingleBlock(ModBlocks.FESTIVAL_FIREWORK.get().defaultBlockState(),
-                poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY);
-        poseStack.popPose();
-        super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);
-    }
-
-    @Override
-    public ResourceLocation getTextureLocation(FestivalFireworkEntity entity) {
-        return InventoryMenu.BLOCK_ATLAS;
+        poseStack.mulPose(EntityContactBoxes.rotation(animatable, partialTick));
+        poseStack.translate(0.0, -pivot, 0.0);
     }
 }

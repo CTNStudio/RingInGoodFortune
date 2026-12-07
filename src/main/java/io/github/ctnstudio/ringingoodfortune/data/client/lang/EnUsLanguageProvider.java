@@ -5,7 +5,6 @@ import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.api.creative.CreativeTabLayout;
 import io.github.ctnstudio.ringingoodfortune.data.server.advancement.ModAdvancementProvider;
-import io.github.ctnstudio.ringingoodfortune.events.FireworkAimEvents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCreativeModeTabs;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
@@ -20,9 +19,6 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
-        add(FireworkAimEvents.SELECTED_KEY, "Firework selected. Look where it should launch and use the stick again.");
-        add(FireworkAimEvents.CONFIRMED_KEY, "Firework direction set.");
-        add(FireworkAimEvents.CANCELLED_KEY, "Firework selection cleared.");
         add(ModBlocks.FIRECRACKER.get(), "Small Firecracker");
         add(ModBlocks.WATER_FIRECRACKER.get(), "Water Firecracker");
         add(ModBlocks.TWO_STAGE_FIRECRACKER.get(), "Two-Stage Firecracker");
@@ -31,7 +27,11 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(FirecrackerWaterproof.COATING_HINT, "Waxable");
         add(ModBlocks.FESTIVAL_FIREWORK.get(), "Festival Firework");
         add(ModBlocks.BIG_FIREWORK.get(), "Big Firework");
+        add(ModBlocks.FIREWORK.get(), "Firework");
         add(ModBlocks.IRON_BASIN.get(), "Iron Basin");
+        add(ModBlocks.LIGHTER.get(), "Lighter");
+        add(ModBlocks.FIRECRACKER_STRING.get(), "Firecracker String");
+        add(ModBlocks.EXPLOSIVE_BAMBOO.get(), "Explosive Bamboo");
         add(ModItems.SNAP_CRACKER.get(), "Snap Cracker");
         add(ModItems.SPARKLER.get(), "Sparkler");
         add(ModEntityTypes.THROWN_FIRECRACKER.get(), "Small Firecracker");

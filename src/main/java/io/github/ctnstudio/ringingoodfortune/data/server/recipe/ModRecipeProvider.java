@@ -94,6 +94,38 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .unlockedBy("has_iron_ingot", has(Items.IRON_INGOT))
                 .save(recipeOutput);
 
+        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.FIREWORK.get())
+                .pattern(" R ")
+                .pattern("PGP")
+                .pattern(" B ")
+                .define('R', Items.RED_DYE)
+                .define('P', Items.PAPER)
+                .define('G', Items.GUNPOWDER)
+                .define('B', Items.BAMBOO)
+                .unlockedBy("has_gunpowder", has(Items.GUNPOWDER))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.LIGHTER.get())
+                .pattern("IF")
+                .pattern("IR")
+                .define('I', Items.IRON_INGOT)
+                .define('F', Items.FLINT)
+                .define('R', Items.RED_DYE)
+                .unlockedBy("has_iron_ingot", has(Items.IRON_INGOT))
+                .save(recipeOutput);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.FIRECRACKER_STRING.get())
+                .requires(ModItems.FIRECRACKER.get(), 3)
+                .requires(Items.STRING)
+                .unlockedBy("has_firecracker", has(ModItems.FIRECRACKER.get()))
+                .save(recipeOutput);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.EXPLOSIVE_BAMBOO.get())
+                .requires(Items.BAMBOO, 2)
+                .requires(Items.GUNPOWDER)
+                .unlockedBy("has_bamboo", has(Items.BAMBOO))
+                .save(recipeOutput);
+
         SpecialRecipeBuilder.special(WaxingRecipe::new)
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "waxing").toString());
     }

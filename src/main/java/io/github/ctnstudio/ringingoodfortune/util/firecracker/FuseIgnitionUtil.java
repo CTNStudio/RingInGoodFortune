@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.util.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
@@ -65,7 +66,8 @@ public final class FuseIgnitionUtil {
 
     public static boolean isIgniter(ItemStack stack) {
         return stack.is(Items.TORCH) || stack.is(Items.SOUL_TORCH)
-                || stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE);
+                || stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE)
+                || stack.is(ModItems.LIGHTER.get());
     }
 
     public static void consumeIgniter(Player player, InteractionHand hand, ItemStack stack) {
@@ -73,7 +75,7 @@ public final class FuseIgnitionUtil {
             return;
         }
 
-        if (stack.is(Items.FLINT_AND_STEEL)) {
+        if (stack.is(Items.FLINT_AND_STEEL) || stack.is(ModItems.LIGHTER.get())) {
             EquipmentSlot slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
             stack.hurtAndBreak(1, player, slot);
         } else if (stack.is(Items.FIRE_CHARGE)) {

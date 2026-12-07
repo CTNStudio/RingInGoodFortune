@@ -20,11 +20,16 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoBlockEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class FirecrackerBlockEntity extends BlockEntity {
+public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntity {
     private static final String FUSE_TAG = "Fuse";
     private static final String FUEL_TAG = "RemainingFuel";
     private static final String WATERPROOF_TAG = "HoneycombWaterproof";
+    private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
     private boolean honeycombWaterproof;
     @Nullable
     private FuseState fuse;
@@ -238,5 +243,15 @@ public class FirecrackerBlockEntity extends BlockEntity {
         honeycombWaterproof = tag.getBoolean(WATERPROOF_TAG);
         fuse = tag.contains(FUSE_TAG) ? FuseState.CODEC.parse(NbtOps.INSTANCE, tag.get(FUSE_TAG)).result().orElse(null) : null;
         remainingFuel = Math.max(0, tag.getInt(FUEL_TAG));
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        // Static 3D Geo firecracker block; fuse sparks are rendered in FirecrackerBlockGeoRenderer.
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animatableCache;
     }
 }
