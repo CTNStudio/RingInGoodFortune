@@ -1,4 +1,4 @@
-package ringingoodfortune.client;
+package io.github.ctnstudio.ringingoodfortune.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Map;
@@ -13,11 +13,11 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import ringingoodfortune.RingInGoodFortune;
-import ringingoodfortune.firecracker.FirecrackerBlock;
-import ringingoodfortune.firecracker.FirecrackerBlockEntity;
-import ringingoodfortune.firecracker.FirecrackerBurstPayload;
-import ringingoodfortune.firecracker.FirecrackerContent;
+import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.firecracker.FirecrackerBlock;
+import io.github.ctnstudio.ringingoodfortune.firecracker.FirecrackerBlockEntity;
+import io.github.ctnstudio.ringingoodfortune.firecracker.FirecrackerBurstPayload;
+import io.github.ctnstudio.ringingoodfortune.firecracker.FirecrackerContent;
 
 @EventBusSubscriber(modid = RingInGoodFortune.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class FirecrackerClientRegistration {

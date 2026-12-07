@@ -1,4 +1,4 @@
-package ringingoodfortune.firecracker;
+package io.github.ctnstudio.ringingoodfortune.firecracker;
 
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -11,7 +11,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
-import ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 
 public record FirecrackerBurstPayload(Vec3 position) implements CustomPacketPayload {
     private static final Type<FirecrackerBurstPayload> TYPE = new Type<>(

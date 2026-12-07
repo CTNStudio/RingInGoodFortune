@@ -1,4 +1,4 @@
-package ringingoodfortune.firecracker;
+package io.github.ctnstudio.ringingoodfortune.firecracker;
 
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -17,7 +17,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 
 public final class FirecrackerContent {
     private static final String MOD_ID = RingInGoodFortune.MOD_ID;

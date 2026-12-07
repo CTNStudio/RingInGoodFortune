@@ -1,4 +1,4 @@
-package ringingoodfortune.firecracker;
+package io.github.ctnstudio.ringingoodfortune.firecracker;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;

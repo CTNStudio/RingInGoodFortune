@@ -1,4 +1,4 @@
-package ringingoodfortune.client;
+package io.github.ctnstudio.ringingoodfortune.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -28,10 +28,10 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import org.mesdag.particlestorm.particle.MolangParticleEngine;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
-import ringingoodfortune.RingInGoodFortune;
-import ringingoodfortune.firecracker.FirecrackerContent;
-import ringingoodfortune.firecracker.FirecrackerItem;
-import ringingoodfortune.firecracker.ThrownFirecracker;
+import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.firecracker.FirecrackerContent;
+import io.github.ctnstudio.ringingoodfortune.firecracker.FirecrackerItem;
+import io.github.ctnstudio.ringingoodfortune.firecracker.ThrownFirecracker;
 
 @EventBusSubscriber(modid = RingInGoodFortune.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
 public final class FirecrackerClient {

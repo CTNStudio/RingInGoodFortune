@@ -1,6 +1,6 @@
 {
   "required": true,
-  "package": "ringingoodfortune.firecracker.mixin",
+  "package": "io.github.ctnstudio.ringingoodfortune.firecracker.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "FirecrackerContainerMixin",

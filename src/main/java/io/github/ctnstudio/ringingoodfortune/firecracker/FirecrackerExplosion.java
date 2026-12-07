@@ -1,4 +1,4 @@
-package ringingoodfortune.firecracker;
+package io.github.ctnstudio.ringingoodfortune.firecracker;
 
 import java.util.List;
 import java.util.UUID;

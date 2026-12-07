@@ -1,4 +1,4 @@
-package ringingoodfortune.data;
+package io.github.ctnstudio.ringingoodfortune.data;
 
 import java.util.List;
 import java.util.Set;
@@ -23,8 +23,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
 import net.neoforged.neoforge.common.data.LanguageProvider;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
-import ringingoodfortune.RingInGoodFortune;
-import ringingoodfortune.firecracker.FirecrackerContent;
+import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.firecracker.FirecrackerContent;
 
 @EventBusSubscriber(modid = RingInGoodFortune.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
 public final class FirecrackerData {

@@ -1,4 +1,4 @@
-package ringingoodfortune.firecracker;
+package io.github.ctnstudio.ringingoodfortune.firecracker;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;

@@ -1,4 +1,4 @@
-package ringingoodfortune.firecracker;
+package io.github.ctnstudio.ringingoodfortune.firecracker;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;

@@ -1,4 +1,4 @@
-package ringingoodfortune.data;
+package io.github.ctnstudio.ringingoodfortune.data;
 
 import com.google.gson.Gson;
 import java.util.List;
@@ -8,7 +8,7 @@ import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
-import ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 
 final class FirecrackerParticleProvider implements DataProvider {
     private static final Gson GSON = new Gson();

@@ -1,4 +1,4 @@
-package ringingoodfortune.firecracker.mixin;
+package io.github.ctnstudio.ringingoodfortune.firecracker.mixin;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import ringingoodfortune.firecracker.FirecrackerScheduler;
+import io.github.ctnstudio.ringingoodfortune.firecracker.FirecrackerScheduler;
 
 @Mixin(BlockEntity.class)
 public abstract class FirecrackerContainerMixin {

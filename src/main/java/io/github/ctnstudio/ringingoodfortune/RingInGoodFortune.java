@@ -1,8 +1,8 @@
-package ringingoodfortune;
+package io.github.ctnstudio.ringingoodfortune;
 
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import ringingoodfortune.firecracker.FirecrackerContent;
+import io.github.ctnstudio.ringingoodfortune.firecracker.FirecrackerContent;
 
 @Mod(RingInGoodFortune.MOD_ID)
 public final class RingInGoodFortune {

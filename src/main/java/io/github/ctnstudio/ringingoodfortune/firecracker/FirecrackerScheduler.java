@@ -1,4 +1,4 @@
-package ringingoodfortune.firecracker;
+package io.github.ctnstudio.ringingoodfortune.firecracker;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,7 +33,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 
 @EventBusSubscriber(modid = RingInGoodFortune.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
 public class FirecrackerScheduler {
