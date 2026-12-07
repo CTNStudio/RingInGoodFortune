@@ -27,6 +27,10 @@ sourceSets.main.resources {
 }
 
 repositories {
+    maven {
+        url = 'https://maven.confluence.ink/releases'
+        content { includeModule 'org.mesdag', "ParticleStorm-neoforge-${minecraft_version}" }
+    }
     maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
     maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'; content { includeGroup 'com.geckolib' } }
     maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
@@ -113,14 +117,15 @@ configurations {
 }
 
 dependencies {
-    implementation 'com.geckolib:geckolib-neoforge-26.1.2:5.5.3'
-    compileOnly 'curse.maven:curios-309927:8463519'
-    localRuntime 'curse.maven:curios-309927:8463519'
-    localRuntime 'curse.maven:jei-238222:9729315'
-    localRuntime 'curse.maven:mezzconfig-1689768:9527941'
-    localRuntime 'curse.maven:jade-324717:9156414'
-    localRuntime 'maven.modrinth:sodium:mc26.1.2-0.9.2-neoforge'
-    localRuntime 'maven.modrinth:iris:1.11.4+26.1-neoforge'
+    implementation "org.mesdag:ParticleStorm-neoforge-${minecraft_version}:${particlestorm_version}"
+    implementation "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    compileOnly "curse.maven:curios-309927:${curios_file_id}"
+    localRuntime "curse.maven:curios-309927:${curios_file_id}"
+    localRuntime "curse.maven:jei-238222:${jei_file_id}"
+    localRuntime "curse.maven:mezzconfig-1689768:${mezzconfig_file_id}"
+    localRuntime "curse.maven:jade-324717:${jade_file_id}"
+    localRuntime "maven.modrinth:sodium:${sodium_version}"
+    localRuntime "maven.modrinth:iris:${iris_version}"
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
