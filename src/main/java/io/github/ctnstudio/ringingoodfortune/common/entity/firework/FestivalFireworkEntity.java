@@ -246,7 +246,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 
         sendBurstVisual(server, pos, false);
 
-        FirecrackerExplosion.burst(server, pos, this, ownerUuid);
+        FirecrackerExplosion.burst(server, pos, this, ownerUuid, FirecrackerExplosion.DAMAGE_HEAVY);
         discard();
     }
 

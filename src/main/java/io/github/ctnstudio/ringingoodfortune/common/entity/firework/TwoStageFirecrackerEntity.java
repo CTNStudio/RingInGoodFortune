@@ -286,7 +286,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
                 SoundSource.AMBIENT, 2.6F, 1.25F);
         sendTwoStageVisual(server, pos, true);
 
-        FirecrackerExplosion.burst(server, pos, this, ownerUuid);
+        FirecrackerExplosion.burst(server, pos, this, ownerUuid, FirecrackerExplosion.DAMAGE_HEAVY);
         discard();
     }
 

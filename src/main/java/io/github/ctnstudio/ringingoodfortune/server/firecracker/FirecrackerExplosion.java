@@ -41,10 +41,17 @@ public class FirecrackerExplosion {
     private static final double LIGHT_KNOCKBACK_STRENGTH = 0.28;
     private static final double LIGHT_KNOCKBACK_MIN_LIFT = 0.08;
     public static final float DAMAGE_LIGHT = 1.0F;
+    public static final float DAMAGE_STANDARD = 3.0F;
+    public static final float DAMAGE_HEAVY = 4.0F;
+    public static final float DAMAGE_PEAK = 5.0F;
 
     public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
+        burst(level, pos, source, owner, DAMAGE_STANDARD);
+    }
+
+    public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, float maxDamage) {
         burst(level, pos, source, owner, RETREAT_RADIUS / 2.0F, KNOCKBACK_RADIUS,
-                KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, 0.0F);
+                KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, maxDamage);
     }
 
     public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {

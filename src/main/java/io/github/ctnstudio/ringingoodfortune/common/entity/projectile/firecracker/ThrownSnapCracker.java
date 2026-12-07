@@ -4,6 +4,7 @@ import io.github.ctnstudio.ringingoodfortune.events.SnapCrackerTickEvents;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
+import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import io.github.ctnstudio.ringingoodfortune.util.collision.SnapCrackerHitSelection.SurfaceHit;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import java.util.List;
@@ -19,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -133,7 +135,8 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
 
     private void detonate(ServerLevel server, Vec3 impact, Vec3 particlePosition) {
         Entity owner = getOwner();
-        Explosion explosion = new Explosion(server, this, server.damageSources().explosion(this, owner),
+        DamageSource damageSource = server.damageSources().explosion(this, owner);
+        Explosion explosion = new Explosion(server, this, damageSource,
                 null, impact.x, impact.y, impact.z, 1.2F, false, Explosion.BlockInteraction.KEEP,
                 ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE);
 
@@ -146,18 +149,26 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
                 SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.NEUTRAL, 0.85F, 2.1F);
 
         List<Entity> affected = server.getEntities(this, new AABB(impact, impact).inflate(BLAST_RADIUS),
-                entity -> entity instanceof LivingEntity && entity.isAlive()
+                entity -> entity instanceof LivingEntity && entity.isAlive() && !entity.isSpectator()
                         && entity.distanceToSqr(impact) <= BLAST_RADIUS * BLAST_RADIUS);
         EventHooks.onExplosionDetonate(server, explosion, affected, BLAST_RADIUS);
 
         for (Entity entity : affected) {
-            if (entity instanceof LivingEntity living) {
+            if (entity instanceof LivingEntity living && living.isAlive() && !living.isSpectator()) {
                 Vec3 push = living.position().subtract(impact);
                 double distance = Math.max(push.length(), 0.25);
                 double falloff = 1.0 - Math.min(distance / BLAST_RADIUS, 1.0);
-                Vec3 impulse = push.normalize().scale(KNOCKBACK_STRENGTH * falloff);
-                living.push(impulse.x, Math.max(impulse.y, 0.08 * falloff), impulse.z);
-                living.hurtMarked = true;
+                if (falloff > 0.0) {
+                    float damage = (float) (FirecrackerExplosion.DAMAGE_LIGHT * falloff);
+                    if (damage > 0.0F) {
+                        living.hurt(damageSource, damage);
+                    }
+                    if (living.isAlive()) {
+                        Vec3 impulse = push.normalize().scale(KNOCKBACK_STRENGTH * falloff);
+                        living.push(impulse.x, Math.max(impulse.y, 0.08 * falloff), impulse.z);
+                        living.hurtMarked = true;
+                    }
+                }
             }
         }
 

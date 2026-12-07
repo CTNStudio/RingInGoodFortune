@@ -119,6 +119,7 @@ public class SimpleFireworkBlock extends GeoPropBlock {
 
         FuseIgnitionUtil.consumeIgniter(player, hand, stack);
         Vec3 center = Vec3.atCenterOf(pos);
+        FirecrackerExplosion.burstLight(server, center, null, player.getUUID());
         server.playSound(null, center.x, center.y, center.z, SoundEvents.BAMBOO_BREAK,
                 SoundSource.BLOCKS, 1.4F, 1.45F + server.random.nextFloat() * 0.2F);
         server.playSound(null, center.x, center.y, center.z, SoundEvents.FIREWORK_ROCKET_BLAST,

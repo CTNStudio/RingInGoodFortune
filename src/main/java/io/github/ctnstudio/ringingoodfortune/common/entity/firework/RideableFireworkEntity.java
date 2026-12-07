@@ -283,7 +283,7 @@ public class RideableFireworkEntity extends FireworkCarrierEntity implements Geo
 
         sendBurstVisual(server, barrelPoint(0.5), true);
 
-        FirecrackerExplosion.burst(server, pos, this, ownerUuid);
+        FirecrackerExplosion.burst(server, pos, this, ownerUuid, FirecrackerExplosion.DAMAGE_PEAK);
         for (Entity passenger : getPassengers()) {
             if (passenger instanceof ServerPlayer serverPlayer) {
                 ModCriteriaTriggers.SKY_RIDER.get().trigger(serverPlayer);
