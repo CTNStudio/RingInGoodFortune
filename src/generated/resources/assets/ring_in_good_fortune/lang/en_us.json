@@ -1,4 +1,5 @@
 {
   "block.ring_in_good_fortune.firecracker": "Small Firecracker",
-  "entity.ring_in_good_fortune.firecracker": "Small Firecracker"
+  "entity.ring_in_good_fortune.firecracker": "Small Firecracker",
+  "itemGroup.ring_in_good_fortune.main": "Ring in Good Fortune"
 }

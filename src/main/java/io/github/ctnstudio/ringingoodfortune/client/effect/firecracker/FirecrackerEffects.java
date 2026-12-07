@@ -1,0 +1,62 @@
+package io.github.ctnstudio.ringingoodfortune.client.effect.firecracker;
+
+import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
+import io.github.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
+import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.mesdag.particlestorm.particle.MolangParticleEngine;
+import org.mesdag.particlestorm.particle.ParticleEmitter;
+
+public class FirecrackerEffects {
+    public static void burst(Level level, Vec3 pos) {
+        if (!level.isClientSide()) {
+            return;
+        }
+
+        level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
+                SoundSource.BLOCKS, 1.2F, 1.6F, false);
+        MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_BURST));
+    }
+
+    public static void tickSparks(Entity entity) {
+        var level = entity.level();
+        if (!level.isClientSide() || entity.tickCount % 3 != 0) {
+            return;
+        }
+
+        if (entity instanceof ThrownFirecracker thrown && lit(thrown.getItem())) {
+            spark(level, thrown.position().add(0, 0.10, 0));
+        } else if (entity instanceof ItemEntity drop && lit(drop.getItem())) {
+            spark(level, drop.position().add(0, 0.20, 0));
+        } else if (entity instanceof Player player && !player.isSpectator()) {
+            Vec3 forward = player.getViewVector(1.0F);
+            Vec3 right = forward.cross(new Vec3(0, 1, 0)).normalize();
+            Vec3 center = player.getEyePosition().add(forward.scale(0.65)).add(0, -0.35, 0);
+            double mainSide = player.getMainArm() == HumanoidArm.RIGHT ? 0.26 : -0.26;
+            if (lit(player.getMainHandItem())) {
+                spark(level, center.add(right.scale(mainSide)));
+            }
+            if (lit(player.getOffhandItem())) {
+                spark(level, center.add(right.scale(-mainSide)));
+            }
+        }
+    }
+
+    private static boolean lit(ItemStack stack) {
+        return stack.is(ModItems.FIRECRACKER.get()) && stack.has(ModDataComponents.FUSE.get());
+    }
+
+    public static void spark(Level level, Vec3 position) {
+        level.addParticle(ParticleTypes.SMALL_FLAME, position.x, position.y, position.z, 0, 0.02, 0);
+    }
+}

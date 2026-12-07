@@ -1,0 +1,20 @@
+package io.github.ctnstudio.ringingoodfortune.events;
+
+import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+@EventBusSubscriber(modid = RingInGoodFortune.MOD_ID, value = Dist.DEDICATED_SERVER)
+public final class FirecrackerPayloadEvents {
+    private FirecrackerPayloadEvents() {}
+
+    @SubscribeEvent
+    public static void registerPayload(RegisterPayloadHandlersEvent event) {
+        FirecrackerBurstPayload.register(event, (payload, context) -> {
+            throw new IllegalStateException("Clientbound firecracker effect received on a dedicated server");
+        });
+    }
+}

@@ -2,13 +2,23 @@ package io.github.ctnstudio.ringingoodfortune;
 
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
-import io.github.ctnstudio.ringingoodfortune.firecracker.FirecrackerContent;
+import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
+import io.github.ctnstudio.ringingoodfortune.registry.ModCreativeModeTabs;
+import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
+import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
+import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 
 @Mod(RingInGoodFortune.MOD_ID)
 public final class RingInGoodFortune {
     public static final String MOD_ID = "ring_in_good_fortune";
 
     public RingInGoodFortune(IEventBus modBus) {
-        FirecrackerContent.register(modBus);
+        ModDataComponents.register(modBus);
+        ModBlocks.register(modBus);
+        ModItems.register(modBus);
+        ModBlockEntityTypes.register(modBus);
+        ModEntityTypes.register(modBus);
+        ModCreativeModeTabs.register(modBus);
     }
 }
