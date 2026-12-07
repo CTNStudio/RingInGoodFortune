@@ -1,0 +1,9 @@
+{
+  "resource_pack_name": "ring_in_good_fortune",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "ring_in_good_fortune:snap_cracker": {
+      "textures": "textures/items/snap_cracker"
+    }
+  }
+}
