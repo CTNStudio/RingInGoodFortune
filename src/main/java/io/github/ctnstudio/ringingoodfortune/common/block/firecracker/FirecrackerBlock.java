@@ -156,7 +156,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
     @Override
     @Nullable
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (!(level instanceof ServerLevel server) || !state.getValue(LIT) || fuseMode == FuseMode.DEADLINE) {
+        if (!(level instanceof ServerLevel server) || !state.getValue(LIT)) {
             return null;
         }
 

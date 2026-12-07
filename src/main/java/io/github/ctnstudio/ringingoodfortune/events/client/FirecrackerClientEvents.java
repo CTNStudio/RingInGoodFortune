@@ -1,5 +1,9 @@
 package io.github.ctnstudio.ringingoodfortune.events.client;
 
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.client.effect.firecracker.FirecrackerEffects;
 import io.github.ctnstudio.ringingoodfortune.client.effect.firework.FireworkEffects;
@@ -98,7 +102,26 @@ public class FirecrackerClientEvents {
             return false;
         };
         event.register(ModItems.FIRECRACKER.get(), fuseBar);
+        event.register(ModItems.WATER_FIRECRACKER.get(), fuseBar);
         event.register(ModItems.SPARKLER.get(), fuseBar);
+    }
+
+    @SubscribeEvent
+    public static void showWaterproofTooltip(ItemTooltipEvent event) {
+        var stack = event.getItemStack();
+        if (FirecrackerWaterproof.isFloating(stack)) {
+            event.getToolTip().add(Component.translatable(FirecrackerWaterproof.FLOATING_TOOLTIP)
+                    .withStyle(ChatFormatting.AQUA));
+        }
+        if (FirecrackerWaterproof.canCoat(stack)) {
+            if (FirecrackerWaterproof.hasCoating(stack)) {
+                event.getToolTip().add(Component.translatable(FirecrackerWaterproof.COATED_TOOLTIP)
+                        .withStyle(ChatFormatting.AQUA));
+            } else {
+                event.getToolTip().add(Component.translatable(FirecrackerWaterproof.COATING_HINT)
+                        .withStyle(ChatFormatting.GRAY));
+            }
+        }
     }
 
     @SubscribeEvent

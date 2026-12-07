@@ -3,6 +3,7 @@ package io.github.ctnstudio.ringingoodfortune.common.entity.firework;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
+import io.github.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
@@ -60,6 +61,13 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
         return entityData.get(IGNITED);
     }
 
+    @Override
+    protected void clearBurningFuse() {
+        entityData.set(IGNITED, false);
+        setFuseTicks(0);
+        ownerUuid = null;
+    }
+
     public int getFuseTicks() {
         return entityData.get(FUSE_TICKS);
     }
@@ -80,6 +88,7 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
         freezePhysicsRotation();
         this.ownerUuid = owner;
         entityData.set(IGNITED, true);
+        resetFuseExposure();
         setFuseTicks(DEFAULT_FUSE_TICKS);
         setFlightTicks(0);
         claimBasin();
@@ -95,7 +104,7 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
 
     @Override
     protected boolean shouldSimulatePhysics() {
-        return !isIgnited();
+        return !isIgnited() || getFuseTicks() > 0;
     }
 
     @Override
@@ -126,7 +135,7 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
 
     @Override
     public boolean canBeCollidedWith() {
-        return !isIgnited();
+        return shouldSimulatePhysics() && super.canBeCollidedWith();
     }
 
     @Override
@@ -157,14 +166,17 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
 
-        if (!isIgnited() && getPassengers().isEmpty() && player.isSecondaryUseActive() && stack.isEmpty()) {
-            if (level() instanceof ServerLevel server) {
-                dropAsItem(server, player);
-            }
-            return InteractionResult.sidedSuccess(level().isClientSide);
+        if (!isIgnited() && PropInteractionUtil.hasPendingOffhandIgnition(player, hand)) {
+            return InteractionResult.PASS;
         }
 
-        if (!isIgnited() && !player.isPassengerOfSameVehicle(this) && canAddPassenger(player)) {
+        if (!isIgnited() && getPassengers().isEmpty() && PropInteractionUtil.canRecover(player, hand)) {
+            return PropInteractionUtil.recover(this, player, hand, recoverCoating(new ItemStack(ModBlocks.BIG_FIREWORK.get())),
+                    SoundEvents.BAMBOO_BREAK, 0.8F, 0.9F);
+        }
+
+        if (!isIgnited() && !player.isShiftKeyDown() && PropInteractionUtil.hasEmptyInteractionHand(player, hand)
+                && !player.isPassengerOfSameVehicle(this) && canAddPassenger(player)) {
             if (!level().isClientSide) {
                 player.startRiding(this);
             }
@@ -176,24 +188,19 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (isInvulnerableTo(source) || isIgnited() || !getPassengers().isEmpty()) {
-            return false;
-        }
-
-        if (level() instanceof ServerLevel server) {
-            Player attacker = source.getEntity() instanceof Player player ? player : null;
-            dropAsItem(server, attacker);
-        }
-        return true;
+        return false;
     }
 
-    private void dropAsItem(ServerLevel server, @Nullable Player player) {
-        server.playSound(null, getX(), getY(), getZ(), SoundEvents.BAMBOO_BREAK,
-                SoundSource.BLOCKS, 0.8F, 0.9F);
-        if (player == null || !player.getAbilities().instabuild) {
-            spawnAtLocation(ModBlocks.BIG_FIREWORK.get());
+    @Override
+    public boolean skipAttackInteraction(Entity attacker) {
+        if (!(attacker instanceof Player player)) {
+            return super.skipAttackInteraction(attacker);
         }
-        discard();
+        if (!isIgnited() && !isAirborne() && getPassengers().isEmpty()) {
+            PropInteractionUtil.breakByPlayer(this, player, recoverCoating(new ItemStack(ModBlocks.BIG_FIREWORK.get())),
+                    ModBlocks.BIG_FIREWORK.get().defaultBlockState(), SoundEvents.BAMBOO_BREAK, 0.8F, 0.9F);
+        }
+        return true;
     }
 
     @Override

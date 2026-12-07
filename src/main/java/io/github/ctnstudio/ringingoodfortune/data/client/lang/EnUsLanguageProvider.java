@@ -1,5 +1,6 @@
 package io.github.ctnstudio.ringingoodfortune.data.client.lang;
 
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.api.creative.CreativeTabLayout;
@@ -23,6 +24,10 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(FireworkAimEvents.CONFIRMED_KEY, "Firework direction set.");
         add(FireworkAimEvents.CANCELLED_KEY, "Firework selection cleared.");
         add(ModBlocks.FIRECRACKER.get(), "Small Firecracker");
+        add(ModBlocks.WATER_FIRECRACKER.get(), "Water Firecracker");
+        add(FirecrackerWaterproof.COATED_TOOLTIP, "Honeycomb-coated and waterproof");
+        add(FirecrackerWaterproof.FLOATING_TOOLTIP, "Floats on water");
+        add(FirecrackerWaterproof.COATING_HINT, "Sneak-use in the air with honeycomb in your other hand to waterproof one.");
         add(ModBlocks.FESTIVAL_FIREWORK.get(), "Festival Firework");
         add(ModBlocks.BIG_FIREWORK.get(), "Big Firework");
         add(ModBlocks.IRON_BASIN.get(), "Iron Basin");

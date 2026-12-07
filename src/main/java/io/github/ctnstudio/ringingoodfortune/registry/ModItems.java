@@ -18,6 +18,7 @@ public final class ModItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RingInGoodFortune.MOD_ID);
 
     public static final DeferredItem<FirecrackerItem> FIRECRACKER = registerFirecrackerBlockItem(ModBlocks.FIRECRACKER);
+    public static final DeferredItem<FirecrackerItem> WATER_FIRECRACKER = registerFirecrackerBlockItem(ModBlocks.WATER_FIRECRACKER);
     public static final DeferredItem<SnapCrackerItem> SNAP_CRACKER =
             ITEMS.register("snap_cracker", () -> new SnapCrackerItem(new Item.Properties()));
     public static final DeferredItem<SparklerItem> SPARKLER =

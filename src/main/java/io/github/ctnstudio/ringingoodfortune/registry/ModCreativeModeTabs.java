@@ -30,6 +30,7 @@ public final class ModCreativeModeTabs {
                     .icon(() -> ModItems.FIRECRACKER.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.FIRECRACKER.get());
+                        output.accept(ModItems.WATER_FIRECRACKER.get());
                         output.accept(ModItems.SNAP_CRACKER.get());
                         output.accept(ModItems.SPARKLER.get());
                         output.accept(ModItems.FESTIVAL_FIREWORK.get());
@@ -48,7 +49,8 @@ public final class ModCreativeModeTabs {
                                 .map(key -> RingInGoodFortune.MOD_ID.equals(key.location().getNamespace())).orElse(false))
                 .group(ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "firecrackers"),
                         Component.translatable(FIRECRACKERS_TITLE_KEY), 0, null, true,
-                        CreativeTabLayout.item(ModItems.FIRECRACKER), stack -> stack.getItemHolder().is(SNAP_CRACKER_KEY))
+                        CreativeTabLayout.item(ModItems.FIRECRACKER), CreativeTabLayout.item(ModItems.WATER_FIRECRACKER),
+                        stack -> stack.getItemHolder().is(SNAP_CRACKER_KEY))
                 .build());
     }
 }

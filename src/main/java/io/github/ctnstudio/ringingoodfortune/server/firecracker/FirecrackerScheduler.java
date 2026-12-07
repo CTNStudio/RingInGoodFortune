@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
 
 public class FirecrackerScheduler {
     private static final Map<ServerLevel, LevelState> LEVELS = new HashMap<>();
@@ -129,6 +131,14 @@ public class FirecrackerScheduler {
 
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack held = inventory.getItem(slot);
+            InteractionHand hand = slot == inventory.selected ? InteractionHand.MAIN_HAND
+                    : slot == Inventory.SLOT_OFFHAND ? InteractionHand.OFF_HAND : null;
+            if (hand != null && !player.isSpectator()) {
+                Vec3 handPosition = FuseExposure.handPoint(player, hand);
+                changed |= FuseExposure.tickStack(level, held, handPosition, new AABB(handPosition, handPosition));
+            } else {
+                changed |= FuseExposure.tickStack(level, held, pos, null);
+            }
             boolean sparkler = SparklerItem.isLit(held);
             int index = slot;
             changed |= FuseStackUtil.consume(held, FuseStackUtil.fuse(held), now, consumed,
@@ -139,6 +149,7 @@ public class FirecrackerScheduler {
         }
 
         ItemStack carried = menu.getCarried();
+        changed |= FuseExposure.tickStack(level, carried, pos, null);
         boolean carriedSparkler = SparklerItem.isLit(carried);
         changed |= FuseStackUtil.consume(carried, FuseStackUtil.fuse(carried), now, consumed, menu::setCarried,
                 fuse -> bursts.add(carriedSparkler
@@ -166,6 +177,16 @@ public class FirecrackerScheduler {
             }
 
             Vec3 pos = item.position();
+            ItemStack exposed = stack.copy();
+            if (FuseExposure.tickStack(level, exposed, pos, item.getBoundingBox())) {
+                item.setItem(exposed);
+                stack = exposed;
+                fuse = FuseStackUtil.fuse(stack);
+                if (fuse == null) {
+                    state.drops.remove(id);
+                    continue;
+                }
+            }
             boolean sparkler = SparklerItem.isLit(stack);
             if (FuseStackUtil.consume(stack, fuse, now, consumed, replacement -> replaceDrop(item, replacement),
                     triggered -> bursts.add(sparkler

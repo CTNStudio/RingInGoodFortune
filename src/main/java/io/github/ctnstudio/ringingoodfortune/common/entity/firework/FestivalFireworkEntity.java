@@ -1,6 +1,8 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.firework;
 
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
+import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
+import io.github.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FireworkFlightUtil;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
@@ -16,6 +18,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -57,10 +60,18 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity {
         entityData.set(IGNITED, ignited);
     }
 
+    @Override
+    protected void clearBurningFuse() {
+        setIgnited(false);
+        setFuseTicks(0);
+        ownerUuid = null;
+    }
+
     public void ignite(@Nullable UUID owner) {
         freezePhysicsRotation();
         this.ownerUuid = owner;
         setIgnited(true);
+        resetFuseExposure();
         setFuseTicks(DEFAULT_FUSE_TICKS);
         setFlightTicks(0);
         claimBasin();
@@ -92,12 +103,12 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity {
 
     @Override
     protected boolean shouldSimulatePhysics() {
-        return !isIgnited();
+        return !isIgnited() || getFuseTicks() > 0;
     }
 
     @Override
     public boolean canBeCollidedWith() {
-        return !isIgnited() && super.canBeCollidedWith();
+        return shouldSimulatePhysics() && super.canBeCollidedWith();
     }
 
     @Override
@@ -130,37 +141,28 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity {
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
-        if (stack.isEmpty()) {
-            if (level() instanceof ServerLevel server) {
-                collectToPlayer(server, player);
-            }
-            return InteractionResult.sidedSuccess(level().isClientSide);
+        if (PropInteractionUtil.hasPendingOffhandIgnition(player, hand)) {
+            return InteractionResult.PASS;
         }
-        return InteractionResult.PASS;
+        return PropInteractionUtil.recover(this, player, hand, recoverCoating(new ItemStack(ModItems.FESTIVAL_FIREWORK.get())),
+                SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (isInvulnerableTo(source) || isIgnited()) {
-            return false;
-        }
-        if (level() instanceof ServerLevel server) {
-            Player attacker = source.getEntity() instanceof Player player ? player : null;
-            collectToPlayer(server, attacker);
-        }
-        return true;
+        return false;
     }
 
-    private void collectToPlayer(ServerLevel server, @Nullable Player player) {
-        server.playSound(null, getX(), getY(), getZ(), SoundEvents.BAMBOO_BREAK,
-                SoundSource.BLOCKS, 0.7F, 1.0F);
-        if (player == null || !player.getAbilities().instabuild) {
-            ItemStack stack = new ItemStack(ModItems.FESTIVAL_FIREWORK.get());
-            if (player == null || !player.getInventory().add(stack)) {
-                spawnAtLocation(stack);
-            }
+    @Override
+    public boolean skipAttackInteraction(Entity attacker) {
+        if (!(attacker instanceof Player player)) {
+            return super.skipAttackInteraction(attacker);
         }
-        discard();
+        if (!isIgnited() && !isAirborne()) {
+            PropInteractionUtil.breakByPlayer(this, player, recoverCoating(new ItemStack(ModItems.FESTIVAL_FIREWORK.get())),
+                    ModBlocks.FESTIVAL_FIREWORK.get().defaultBlockState(), SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
+        }
+        return true;
     }
 
     @Override

@@ -6,11 +6,13 @@ import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.Fu
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerTrajectoryUtil;
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -22,8 +24,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class FirecrackerItem extends BlockItem {
@@ -62,6 +67,13 @@ public class FirecrackerItem extends BlockItem {
         if (player != null
                 && (stack.has(ModDataComponents.FUSE.get()) || FuseIgnitionUtil.findIgnitionHand(player, context.getHand()) != null)) {
             return InteractionResult.PASS;
+        }
+
+        if (player != null && FirecrackerWaterproof.isFloating(stack)) {
+            InteractionResult waterPlacement = placeOnWater(context.getLevel(), player, stack);
+            if (waterPlacement != InteractionResult.PASS) {
+                return waterPlacement;
+            }
         }
 
         if (!(context.getLevel() instanceof ServerLevel server) || player == null || !player.getAbilities().instabuild) {
@@ -108,6 +120,12 @@ public class FirecrackerItem extends BlockItem {
 
         InteractionHand ignitionHand = FuseIgnitionUtil.findIgnitionHand(player, hand);
         if (ignitionHand == null) {
+            if (FirecrackerWaterproof.isFloating(stack)) {
+                InteractionResult waterPlacement = placeOnWater(level, player, stack);
+                if (waterPlacement != InteractionResult.PASS) {
+                    return new InteractionResultHolder<>(waterPlacement, stack);
+                }
+            }
             player.startUsingItem(hand);
             return InteractionResultHolder.consume(stack);
         }
@@ -122,6 +140,35 @@ public class FirecrackerItem extends BlockItem {
         }
 
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
+    }
+
+    private static InteractionResult placeOnWater(Level level, Player player, ItemStack stack) {
+        BlockHitResult hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
+        BlockPos position = hit.getBlockPos();
+        var fluid = level.getFluidState(position);
+        if (hit.getType() == HitResult.Type.MISS || !fluid.isSource() || !fluid.is(FluidTags.WATER)) {
+            return InteractionResult.PASS;
+        }
+        if (level instanceof ServerLevel server) {
+            if (!server.hasChunkAt(position) || !server.mayInteract(player, position)
+                    || !player.mayUseItemAt(position, hit.getDirection(), stack)) {
+                return InteractionResult.FAIL;
+            }
+            Vec3 hitLocation = hit.getLocation();
+            Vec3 spawn = new Vec3(hitLocation.x, position.getY() + fluid.getHeight(level, position), hitLocation.z);
+            ThrownFirecracker placed = new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), server);
+            placed.setOwner(player);
+            placed.setPos(spawn.x, spawn.y, spawn.z);
+            placed.setItem(stack.copyWithCount(1));
+            if (!server.noCollision(placed) || !server.addFreshEntity(placed)) {
+                return InteractionResult.FAIL;
+            }
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
+            server.playSound(null, spawn.x, spawn.y, spawn.z, SoundEvents.BAMBOO_PLACE, SoundSource.BLOCKS, 0.8F, 1.1F);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
     @Override

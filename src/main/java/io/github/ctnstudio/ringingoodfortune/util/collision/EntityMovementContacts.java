@@ -10,6 +10,7 @@ import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -137,7 +138,14 @@ public final class EntityMovementContacts {
         return new OrientedBox(box.center().add(offset), box.halfExtents(), box.axisX(), box.axisY(), box.axisZ());
     }
 
-    private static boolean canCollide(Entity mover, Entity target) {
+    public static boolean canCollide(Entity mover, Entity target) {
+        if (mover instanceof Player && target instanceof PhysicsPropEntity && !(target instanceof FlyingBasinEntity)) {
+            return false;
+        }
+        if ((mover instanceof PhysicsPropEntity prop && prop.hasTopSupport(target))
+                || (target instanceof PhysicsPropEntity supported && supported.hasTopSupport(mover))) {
+            return false;
+        }
         if (mover instanceof PrimedTnt tnt && target instanceof FlyingBasinEntity basin && basin.isSupportedByTnt(tnt)) {
             return false;
         }

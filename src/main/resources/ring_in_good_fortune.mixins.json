@@ -10,7 +10,8 @@
     "entity.PhysicsPropTrackingMixin",
     "entity.EntityMovementCollisionMixin",
     "entity.ServerPlayerCollisionValidationMixin",
-    "entity.ThrowableProjectileCollisionMixin"
+    "entity.ThrowableProjectileCollisionMixin",
+    "entity.SplashWaterFuseMixin"
   ],
   "client": [
     "client.creative.CreativeInventoryScreenMixin"

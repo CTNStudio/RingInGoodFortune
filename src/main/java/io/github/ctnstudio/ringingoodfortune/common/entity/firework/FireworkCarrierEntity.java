@@ -7,6 +7,7 @@ import io.github.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
 import io.github.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
 import io.github.ctnstudio.ringingoodfortune.events.FireworkAimEvents;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FireworkBurstPayload;
+import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
@@ -17,13 +18,16 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
+import io.github.ctnstudio.ringingoodfortune.server.firecracker.FuseExposure;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -37,7 +41,13 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     private static final double CONTACT_MARGIN = 0.1;
     private static final double MOUTH_CONTACT_DEPTH = 0.04;
     private static final String MANUALLY_AIMED_TAG = "ManuallyAimed";
+    private static final String FUSE_EXPOSED_TAG = "FuseEnvironmentExposed";
     private boolean manuallyAimed;
+    private boolean honeycombWaterproof;
+    private boolean fuseEnvironmentExposed;
+    private @Nullable FlyingBasinEntity supportedBasin;
+    private int customTntSourceId;
+    private long customTntImpulseTick = Long.MIN_VALUE;
 
     protected FireworkCarrierEntity(EntityType<? extends FireworkCarrierEntity> type, Level level) {
         super(type, level);
@@ -46,6 +56,36 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     public abstract boolean isIgnited();
 
     public abstract int getFuseTicks();
+
+    public final boolean isWaterproof() {
+        return honeycombWaterproof;
+    }
+
+    public final void setWaterproof(boolean waterproof) {
+        honeycombWaterproof = waterproof;
+    }
+
+    protected final ItemStack recoverCoating(ItemStack stack) {
+        if (honeycombWaterproof) {
+            stack.set(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true);
+        }
+        return stack;
+    }
+
+    protected abstract void clearBurningFuse();
+
+    protected final void resetFuseExposure() {
+        fuseEnvironmentExposed = false;
+    }
+
+    public final boolean splashFuse(ServerLevel server, float chance) {
+        if (!isIgnited() || getFuseTicks() <= 0 || isWaterproof() || !FuseExposure.roll(server, chance, position())) {
+            return false;
+        }
+        resetFuseExposure();
+        clearBurningFuse();
+        return true;
+    }
 
     protected final InteractionResult aimWithStick(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || !player.isShiftKeyDown() || !player.getMainHandItem().is(Items.STICK)) {
@@ -69,7 +109,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
             refreshContactGroundOffsetAtRest();
             FlyingBasinEntity basin = carriedBasin();
             if (basin != null) {
-                positionRider(basin);
+                updateBasinSupport(basin);
             }
         }
     }
@@ -81,12 +121,32 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
 
     @Override
     public void tick() {
+        if (level() instanceof ServerLevel) {
+            for (Entity passenger : getPassengers()) {
+                if (passenger instanceof FlyingBasinEntity basin) {
+                    basin.stopRiding();
+                    if (basin.getVehicle() == null) {
+                        attachBasin(basin);
+                    }
+                }
+            }
+        }
         if (manuallyAimed && level() instanceof ServerLevel && shouldSimulatePhysics()
                 && (isAirborne() || getAngVelX() != 0.0F || getAngVelY() != 0.0F || getAngVelZ() != 0.0F
                 || (!onGround() && getDeltaMovement().lengthSqr() > 0.0025))) {
             manuallyAimed = false;
         }
         super.tick();
+        if (level() instanceof ServerLevel server && !isRemoved() && isIgnited() && getFuseTicks() > 0
+                && !isWaterproof()) {
+            float chance = FuseExposure.exposure(server, position(), getBoundingBox());
+            if (chance > 0.0F && !fuseEnvironmentExposed) {
+                fuseEnvironmentExposed = true;
+                splashFuse(server, chance);
+            } else if (chance == 0.0F) {
+                resetFuseExposure();
+            }
+        }
     }
 
     @Override
@@ -98,16 +158,31 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         return applied;
     }
 
+    public final void markTntImpulse(PrimedTnt source) {
+        customTntSourceId = source.getId();
+        customTntImpulseTick = level().getGameTime();
+    }
+
+    public final boolean hasTntImpulse(PrimedTnt source) {
+        return customTntSourceId == source.getId() && customTntImpulseTick == level().getGameTime();
+    }
+
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         manuallyAimed = tag.getBoolean(MANUALLY_AIMED_TAG);
+        honeycombWaterproof = tag.getBoolean("HoneycombWaterproof");
+        fuseEnvironmentExposed = tag.getBoolean(FUSE_EXPOSED_TAG);
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean(MANUALLY_AIMED_TAG, manuallyAimed);
+        if (honeycombWaterproof) {
+            tag.putBoolean("HoneycombWaterproof", true);
+        }
+        tag.putBoolean(FUSE_EXPOSED_TAG, fuseEnvironmentExposed);
     }
 
     protected final Vec3 flightDirection() {
@@ -174,7 +249,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         if (level() instanceof ServerLevel) {
             FlyingBasinEntity basin = carriedBasin();
             if (basin != null) {
-                positionRider(basin);
+                updateBasinSupport(basin);
             }
         }
     }
@@ -251,47 +326,56 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     }
 
     private boolean attachBasin(FlyingBasinEntity basin) {
-        if (isRemoved() || !basin.startRiding(this) || !hasValidBasin(basin)) {
+        if (!isAlive() || carriedBasin() != null || !basin.isAlive() || basin.isPassenger() || basin.level() != level()) {
             return false;
         }
+        basin.setTopSupport(this);
+        supportedBasin = basin;
         basin.setDeltaMovement(Vec3.ZERO);
         basin.setAngularVelocity(0.0F, 0.0F, 0.0F);
         basin.setAirborne(false);
-        positionRider(basin);
-        return true;
+        if (!updateBasinSupport(basin)) {
+            return false;
+        }
+        return hasValidBasin(basin);
     }
 
     private boolean hasValidBasin(FlyingBasinEntity basin) {
         return isAlive() && isAddedToLevel() && basin.isAlive() && basin.isAddedToLevel()
-                && basin.level() == level() && basin.getVehicle() == this && hasPassenger(basin);
+                && basin.level() == level() && basin.hasTopSupport(this);
     }
 
     public final @Nullable FlyingBasinEntity carriedBasin() {
-        for (Entity passenger : getPassengers()) {
-            if (passenger instanceof FlyingBasinEntity basin) {
-                return basin;
-            }
-        }
-        return null;
+        return supportedBasin != null && hasValidBasin(supportedBasin) ? supportedBasin : null;
+    }
+
+    @Override
+    protected boolean supportsPropTop() {
+        return isAlive();
     }
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
-        return passenger instanceof FlyingBasinEntity && carriedBasin() == null;
+        return !(passenger instanceof FlyingBasinEntity) && super.canAddPassenger(passenger);
+    }
+
+    private boolean updateBasinSupport(FlyingBasinEntity basin) {
+        if (basin.followTopSupport(this)) {
+            return true;
+        }
+        basin.setTopSupport(null);
+        supportedBasin = null;
+        return false;
     }
 
     @Override
-    protected void positionRider(Entity passenger, Entity.MoveFunction move) {
-        if (passenger instanceof FlyingBasinEntity basin) {
-            Vec3 top = mouthCenter(EntityContactBoxes.at(this));
-            Vec3 bottomOffset = BasinHeadLandingUtil.bottomCenter(EntityContactBoxes.at(basin)).subtract(basin.position());
-            Vec3 position = top.subtract(bottomOffset);
-            if (!(level() instanceof ServerLevel server) || server.hasChunkAt(BlockPos.containing(position))) {
-                move.accept(basin, position.x, position.y, position.z);
-            }
-        } else {
-            super.positionRider(passenger, move);
+    public void remove(RemovalReason reason) {
+        FlyingBasinEntity basin = carriedBasin();
+        if (level() instanceof ServerLevel && basin != null && reason.shouldDestroy()) {
+            basin.setTopSupport(null);
+            basin.onFireworkReleased(getDeltaMovement());
         }
+        super.remove(reason);
     }
 
     private static Vec3 mouthCenter(OrientedBox carrier) {
@@ -311,7 +395,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         super.removePassenger(passenger);
         RemovalReason reason = getRemovalReason();
         if (level() instanceof ServerLevel && passenger instanceof FlyingBasinEntity basin && !basin.isRemoved()
-                && reason != RemovalReason.UNLOADED_TO_CHUNK && reason != RemovalReason.UNLOADED_WITH_PLAYER) {
+                && reason != null && reason.shouldDestroy()) {
             basin.onFireworkReleased(getDeltaMovement());
         }
     }

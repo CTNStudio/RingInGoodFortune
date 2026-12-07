@@ -26,6 +26,15 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .unlockedBy("has_gunpowder", has(Items.GUNPOWDER))
                 .save(recipeOutput);
 
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.WATER_FIRECRACKER.get())
+                .requires(Items.PAPER)
+                .requires(Items.RED_DYE)
+                .requires(Items.BAMBOO)
+                .requires(Items.GUNPOWDER)
+                .requires(Items.DRIED_KELP)
+                .unlockedBy("has_dried_kelp", has(Items.DRIED_KELP))
+                .save(recipeOutput);
+
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.SNAP_CRACKER.get(), 4)
                 .requires(Items.PAPER)
                 .requires(Items.SAND)

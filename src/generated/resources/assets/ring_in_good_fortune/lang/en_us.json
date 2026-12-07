@@ -19,6 +19,7 @@
   "block.ring_in_good_fortune.festival_firework": "Festival Firework",
   "block.ring_in_good_fortune.firecracker": "Small Firecracker",
   "block.ring_in_good_fortune.iron_basin": "Iron Basin",
+  "block.ring_in_good_fortune.water_firecracker": "Water Firecracker",
   "creative.ring_in_good_fortune.all": "All",
   "creative.ring_in_good_fortune.category.festivities": "Festive Supplies",
   "creative.ring_in_good_fortune.category.select": "Select Category",
@@ -35,5 +36,8 @@
   "itemGroup.ring_in_good_fortune.main": "Ring in Good Fortune",
   "message.ring_in_good_fortune.firework_aim.cancelled": "Firework selection cleared.",
   "message.ring_in_good_fortune.firework_aim.confirmed": "Firework direction set.",
-  "message.ring_in_good_fortune.firework_aim.selected": "Firework selected. Look where it should launch and use the stick again."
+  "message.ring_in_good_fortune.firework_aim.selected": "Firework selected. Look where it should launch and use the stick again.",
+  "tooltip.ring_in_good_fortune.firecracker.coating_hint": "Sneak-use in the air with honeycomb in your other hand to waterproof one.",
+  "tooltip.ring_in_good_fortune.firecracker.floating": "Floats on water",
+  "tooltip.ring_in_good_fortune.firecracker.honeycomb_waterproof": "Honeycomb-coated and waterproof"
 }

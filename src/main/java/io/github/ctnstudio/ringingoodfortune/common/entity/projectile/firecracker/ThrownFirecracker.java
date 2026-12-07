@@ -1,12 +1,17 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
+import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
+import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
+import io.github.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
+import io.github.ctnstudio.ringingoodfortune.server.firecracker.FuseExposure;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerTrajectoryUtil;
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
@@ -16,6 +21,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -25,6 +32,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -105,6 +114,11 @@ public class ThrownFirecracker extends PhysicsPropEntity {
     }
 
     @Override
+    protected @Nullable TagKey<Fluid> floatingFluid() {
+        return FirecrackerWaterproof.isFloating(getItem()) ? FluidTags.WATER : null;
+    }
+
+    @Override
     protected double getAirDrag() {
         return isInWater() ? 0.8 : 0.99;
     }
@@ -118,6 +132,7 @@ public class ThrownFirecracker extends PhysicsPropEntity {
     public void tick() {
         super.tick();
         if (!isRemoved() && level() instanceof ServerLevel server) {
+            FuseExposure.tickThrown(server, this);
             checkFuse(server);
         }
     }
@@ -161,38 +176,34 @@ public class ThrownFirecracker extends PhysicsPropEntity {
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
 
-        if (held.isEmpty()) {
-            if (level() instanceof ServerLevel server) {
-                collectToPlayer(server, player);
-            }
-            return InteractionResult.sidedSuccess(level().isClientSide);
+        if (!isLit() && PropInteractionUtil.hasPendingOffhandIgnition(player, hand)) {
+            return InteractionResult.PASS;
         }
+        return PropInteractionUtil.recover(this, player, hand, getItem().copyWithCount(1),
+                SoundEvents.BAMBOO_BREAK, 0.6F, 1.1F);
+    }
 
-        return InteractionResult.PASS;
+    @Override
+    public boolean ignoreExplosion(Explosion explosion) {
+        return true;
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (isInvulnerableTo(source)) {
-            return false;
-        }
-        if (level() instanceof ServerLevel server) {
-            Player attacker = source.getEntity() instanceof Player player ? player : null;
-            collectToPlayer(server, attacker);
-        }
-        return true;
+        return false;
     }
 
-    private void collectToPlayer(ServerLevel server, @Nullable Player player) {
-        server.playSound(null, getX(), getY(), getZ(), SoundEvents.BAMBOO_BREAK,
-                SoundSource.BLOCKS, 0.6F, 1.1F);
-        if (player == null || !player.getAbilities().instabuild) {
-            ItemStack stack = getItem().copyWithCount(1);
-            if (player == null || !player.getInventory().add(stack)) {
-                spawnAtLocation(stack);
-            }
+    @Override
+    public boolean skipAttackInteraction(Entity attacker) {
+        if (!(attacker instanceof Player player)) {
+            return super.skipAttackInteraction(attacker);
         }
-        discard();
+        if (!isAirborne()) {
+            PropInteractionUtil.breakByPlayer(this, player, getItem().copyWithCount(1),
+                    ModBlocks.FIRECRACKER.get().defaultBlockState().setValue(FirecrackerBlock.LIT, isLit()),
+                    SoundEvents.BAMBOO_BREAK, 0.6F, 1.1F);
+        }
+        return true;
     }
 
     @Override

@@ -17,6 +17,9 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
     @Override
     protected void registerStatesAndModels() {
         registerExistingBlockModel(ModBlocks.FIRECRACKER);
+        var waterFirecrackerModel = models().getExistingFile(modLoc("block/" + ModBlocks.FIRECRACKER.getId().getPath()));
+        simpleBlock(ModBlocks.WATER_FIRECRACKER.get(), waterFirecrackerModel);
+        simpleBlockItem(ModBlocks.WATER_FIRECRACKER.get(), waterFirecrackerModel);
         registerExistingBlockModel(ModBlocks.FESTIVAL_FIREWORK);
         registerExistingBlockModel(ModBlocks.BIG_FIREWORK);
         registerExistingBlockModel(ModBlocks.IRON_BASIN);

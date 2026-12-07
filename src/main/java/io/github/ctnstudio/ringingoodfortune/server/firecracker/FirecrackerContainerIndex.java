@@ -87,6 +87,12 @@ public class FirecrackerContainerIndex {
         for (int slot = 0; slot < container.getContainerSize(); slot++) {
             int index = slot;
             ItemStack stack = container.getItem(index);
+            FuseState storedFuse = FuseStackUtil.fuse(stack);
+            if (storedFuse != null && storedFuse.wasEnvironmentExposed()) {
+                stack = stack.copy();
+                FuseExposure.clearEnvironmentExposure(stack);
+                setContainerItem(container, index, stack);
+            }
             FuseState fuse = FuseStackUtil.firecrackerFuse(stack);
             if (fuse == null) {
                 continue;

@@ -32,10 +32,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -44,18 +47,24 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import io.github.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class FlyingBasinEntity extends PhysicsPropEntity {
     public static final String BUCKET_NAME_KEY = "entity.ring_in_good_fortune.flying_basin.bucket";
-    private static final double BLAST_VERTICAL_SPEED = 0.55;
+    private static final double BLAST_VERTICAL_SPEED = 1.25;
+    private static final double PLAYER_STRIKE_SPEED = 0.55;
     private static final float FALL_HEAD_CHANCE = 0.45F;
     private static final double IMPACT_SPEED_SQR_THRESHOLD = 0.08;
+    private static final double CLANG_APPROACH_SPEED = 0.22;
+    private static final double CLANG_CONTACT_MARGIN = 0.04;
+    private static final double REPEATED_CLANG_RANGE_SQR = 0.125 * 0.125;
     private static final double RESTING_SPEED_SQR = 1.0E-4;
     private static final double BLOCK_SUPPORT_PROBE = 0.05;
     private static final long IMPACT_HIT_COOLDOWN_TICKS = 10L;
@@ -87,6 +96,10 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     private int tntRestoreGrace;
     private final Set<UUID> triedHeadTargets = new HashSet<>();
     private final Map<UUID, Long> recentImpactHits = new HashMap<>();
+    private final Set<UUID> soundingContacts = new HashSet<>();
+    private boolean soundedWallContact;
+    private @Nullable Vec3 lastContactClangPosition;
+    private long lastContactClangTick;
 
     public FlyingBasinEntity(EntityType<? extends FlyingBasinEntity> type, Level level) {
         super(type, level);
@@ -114,7 +127,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     public boolean isFireworkCarried() {
-        return getVehicle() instanceof FireworkCarrierEntity;
+        return topSupport() instanceof FireworkCarrierEntity || getVehicle() instanceof FireworkCarrierEntity;
     }
 
     public boolean wasReleasedThisTick() {
@@ -128,7 +141,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     @Override
     protected boolean skipsFreePropPhysics() {
-        return isFireworkCarried() || tntSupport != null || getVehicle() instanceof PrimedTnt || wasReleasedThisTick();
+        return getVehicle() instanceof FireworkCarrierEntity || tntSupport != null || getVehicle() instanceof PrimedTnt
+                || wasReleasedThisTick();
     }
 
     public boolean needsMotionSampling() {
@@ -141,12 +155,12 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     @Override
     public boolean canBeCollidedWith() {
-        return !isFireworkCarried() && super.canBeCollidedWith();
+        return !(getVehicle() instanceof FireworkCarrierEntity) && super.canBeCollidedWith();
     }
 
     @Override
     public boolean isPushable() {
-        return !isFireworkCarried() && !(getVehicle() instanceof PrimedTnt) && super.isPushable();
+        return !(getVehicle() instanceof FireworkCarrierEntity) && !(getVehicle() instanceof PrimedTnt) && super.isPushable();
     }
 
     @Override
@@ -172,7 +186,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     public static Vec3 tntTopPosition(PrimedTnt tnt) {
-        return BasinHeadLandingUtil.topCenter(EntityContactBoxes.at(tnt));
+        return new Vec3(tnt.getX(), tnt.getBoundingBox().maxY, tnt.getZ());
     }
 
     public static boolean hasTntBasin(ServerLevel server, PrimedTnt tnt) {
@@ -251,7 +265,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
                 && priorTop.distanceToSqr(lastTntTop) > TNT_POSITION_EPSILON_SQR) {
             return false;
         }
-        OrientedBox support = EntityContactBoxes.atOffset(tnt, lastTntTop.subtract(top));
+        OrientedBox support = OrientedBox.fromAabb(tnt.getBoundingBox().move(lastTntTop.subtract(top)));
         OrientedBox basin = EntityContactBoxes.at(this);
         OrientedBox bottom = BasinHeadLandingUtil.faceLayer(basin, false);
         return Math.abs(bottom.bounds().minY - lastTntTop.y) <= TNT_CONTACT_TOLERANCE
@@ -307,10 +321,19 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     public void releaseFromFireworkBlast(Vec3 center, @Nullable ServerPlayer launcher, float power) {
-        if (!(getVehicle() instanceof FireworkCarrierEntity carrier)) {
+        Entity support = topSupport() == null ? getVehicle() : topSupport();
+        if (!(support instanceof FireworkCarrierEntity carrier)) {
             return;
         }
         Vec3 velocity = carrier.getDeltaMovement();
+        if (hasTopSupport(carrier)) {
+            setTopSupport(null);
+            releaseTick = level().getGameTime();
+            if (!tryLaunchFromBlast(center, launcher, power, carrier)) {
+                inheritFireworkVelocity(velocity);
+            }
+            return;
+        }
         releasingForBlast = true;
         try {
             stopRiding();
@@ -349,8 +372,18 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     @Override
+    protected TagKey<Fluid> floatingFluid() {
+        return FluidTags.LAVA;
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return true;
+    }
+
+    @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return source.is(DamageTypeTags.IS_EXPLOSION) || super.isInvulnerableTo(source);
+        return source.is(DamageTypeTags.IS_EXPLOSION) || source.is(DamageTypes.LAVA) || super.isInvulnerableTo(source);
     }
 
     @Override
@@ -369,7 +402,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
                 return;
             }
         }
-        if (!isFireworkCarried() && !wasReleasedThisTick()) {
+        if (!(getVehicle() instanceof FireworkCarrierEntity) && !wasReleasedThisTick()) {
             clearTntSupport();
             tryLaunchFromBlast(blastPos, launcher, power, null);
         }
@@ -412,13 +445,26 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     @Override
     protected void onPhysicsImpact(Vec3 oldVel, Vec3 newVel, boolean hitGround, boolean hitWall) {
-        playBounceClang(0.45F, 1.45F);
+        if (hitGround) {
+            playBounceClang(0.45F, 1.45F);
+        } else if (hitWall && !soundedWallContact && oldVel.subtract(newVel).length() >= CLANG_APPROACH_SPEED
+                && hasBlockContactInDirection(oldVel)) {
+            soundedWallContact = true;
+            playBounceClang(0.45F, 1.45F);
+        }
+    }
+
+    private boolean hasBlockContactInDirection(Vec3 velocity) {
+        Vec3 probe = velocity.normalize().scale(CLANG_CONTACT_MARGIN);
+        return level().getBlockCollisions(this, getBoundingBox().move(probe)).iterator().hasNext();
     }
 
     @Override
     public void tick() {
         Level startLevel = level();
         if (startLevel instanceof ServerLevel server) {
+            soundingContacts.removeIf(id -> !(server.getEntity(id) instanceof LivingEntity living)
+                    || !living.isAlive() || !EntityContactBoxes.at(this).intersects(EntityContactBoxes.at(living)));
             refreshTntSupport(server);
             if (needsMotionSampling()) {
                 EntityMotionEvents.activate(server);
@@ -430,6 +476,9 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
         OrientedBox start = startLevel instanceof ServerLevel && !skipsFreePropPhysics() && shouldSimulatePhysics()
                 ? EntityContactBoxes.at(this) : null;
         super.tick();
+        if (!horizontalCollision && !verticalCollision) {
+            soundedWallContact = false;
+        }
         if (!(level() instanceof ServerLevel server) || startLevel != server || start == null || isRemoved()
                 || skipsFreePropPhysics() || !BasinHeadLandingEvents.isContinuous(this, startPosition)) {
             return;
@@ -463,8 +512,20 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     private void playBounceClang(float volume, float pitch) {
+        playContactClang(volume, pitch, false);
+    }
+
+    private void playContactClang(float volume, float pitch, boolean playerStrike) {
         if (level() instanceof ServerLevel server) {
-            server.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND,
+            Vec3 position = position();
+            long tick = server.getGameTime();
+            if (!playerStrike && lastContactClangPosition != null && tick - lastContactClangTick <= 1L
+                    && position.distanceToSqr(lastContactClangPosition) <= REPEATED_CLANG_RANGE_SQR) {
+                return;
+            }
+            lastContactClangPosition = position;
+            lastContactClangTick = tick;
+            server.playSound(null, position.x, position.y, position.z, SoundEvents.ANVIL_LAND,
                     SoundSource.BLOCKS, volume, pitch);
         }
     }
@@ -499,6 +560,11 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
                 continue;
             }
             Long lastHit = recentImpactHits.get(target.getUUID());
+            Vec3 contactDirection = EntityContactBoxes.at(target).center().subtract(EntityContactBoxes.at(this).center()).normalize();
+            if (vel.subtract(target.getDeltaMovement()).dot(contactDirection) >= CLANG_APPROACH_SPEED
+                    && soundingContacts.add(target.getUUID())) {
+                playBounceClang(0.55F, 1.55F);
+            }
             if (lastHit != null && now - lastHit < IMPACT_HIT_COOLDOWN_TICKS) {
                 continue;
             }
@@ -506,7 +572,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
             target.hurt(damageSources().flyIntoWall(), damage);
             target.push(vel.x * 0.35, 0.18, vel.z * 0.35);
             target.hurtMarked = true;
-            playBounceClang(0.55F, 1.55F);
         }
     }
 
@@ -529,37 +594,31 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (!player.getItemInHand(hand).isEmpty()) {
-            return InteractionResult.PASS;
-        }
-        if (level() instanceof ServerLevel server) {
-            collectToPlayer(server, player);
-        }
-        return InteractionResult.sidedSuccess(level().isClientSide);
+        ItemStack item = new ItemStack(isBucket() ? Items.BUCKET : ModItems.IRON_BASIN.get());
+        return PropInteractionUtil.recover(this, player, hand, item, SoundEvents.LANTERN_BREAK, 0.7F, 1.1F);
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (isInvulnerableTo(source)) {
-            return false;
-        }
-        if (level() instanceof ServerLevel server) {
-            Player attacker = source.getEntity() instanceof Player player ? player : null;
-            collectToPlayer(server, attacker);
-        }
-        return true;
+        return false;
     }
 
-    private void collectToPlayer(ServerLevel server, @Nullable Player player) {
-        server.playSound(null, getX(), getY(), getZ(), SoundEvents.LANTERN_BREAK,
-                SoundSource.BLOCKS, 0.7F, 1.1F);
-        if (player == null || !player.getAbilities().instabuild) {
-            ItemStack stack = isBucket() ? new ItemStack(Items.BUCKET) : new ItemStack(ModItems.IRON_BASIN.get());
-            if (player == null || !player.getInventory().add(stack)) {
-                spawnAtLocation(stack);
+    @Override
+    public boolean skipAttackInteraction(Entity attacker) {
+        if (!(attacker instanceof Player player)) {
+            return super.skipAttackInteraction(attacker);
+        }
+
+        if (level() instanceof ServerLevel server && isAlive() && !player.isSpectator()
+                && !isInvulnerableTo(server.damageSources().playerAttack(player))) {
+            stopRiding();
+            if (!isPassenger()) {
+                clearTntSupport();
+                inheritFireworkVelocity(player.getLookAngle().scale(PLAYER_STRIKE_SPEED));
+                playContactClang(0.7F, 1.1F, true);
             }
         }
-        discard();
+        return true;
     }
 
     @Override

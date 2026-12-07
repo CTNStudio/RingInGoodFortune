@@ -16,6 +16,8 @@ public final class ModBlocks {
 
     public static final DeferredBlock<FirecrackerBlock> FIRECRACKER = BLOCKS.register("firecracker", () ->
             new FirecrackerBlock(BlockBehaviour.Properties.of().strength(0.2F).sound(SoundType.BAMBOO).noOcclusion()));
+    public static final DeferredBlock<FirecrackerBlock> WATER_FIRECRACKER = BLOCKS.register("water_firecracker", () ->
+            new FirecrackerBlock(BlockBehaviour.Properties.of().strength(0.2F).sound(SoundType.BAMBOO).noOcclusion()));
     public static final DeferredBlock<FestivalFireworkBlock> FESTIVAL_FIREWORK = BLOCKS.register("festival_firework", () ->
             new FestivalFireworkBlock(BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.BAMBOO).noOcclusion()));
     public static final DeferredBlock<BigFireworkBlock> BIG_FIREWORK = BLOCKS.register("big_firework", () ->

@@ -4,12 +4,19 @@ import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import io.github.ctnstudio.ringingoodfortune.util.collision.PropPoseUtil;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
@@ -20,6 +27,9 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public abstract class PhysicsPropEntity extends Entity {
+    private static final double BLAST_SPEED_SCALE = 25.0 / 11.0;
+    private @Nullable Entity topSupport;
+    private Vec3 lastSupportPosition = Vec3.ZERO;
     private static final double SETTLE_SPEED_Y = 0.14;
     private static final double SETTLE_SPEED_HORIZ_SQR = 0.0025;
     private static final double PUSH_STRENGTH = 0.045;
@@ -48,6 +58,8 @@ public abstract class PhysicsPropEntity extends Entity {
             PhysicsPropEntity.class, EntityDataSerializers.QUATERNION);
     private static final EntityDataAccessor<Float> CONTACT_GROUND_OFFSET = SynchedEntityData.defineId(
             PhysicsPropEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Optional<UUID>> CONTACT_SUPPORT = SynchedEntityData.defineId(
+            PhysicsPropEntity.class, EntityDataSerializers.OPTIONAL_UUID);
 
     private long lastBlastTick = -10L;
     private final Quaternionf rotation = new Quaternionf();
@@ -74,6 +86,7 @@ public abstract class PhysicsPropEntity extends Entity {
         builder.define(AIRBORNE, false);
         builder.define(CONTACT_ROTATION, new Quaternionf());
         builder.define(CONTACT_GROUND_OFFSET, 0.0F);
+        builder.define(CONTACT_SUPPORT, Optional.empty());
     }
 
     public float getAngVelX() {
@@ -180,6 +193,8 @@ public abstract class PhysicsPropEntity extends Entity {
 
     protected void onPhysicsImpact(Vec3 oldVel, Vec3 newVel, boolean hitGround, boolean hitWall) {}
 
+    protected void onPropContact(PhysicsPropEntity other, Vec3 velocity) {}
+
     @Override
     public boolean isPickable() {
         return !isRemoved();
@@ -226,7 +241,8 @@ public abstract class PhysicsPropEntity extends Entity {
         double vy = getBlastVerticalSpeed(powerScale, upwardScale);
         double vz = dirZ * horizSpeed + (random.nextDouble() - 0.5) * 0.18 * powerScale;
 
-        setDeltaMovement(vx, vy, vz);
+        setDeltaMovement(vx * BLAST_SPEED_SCALE, vy, vz * BLAST_SPEED_SCALE);
+        setTopSupport(null);
         setOnGround(false);
         this.hasImpulse = true;
         this.hurtMarked = true;
@@ -242,7 +258,7 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     protected double getBlastVerticalSpeed(double powerScale, float upwardScale) {
-        return (0.78 + random.nextDouble() * 0.28) * powerScale * upwardScale;
+        return (0.78 + random.nextDouble() * 0.28) * powerScale * upwardScale * BLAST_SPEED_SCALE;
     }
 
     @Override
@@ -324,16 +340,15 @@ public abstract class PhysicsPropEntity extends Entity {
         }
 
         pushNearbyEntities();
+        if (topSupport != null && (isAirborne() || getDeltaMovement().lengthSqr() >= 1.0E-4 || !followTopSupport(topSupport))) {
+            setTopSupport(null);
+        }
 
         Entity support = findSupportEntity();
         boolean supported = onGround() || support != null;
         if (!isAirborne() && supported && getDeltaMovement().lengthSqr() < 1.0E-4) {
-            if (support != null) {
-                double dx = support.getX() - support.xo;
-                double dz = support.getZ() - support.zo;
-                if (dx * dx + dz * dz > 1.0E-6) {
-                    move(MoverType.SELF, new Vec3(dx, 0.0, dz));
-                }
+            if (support != topSupport) {
+                setTopSupport(support);
             }
             if (hasSupportBelow()) {
                 settleOnSurface(0.0, 0.0, angX, angY, angZ, hasBlockSupport());
@@ -348,10 +363,26 @@ public abstract class PhysicsPropEntity extends Entity {
         double vx = prevVel.x * drag;
         double vy = prevVel.y - getPhysicsGravity();
         double vz = prevVel.z * drag;
+        double bottom = getBoundingBox().minY;
+        double surface = Math.max(fluidSurface(bottom), fluidSurface(bottom + Math.min(0.0, vy)));
+        boolean floating = Double.isFinite(surface) && bottom + vy <= surface;
+        if (floating) {
+            double toSurface = surface - bottom;
+            vy = Math.min(toSurface, 0.2);
+            vx *= 0.8;
+            vz *= 0.8;
+        }
 
         double startY = getY();
         setDeltaMovement(vx, vy, vz);
         move(MoverType.SELF, getDeltaMovement());
+        if (floating) {
+            setAirborne(false);
+            setDeltaMovement(getDeltaMovement().x, 0.0, getDeltaMovement().z);
+            setAngularVelocity(0.0F, 0.0F, 0.0F);
+            setTopSupport(null);
+            return;
+        }
 
         boolean hitWall = false;
         boolean hitGround = false;
@@ -389,10 +420,14 @@ public abstract class PhysicsPropEntity extends Entity {
         }
         boolean groundedNow = vy <= 0.0 && (blockSupported || landOnEntity(startY));
         if (groundedNow) {
+            if (blockSupported) {
+                setTopSupport(null);
+            }
             double friction = getGroundFriction();
             if (Math.abs(prevVel.y) > SETTLE_SPEED_Y) {
                 double bounceY = -prevVel.y * restitution;
                 if (bounceY > 0.04) {
+                    setTopSupport(null);
                     setContactGroundOffset(0.0F);
                     setDeltaMovement(nextVx * friction, bounceY, nextVz * friction);
                     setOnGround(false);
@@ -416,6 +451,86 @@ public abstract class PhysicsPropEntity extends Entity {
             this.hurtMarked = true;
             onPhysicsImpact(prevVel, getDeltaMovement(), hitGround, hitWall);
         }
+    }
+
+    protected @Nullable TagKey<Fluid> floatingFluid() {
+        return null;
+    }
+
+    private double fluidSurface(double bottom) {
+        TagKey<Fluid> fluid = floatingFluid();
+        if (fluid == null) {
+            return Double.NEGATIVE_INFINITY;
+        }
+        BlockPos pos = BlockPos.containing(getX(), bottom - 0.06, getZ());
+        if (!level().hasChunkAt(pos)) {
+            return Double.NEGATIVE_INFINITY;
+        }
+        FluidState state = level().getFluidState(pos);
+        if (!state.is(fluid)) {
+            return Double.NEGATIVE_INFINITY;
+        }
+        BlockPos above = pos.above();
+        return level().getFluidState(above).is(fluid) ? pos.getY() + 1.0 : pos.getY() + state.getHeight(level(), pos);
+    }
+
+    public final boolean hasTopSupport(Entity entity) {
+        return level().isClientSide ? entityData.get(CONTACT_SUPPORT).filter(entity.getUUID()::equals).isPresent()
+                : topSupport == entity;
+    }
+
+    protected final @Nullable Entity topSupport() {
+        return topSupport;
+    }
+
+    public final void setTopSupport(@Nullable Entity entity) {
+        if (topSupport == entity) {
+            return;
+        }
+        topSupport = entity;
+        lastSupportPosition = entity == null ? Vec3.ZERO : entity.position();
+        entityData.set(CONTACT_SUPPORT, entity == null ? Optional.empty() : Optional.of(entity.getUUID()));
+    }
+
+    public final boolean followTopSupport(Entity support) {
+        if (topSupport != support || !canStandOn(support) || support.level() != level()
+                || getDeltaMovement().lengthSqr() >= 1.0E-4) {
+            return false;
+        }
+        Vec3 delta = support.position().subtract(lastSupportPosition);
+        AABB own = EntityContactBoxes.at(this).bounds();
+        AABB surface = support.getBoundingBox();
+        AABB previous = surface.move(delta.scale(-1.0));
+        if (Math.abs(own.minY - previous.maxY) > SUPPORT_REACH
+                || !overlapsFootprint(own, previous) || !overlapsFootprint(own, surface)) {
+            return false;
+        }
+        if (delta.lengthSqr() > 1.0E-10) {
+            Vec3 destination = position().add(delta);
+            if (!level().hasChunkAt(BlockPos.containing(destination))) {
+                return false;
+            }
+            move(MoverType.SELF, delta);
+            if (position().distanceToSqr(destination) > 1.0E-8) {
+                return false;
+            }
+        }
+        lastSupportPosition = support.position();
+        return true;
+    }
+
+    protected boolean supportsPropTop() {
+        return canBeCollidedWith();
+    }
+
+    private boolean canStandOn(Entity entity) {
+        return entity.isAlive() && !isPassengerOfSameVehicle(entity) && (entity instanceof PrimedTnt
+                || (entity instanceof PhysicsPropEntity prop ? prop.supportsPropTop() : entity.canBeCollidedWith()));
+    }
+
+    private static boolean overlapsFootprint(AABB first, AABB second) {
+        return first.maxX > second.minX && first.minX < second.maxX
+                && first.maxZ > second.minZ && first.minZ < second.maxZ;
     }
 
     private void settleOnSurface(double settledVx, double settledVz, float angX, float angY, float angZ,
@@ -472,11 +587,17 @@ public abstract class PhysicsPropEntity extends Entity {
         List<Entity> nearby = level().getEntities(this, ownBox.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
                 entity -> entity.isAlive() && !entity.isSpectator() && !isPassengerOfSameVehicle(entity));
         for (Entity other : nearby) {
+            if (hasTopSupport(other) || (other instanceof PhysicsPropEntity prop && prop.hasTopSupport(this))) {
+                continue;
+            }
             OrientedBox otherContact = EntityContactBoxes.at(other);
             AABB otherBox = otherContact.bounds();
             if (otherBox.minY >= ownBox.maxY - 0.12 || ownBox.minY >= otherBox.maxY - 0.12
                     || !contactBox.intersects(otherContact)) {
                 continue;
+            }
+            if (other instanceof PhysicsPropEntity prop) {
+                onPropContact(prop, getDeltaMovement());
             }
             double dx = getX() - other.getX();
             double dz = getZ() - other.getZ();
@@ -508,11 +629,10 @@ public abstract class PhysicsPropEntity extends Entity {
         OrientedBox start = EntityContactBoxes.atOffset(this, new Vec3(0.0, raise, 0.0));
         Vec3 down = new Vec3(0.0, -raise - SUPPORT_REACH, 0.0);
         AABB query = start.bounds().expandTowards(down).inflate(EntityContactBoxes.BROAD_PHASE_MARGIN);
-        List<Entity> candidates = level().getEntities(this, query,
-                entity -> entity.isAlive() && entity.canBeCollidedWith() && !isPassengerOfSameVehicle(entity));
+        List<Entity> candidates = level().getEntities(this, query, this::canStandOn);
         SurfaceContact nearest = null;
         for (Entity candidate : candidates) {
-            double hit = start.sweep(EntityContactBoxes.at(candidate), down);
+            double hit = start.sweep(OrientedBox.fromAabb(candidate.getBoundingBox()), down);
             if (hit > 0.0 && hit <= 1.0) {
                 double lift = raise + down.y * hit;
                 if (nearest == null || lift > nearest.lift) {
@@ -535,6 +655,7 @@ public abstract class PhysicsPropEntity extends Entity {
         }
 
         setPos(getX(), getY() + contact.lift, getZ());
+        setTopSupport(contact.entity);
         return true;
     }
 

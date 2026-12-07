@@ -11,7 +11,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.phys.AABB;
@@ -42,7 +41,7 @@ public abstract class ServerPlayerCollisionValidationMixin {
         }
         OrientedBox playerBox = OrientedBox.fromAabb(box);
         for (var target : BasinHeadLandingEvents.nearby(level, box)) {
-            if (EntitySelector.NO_SPECTATORS.test(target) && mover.canCollideWith(target)
+            if (EntityMovementContacts.canCollide(mover, target)
                     && playerBox.intersects(EntityContactBoxes.at(target))) {
                 return false;
             }

@@ -7,6 +7,7 @@ import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.Fu
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
+import io.github.ctnstudio.ringingoodfortune.server.firecracker.FuseExposure;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -23,6 +24,8 @@ import org.jetbrains.annotations.Nullable;
 public class FirecrackerBlockEntity extends BlockEntity {
     private static final String FUSE_TAG = "Fuse";
     private static final String FUEL_TAG = "RemainingFuel";
+    private static final String WATERPROOF_TAG = "HoneycombWaterproof";
+    private boolean honeycombWaterproof;
     @Nullable
     private FuseState fuse;
     private int remainingFuel;
@@ -30,6 +33,10 @@ public class FirecrackerBlockEntity extends BlockEntity {
 
     public FirecrackerBlockEntity(BlockPos position, BlockState state) {
         super(ModBlockEntityTypes.FIRECRACKER.get(), position, state);
+    }
+
+    public boolean isWaterproof() {
+        return honeycombWaterproof;
     }
 
     public boolean ignite(ServerLevel server, @Nullable UUID owner) {
@@ -90,12 +97,40 @@ public class FirecrackerBlockEntity extends BlockEntity {
             return;
         }
 
+        if (!isWaterproof()) {
+            Vec3 point = Vec3.atBottomCenterOf(worldPosition.above());
+            float chance = FuseExposure.exposure(server, point,
+                    getBlockState().getShape(server, worldPosition).bounds().move(worldPosition));
+            boolean exposed = chance > 0.0F;
+            if (exposed != fuse.wasEnvironmentExposed()) {
+                if (exposed && splashFuse(server, chance)) {
+                    return;
+                }
+                fuse = fuse.withEnvironmentExposed(exposed);
+                setChanged();
+            }
+        }
+        if (mode() == FuseMode.DEADLINE) {
+            return;
+        }
+
         if (mode() == FuseMode.BLOCK_ENTITY_TICKS && remainingFuel > 0) {
             remainingFuel--;
             setChanged();
         }
 
         wake(server);
+    }
+
+    public boolean splashFuse(ServerLevel server, float chance) {
+        if (fuse == null || isWaterproof() || !FuseExposure.roll(server, chance, Vec3.atCenterOf(worldPosition))) {
+            return false;
+        }
+        fuse = null;
+        remainingFuel = 0;
+        server.setBlock(worldPosition, getBlockState().setValue(FirecrackerBlock.LIT, false), Block.UPDATE_ALL);
+        setChanged();
+        return true;
     }
 
     public void accelerateDeadline(ServerLevel server, int reduction) {
@@ -158,6 +193,9 @@ public class FirecrackerBlockEntity extends BlockEntity {
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
+        if (honeycombWaterproof) {
+            components.set(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true);
+        }
         FuseState state = level instanceof ServerLevel server ? itemFuse(server) : fuse;
         if (state != null) {
             components.set(ModDataComponents.FUSE.get(), state);
@@ -167,6 +205,7 @@ public class FirecrackerBlockEntity extends BlockEntity {
     @Override
     protected void applyImplicitComponents(DataComponentInput components) {
         super.applyImplicitComponents(components);
+        honeycombWaterproof = Boolean.TRUE.equals(components.get(ModDataComponents.HONEYCOMB_WATERPROOF.get()));
         fuse = components.get(ModDataComponents.FUSE.get());
     }
 
@@ -175,11 +214,15 @@ public class FirecrackerBlockEntity extends BlockEntity {
         super.removeComponentsFromTag(tag);
         tag.remove(FUSE_TAG);
         tag.remove(FUEL_TAG);
+        tag.remove(WATERPROOF_TAG);
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        if (honeycombWaterproof) {
+            tag.putBoolean(WATERPROOF_TAG, true);
+        }
         if (fuse != null) {
             FuseState.CODEC.encodeStart(NbtOps.INSTANCE, fuse).result()
                     .ifPresent(encoded -> tag.put(FUSE_TAG, encoded));
@@ -192,6 +235,7 @@ public class FirecrackerBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        honeycombWaterproof = tag.getBoolean(WATERPROOF_TAG);
         fuse = tag.contains(FUSE_TAG) ? FuseState.CODEC.parse(NbtOps.INSTANCE, tag.get(FUSE_TAG)).result().orElse(null) : null;
         remainingFuel = Math.max(0, tag.getInt(FUEL_TAG));
     }

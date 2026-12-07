@@ -4,7 +4,8 @@
     {
       "function": "minecraft:copy_components",
       "include": [
-        "ring_in_good_fortune:fuse"
+        "ring_in_good_fortune:fuse",
+        "ring_in_good_fortune:honeycomb_waterproof"
       ],
       "source": "block_entity"
     }

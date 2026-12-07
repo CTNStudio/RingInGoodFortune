@@ -19,26 +19,34 @@ public final class FuseState {
             UUIDUtil.CODEC.fieldOf("id").forGetter(FuseState::id),
             Codec.intRange(1, Integer.MAX_VALUE).fieldOf("duration").forGetter(FuseState::duration),
             Codec.LONG.fieldOf("deadline").forGetter(FuseState::deadline),
-            UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(state -> Optional.ofNullable(state.owner()))
-    ).apply(instance, (id, duration, deadline, owner) -> new FuseState(id, duration, deadline, owner.orElse(null))));
+            UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(state -> Optional.ofNullable(state.owner())),
+            Codec.BOOL.optionalFieldOf("environment_exposed", false).forGetter(FuseState::wasEnvironmentExposed)
+    ).apply(instance, (id, duration, deadline, owner, exposed) -> new FuseState(id, duration, deadline, owner.orElse(null), exposed)));
     public static final StreamCodec<ByteBuf, FuseState> STREAM_CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, FuseState::id,
             ByteBufCodecs.VAR_INT, FuseState::duration,
             ByteBufCodecs.VAR_LONG, FuseState::deadline,
             ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), state -> Optional.ofNullable(state.owner()),
-            (id, duration, deadline, owner) -> new FuseState(id, duration, deadline, owner.orElse(null)));
+            ByteBufCodecs.BOOL, FuseState::wasEnvironmentExposed,
+            (id, duration, deadline, owner, exposed) -> new FuseState(id, duration, deadline, owner.orElse(null), exposed));
 
     private final UUID id;
     private final int duration;
     private final long deadline;
     @Nullable
     private final UUID owner;
+    private final boolean environmentExposed;
 
     public FuseState(UUID id, int duration, long deadline, @Nullable UUID owner) {
+        this(id, duration, deadline, owner, false);
+    }
+
+    private FuseState(UUID id, int duration, long deadline, @Nullable UUID owner, boolean environmentExposed) {
         this.id = id;
         this.duration = duration;
         this.deadline = deadline;
         this.owner = owner;
+        this.environmentExposed = environmentExposed;
     }
 
     public UUID id() {
@@ -79,7 +87,15 @@ public final class FuseState {
     }
 
     public FuseState withRemaining(long now, int remaining) {
-        return new FuseState(id, duration, now + Math.clamp(remaining, 0, duration), owner);
+        return new FuseState(id, duration, now + Math.clamp(remaining, 0, duration), owner, environmentExposed);
+    }
+
+    public boolean wasEnvironmentExposed() {
+        return environmentExposed;
+    }
+
+    public FuseState withEnvironmentExposed(boolean exposed) {
+        return new FuseState(id, duration, deadline, owner, exposed);
     }
 
     @Override
@@ -92,13 +108,14 @@ public final class FuseState {
         }
         return duration == that.duration
                 && deadline == that.deadline
+                && environmentExposed == that.environmentExposed
                 && Objects.equals(id, that.id)
                 && Objects.equals(owner, that.owner);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, duration, deadline, owner);
+        return Objects.hash(id, duration, deadline, owner, environmentExposed);
     }
 
     @Override

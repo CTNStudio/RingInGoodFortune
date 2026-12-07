@@ -19,6 +19,7 @@
   "block.ring_in_good_fortune.festival_firework": "春节烟花",
   "block.ring_in_good_fortune.firecracker": "小鞭炮",
   "block.ring_in_good_fortune.iron_basin": "铁盆",
+  "block.ring_in_good_fortune.water_firecracker": "水上鞭炮",
   "creative.ring_in_good_fortune.all": "全部",
   "creative.ring_in_good_fortune.category.festivities": "节庆用品",
   "creative.ring_in_good_fortune.category.select": "选择分类",
@@ -35,5 +36,8 @@
   "itemGroup.ring_in_good_fortune.main": "年声送福",
   "message.ring_in_good_fortune.firework_aim.cancelled": "已取消烟花选中。",
   "message.ring_in_good_fortune.firework_aim.confirmed": "已设定烟花方向。",
-  "message.ring_in_good_fortune.firework_aim.selected": "已选中烟花。朝预期方向看，再右键使用木棍。"
+  "message.ring_in_good_fortune.firework_aim.selected": "已选中烟花。朝预期方向看，再右键使用木棍。",
+  "tooltip.ring_in_good_fortune.firecracker.coating_hint": "另一手持蜜脾，潜行对空右键可为一个物品涂蜡防水。",
+  "tooltip.ring_in_good_fortune.firecracker.floating": "可浮在水面",
+  "tooltip.ring_in_good_fortune.firecracker.honeycomb_waterproof": "已涂蜜脾，防水"
 }
