@@ -35,10 +35,17 @@ public class FlyingBasinRenderer extends EntityRenderer<FlyingBasinEntity> {
         poseStack.pushPose();
         poseStack.translate(0.0, BASIN_CENTER_Y, 0.0);
 
-        float spin = entity.getSpinAngle(partialTick);
-        if (spin != 0.0F) {
-            poseStack.mulPose(Axis.YP.rotationDegrees(spin));
-            poseStack.mulPose(Axis.XP.rotationDegrees(spin * 0.65F));
+        float rotX = entity.getRotX(partialTick);
+        float rotY = entity.getRotY(partialTick);
+        float rotZ = entity.getRotZ(partialTick);
+        if (rotY != 0.0F) {
+            poseStack.mulPose(Axis.YP.rotationDegrees(rotY));
+        }
+        if (rotX != 0.0F) {
+            poseStack.mulPose(Axis.XP.rotationDegrees(rotX));
+        }
+        if (rotZ != 0.0F) {
+            poseStack.mulPose(Axis.ZP.rotationDegrees(rotZ));
         }
 
         if (entity.isInverted()) {

@@ -7,12 +7,15 @@ import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracke
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.IronBasinItem;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SnapCrackerItem;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -30,8 +33,13 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.TntBlock;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -40,6 +48,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
@@ -117,7 +126,11 @@ public class FirecrackerWorldEvents {
 
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
-        if (!(level.getBlockState(pos).getBlock() instanceof FirecrackerBlock)) {
+        Block block = level.getBlockState(pos).getBlock();
+        boolean isFirecracker = block instanceof FirecrackerBlock;
+        boolean isTnt = block instanceof TntBlock;
+        boolean forceEntity = event.getEntity().isShiftKeyDown();
+        if (!isFirecracker && !isTnt && !forceEntity) {
             return;
         }
 
@@ -127,15 +140,38 @@ public class FirecrackerWorldEvents {
             return;
         }
 
+        Direction face = event.getFace() != null ? event.getFace() : Direction.UP;
+        Vec3 spawnPos = IronBasinItem.computeEntitySpawnPos(pos, face, isFirecracker, isTnt);
         FlyingBasinEntity basin = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), server);
         basin.setBucket(true);
         basin.setInverted(true);
-        basin.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        basin.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
         if (server.addFreshEntity(basin)) {
             if (!event.getEntity().getAbilities().instabuild) {
                 stack.shrink(1);
             }
             server.playSound(null, pos, SoundEvents.LANTERN_PLACE, SoundSource.BLOCKS, 0.9F, 0.85F);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onExplosionDetonate(ExplosionEvent.Detonate event) {
+        if (!(event.getLevel() instanceof ServerLevel server)) {
+            return;
+        }
+
+        Explosion explosion = event.getExplosion();
+        Vec3 center = explosion.center();
+        float power = explosion.radius();
+        double searchRadius = Math.max(3.5, power * 1.4);
+        double searchRadiusSqr = searchRadius * searchRadius;
+        ServerPlayer launcher = explosion.getIndirectSourceEntity() instanceof ServerPlayer player ? player : null;
+
+        List<FlyingBasinEntity> basins = server.getEntitiesOfClass(FlyingBasinEntity.class,
+                new AABB(center, center).inflate(searchRadius),
+                basin -> basin.isAlive() && basin.position().distanceToSqr(center) <= searchRadiusSqr);
+        for (FlyingBasinEntity basin : basins) {
+            basin.launchFromBlast(center, launcher, power);
         }
     }
 

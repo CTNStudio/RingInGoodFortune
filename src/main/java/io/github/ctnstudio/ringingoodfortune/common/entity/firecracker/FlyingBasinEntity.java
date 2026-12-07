@@ -2,8 +2,10 @@ package io.github.ctnstudio.ringingoodfortune.common.entity.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
@@ -14,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -21,6 +24,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -32,19 +36,24 @@ import org.jetbrains.annotations.Nullable;
 
 public class FlyingBasinEntity extends Entity {
     private static final double GRAVITY = 0.05;
-    private static final double AIR_DRAG = 0.98;
-    private static final double BOUNCE_DAMPING = 0.35;
-    private static final double GROUND_FRICTION = 0.6;
+    private static final double AIR_DRAG = 0.985;
+    private static final double BOUNCE_DAMPING = 0.42;
+    private static final double WALL_BOUNCE_DAMPING = 0.45;
+    private static final double GROUND_FRICTION = 0.62;
     private static final double SETTLE_SPEED_Y = 0.14;
     private static final double SETTLE_SPEED_HORIZ_SQR = 0.0025;
     private static final double BLAST_DIRECT_HEAD_RANGE = 2.2;
     private static final float BLAST_DIRECT_HEAD_CHANCE = 0.30F;
     private static final double FALL_HEAD_INFLATE = 0.35;
     private static final float FALL_HEAD_CHANCE = 0.45F;
-    private static final float LAUNCH_SPIN_SPEED = 24.0F;
+    private static final double IMPACT_SPEED_SQR_THRESHOLD = 0.08;
+    private static final long IMPACT_HIT_COOLDOWN_TICKS = 10L;
+    private static final long LAUNCHER_GRACE_TICKS = 6L;
     private static final String IS_BUCKET_TAG = "IsBucket";
     private static final String INVERTED_TAG = "Inverted";
-    private static final String SPIN_SPEED_TAG = "SpinSpeed";
+    private static final String ANG_VEL_X_TAG = "AngVelX";
+    private static final String ANG_VEL_Y_TAG = "AngVelY";
+    private static final String ANG_VEL_Z_TAG = "AngVelZ";
     private static final String LAUNCHED_TAG = "Launched";
     private static final String LAST_LAUNCHER_TAG = "LastLauncher";
 
@@ -52,15 +61,25 @@ public class FlyingBasinEntity extends Entity {
             FlyingBasinEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> INVERTED = SynchedEntityData.defineId(
             FlyingBasinEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Float> SPIN_SPEED = SynchedEntityData.defineId(
+    private static final EntityDataAccessor<Float> ANG_VEL_X = SynchedEntityData.defineId(
+            FlyingBasinEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> ANG_VEL_Y = SynchedEntityData.defineId(
+            FlyingBasinEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> ANG_VEL_Z = SynchedEntityData.defineId(
             FlyingBasinEntity.class, EntityDataSerializers.FLOAT);
 
     @Nullable
     private UUID lastLauncher;
+    private long lastLaunchTick = Long.MIN_VALUE;
     private boolean launched;
-    private float spinAngle;
-    private float prevSpinAngle;
+    private float rotX;
+    private float rotY;
+    private float rotZ;
+    private float prevRotX;
+    private float prevRotY;
+    private float prevRotZ;
     private final Set<UUID> triedHeadTargets = new HashSet<>();
+    private final Map<UUID, Long> recentImpactHits = new HashMap<>();
 
     public FlyingBasinEntity(EntityType<? extends FlyingBasinEntity> type, Level level) {
         super(type, level);
@@ -83,27 +102,47 @@ public class FlyingBasinEntity extends Entity {
         entityData.set(INVERTED, inverted);
     }
 
-    public float getSpinSpeed() {
-        return entityData.get(SPIN_SPEED);
+    public float getAngVelX() {
+        return entityData.get(ANG_VEL_X);
     }
 
-    public void setSpinSpeed(float spinSpeed) {
-        entityData.set(SPIN_SPEED, spinSpeed);
+    public float getAngVelY() {
+        return entityData.get(ANG_VEL_Y);
+    }
+
+    public float getAngVelZ() {
+        return entityData.get(ANG_VEL_Z);
+    }
+
+    public void setAngularVelocity(float velX, float velY, float velZ) {
+        entityData.set(ANG_VEL_X, velX);
+        entityData.set(ANG_VEL_Y, velY);
+        entityData.set(ANG_VEL_Z, velZ);
     }
 
     public boolean isLaunched() {
         return launched;
     }
 
-    public float getSpinAngle(float partialTick) {
-        return Mth.lerp(partialTick, prevSpinAngle, spinAngle);
+    public float getRotX(float partialTick) {
+        return Mth.lerp(partialTick, prevRotX, rotX);
+    }
+
+    public float getRotY(float partialTick) {
+        return Mth.lerp(partialTick, prevRotY, rotY);
+    }
+
+    public float getRotZ(float partialTick) {
+        return Mth.lerp(partialTick, prevRotZ, rotZ);
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(IS_BUCKET, false);
         builder.define(INVERTED, true);
-        builder.define(SPIN_SPEED, 0.0F);
+        builder.define(ANG_VEL_X, 0.0F);
+        builder.define(ANG_VEL_Y, 0.0F);
+        builder.define(ANG_VEL_Z, 0.0F);
     }
 
     @Override
@@ -111,28 +150,63 @@ public class FlyingBasinEntity extends Entity {
         return !isRemoved();
     }
 
+    @Override
+    public boolean canBeCollidedWith() {
+        return !isRemoved();
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return source.is(DamageTypeTags.IS_EXPLOSION) || super.isInvulnerableTo(source);
+    }
+
     public void launchFromBlast(Vec3 blastPos, @Nullable ServerPlayer launcher) {
+        launchFromBlast(blastPos, launcher, 1.5F);
+    }
+
+    public void launchFromBlast(Vec3 blastPos, @Nullable ServerPlayer launcher, float power) {
+        long gameTime = level().getGameTime();
+        if (gameTime - lastLaunchTick <= 1L) {
+            return;
+        }
+        lastLaunchTick = gameTime;
+
         Vec3 delta = position().subtract(blastPos);
         double horizDist = Math.hypot(delta.x, delta.z);
         double dirX = horizDist > 1.0E-4 ? delta.x / horizDist : 0.0;
         double dirZ = horizDist > 1.0E-4 ? delta.z / horizDist : 0.0;
 
-        double vx = dirX * (0.18 + random.nextDouble() * 0.14) + (random.nextDouble() - 0.5) * 0.18;
-        double vy = 0.85 + random.nextDouble() * 0.30;
-        double vz = dirZ * (0.18 + random.nextDouble() * 0.14) + (random.nextDouble() - 0.5) * 0.18;
+        double powerScale = Mth.clamp(power / 2.0, 0.75, 2.2);
+        double horizSpeed = (0.16 + random.nextDouble() * 0.14) * powerScale;
+        double vx = dirX * horizSpeed + (random.nextDouble() - 0.5) * 0.18 * powerScale;
+        double vy = (0.78 + random.nextDouble() * 0.28) * powerScale;
+        double vz = dirZ * horizSpeed + (random.nextDouble() - 0.5) * 0.18 * powerScale;
+        Vec3 launchVel = new Vec3(vx, vy, vz);
 
-        setDeltaMovement(vx, vy, vz);
+        setDeltaMovement(launchVel);
         setOnGround(false);
         hasImpulse = true;
         launched = true;
         triedHeadTargets.clear();
+        recentImpactHits.clear();
         setInverted(true);
-        setSpinSpeed(LAUNCH_SPIN_SPEED);
+
+        float angX = (float) ((dirZ * 18.0 + (random.nextDouble() - 0.5) * 26.0) * powerScale);
+        float angY = (float) (((random.nextDouble() - 0.5) * 32.0) * powerScale);
+        float angZ = (float) ((-dirX * 18.0 + (random.nextDouble() - 0.5) * 26.0) * powerScale);
+        setAngularVelocity(angX, angY, angZ);
         lastLauncher = launcher != null ? launcher.getUUID() : null;
 
         if (level() instanceof ServerLevel server) {
             server.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND,
-                    SoundSource.BLOCKS, 0.85F, 1.35F);
+                    SoundSource.BLOCKS, 0.9F, 1.3F);
+
+            launchRidersOnTop(server, launchVel);
 
             double maxRangeSqr = BLAST_DIRECT_HEAD_RANGE * BLAST_DIRECT_HEAD_RANGE;
             List<ServerPlayer> nearby = server.getEntitiesOfClass(ServerPlayer.class,
@@ -149,12 +223,32 @@ public class FlyingBasinEntity extends Entity {
         }
     }
 
+    private void launchRidersOnTop(ServerLevel server, Vec3 launchVel) {
+        AABB riderBox = getBoundingBox().inflate(0.2, 0.0, 0.2).expandTowards(0.0, 0.65, 0.0);
+        List<Entity> riders = server.getEntities(this, riderBox,
+                entity -> entity.isAlive() && !entity.isSpectator());
+        double riderY = Math.max(launchVel.y, 0.85);
+        for (Entity rider : riders) {
+            rider.setDeltaMovement(launchVel.x * 0.85, riderY, launchVel.z * 0.85);
+            rider.setOnGround(false);
+            rider.hurtMarked = true;
+        }
+    }
+
     @Override
     public void tick() {
         super.tick();
 
-        prevSpinAngle = spinAngle;
-        spinAngle += getSpinSpeed();
+        prevRotX = rotX;
+        prevRotY = rotY;
+        prevRotZ = rotZ;
+
+        float angX = getAngVelX();
+        float angY = getAngVelY();
+        float angZ = getAngVelZ();
+        rotX += angX;
+        rotY += angY;
+        rotZ += angZ;
 
         Vec3 prevVel = getDeltaMovement();
         double vx = prevVel.x * AIR_DRAG;
@@ -164,38 +258,122 @@ public class FlyingBasinEntity extends Entity {
         setDeltaMovement(vx, vy, vz);
         move(MoverType.SELF, getDeltaMovement());
 
+        boolean bounced = false;
+        Vec3 postMove = getDeltaMovement();
+        double nextVx = postMove.x;
+        double nextVy = postMove.y;
+        double nextVz = postMove.z;
+
+        if (horizontalCollision) {
+            if (Math.abs(vx) > 0.05 && Math.abs(postMove.x) < 1.0E-4) {
+                nextVx = -vx * WALL_BOUNCE_DAMPING;
+                bounced = true;
+            }
+            if (Math.abs(vz) > 0.05 && Math.abs(postMove.z) < 1.0E-4) {
+                nextVz = -vz * WALL_BOUNCE_DAMPING;
+                bounced = true;
+            }
+            if (bounced) {
+                setAngularVelocity(angX * 0.72F, angY * 0.72F, angZ * 0.72F);
+                playBounceClang(0.45F, 1.45F);
+            }
+        }
+
+        if (verticalCollision && !onGround() && vy > 0.05) {
+            nextVy = -vy * WALL_BOUNCE_DAMPING;
+            setAngularVelocity(angX * 0.72F, angY * 0.72F, angZ * 0.72F);
+            playBounceClang(0.45F, 1.45F);
+            bounced = true;
+        }
+
         if (onGround()) {
             if (Math.abs(prevVel.y) > SETTLE_SPEED_Y) {
-                setDeltaMovement(vx * GROUND_FRICTION, -prevVel.y * BOUNCE_DAMPING, vz * GROUND_FRICTION);
+                setDeltaMovement(nextVx * GROUND_FRICTION, -prevVel.y * BOUNCE_DAMPING, nextVz * GROUND_FRICTION);
                 setOnGround(false);
-                setSpinSpeed(getSpinSpeed() * 0.55F);
-                if (level() instanceof ServerLevel server) {
-                    server.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND,
-                            SoundSource.BLOCKS, 0.45F, 1.45F);
-                }
+                setAngularVelocity(angX * 0.55F, angY * 0.55F, angZ * 0.55F);
+                playBounceClang(0.45F, 1.45F);
             } else {
-                double settledVx = vx * GROUND_FRICTION;
-                double settledVz = vz * GROUND_FRICTION;
+                double settledVx = nextVx * GROUND_FRICTION;
+                double settledVz = nextVz * GROUND_FRICTION;
                 if (settledVx * settledVx + settledVz * settledVz < SETTLE_SPEED_HORIZ_SQR) {
                     setDeltaMovement(Vec3.ZERO);
                     launched = false;
-                    setSpinSpeed(0.0F);
+                    setAngularVelocity(0.0F, 0.0F, 0.0F);
+                    relaxTiltToFlat();
                 } else {
                     setDeltaMovement(settledVx, 0.0, settledVz);
-                    setSpinSpeed(getSpinSpeed() * 0.5F);
+                    setAngularVelocity(angX * 0.5F, angY * 0.5F, angZ * 0.5F);
                 }
             }
-        } else if (level() instanceof ServerLevel server && launched) {
-            List<ServerPlayer> candidates = server.getEntitiesOfClass(ServerPlayer.class,
-                    getBoundingBox().inflate(FALL_HEAD_INFLATE),
-                    player -> player.isAlive() && !player.isSpectator()
-                            && player.getItemBySlot(EquipmentSlot.HEAD).isEmpty());
-            for (ServerPlayer target : candidates) {
-                if (triedHeadTargets.add(target.getUUID()) && random.nextFloat() < FALL_HEAD_CHANCE) {
-                    equipOntoHead(server, target);
-                    return;
-                }
+        } else {
+            if (bounced) {
+                setDeltaMovement(nextVx, nextVy, nextVz);
             }
+            if (level() instanceof ServerLevel server && launched) {
+                handleFlyingImpacts(server);
+            }
+        }
+    }
+
+    private void relaxTiltToFlat() {
+        rotX = dampAngleToZero(rotX);
+        rotZ = dampAngleToZero(rotZ);
+    }
+
+    private static float dampAngleToZero(float angle) {
+        float wrapped = Mth.wrapDegrees(angle);
+        if (Math.abs(wrapped) < 0.5F) {
+            return 0.0F;
+        }
+        return wrapped * 0.6F;
+    }
+
+    private void playBounceClang(float volume, float pitch) {
+        if (level() instanceof ServerLevel server) {
+            server.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND,
+                    SoundSource.BLOCKS, volume, pitch);
+        }
+    }
+
+    private void handleFlyingImpacts(ServerLevel server) {
+        Vec3 vel = getDeltaMovement();
+        double speedSqr = vel.lengthSqr();
+        long now = server.getGameTime();
+
+        List<ServerPlayer> headCandidates = server.getEntitiesOfClass(ServerPlayer.class,
+                getBoundingBox().inflate(FALL_HEAD_INFLATE),
+                player -> player.isAlive() && !player.isSpectator()
+                        && player.getItemBySlot(EquipmentSlot.HEAD).isEmpty());
+        for (ServerPlayer target : headCandidates) {
+            if (triedHeadTargets.add(target.getUUID()) && random.nextFloat() < FALL_HEAD_CHANCE) {
+                equipOntoHead(server, target);
+                return;
+            }
+        }
+
+        if (speedSqr <= IMPACT_SPEED_SQR_THRESHOLD) {
+            return;
+        }
+
+        double speed = Math.sqrt(speedSqr);
+        float damage = Mth.lerp(Mth.clamp((float) ((speed - 0.28) / 0.92), 0.0F, 1.0F), 2.0F, 4.0F);
+        List<LivingEntity> targets = server.getEntitiesOfClass(LivingEntity.class,
+                getBoundingBox().inflate(0.15),
+                entity -> entity.isAlive() && !entity.isSpectator());
+        for (LivingEntity target : targets) {
+            if (lastLauncher != null && lastLauncher.equals(target.getUUID())
+                    && now - lastLaunchTick < LAUNCHER_GRACE_TICKS) {
+                continue;
+            }
+            Long lastHit = recentImpactHits.get(target.getUUID());
+            if (lastHit != null && now - lastHit < IMPACT_HIT_COOLDOWN_TICKS) {
+                continue;
+            }
+            recentImpactHits.put(target.getUUID(), now);
+            target.hurt(damageSources().flyIntoWall(), damage);
+            target.push(vel.x * 0.35, 0.18, vel.z * 0.35);
+            target.hurtMarked = true;
+            playBounceClang(0.55F, 1.55F);
         }
     }
 
@@ -255,7 +433,7 @@ public class FlyingBasinEntity extends Entity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         setBucket(tag.getBoolean(IS_BUCKET_TAG));
         setInverted(tag.getBoolean(INVERTED_TAG));
-        setSpinSpeed(tag.getFloat(SPIN_SPEED_TAG));
+        setAngularVelocity(tag.getFloat(ANG_VEL_X_TAG), tag.getFloat(ANG_VEL_Y_TAG), tag.getFloat(ANG_VEL_Z_TAG));
         launched = tag.getBoolean(LAUNCHED_TAG);
         lastLauncher = tag.hasUUID(LAST_LAUNCHER_TAG) ? tag.getUUID(LAST_LAUNCHER_TAG) : null;
     }
@@ -264,7 +442,9 @@ public class FlyingBasinEntity extends Entity {
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putBoolean(IS_BUCKET_TAG, isBucket());
         tag.putBoolean(INVERTED_TAG, isInverted());
-        tag.putFloat(SPIN_SPEED_TAG, getSpinSpeed());
+        tag.putFloat(ANG_VEL_X_TAG, getAngVelX());
+        tag.putFloat(ANG_VEL_Y_TAG, getAngVelY());
+        tag.putFloat(ANG_VEL_Z_TAG, getAngVelZ());
         tag.putBoolean(LAUNCHED_TAG, launched);
         if (lastLauncher != null) {
             tag.putUUID(LAST_LAUNCHER_TAG, lastLauncher);

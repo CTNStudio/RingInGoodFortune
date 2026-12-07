@@ -6,6 +6,7 @@ import io.github.ctnstudio.ringingoodfortune.client.render.blockentity.Firecrack
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.FestivalFireworkRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.FlyingBasinRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.RideableFireworkRenderer;
+import io.github.ctnstudio.ringingoodfortune.client.render.hud.BasinOverlay;
 import io.github.ctnstudio.ringingoodfortune.client.render.item.FirecrackerFuseBar;
 import io.github.ctnstudio.ringingoodfortune.client.render.trajectory.FirecrackerTrajectoryPreview;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
@@ -23,8 +24,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.IItemDecorator;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
@@ -63,6 +66,13 @@ public class FirecrackerClientEvents {
         };
         event.register(ModItems.FIRECRACKER.get(), fuseBar);
         event.register(ModItems.SPARKLER.get(), fuseBar);
+    }
+
+    @SubscribeEvent
+    public static void registerGuiLayers(RegisterGuiLayersEvent event) {
+        event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS,
+                ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "basin_overlay"),
+                BasinOverlay::render);
     }
 
     @SubscribeEvent
