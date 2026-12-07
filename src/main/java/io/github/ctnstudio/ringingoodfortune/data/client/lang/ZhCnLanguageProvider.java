@@ -21,6 +21,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
     protected void addTranslations() {
         add(ModBlocks.FIRECRACKER.get(), "小鞭炮");
         add(ModBlocks.WATER_FIRECRACKER.get(), "水上鞭炮");
+        add(ModBlocks.MATCH_CRACKER.get(), "擦炮");
         add(ModBlocks.TWO_STAGE_FIRECRACKER.get(), "二踢脚");
         add(FirecrackerWaterproof.COATED_TOOLTIP, "已上蜡");
         add(FirecrackerWaterproof.FLOATING_TOOLTIP, "可浮在水面");

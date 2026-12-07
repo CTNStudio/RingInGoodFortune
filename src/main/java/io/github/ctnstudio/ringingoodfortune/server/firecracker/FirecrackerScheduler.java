@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.server.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import io.github.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
 import java.util.ArrayList;
@@ -140,21 +141,27 @@ public class FirecrackerScheduler {
                 changed |= FuseExposure.tickStack(level, held, pos, null);
             }
             boolean sparkler = SparklerItem.isLit(held);
+            boolean matchCracker = FirecrackerItem.isMatchCracker(held);
             int index = slot;
             changed |= FuseStackUtil.consume(held, FuseStackUtil.fuse(held), now, consumed,
                     stack -> inventory.setItem(index, stack),
                     fuse -> bursts.add(sparkler
                             ? () -> extinguishSparkler(level, pos)
-                            : () -> FirecrackerExplosion.burst(level, pos, null, fuse.owner())));
+                            : matchCracker
+                                    ? () -> FirecrackerExplosion.burstLight(level, pos, null, fuse.owner())
+                                    : () -> FirecrackerExplosion.burst(level, pos, null, fuse.owner())));
         }
 
         ItemStack carried = menu.getCarried();
         changed |= FuseExposure.tickStack(level, carried, pos, null);
         boolean carriedSparkler = SparklerItem.isLit(carried);
+        boolean carriedMatchCracker = FirecrackerItem.isMatchCracker(carried);
         changed |= FuseStackUtil.consume(carried, FuseStackUtil.fuse(carried), now, consumed, menu::setCarried,
                 fuse -> bursts.add(carriedSparkler
                         ? () -> extinguishSparkler(level, pos)
-                        : () -> FirecrackerExplosion.burst(level, pos, null, fuse.owner())));
+                        : carriedMatchCracker
+                                ? () -> FirecrackerExplosion.burstLight(level, pos, null, fuse.owner())
+                                : () -> FirecrackerExplosion.burst(level, pos, null, fuse.owner())));
 
         if (changed) {
             inventory.setChanged();
@@ -188,10 +195,13 @@ public class FirecrackerScheduler {
                 }
             }
             boolean sparkler = SparklerItem.isLit(stack);
+            boolean matchCracker = FirecrackerItem.isMatchCracker(stack);
             if (FuseStackUtil.consume(stack, fuse, now, consumed, replacement -> replaceDrop(item, replacement),
                     triggered -> bursts.add(sparkler
                             ? () -> extinguishSparkler(level, pos)
-                            : () -> FirecrackerExplosion.burst(level, pos, item, triggered.owner())))) {
+                            : matchCracker
+                                    ? () -> FirecrackerExplosion.burstLight(level, pos, item, triggered.owner())
+                                    : () -> FirecrackerExplosion.burst(level, pos, item, triggered.owner())))) {
                 state.drops.remove(id);
             }
         }

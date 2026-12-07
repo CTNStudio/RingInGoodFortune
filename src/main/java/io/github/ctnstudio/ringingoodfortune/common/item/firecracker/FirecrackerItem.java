@@ -5,6 +5,7 @@ import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracke
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerTrajectoryUtil;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
@@ -37,6 +38,10 @@ public class FirecrackerItem extends BlockItem {
 
     public FirecrackerItem(Block block, Item.Properties properties) {
         super(block, properties);
+    }
+
+    public static boolean isMatchCracker(ItemStack stack) {
+        return stack.is(ModItems.MATCH_CRACKER.get());
     }
 
     @Override
@@ -116,6 +121,17 @@ public class FirecrackerItem extends BlockItem {
         if (stack.has(ModDataComponents.FUSE.get())) {
             player.startUsingItem(hand);
             return InteractionResultHolder.consume(stack);
+        }
+
+        if (isMatchCracker(stack)) {
+            if (level instanceof ServerLevel server) {
+                if (!FuseIgnitionUtil.igniteInHand(server, player, hand, stack, FuseState.MATCH_CRACKER_DURATION)) {
+                    return InteractionResultHolder.fail(player.getItemInHand(hand));
+                }
+                server.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 0.9F, 1.35F);
+            }
+            return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
         }
 
         InteractionHand ignitionHand = FuseIgnitionUtil.findIgnitionHand(player, hand);

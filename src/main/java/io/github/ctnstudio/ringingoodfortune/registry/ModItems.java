@@ -20,6 +20,7 @@ public final class ModItems {
 
     public static final DeferredItem<FirecrackerItem> FIRECRACKER = registerFirecrackerBlockItem(ModBlocks.FIRECRACKER);
     public static final DeferredItem<FirecrackerItem> WATER_FIRECRACKER = registerFirecrackerBlockItem(ModBlocks.WATER_FIRECRACKER);
+    public static final DeferredItem<FirecrackerItem> MATCH_CRACKER = registerFirecrackerBlockItem(ModBlocks.MATCH_CRACKER);
     public static final DeferredItem<BlockItem> TWO_STAGE_FIRECRACKER = registerBlockItem(ModBlocks.TWO_STAGE_FIRECRACKER);
     public static final DeferredItem<SnapCrackerItem> SNAP_CRACKER =
             ITEMS.register("snap_cracker", () -> new SnapCrackerItem(new Item.Properties()));

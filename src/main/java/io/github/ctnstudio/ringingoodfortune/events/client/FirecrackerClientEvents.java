@@ -82,6 +82,7 @@ public class FirecrackerClientEvents {
         };
         event.register(ModItems.FIRECRACKER.get(), fuseBar);
         event.register(ModItems.WATER_FIRECRACKER.get(), fuseBar);
+        event.register(ModItems.MATCH_CRACKER.get(), fuseBar);
         event.register(ModItems.SPARKLER.get(), fuseBar);
     }
 

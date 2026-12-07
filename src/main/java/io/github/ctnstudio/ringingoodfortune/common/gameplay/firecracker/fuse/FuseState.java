@@ -15,6 +15,7 @@ import java.util.UUID;
 
 public final class FuseState {
     public static final int STANDARD_DURATION = 100;
+    public static final int MATCH_CRACKER_DURATION = 20;
     public static final Codec<FuseState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.CODEC.fieldOf("id").forGetter(FuseState::id),
             Codec.intRange(1, Integer.MAX_VALUE).fieldOf("duration").forGetter(FuseState::duration),

@@ -25,6 +25,7 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
         registerExistingBlockOnly(ModBlocks.BIG_FIREWORK);
         registerExistingBlockOnly(ModBlocks.IRON_BASIN);
 
+        registerGeoPropBlock(ModBlocks.MATCH_CRACKER);
         registerGeoPropBlock(ModBlocks.LIGHTER);
         registerGeoPropBlock(ModBlocks.FIRECRACKER_STRING);
         registerGeoPropBlock(ModBlocks.EXPLOSIVE_BAMBOO);
@@ -46,6 +47,7 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
 
     private void registerItemModels() {
         itemModels().basicItem(ModItems.FIRECRACKER.get());
+        itemModels().basicItem(ModItems.MATCH_CRACKER.get());
         itemModels().basicItem(ModItems.TWO_STAGE_FIRECRACKER.get());
         itemModels().basicItem(ModItems.SNAP_CRACKER.get());
         itemModels().basicItem(ModItems.FESTIVAL_FIREWORK.get());

@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecrack
 
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
@@ -77,6 +78,22 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
         return getItem().has(ModDataComponents.FUSE.get());
     }
 
+    public boolean isMatchCracker() {
+        return FirecrackerItem.isMatchCracker(getItem());
+    }
+
+    public int fuseDuration() {
+        return isMatchCracker() ? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
+    }
+
+    public void burst(ServerLevel server, Vec3 pos, @Nullable UUID owner) {
+        if (isMatchCracker()) {
+            FirecrackerExplosion.burstLight(server, pos, this, owner);
+        } else {
+            FirecrackerExplosion.burst(server, pos, this, owner);
+        }
+    }
+
     public void setOwner(@Nullable Entity owner) {
         ownerUuid = owner != null ? owner.getUUID() : null;
     }
@@ -143,15 +160,15 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
                 UUID blastOwner = fuse != null ? fuse.owner() : ownerUuid;
                 Vec3 position = position();
                 discard();
-                FirecrackerExplosion.burst(server, position, this, blastOwner);
+                burst(server, position, blastOwner);
                 return;
             }
             if (!isLit() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
                 ItemStack lit = getItem().copyWithCount(1);
-                lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid));
+                lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, fuseDuration()));
                 setItem(lit);
                 server.playSound(null, getX(), getY(), getZ(), SoundEvents.FLINTANDSTEEL_USE,
-                        SoundSource.BLOCKS, 0.8F, 1.2F);
+                        SoundSource.BLOCKS, 0.8F, isMatchCracker() ? 1.35F : 1.2F);
             }
             FuseExposure.tickThrown(server, this);
             checkFuse(server);
@@ -184,21 +201,34 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 
         Vec3 position = position();
         discard();
-        FirecrackerExplosion.burst(server, position, this, fuse.owner());
+        burst(server, position, fuse.owner());
     }
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (!isLit() && isMatchCracker() && !player.isShiftKeyDown()) {
+            if (level() instanceof ServerLevel server) {
+                ItemStack lit = getItem().copyWithCount(1);
+                lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), FuseState.MATCH_CRACKER_DURATION));
+                setItem(lit);
+                ownerUuid = player.getUUID();
+                server.playSound(null, getX(), getY(), getZ(), SoundEvents.FLINTANDSTEEL_USE,
+                        SoundSource.BLOCKS, 0.9F, 1.35F);
+                checkFuse(server);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+
         if (!isLit() && FuseIgnitionUtil.isIgniter(held)) {
             if (level() instanceof ServerLevel server) {
                 ItemStack lit = getItem().copyWithCount(1);
-                lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID()));
+                lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), fuseDuration()));
                 setItem(lit);
                 ownerUuid = player.getUUID();
                 FuseIgnitionUtil.consumeIgniter(player, hand, held);
                 server.playSound(null, getX(), getY(), getZ(), SoundEvents.FLINTANDSTEEL_USE,
-                        SoundSource.BLOCKS, 0.8F, 1.2F);
+                        SoundSource.BLOCKS, 0.8F, isMatchCracker() ? 1.35F : 1.2F);
                 checkFuse(server);
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
@@ -227,8 +257,12 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
             return super.skipAttackInteraction(attacker);
         }
         if (!isAirborne()) {
-            PropInteractionUtil.breakByPlayer(this, player, getItem().copyWithCount(1),
-                    ModBlocks.FIRECRACKER.get().defaultBlockState().setValue(FirecrackerBlock.LIT, isLit()),
+            ItemStack item = getItem().copyWithCount(1);
+            FirecrackerBlock block = item.getItem() instanceof FirecrackerItem firecrackerItem
+                    && firecrackerItem.getBlock() instanceof FirecrackerBlock firecrackerBlock
+                    ? firecrackerBlock : ModBlocks.FIRECRACKER.get();
+            PropInteractionUtil.breakByPlayer(this, player, item,
+                    block.defaultBlockState().setValue(FirecrackerBlock.LIT, isLit()),
                     SoundEvents.BAMBOO_BREAK, 0.6F, 1.1F);
         }
         return true;

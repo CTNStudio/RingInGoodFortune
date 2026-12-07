@@ -5,6 +5,7 @@ import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.Fu
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
+import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -13,8 +14,11 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -85,6 +89,14 @@ public class FirecrackerBlock extends BaseEntityBlock {
         return fuseMode;
     }
 
+    public boolean isMatchCracker() {
+        return this == ModBlocks.MATCH_CRACKER.get();
+    }
+
+    public int fuseDuration() {
+        return isMatchCracker() ? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(LIT);
@@ -129,6 +141,15 @@ public class FirecrackerBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos position,
             Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!state.getValue(LIT) && isMatchCracker() && !player.isShiftKeyDown()) {
+            if (level instanceof ServerLevel server
+                    && level.getBlockEntity(position) instanceof FirecrackerBlockEntity blockEntity
+                    && blockEntity.ignite(server, player.getUUID())) {
+                server.playSound(null, position, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.9F, 1.35F);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+
         if (state.getValue(LIT) || !FuseIgnitionUtil.isIgniter(stack)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -139,6 +160,22 @@ public class FirecrackerBlock extends BaseEntityBlock {
         }
 
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos position,
+            Player player, BlockHitResult hit) {
+        if (state.getValue(LIT) || !isMatchCracker() || player.isShiftKeyDown()) {
+            return InteractionResult.PASS;
+        }
+
+        if (level instanceof ServerLevel server
+                && level.getBlockEntity(position) instanceof FirecrackerBlockEntity blockEntity
+                && blockEntity.ignite(server, player.getUUID())) {
+            server.playSound(null, position, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.9F, 1.35F);
+        }
+
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

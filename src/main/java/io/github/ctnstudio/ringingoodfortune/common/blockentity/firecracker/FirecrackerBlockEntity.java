@@ -5,6 +5,7 @@ import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplo
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseMode;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
+import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FuseExposure;
@@ -49,7 +50,9 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
             return false;
         }
 
-        startFuse(server, FuseState.ignite(server, owner));
+        int duration = getBlockState().getBlock() instanceof FirecrackerBlock firecracker
+                ? firecracker.fuseDuration() : FuseState.STANDARD_DURATION;
+        startFuse(server, FuseState.ignite(server, owner, duration));
         return true;
     }
 
@@ -188,8 +191,13 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
         }
 
         UUID owner = fuse.owner();
+        boolean matchCracker = getBlockState().is(ModBlocks.MATCH_CRACKER.get());
         if (server.removeBlock(worldPosition, false)) {
-            FirecrackerExplosion.burst(server, Vec3.atCenterOf(worldPosition), null, owner);
+            if (matchCracker) {
+                FirecrackerExplosion.burstLight(server, Vec3.atCenterOf(worldPosition), null, owner);
+            } else {
+                FirecrackerExplosion.burst(server, Vec3.atCenterOf(worldPosition), null, owner);
+            }
         } else {
             FirecrackerScheduler.watchPlaced(server, worldPosition, FuseState.now(server) + 1);
         }

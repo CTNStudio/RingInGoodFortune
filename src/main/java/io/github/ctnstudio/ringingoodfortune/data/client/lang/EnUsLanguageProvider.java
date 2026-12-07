@@ -21,6 +21,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
     protected void addTranslations() {
         add(ModBlocks.FIRECRACKER.get(), "Small Firecracker");
         add(ModBlocks.WATER_FIRECRACKER.get(), "Water Firecracker");
+        add(ModBlocks.MATCH_CRACKER.get(), "Match Cracker");
         add(ModBlocks.TWO_STAGE_FIRECRACKER.get(), "Two-Stage Firecracker");
         add(FirecrackerWaterproof.COATED_TOOLTIP, "Waxed");
         add(FirecrackerWaterproof.FLOATING_TOOLTIP, "Floats on water");

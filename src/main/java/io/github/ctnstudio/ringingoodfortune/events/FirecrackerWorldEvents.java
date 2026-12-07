@@ -116,9 +116,15 @@ public class FirecrackerWorldEvents {
         Holder<Enchantment> flame = server.registryAccess()
                 .lookupOrThrow(Registries.ENCHANTMENT)
                 .getOrThrow(Enchantments.FLAME);
-        if (isFirecracker && !ammo.has(ModDataComponents.FUSE.get())
-                && EnchantmentHelper.getItemEnchantmentLevel(flame, event.getBow()) > 0) {
-            ammo.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID()));
+        if (isFirecracker && !ammo.has(ModDataComponents.FUSE.get())) {
+            if (FirecrackerItem.isMatchCracker(ammo)) {
+                ammo.set(ModDataComponents.FUSE.get(),
+                        FuseState.ignite(server, player.getUUID(), FuseState.MATCH_CRACKER_DURATION));
+                server.playSound(null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 0.75F, 1.35F);
+            } else if (EnchantmentHelper.getItemEnchantmentLevel(flame, event.getBow()) > 0) {
+                ammo.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID()));
+            }
         }
 
         boolean spawned;
@@ -570,9 +576,13 @@ public class FirecrackerWorldEvents {
 
     private static void detonateChainBlock(ServerLevel server, BlockPos pos, BlockState state, @Nullable UUID owner) {
         Block block = state.getBlock();
-        if (block instanceof FirecrackerBlock) {
+        if (block instanceof FirecrackerBlock firecracker) {
             if (server.removeBlock(pos, false)) {
-                FirecrackerExplosion.burst(server, Vec3.atCenterOf(pos), null, owner);
+                if (firecracker.isMatchCracker()) {
+                    FirecrackerExplosion.burstLight(server, Vec3.atCenterOf(pos), null, owner);
+                } else {
+                    FirecrackerExplosion.burst(server, Vec3.atCenterOf(pos), null, owner);
+                }
             }
             return;
         }
@@ -607,12 +617,14 @@ public class FirecrackerWorldEvents {
 
     private static void igniteChainBlock(ServerLevel server, BlockPos pos, BlockState state, @Nullable UUID owner) {
         Block block = state.getBlock();
-        if (block instanceof FirecrackerBlock) {
+        if (block instanceof FirecrackerBlock firecracker) {
             if (server.getBlockEntity(pos) instanceof FirecrackerBlockEntity blockEntity) {
-                int remaining = 1 + server.random.nextInt(FuseState.STANDARD_DURATION);
-                FuseState fuse = FuseState.ignite(server, owner).withRemaining(FuseState.now(server), remaining);
+                int duration = firecracker.fuseDuration();
+                int remaining = 1 + server.random.nextInt(duration);
+                FuseState fuse = FuseState.ignite(server, owner, duration).withRemaining(FuseState.now(server), remaining);
                 blockEntity.startFuse(server, fuse);
-                server.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.8F, 1.2F);
+                server.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS,
+                        0.8F, firecracker.isMatchCracker() ? 1.35F : 1.2F);
             }
             return;
         }
@@ -655,7 +667,7 @@ public class FirecrackerWorldEvents {
         if (entity instanceof ThrownFirecracker thrown) {
             Vec3 pos = thrown.position();
             thrown.discard();
-            FirecrackerExplosion.burst(server, pos, thrown, owner);
+            thrown.burst(server, pos, owner);
         } else if (entity instanceof FestivalFireworkEntity festival) {
             festival.detonateNow(server, owner);
         } else if (entity instanceof RideableFireworkEntity rideable) {
@@ -667,13 +679,14 @@ public class FirecrackerWorldEvents {
 
     private static void igniteChainEntity(ServerLevel server, Entity entity, @Nullable UUID owner) {
         if (entity instanceof ThrownFirecracker thrown) {
-            int remaining = 1 + server.random.nextInt(FuseState.STANDARD_DURATION);
+            int duration = thrown.fuseDuration();
+            int remaining = 1 + server.random.nextInt(duration);
             ItemStack lit = thrown.getItem().copyWithCount(1);
             lit.set(ModDataComponents.FUSE.get(),
-                    FuseState.ignite(server, owner).withRemaining(FuseState.now(server), remaining));
+                    FuseState.ignite(server, owner, duration).withRemaining(FuseState.now(server), remaining));
             thrown.setItem(lit);
             server.playSound(null, thrown.getX(), thrown.getY(), thrown.getZ(), SoundEvents.FLINTANDSTEEL_USE,
-                    SoundSource.BLOCKS, 0.8F, 1.2F);
+                    SoundSource.BLOCKS, 0.8F, thrown.isMatchCracker() ? 1.35F : 1.2F);
             thrown.checkFuse(server);
         } else if (entity instanceof FestivalFireworkEntity festival) {
             festival.ignite(owner);

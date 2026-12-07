@@ -16,7 +16,9 @@ public final class ModBlockEntityTypes {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FirecrackerBlockEntity>> FIRECRACKER =
             BLOCK_ENTITIES.register("firecracker", () ->
                     BlockEntityType.Builder.of(FirecrackerBlockEntity::new,
-                            ModBlocks.FIRECRACKER.get(), ModBlocks.WATER_FIRECRACKER.get()).build(null));
+                            ModBlocks.FIRECRACKER.get(),
+                            ModBlocks.WATER_FIRECRACKER.get(),
+                            ModBlocks.MATCH_CRACKER.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GeoPropBlockEntity>> GEO_PROP =
             BLOCK_ENTITIES.register("geo_prop", () ->
