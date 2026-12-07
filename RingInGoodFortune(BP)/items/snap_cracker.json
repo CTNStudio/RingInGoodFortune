@@ -9,7 +9,13 @@
     },
     "components": {
       "minecraft:icon": "ring_in_good_fortune:snap_cracker",
-      "minecraft:max_stack_size": 16
+      "minecraft:max_stack_size": 16,
+      "minecraft:throwable": {
+        "do_swing_animation": true
+      },
+      "minecraft:projectile": {
+        "projectile_entity": "ring_in_good_fortune:thrown_snap_cracker"
+      }
     }
   }
 }
