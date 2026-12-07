@@ -18,6 +18,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.IntArrayTag;
@@ -51,6 +53,8 @@ import io.github.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -450,10 +454,33 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     protected void onPhysicsImpact(Vec3 oldVel, Vec3 newVel, boolean hitGround, boolean hitWall) {
         if (hitGround) {
             playBounceClang(0.45F, 1.45F);
+            playGroundBlockFeedback(oldVel);
         } else if (hitWall && !soundedWallContact && oldVel.subtract(newVel).length() >= CLANG_APPROACH_SPEED
                 && hasBlockContactInDirection(oldVel)) {
             soundedWallContact = true;
             playBounceClang(0.45F, 1.45F);
+        }
+    }
+
+    private void playGroundBlockFeedback(Vec3 oldVel) {
+        BlockPos belowPos = BlockPos.containing(getX(), getY() - 0.08, getZ());
+        BlockState state = level().getBlockState(belowPos);
+        if (state.isAir()) {
+            belowPos = getBlockPosBelowThatAffectsMyMovement();
+            state = level().getBlockState(belowPos);
+        }
+        if (state.isAir()) {
+            return;
+        }
+        SoundType soundType = state.getSoundType(level(), belowPos, this);
+        float volume = Math.min(0.85F, soundType.getVolume() * 0.65F);
+        level().playSound(null, getX(), getY(), getZ(), soundType.getStepSound(),
+                SoundSource.BLOCKS, volume, soundType.getPitch());
+        if (level() instanceof ServerLevel serverLevel) {
+            double impactSpeed = Math.abs(oldVel.y);
+            int count = Mth.clamp((int) Math.round(6.0 + impactSpeed * 12.0), 6, 16);
+            serverLevel.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
+                    getX(), getY() + 0.04, getZ(), count, 0.28, 0.04, 0.28, 0.08);
         }
     }
 

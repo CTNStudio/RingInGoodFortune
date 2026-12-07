@@ -30,6 +30,7 @@ public abstract class PhysicsPropEntity extends Entity {
     private @Nullable Entity topSupport;
     private Vec3 lastSupportPosition = Vec3.ZERO;
     private static final double SETTLE_SPEED_Y = 0.14;
+    private static final double GROUND_IMPACT_SPEED_Y = 0.08;
     private static final double SETTLE_SPEED_HORIZ_SQR = 0.0025;
     private static final double PUSH_STRENGTH = 0.045;
     private static final double SUPPORT_REACH = 0.06;
@@ -464,6 +465,9 @@ public abstract class PhysicsPropEntity extends Entity {
                 }
             } else {
                 settleOnSurface(nextVx * friction, nextVz * friction, angX, angY, angZ, blockSupported);
+                if (Math.abs(prevVel.y) > GROUND_IMPACT_SPEED_Y) {
+                    hitGround = true;
+                }
             }
         } else {
             if (hitWall) {
