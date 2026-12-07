@@ -1,0 +1,15 @@
+# 年声送福（Ring in Good Fortune）
+
+CTNStudio 的 Minecraft 国际基岩版 Add-On 项目。`bedrock/international_dev` 面向国际基岩版，粒子特效计划使用基岩版原生粒子系统。当前分支预留实际开发内容，暂无可导入的行为包或资源包。
+
+## 开发入门
+
+1. 确认目标游戏版本、设备和 Release 或 Preview 通道，以及运行环境是客户端、Bedrock Dedicated Server（BDS）还是 Realms。
+2. 按 [Microsoft Minecraft Creator 入门指南](https://learn.microsoft.com/en-us/minecraft/creator/documents/gettingstarted) 准备开发环境。参考 [Mojang 官方示例](https://github.com/Mojang/bedrock-samples/releases/latest) 创建带独立 `manifest.json` 的行为包与资源包。若需要脚本，按目标版本核对稳定的 `@minecraft/server` 依赖。
+3. 将原生粒子定义放在资源包的 `particles/` 目录。资源包接入测试世界后，可用 `/particle` 验证粒子标识和表现。
+
+## 团队文档
+
+本分支已有[团队工具与协作速查](docs/team-tools.md)和[国际基岩版开发技能](.agents/skills/minecraft-mod-development/SKILL.md)。
+
+项目权利声明见 [LICENSE](LICENSE)。
