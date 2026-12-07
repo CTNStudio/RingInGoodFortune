@@ -12,12 +12,23 @@
       "type": "data",
       "uuid": "36940863-b227-44f6-8eac-a08c1e098182",
       "version": "0.1.0"
+    },
+    {
+      "type": "script",
+      "uuid": "d2e7ba3d-725b-48dd-b261-18b942616f3b",
+      "version": "0.1.0",
+      "language": "javascript",
+      "entry": "scripts/main.js"
     }
   ],
   "dependencies": [
     {
       "uuid": "5a3266fc-efb5-43c1-a961-5f61bb204347",
       "version": "0.1.0"
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.11.0"
     }
   ],
   "metadata": {
