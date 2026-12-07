@@ -36,11 +36,11 @@ displayName="${mod_name}" #mandatory
 #credits="" #optional
 
 # The authors of the mod, displayed in the mod UI (optional)
-#authors=""
+authors="CTNStudio"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Example mod description.
+春节习俗主题模组《年声送福》的 Minecraft 26.1.2 NeoForge 开发版本。
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.

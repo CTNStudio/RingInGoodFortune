@@ -1,4 +1,4 @@
-package ringingoodfortune;
+package io.github.ctnstudio.ringingoodfortune;
 
 import net.neoforged.fml.common.Mod;
 
