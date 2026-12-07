@@ -1,7 +1,9 @@
 package io.github.ctnstudio.ringingoodfortune.server.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
+import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -11,6 +13,9 @@ import java.util.UUID;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
@@ -89,13 +94,80 @@ public class FirecrackerContainerIndex {
 
             if (!FuseStackUtil.consume(stack, fuse, now, consumed,
                     replacement -> setContainerItem(container, index, replacement),
-                    triggered -> bursts.add(() -> FirecrackerExplosion.burst(level, center, null, triggered.owner())))) {
+                    triggered -> bursts.add(() -> {
+                        FirecrackerExplosion.burst(level, center, null, triggered.owner());
+                        scrambleAndEject(level, container, pos, triggered.owner());
+                    }))) {
                 next = Math.min(next, fuse.deadline());
             }
         }
 
         if (next != Long.MAX_VALUE) {
             deadlines.put(pos, next);
+        }
+    }
+
+    private static void scrambleAndEject(ServerLevel level, RandomizableContainerBlockEntity container,
+                                         BlockPos pos, @Nullable UUID owner) {
+        if (container.isRemoved() || container.getLootTable() != null) {
+            return;
+        }
+
+        int size = container.getContainerSize();
+        if (size <= 0) {
+            return;
+        }
+
+        RandomSource random = level.getRandom();
+        List<ItemStack> contents = new ArrayList<>(size);
+        for (int slot = 0; slot < size; slot++) {
+            contents.add(container.getItem(slot).copy());
+        }
+        for (int index = size - 1; index > 0; index--) {
+            int swap = random.nextInt(index + 1);
+            ItemStack temp = contents.get(index);
+            contents.set(index, contents.get(swap));
+            contents.set(swap, temp);
+        }
+
+        List<Integer> nonEmptySlots = new ArrayList<>();
+        for (int slot = 0; slot < size; slot++) {
+            ItemStack stack = contents.get(slot);
+            container.setItem(slot, stack);
+            if (!stack.isEmpty()) {
+                nonEmptySlots.add(slot);
+            }
+        }
+
+        for (int index = nonEmptySlots.size() - 1; index > 0; index--) {
+            int swap = random.nextInt(index + 1);
+            int temp = nonEmptySlots.get(index);
+            nonEmptySlots.set(index, nonEmptySlots.get(swap));
+            nonEmptySlots.set(swap, temp);
+        }
+
+        int ejectCount = Math.min(nonEmptySlots.size(), 2 + random.nextInt(3));
+        for (int i = 0; i < ejectCount; i++) {
+            int slot = nonEmptySlots.get(i);
+            ItemStack ejected = container.getItem(slot).copy();
+            container.setItem(slot, ItemStack.EMPTY);
+            if (!ejected.isEmpty()) {
+                ItemEntity drop = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5, ejected);
+                drop.setDeltaMovement(
+                        (random.nextDouble() - 0.5) * 0.44,
+                        0.35 + random.nextDouble() * 0.2,
+                        (random.nextDouble() - 0.5) * 0.44);
+                drop.setDefaultPickUpDelay();
+                level.addFreshEntity(drop);
+            }
+        }
+
+        container.setChanged();
+        if (owner != null) {
+            ServerPlayer ownerPlayer = level.getServer().getPlayerList().getPlayer(owner);
+            if (ownerPlayer != null) {
+                ModCriteriaTriggers.CHEST_PRANK.get().trigger(ownerPlayer);
+            }
         }
     }
 

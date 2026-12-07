@@ -1,15 +1,44 @@
 package io.github.ctnstudio.ringingoodfortune.events;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
+import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
+import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SnapCrackerItem;
+import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
+import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -18,6 +47,98 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 @EventBusSubscriber(modid = RingInGoodFortune.MOD_ID)
 public class FirecrackerWorldEvents {
+    private static final float MIN_BOW_POWER = 0.15F;
+    private static final float BOW_LAUNCH_MULTIPLIER = 2.6F;
+
+    @SubscribeEvent
+    public static void arrowLoose(ArrowLooseEvent event) {
+        Player player = event.getEntity();
+        ItemStack offhand = player.getOffhandItem();
+        boolean isFirecracker = offhand.getItem() instanceof FirecrackerItem;
+        boolean isSnapCracker = offhand.getItem() instanceof SnapCrackerItem;
+        if (!isFirecracker && !isSnapCracker) {
+            return;
+        }
+
+        float power = BowItem.getPowerForTime(event.getCharge());
+        if (power < MIN_BOW_POWER) {
+            return;
+        }
+
+        event.setCanceled(true);
+        Level level = event.getLevel();
+        if (!(level instanceof ServerLevel server)) {
+            return;
+        }
+
+        ItemStack ammo = offhand.copyWithCount(1);
+        Holder<Enchantment> flame = server.registryAccess()
+                .lookupOrThrow(Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.FLAME);
+        if (isFirecracker && !ammo.has(ModDataComponents.FUSE.get())
+                && EnchantmentHelper.getItemEnchantmentLevel(flame, event.getBow()) > 0) {
+            ammo.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID()));
+        }
+
+        ThrowableItemProjectile projectile = isFirecracker
+                ? new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), server)
+                : new ThrownSnapCracker(ModEntityTypes.THROWN_SNAP_CRACKER.get(), server);
+        projectile.setOwner(player);
+        projectile.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
+        projectile.setItem(ammo);
+        projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F,
+                power * BOW_LAUNCH_MULTIPLIER, 0.5F);
+
+        if (server.addFreshEntity(projectile)) {
+            if (projectile instanceof ThrownFirecracker thrown) {
+                thrown.checkFuse(server);
+            }
+            if (!player.getAbilities().instabuild) {
+                offhand.shrink(1);
+            }
+            EquipmentSlot bowSlot = player.getMainHandItem() == event.getBow()
+                    ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+            event.getBow().hurtAndBreak(1, player, bowSlot);
+            server.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1.0F,
+                    1.0F / (server.getRandom().nextFloat() * 0.4F + 1.2F) + power * 0.5F);
+            if (player instanceof ServerPlayer serverPlayer) {
+                ModCriteriaTriggers.BOW_SHOT.get().trigger(serverPlayer);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        ItemStack stack = event.getItemStack();
+        if (!stack.is(Items.BUCKET)) {
+            return;
+        }
+
+        Level level = event.getLevel();
+        BlockPos pos = event.getPos();
+        if (!(level.getBlockState(pos).getBlock() instanceof FirecrackerBlock)) {
+            return;
+        }
+
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
+        if (!(level instanceof ServerLevel server)) {
+            return;
+        }
+
+        FlyingBasinEntity basin = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), server);
+        basin.setBucket(true);
+        basin.setInverted(true);
+        basin.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+        if (server.addFreshEntity(basin)) {
+            if (!event.getEntity().getAbilities().instabuild) {
+                stack.shrink(1);
+            }
+            server.playSound(null, pos, SoundEvents.LANTERN_PLACE, SoundSource.BLOCKS, 0.9F, 0.85F);
+        }
+    }
+
     @SubscribeEvent
     public static void chunkLoaded(ChunkEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && event.getChunk() instanceof LevelChunk chunk) {
