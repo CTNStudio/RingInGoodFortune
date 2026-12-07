@@ -2,7 +2,7 @@
 
 适用分支 `neo/1.21.1_dev`，Minecraft 1.21.1，NeoForge 21.1.268。**普通鞭炮已实现，联机和视觉待实机验收。** 已注册品种为 `ring_in_good_fortune:firecracker`。本分支的验证记录在文末。通用开发要求见[本分支技能](../../.agents/skills/minecraft-mod-development/SKILL.md)。
 
-**操作**：一手持鞭炮，另一手拿火把、灵魂火把、打火石或火焰弹，对空使用点燃一枚；火把可重复使用。按住使用键蓄力、松手投掷，按 Q 则丢出可拾取的物品。潜行对方块使用可放置已点燃的鞭炮，也可以先放下普通鞭炮再用点火物交互。在创造栏的工具与实用物品页可找到普通鞭炮。
+**操作**：一手持鞭炮，另一手拿火把、灵魂火把、打火石或火焰弹，对空使用点燃一枚；火把可重复使用。按住使用键蓄力、松手投掷，按 Q 则丢出可拾取的物品。潜行对方块使用可放置已点燃的鞭炮，也可以先放下普通鞭炮再用点火物交互。在创造栏的「年声送福」页可找到普通鞭炮。
 
 ## 1. 形态、位置与品种
 
@@ -101,9 +101,10 @@
 
 ## 8. 首版实现与验证范围
 
-- **计时与移交**：持久化引信见 [FuseState](../../src/main/java/io/github/ctnstudio/ringingoodfortune/firecracker/FuseState.java)。主副手、光标、地面掉落物和原版箱子、木桶、漏斗由[服务端调度器](../../src/main/java/io/github/ctnstudio/ringingoodfortune/firecracker/FirecrackerScheduler.java)在 tick 末复核。放置态按位置和绝对截止刻登记；这样在同一位置换放截止时间更早的一枚时，旧预约不会延迟新引信。回调型和随机刻加速型有放置态入口，本次只注册普通品种。
+- **计时与移交**：持久化引信见 [FuseState](../../src/main/java/io/github/ctnstudio/ringingoodfortune/common/gameplay/firecracker/fuse/FuseState.java)。主副手、光标、地面掉落物和原版箱子、木桶、漏斗由[服务端调度器](../../src/main/java/io/github/ctnstudio/ringingoodfortune/server/firecracker/FirecrackerScheduler.java)在 tick 末复核。放置态按位置和绝对截止刻登记；这样在同一位置换放截止时间更早的一枚时，旧预约不会延迟新引信。回调型和随机刻加速型有放置态入口，本次只注册普通品种。
 - **容器兼容**：NeoForge 的实体、区块及服务器 tick 事件承接生命周期。已加载的关闭容器首次写入、锁定漏斗的直接槽位写入缺少统一的公开变更通知。两个限定用途的 Mixin 分别观察 `BlockEntity.setChanged` 和 `HopperBlockEntity.setItem`；只登记位置，消费仍在服务端 tick 末进行。恢复索引时跳过未展开的战利品容器。第三方容器、嵌套物品栏和末影箱仍在首版支持范围之外。
 - **生成与表现**：DataGen 生成模型、方块状态、配方及解锁进度、中英文名称、复制引信的掉落表、受惊实体标签和 `particle_definitions/firecracker_burst.json`。模型引用原版红色混凝土、竹块端面和棕色陶瓦。物品条与轨迹预览由客户端计算；已点燃时渲染火星。服务端只向追踪爆点区块的客户端发送爆点，客户端用 Particle Storm 播放基岩格式的红纸屑效果并播放声音。
 - **已做逻辑验证**：用实际编译后的引信组件检查 100 刻量程、到期边界、剩余 40 刻改为 37 刻后的新截止刻，以及带／不带点燃者的编解码往返。两次移交仍需通过上表的真实物品路径验收。
 - **工程验证**：本分支的 `compileJava`、`runData` 均通过。数据启动日志确认两个容器 Mixin 已应用，DataGen 输出 10 份 JSON。模型及粒子引用的四张原版贴图在 1.21.1 资源中均可定位。IDEA MCP 检查时目标工程未打开，本次以真实分支的 Gradle 编译核对类型和签名。
+- **迁移集成验证**：`compileJava` 和 `runData` 通过，启动日志确认 `FirecrackerContainerMixin` 和 `FirecrackerHopperMixin` 分别应用到 `BlockEntity` 和 `HopperBlockEntity`。与 `c4430f4` 比较，10 份生成 JSON 的路径相同，8 份无差异，两份语言文件仅新增创造页标题 `itemGroup.ring_in_good_fortune.main`。真实工程的 IDEA 检查在创造页注册、玩法事件入口、载荷和向量编码文件均返回零错误。创造栏 UI、联机和专服实机未测。
 - **待实机验证**：A～J 的背包操作、关闭箱子、漏斗同刻搬运、两名玩家的声画、取消事件、专用服务器及第三方加速器回调均须在对应环境验证。DataGen 启动成功仅证明数据启动路径可用，不能替代这些场景。
