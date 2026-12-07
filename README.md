@@ -1,6 +1,10 @@
 # 年声送福（Ring in Good Fortune）
 
-CTNStudio 的 Minecraft 国际基岩版 Add-On 项目。`bedrock/international_dev` 面向国际基岩版，粒子特效计划使用基岩版原生粒子系统。当前分支只有可导入的行为包与资源包骨架（各一份 `manifest.json` 和中文语言文件），还没有玩法内容。
+CTNStudio 的 Minecraft 国际基岩版 Add-On 项目。`bedrock/international_dev` 面向国际基岩版，粒子特效计划使用基岩版原生粒子系统。当前分支只有可导入的包骨架（两侧 `manifest.json` 与中文语言文件，资源包另有二踢脚的模型与贴图），还没有玩法内容。
+
+## 命名约定
+
+资源与行为包里的自注册标识符统一使用 `ring_in_good_fortune`，与 Java 分支的 `mod_id` 同名，写成 `ring_in_good_fortune:<名称>`；文件路径不加前缀。细节见[国际基岩版开发技能](.agents/skills/minecraft-mod-development/SKILL.md)。
 
 ## 目录约定
 
