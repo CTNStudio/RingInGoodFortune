@@ -1,7 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
-import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.FirecrackerTrajectoryUtil;
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerTrajectoryUtil;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;

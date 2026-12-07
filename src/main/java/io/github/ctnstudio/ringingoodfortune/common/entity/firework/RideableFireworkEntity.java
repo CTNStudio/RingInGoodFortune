@@ -1,6 +1,6 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.firework;
 
-import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseIgnitionUtil;
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import java.util.UUID;

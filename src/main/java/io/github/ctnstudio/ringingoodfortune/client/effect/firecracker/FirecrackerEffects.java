@@ -5,11 +5,11 @@ import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerIte
 import io.github.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
+import io.github.ctnstudio.ringingoodfortune.util.client.particle.HandParticlePositionUtil;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -51,10 +51,10 @@ public class FirecrackerEffects {
             spark(level, drop.position().add(0, 0.20, 0));
         } else if (entity instanceof Player player && !player.isSpectator()) {
             if (lit(player.getMainHandItem())) {
-                spark(level, handParticlePosition(player, InteractionHand.MAIN_HAND, 0.65, -0.35, 0.26));
+                spark(level, HandParticlePositionUtil.position(player, InteractionHand.MAIN_HAND, 0.65, -0.35, 0.26));
             }
             if (lit(player.getOffhandItem())) {
-                spark(level, handParticlePosition(player, InteractionHand.OFF_HAND, 0.65, -0.35, 0.26));
+                spark(level, HandParticlePositionUtil.position(player, InteractionHand.OFF_HAND, 0.65, -0.35, 0.26));
             }
         }
     }
@@ -64,27 +64,12 @@ public class FirecrackerEffects {
             sparklerStar(level, drop.position().add(0, 0.22, 0));
         } else if (entity instanceof Player player && !player.isSpectator()) {
             if (SparklerItem.isLit(player.getMainHandItem())) {
-                sparklerStar(level, handParticlePosition(player, InteractionHand.MAIN_HAND, 0.82, -0.25, 0.28));
+                sparklerStar(level, HandParticlePositionUtil.position(player, InteractionHand.MAIN_HAND, 0.82, -0.25, 0.28));
             }
             if (SparklerItem.isLit(player.getOffhandItem())) {
-                sparklerStar(level, handParticlePosition(player, InteractionHand.OFF_HAND, 0.82, -0.25, 0.28));
+                sparklerStar(level, HandParticlePositionUtil.position(player, InteractionHand.OFF_HAND, 0.82, -0.25, 0.28));
             }
         }
-    }
-
-    private static Vec3 handParticlePosition(Player player, InteractionHand hand,
-                                             double forwardOffset, double verticalOffset, double sideOffset) {
-        Vec3 forward = player.getViewVector(1.0F);
-        Vec3 right = horizontalRight(forward);
-        Vec3 center = player.getEyePosition().add(forward.scale(forwardOffset)).add(0, verticalOffset, 0);
-        double mainSide = player.getMainArm() == HumanoidArm.RIGHT ? sideOffset : -sideOffset;
-        double side = hand == InteractionHand.MAIN_HAND ? mainSide : -mainSide;
-        return center.add(right.scale(side));
-    }
-
-    private static Vec3 horizontalRight(Vec3 forward) {
-        Vec3 cross = forward.cross(new Vec3(0, 1, 0));
-        return cross.lengthSqr() > 1.0E-6 ? cross.normalize() : new Vec3(1, 0, 0);
     }
 
     private static boolean lit(ItemStack stack) {

@@ -3,7 +3,7 @@ package io.github.ctnstudio.ringingoodfortune.common.block.firecracker;
 import io.github.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseMode;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
-import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import com.mojang.serialization.Codec;
@@ -129,13 +129,13 @@ public class FirecrackerBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos position,
             Player player, InteractionHand hand, BlockHitResult hit) {
-        if (state.getValue(LIT) || !FirecrackerItem.isIgniter(stack)) {
+        if (state.getValue(LIT) || !FuseIgnitionUtil.isIgniter(stack)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
         if (level instanceof ServerLevel server && level.getBlockEntity(position) instanceof FirecrackerBlockEntity blockEntity
                 && blockEntity.ignite(server, player.getUUID())) {
-            FirecrackerItem.consumeIgniter(player, hand, stack);
+            FuseIgnitionUtil.consumeIgniter(player, hand, stack);
         }
 
         return ItemInteractionResult.sidedSuccess(level.isClientSide);

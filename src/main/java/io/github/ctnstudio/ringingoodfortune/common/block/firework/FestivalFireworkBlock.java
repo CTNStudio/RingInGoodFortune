@@ -2,7 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.common.block.firework;
 
 import com.mojang.serialization.MapCodec;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
-import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseIgnitionUtil;
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

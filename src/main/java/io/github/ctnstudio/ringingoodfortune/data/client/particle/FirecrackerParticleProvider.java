@@ -3,6 +3,7 @@ package io.github.ctnstudio.ringingoodfortune.data.client.particle;
 import com.google.gson.Gson;
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
+import io.github.ctnstudio.ringingoodfortune.util.data.ParticleDefinitionUtil;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -58,7 +59,7 @@ public final class FirecrackerParticleProvider implements DataProvider {
                 "minecraft:particle_appearance_tinting", Map.of("color", Map.of(
                         "interpolant", "v.particle_age / v.particle_lifetime",
                         "gradient", Map.of("0.0", "#FFFFFFFF", "0.7", "#FFFFEAE6", "1.0", "#00FFFFFF"))));
-        return definition(ModParticleEffects.FIRECRACKER_BURST, CONFETTI_TEXTURE, components);
+        return ParticleDefinitionUtil.blendedDefinition(ModParticleEffects.FIRECRACKER_BURST, CONFETTI_TEXTURE, components);
     }
 
     private Map<String, Object> buildSparkEffect() {
@@ -77,7 +78,7 @@ public final class FirecrackerParticleProvider implements DataProvider {
                 "minecraft:particle_appearance_tinting", Map.of("color", Map.of(
                         "interpolant", "v.particle_age / v.particle_lifetime",
                         "gradient", Map.of("0.0", "#FFFFFFFF", "0.6", "#FFFFD89B", "1.0", "#00FF6B2B"))));
-        return definition(ModParticleEffects.FIRECRACKER_SPARK, SPARK_TEXTURE, components);
+        return ParticleDefinitionUtil.blendedDefinition(ModParticleEffects.FIRECRACKER_SPARK, SPARK_TEXTURE, components);
     }
 
     private Map<String, Object> buildSparklerStarEffect() {
@@ -98,7 +99,7 @@ public final class FirecrackerParticleProvider implements DataProvider {
                 "minecraft:particle_appearance_tinting", Map.of("color", Map.of(
                         "interpolant", "v.particle_age / v.particle_lifetime",
                         "gradient", Map.of("0.0", "#FFFFFFFF", "0.55", "#FFFFE694", "1.0", "#00FFA030"))));
-        return definition(ModParticleEffects.SPARKLER_STAR, SPARKLER_STAR_TEXTURE, components);
+        return ParticleDefinitionUtil.blendedDefinition(ModParticleEffects.SPARKLER_STAR, SPARKLER_STAR_TEXTURE, components);
     }
 
     private Map<String, Object> buildFireworkBurstEffect() {
@@ -118,16 +119,7 @@ public final class FirecrackerParticleProvider implements DataProvider {
                 "minecraft:particle_appearance_tinting", Map.of("color", Map.of(
                         "interpolant", "v.particle_age / v.particle_lifetime",
                         "gradient", Map.of("0.0", "#FFFFF0B8", "0.35", "#FFFF4A3D", "0.75", "#FFFFB830", "1.0", "#00D92626"))));
-        return definition(ModParticleEffects.FIREWORK_BURST, FIREWORK_STAR_TEXTURE, components);
-    }
-
-    private static Map<String, Object> definition(ResourceLocation id, ResourceLocation texture,
-                                                    Map<String, ?> components) {
-        var description = Map.of(
-                "identifier", id.toString(),
-                "basic_render_parameters", Map.of("material", "particles_blend", "texture", texture.toString()));
-        return Map.of("format_version", "1.10.0",
-                "particle_effect", Map.of("description", description, "components", components));
+        return ParticleDefinitionUtil.blendedDefinition(ModParticleEffects.FIREWORK_BURST, FIREWORK_STAR_TEXTURE, components);
     }
 
     @Override
