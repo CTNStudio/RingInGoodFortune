@@ -52,6 +52,8 @@ public abstract class PhysicsPropEntity extends Entity {
     private static final double STATIC_EQUILIBRIUM_LEVER_SQR = 1.0E-4;
     private static final double UPWARD_NORMAL_RATIO = 0.5;
     private static final double CARRY_PROBE_DEPTH = 0.12;
+    private static final float CLIENT_ROTATION_CORRECTION = 0.35F;
+    private static final float CLIENT_ROTATION_CONVERGED_DOT = 0.999999F;
     private static final String ANG_VEL_X_TAG = "AngVelX";
     private static final String ANG_VEL_Y_TAG = "AngVelY";
     private static final String ANG_VEL_Z_TAG = "AngVelZ";
@@ -77,7 +79,9 @@ public abstract class PhysicsPropEntity extends Entity {
     private long lastBlastTick = -10L;
     private final Quaternionf rotation = new Quaternionf();
     private final Quaternionf previousRotation = new Quaternionf();
-    private boolean receivedContactRotation;
+    private final Quaternionf clientRotationTarget = new Quaternionf();
+    private boolean clientRotationAnchored;
+    private boolean correctingClientRotation;
     private int lerpSteps;
     private double lerpX;
     private double lerpY;
@@ -316,12 +320,10 @@ public abstract class PhysicsPropEntity extends Entity {
     public void tick() {
         super.tick();
 
-        if (!receivedContactRotation) {
-            previousRotation.set(rotation);
-        }
+        previousRotation.set(rotation);
 
         if (level().isClientSide) {
-            receivedContactRotation = false;
+            tickClientRotation();
             if (lerpSteps > 0) {
                 Vec3 prevPos = position();
                 OrientedBox prevObb = supportsPropTop() ? EntityContactBoxes.at(this) : null;
@@ -358,13 +360,41 @@ public abstract class PhysicsPropEntity extends Entity {
         }
 
         if (CONTACT_ROTATION.equals(accessor)) {
-            Quaternionf updated = entityData.get(CONTACT_ROTATION);
-            if (tickCount <= 1 || !receivedContactRotation) {
-                previousRotation.set(tickCount <= 1 ? updated : rotation);
+            clientRotationTarget.set(entityData.get(CONTACT_ROTATION));
+            if (!clientRotationAnchored) {
+                rotation.set(clientRotationTarget);
+                previousRotation.set(clientRotationTarget);
+                clientRotationAnchored = true;
+                refreshContactBoundingBox();
+            } else {
+                correctingClientRotation = true;
             }
-            rotation.set(updated);
-            receivedContactRotation = true;
-            refreshContactBoundingBox();
+        }
+    }
+
+    private void tickClientRotation() {
+        if (!clientRotationAnchored) {
+            return;
+        }
+        if (!skipsFreePropPhysics() && shouldSimulatePhysics()) {
+            float angX = getAngVelX();
+            float angY = getAngVelY();
+            float angZ = getAngVelZ();
+            if (hasSpin(angX, angY, angZ)) {
+                Quaternionf stepRotation = PropPoseUtil.fromDegrees(angX, angY, angZ);
+                rotation.premul(stepRotation).normalize();
+                if (correctingClientRotation) {
+                    clientRotationTarget.premul(stepRotation).normalize();
+                }
+            }
+        }
+        if (correctingClientRotation) {
+            if (Math.abs(rotation.dot(clientRotationTarget)) >= CLIENT_ROTATION_CONVERGED_DOT) {
+                rotation.set(clientRotationTarget);
+                correctingClientRotation = false;
+            } else {
+                rotation.slerp(clientRotationTarget, CLIENT_ROTATION_CORRECTION).normalize();
+            }
         }
     }
 
