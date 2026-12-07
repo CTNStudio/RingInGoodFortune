@@ -51,7 +51,7 @@ public final class EntityMovementContacts {
         }
         for (PhysicsPropEntity target : BasinHeadLandingEvents.nearby(mover.level(), swept)) {
             if (canCollide(mover, target)) {
-                contacts.add(EntityContactBoxes.at(target));
+                contacts.addAll(EntityContactBoxes.at(target).parts());
             }
         }
         return contacts;
@@ -70,6 +70,64 @@ public final class EntityMovementContacts {
             }
         }
         return false;
+    }
+
+    public static Vec3 clipHollowPropMotion(PhysicsPropEntity mover, Vec3 travel) {
+        OrientedBox moving = EntityContactBoxes.at(mover);
+        AABB swept = moving.bounds().expandTowards(travel).inflate(EPSILON);
+        double vertical = travel.y;
+        double horizontal = 1.0;
+        List<OrientedBox> targets = new ArrayList<>();
+        if (moving.isHollow()) {
+            for (Entity target : mover.level().getEntities(mover, swept,
+                    candidate -> !(candidate instanceof PhysicsPropEntity) && canCollide(mover, candidate))) {
+                targets.add(OrientedBox.fromAabb(target.getBoundingBox()));
+            }
+        }
+        for (PhysicsPropEntity target : BasinHeadLandingEvents.nearby(mover.level(), swept)) {
+            if (target == mover || !(moving.isHollow() || target instanceof FlyingBasinEntity)
+                    || target.hasTopSupport(mover)
+                    || (!mover.hasTopSupport(target) && !canCollide(mover, target))) {
+                continue;
+            }
+            targets.addAll(EntityContactBoxes.at(target).parts());
+        }
+        if (targets.isEmpty()) {
+            return travel;
+        }
+        if (vertical > 0.0) {
+            Vec3 up = new Vec3(0.0, vertical, 0.0);
+            for (OrientedBox part : moving.parts()) {
+                for (OrientedBox target : targets) {
+                    vertical = Math.min(vertical, travel.y * enteringFraction(part, target, up));
+                }
+            }
+        }
+        Vec3 across = new Vec3(travel.x, 0.0, travel.z);
+        if (across.lengthSqr() > 0.0) {
+            for (OrientedBox part : moving.move(new Vec3(0.0, vertical, 0.0)).parts()) {
+                AABB partBounds = part.bounds();
+                for (OrientedBox target : targets) {
+                    AABB targetBounds = target.bounds();
+                    if (partBounds.minY < targetBounds.maxY - EPSILON && partBounds.maxY > targetBounds.minY + EPSILON) {
+                        horizontal = Math.min(horizontal, enteringFraction(part, target, across));
+                    }
+                }
+            }
+        }
+        return new Vec3(travel.x * horizontal, vertical, travel.z * horizontal);
+    }
+
+    private static double enteringFraction(OrientedBox moving, OrientedBox target, Vec3 travel) {
+        double hit = moving.sweep(target, travel);
+        if (hit > 0.0) {
+            return Math.min(hit, 1.0);
+        }
+        Vec3 separation = moving.minimumTranslationVector(target);
+        if (separation == null) {
+            separation = moving.move(travel.normalize().scale(1.0E-5)).minimumTranslationVector(target);
+        }
+        return separation != null && separation.dot(travel) < 0.0 ? 0.0 : 1.0;
     }
 
     public static float[] stepHeights(Entity mover, AABB box, float maxStep, float deltaY,
@@ -237,7 +295,7 @@ public final class EntityMovementContacts {
     }
 
     private static OrientedBox translate(OrientedBox box, Vec3 offset) {
-        return new OrientedBox(box.center().add(offset), box.halfExtents(), box.axisX(), box.axisY(), box.axisZ());
+        return box.move(offset);
     }
 
     public static boolean canCollide(Entity mover, Entity target) {

@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.physics;
 
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
+import io.github.ctnstudio.ringingoodfortune.util.collision.EntityMovementContacts;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import io.github.ctnstudio.ringingoodfortune.util.collision.PropPoseUtil;
 import java.util.List;
@@ -493,7 +494,14 @@ public abstract class PhysicsPropEntity extends Entity {
 
         for (int step = 0; step < steps; step++) {
             double stepPrevBottom = EntityContactBoxes.at(this).bounds().minY;
-            setPos(getX() + curVx / steps, getY() + curVy / steps, getZ() + curVz / steps);
+            Vec3 travel = new Vec3(curVx / steps, curVy / steps, curVz / steps);
+            Vec3 clipped = EntityMovementContacts.clipHollowPropMotion(this, travel);
+            if (clipped.x != travel.x || clipped.y != travel.y || clipped.z != travel.z) {
+                curVx = clipped.x * steps;
+                curVy = clipped.y * steps;
+                curVz = clipped.z * steps;
+            }
+            setPos(getX() + clipped.x, getY() + clipped.y, getZ() + clipped.z);
             advanceRotation(curAngX / steps, curAngY / steps, curAngZ / steps);
             refreshContactBoundingBox();
 
@@ -662,6 +670,10 @@ public abstract class PhysicsPropEntity extends Entity {
 
     private void stepFloatingPhysics(double vx, double moveY, double vz, float angX, float angY, float angZ) {
         double prevBottom = EntityContactBoxes.at(this).bounds().minY;
+        Vec3 travel = EntityMovementContacts.clipHollowPropMotion(this, new Vec3(vx, moveY, vz));
+        vx = travel.x;
+        moveY = travel.y;
+        vz = travel.z;
         setPos(getX() + vx, getY() + moveY, getZ() + vz);
         if (hasSpin(angX, angY, angZ)) {
             advanceRotation(angX * 0.5F, angY * 0.5F, angZ * 0.5F);
@@ -844,10 +856,19 @@ public abstract class PhysicsPropEntity extends Entity {
             return false;
         }
         Vec3 delta = support.position().subtract(lastSupportPosition);
-        AABB own = EntityContactBoxes.at(this).bounds();
-        AABB surface = support.getBoundingBox();
+        OrientedBox ownShape = EntityContactBoxes.at(this);
+        OrientedBox supportShape = EntityContactBoxes.at(support);
+        AABB own = ownShape.bounds();
+        AABB surface = supportShape.bounds();
         AABB previous = surface.move(delta.scale(-1.0));
-        if (Math.abs(own.minY - previous.maxY) > SUPPORT_REACH
+        if (ownShape.isHollow() || supportShape.isHollow()) {
+            OrientedBox previousSupport = supportShape.move(delta.scale(-1.0));
+            Vec3 rise = new Vec3(0.0, SUPPORT_REACH, 0.0);
+            if (!overlapsFootprint(own, surface)
+                    || !Double.isFinite(supportFraction(ownShape.move(rise), previousSupport, rise.scale(-2.0)))) {
+                return false;
+            }
+        } else if (Math.abs(own.minY - previous.maxY) > SUPPORT_REACH
                 || !overlapsFootprint(own, previous) || !overlapsFootprint(own, surface)) {
             return false;
         }
@@ -932,8 +953,9 @@ public abstract class PhysicsPropEntity extends Entity {
             if (other instanceof PhysicsPropEntity prop) {
                 onPropContact(prop, getDeltaMovement());
             }
-            double dx = getX() - other.getX();
-            double dz = getZ() - other.getZ();
+            boolean hollowContact = contactBox.isHollow() || otherContact.isHollow();
+            double dx = hollowContact ? -mtv.x : getX() - other.getX();
+            double dz = hollowContact ? -mtv.z : getZ() - other.getZ();
             double dist = Math.hypot(dx, dz);
             if (dist < 1.0E-4) {
                 dx = 0.05;
@@ -965,7 +987,8 @@ public abstract class PhysicsPropEntity extends Entity {
         List<Entity> candidates = level().getEntities(this, query, this::canStandOn);
         SurfaceContact nearest = null;
         for (Entity candidate : candidates) {
-            double hit = start.sweep(EntityContactBoxes.at(candidate), down);
+            OrientedBox target = EntityContactBoxes.at(candidate);
+            double hit = start.isHollow() || target.isHollow() ? supportFraction(start, target, down) : start.sweep(target, down);
             if (hit > 0.0 && hit <= 1.0) {
                 double lift = raise + down.y * hit;
                 if (nearest == null || lift > nearest.lift) {
@@ -976,15 +999,34 @@ public abstract class PhysicsPropEntity extends Entity {
         return nearest;
     }
 
+    private static double supportFraction(OrientedBox moving, OrientedBox support, Vec3 down) {
+        double earliest = Double.POSITIVE_INFINITY;
+        for (OrientedBox part : moving.parts()) {
+            for (OrientedBox surface : support.parts()) {
+                double hit = part.sweep(surface, down);
+                if (hit <= 0.0 || hit > 1.0 || hit >= earliest) {
+                    continue;
+                }
+                Vec3 normal = part.move(down.scale(hit).add(0.0, -BLOCK_MTV_SKIN, 0.0)).minimumTranslationVector(surface);
+                if (normal != null && normal.y > UPWARD_NORMAL_RATIO * normal.length()) {
+                    earliest = hit;
+                }
+            }
+        }
+        return earliest;
+    }
+
     private boolean landOnEntity(double startY) {
         SurfaceContact contact = findSurfaceContact(Math.max(SUPPORT_STEP, startY - getY() + SUPPORT_REACH));
         if (contact == null) {
             return false;
         }
 
-        AABB path = getBoundingBox().expandTowards(0.0, contact.lift, 0.0);
-        if (level().getBlockCollisions(this, path).iterator().hasNext()) {
-            return false;
+        for (OrientedBox part : EntityContactBoxes.at(this).parts()) {
+            AABB path = part.bounds().expandTowards(0.0, contact.lift, 0.0);
+            if (level().getBlockCollisions(this, path).iterator().hasNext()) {
+                return false;
+            }
         }
 
         setPos(getX(), getY() + contact.lift, getZ());

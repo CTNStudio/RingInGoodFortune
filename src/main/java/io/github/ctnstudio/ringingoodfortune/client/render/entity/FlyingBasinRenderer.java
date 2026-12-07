@@ -22,7 +22,9 @@ public class FlyingBasinRenderer extends GeoEntityRenderer<FlyingBasinEntity> {
         double pivotY = EntityContactBoxes.pivotY(animatable);
         poseStack.translate(0.0, pivotY, 0.0);
         poseStack.mulPose(EntityContactBoxes.rotation(animatable, partialTick));
-        poseStack.translate(0.0, -pivotY, 0.0);
+        poseStack.translate(0.0, -pivotY, EntityContactBoxes.basinOffsetZ(animatable));
+        float scale = EntityContactBoxes.basinScale(animatable);
+        poseStack.scale(scale, scale, scale);
     }
 
     private static final class DynamicBasinModel extends GeoModel<FlyingBasinEntity> {

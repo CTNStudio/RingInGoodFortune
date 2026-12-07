@@ -1,5 +1,6 @@
 package io.github.ctnstudio.ringingoodfortune.util.collision;
 
+import java.util.List;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -24,8 +25,13 @@ public final class OrientedBox {
     private final Vec3 center;
     private final Vec3 halfExtents;
     private final Vec3[] axes;
+    private final List<OrientedBox> parts;
 
     public OrientedBox(Vec3 center, Vec3 halfExtents, Vec3 axisX, Vec3 axisY, Vec3 axisZ) {
+        this(center, halfExtents, axisX, axisY, axisZ, List.of());
+    }
+
+    private OrientedBox(Vec3 center, Vec3 halfExtents, Vec3 axisX, Vec3 axisY, Vec3 axisZ, List<OrientedBox> parts) {
         if (!isFinite(center) || !isFinite(halfExtents)
                 || halfExtents.x < 0.0 || halfExtents.y < 0.0 || halfExtents.z < 0.0) {
             throw new IllegalArgumentException("Expected a finite center and non-negative finite half extents");
@@ -39,6 +45,27 @@ public final class OrientedBox {
         this.center = center;
         this.halfExtents = halfExtents;
         this.axes = new Vec3[] {axisX, axisY, axisZ};
+        this.parts = parts;
+    }
+
+    public OrientedBox withParts(List<OrientedBox> parts) {
+        return new OrientedBox(center, halfExtents, axisX(), axisY(), axisZ(), List.copyOf(parts));
+    }
+
+    public boolean isHollow() {
+        return !parts.isEmpty();
+    }
+
+    public List<OrientedBox> parts() {
+        return isHollow() ? parts : List.of(this);
+    }
+
+    public OrientedBox move(Vec3 offset) {
+        if (offset.lengthSqr() == 0.0) {
+            return this;
+        }
+        return new OrientedBox(center.add(offset), halfExtents, axisX(), axisY(), axisZ(),
+                parts.stream().map(part -> part.move(offset)).toList());
     }
 
     public static OrientedBox fromAabb(AABB aabb) {
@@ -79,6 +106,18 @@ public final class OrientedBox {
     }
 
     public @Nullable Vec3 minimumTranslationVector(OrientedBox other) {
+        if (isHollow() || other.isHollow()) {
+            Vec3 correction = null;
+            for (OrientedBox part : parts()) {
+                for (OrientedBox target : other.parts()) {
+                    Vec3 overlap = part.minimumTranslationVector(target);
+                    if (overlap != null && (correction == null || overlap.lengthSqr() > correction.lengthSqr())) {
+                        correction = overlap;
+                    }
+                }
+            }
+            return correction;
+        }
         Vec3 centerDelta = center.subtract(other.center);
         double bestOverlap = Double.POSITIVE_INFINITY;
         Vec3 bestAxis = null;
@@ -208,6 +247,15 @@ public final class OrientedBox {
         if (!isFinite(relativeDisplacement)) {
             throw new IllegalArgumentException("Expected finite relative displacement");
         }
+        if (isHollow() || target.isHollow()) {
+            double earliest = Double.POSITIVE_INFINITY;
+            for (OrientedBox part : parts()) {
+                for (OrientedBox targetPart : target.parts()) {
+                    earliest = Math.min(earliest, part.sweep(targetPart, relativeDisplacement));
+                }
+            }
+            return earliest;
+        }
         Vec3 separation = target.center.subtract(center);
         double[] overlapTime = {0.0, 1.0};
         for (Vec3 axis : axes) {
@@ -314,10 +362,16 @@ public final class OrientedBox {
     }
 
     private OrientedBox atRotation(Vec3 position, Quaterniond rotation, Vector3d axis) {
-        return new OrientedBox(position, halfExtents,
-                toVec3(rotation.transform(1.0, 0.0, 0.0, axis)),
-                toVec3(rotation.transform(0.0, 1.0, 0.0, axis)),
-                toVec3(rotation.transform(0.0, 0.0, 1.0, axis)));
+        Vec3 nextX = toVec3(rotation.transform(1.0, 0.0, 0.0, axis));
+        Vec3 nextY = toVec3(rotation.transform(0.0, 1.0, 0.0, axis));
+        Vec3 nextZ = toVec3(rotation.transform(0.0, 0.0, 1.0, axis));
+        List<OrientedBox> rotatedParts = parts.stream().map(part -> {
+            Vec3 offset = part.center.subtract(center);
+            Vec3 partPosition = position.add(nextX.scale(offset.dot(axisX())))
+                    .add(nextY.scale(offset.dot(axisY()))).add(nextZ.scale(offset.dot(axisZ())));
+            return new OrientedBox(partPosition, part.halfExtents, nextX, nextY, nextZ);
+        }).toList();
+        return new OrientedBox(position, halfExtents, nextX, nextY, nextZ, rotatedParts);
     }
 
     private static double rotationDistance(Quaterniond first, Quaterniond second) {

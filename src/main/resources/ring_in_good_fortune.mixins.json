@@ -11,6 +11,7 @@
     "entity.EntityMovementCollisionMixin",
     "entity.ServerPlayerCollisionValidationMixin",
     "entity.ThrowableProjectileCollisionMixin",
+    "entity.ProjectileUtilBasinCollisionMixin",
     "entity.SplashWaterFuseMixin"
   ],
   "client": [

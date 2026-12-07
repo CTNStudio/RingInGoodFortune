@@ -64,6 +64,21 @@ public final class SnapCrackerHitSelection {
     }
 
     private static Vec3 surfacePoint(OrientedBox start, OrientedBox end, Vec3 point, double fraction) {
+        if (start.isHollow() && end.isHollow()) {
+            var startParts = start.parts();
+            var endParts = end.parts();
+            Vec3 nearest = point;
+            double nearestDistance = Double.POSITIVE_INFINITY;
+            for (int index = 0; index < startParts.size(); index++) {
+                Vec3 candidate = surfacePoint(startParts.get(index), endParts.get(index), point, fraction);
+                double distance = candidate.distanceToSqr(point);
+                if (distance < nearestDistance) {
+                    nearest = candidate;
+                    nearestDistance = distance;
+                }
+            }
+            return nearest;
+        }
         Vec3 center = start.center().lerp(end.center(), fraction);
         Quaterniond basis = rotation(start).slerp(rotation(end), fraction);
         Vec3 offset = point.subtract(center);
@@ -110,7 +125,7 @@ public final class SnapCrackerHitSelection {
     }
 
     private static OrientedBox translate(OrientedBox box, Vec3 movement) {
-        return new OrientedBox(box.center().add(movement), box.halfExtents(), box.axisX(), box.axisY(), box.axisZ());
+        return box.move(movement);
     }
 
     private static AABB sweptBounds(OrientedBox start, OrientedBox end) {

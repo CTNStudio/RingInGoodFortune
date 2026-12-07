@@ -35,12 +35,20 @@ public abstract class EntityRenderDispatcherMixin {
             return;
         }
 
-        OrientedBox obb = EntityContactBoxes.at(entity, partialTick);
         double originX = Mth.lerp(partialTick, entity.xOld, entity.getX());
         double originY = Mth.lerp(partialTick, entity.yOld, entity.getY());
         double originZ = Mth.lerp(partialTick, entity.zOld, entity.getZ());
 
-        Vec3 center = obb.center().subtract(originX, originY, originZ);
+        Vec3 origin = new Vec3(originX, originY, originZ);
+        PoseStack.Pose pose = poseStack.last();
+        for (OrientedBox part : EntityContactBoxes.at(entity, origin, partialTick).parts()) {
+            ringInGoodFortune$drawPart(pose, buffer, part, origin);
+        }
+    }
+
+    @Unique
+    private static void ringInGoodFortune$drawPart(PoseStack.Pose pose, VertexConsumer buffer, OrientedBox obb, Vec3 origin) {
+        Vec3 center = obb.center().subtract(origin);
         Vec3 axisX = obb.axisX();
         Vec3 axisY = obb.axisY();
         Vec3 axisZ = obb.axisZ();
@@ -59,7 +67,6 @@ public abstract class EntityRenderDispatcherMixin {
                 center.add(halfX).add(halfY).add(halfZ)
         };
 
-        PoseStack.Pose pose = poseStack.last();
         ringInGoodFortune$drawEdge(pose, buffer, corners[0], corners[1], axisX);
         ringInGoodFortune$drawEdge(pose, buffer, corners[2], corners[3], axisX);
         ringInGoodFortune$drawEdge(pose, buffer, corners[4], corners[5], axisX);
