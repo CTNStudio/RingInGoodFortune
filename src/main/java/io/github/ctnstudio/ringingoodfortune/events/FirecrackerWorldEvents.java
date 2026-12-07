@@ -424,7 +424,7 @@ public class FirecrackerWorldEvents {
                         && !(prop instanceof FireworkCarrierEntity && prop == explosion.getDirectSourceEntity())
                         && prop.position().distanceToSqr(center) <= rangeSqr);
         for (PhysicsPropEntity prop : otherProps) {
-            if (prop.applyBlastImpulse(center, power, 0.75F, 1.2F)
+            if (prop.applyBlastImpulse(center, power, 1.0F, 1.2F)
                     && prop instanceof FireworkCarrierEntity firework && explosion.getDirectSourceEntity() instanceof PrimedTnt tnt) {
                 firework.markTntImpulse(tnt);
             }

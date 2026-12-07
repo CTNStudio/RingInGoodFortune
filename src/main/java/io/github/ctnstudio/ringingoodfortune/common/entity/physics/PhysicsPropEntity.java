@@ -27,7 +27,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public abstract class PhysicsPropEntity extends Entity {
-    private static final double BLAST_SPEED_SCALE = 25.0 / 11.0;
     private @Nullable Entity topSupport;
     private Vec3 lastSupportPosition = Vec3.ZERO;
     private static final double SETTLE_SPEED_Y = 0.14;
@@ -238,10 +237,10 @@ public abstract class PhysicsPropEntity extends Entity {
         double powerScale = Mth.clamp(power / 2.0, 0.75, 2.2);
         double horizSpeed = (0.16 + random.nextDouble() * 0.14) * powerScale;
         double vx = dirX * horizSpeed + (random.nextDouble() - 0.5) * 0.18 * powerScale;
-        double vy = getBlastVerticalSpeed(powerScale, upwardScale);
+        double vy = getBlastVerticalSpeed(power, upwardScale);
         double vz = dirZ * horizSpeed + (random.nextDouble() - 0.5) * 0.18 * powerScale;
 
-        setDeltaMovement(vx * BLAST_SPEED_SCALE, vy, vz * BLAST_SPEED_SCALE);
+        setDeltaMovement(vx, vy, vz);
         setTopSupport(null);
         setOnGround(false);
         this.hasImpulse = true;
@@ -257,8 +256,8 @@ public abstract class PhysicsPropEntity extends Entity {
         return true;
     }
 
-    protected double getBlastVerticalSpeed(double powerScale, float upwardScale) {
-        return (0.78 + random.nextDouble() * 0.28) * powerScale * upwardScale * BLAST_SPEED_SCALE;
+    protected double getBlastVerticalSpeed(double power, float upwardScale) {
+        return Mth.clamp(0.22 + power * 0.11 + random.nextDouble() * 0.05, 0.34, 0.85) * upwardScale;
     }
 
     @Override

@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.animal.AbstractFish;
@@ -32,6 +33,9 @@ public class FirecrackerExplosion {
     private static final double RETREAT_SPEED = 1.3;
     private static final double BLAST_FISHING_RADIUS = 4.0;
     private static final float BLAST_FISHING_DAMAGE = 6.0F;
+    private static final double KNOCKBACK_RADIUS = 3.0;
+    private static final double KNOCKBACK_STRENGTH = 0.32;
+    private static final double KNOCKBACK_MIN_LIFT = 0.10;
 
     public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
         Entity igniter = owner == null ? null : level.getEntity(owner);
@@ -48,10 +52,13 @@ public class FirecrackerExplosion {
         level.gameEvent(directSource, GameEvent.EXPLODE, pos);
 
         List<Entity> affected = level.getEntities(directSource, new AABB(pos, pos).inflate(RETREAT_RADIUS),
-                entity -> canRetreat(entity, pos));
+                entity -> canRetreat(entity, pos) || canKnockback(entity, pos));
         EventHooks.onExplosionDetonate(level, explosion, affected, RETREAT_RADIUS);
 
         for (Entity entity : affected) {
+            if (entity instanceof LivingEntity living && living.level() == level && canKnockback(living, pos)) {
+                applyLightKnockback(living, pos);
+            }
             if (entity instanceof PathfinderMob mob && mob.level() == level && canRetreat(mob, pos)) {
                 Vec3 destination = DefaultRandomPos.getPosAway(mob, RETREAT_DISTANCE, RETREAT_HEIGHT, pos);
                 if (destination != null) {
@@ -96,5 +103,26 @@ public class FirecrackerExplosion {
     private static boolean canRetreat(Entity entity, Vec3 pos) {
         return entity.getType().is(ModEntityTypeTags.FRIGHTENED_BY_FIRECRACKERS)
                 && entity.isAlive() && entity.distanceToSqr(pos) <= RETREAT_RADIUS * RETREAT_RADIUS;
+    }
+
+    private static boolean canKnockback(Entity entity, Vec3 pos) {
+        return entity instanceof LivingEntity living && living.isAlive() && !living.isSpectator()
+                && living.distanceToSqr(pos) <= KNOCKBACK_RADIUS * KNOCKBACK_RADIUS;
+    }
+
+    private static void applyLightKnockback(LivingEntity living, Vec3 pos) {
+        double distance = Math.sqrt(living.distanceToSqr(pos));
+        double falloff = 1.0 - distance / KNOCKBACK_RADIUS;
+        if (falloff <= 0.0) {
+            return;
+        }
+        Vec3 delta = living.getBoundingBox().getCenter().subtract(pos);
+        double length = delta.length();
+        double strength = KNOCKBACK_STRENGTH * falloff;
+        double pushX = length > 1.0E-4 ? (delta.x / length) * strength : 0.0;
+        double pushY = Math.max(KNOCKBACK_MIN_LIFT * falloff, length > 1.0E-4 ? (delta.y / length) * strength : 0.0);
+        double pushZ = length > 1.0E-4 ? (delta.z / length) * strength : 0.0;
+        living.push(pushX, pushY, pushZ);
+        living.hurtMarked = true;
     }
 }

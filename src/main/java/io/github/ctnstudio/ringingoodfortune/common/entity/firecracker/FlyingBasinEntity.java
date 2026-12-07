@@ -58,7 +58,6 @@ import org.jetbrains.annotations.Nullable;
 
 public class FlyingBasinEntity extends PhysicsPropEntity {
     public static final String BUCKET_NAME_KEY = "entity.ring_in_good_fortune.flying_basin.bucket";
-    private static final double BLAST_VERTICAL_SPEED = 1.25;
     private static final double PLAYER_STRIKE_SPEED = 0.55;
     private static final float FALL_HEAD_CHANCE = 0.45F;
     private static final double IMPACT_SPEED_SQR_THRESHOLD = 0.08;
@@ -367,11 +366,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     @Override
-    protected double getBlastVerticalSpeed(double powerScale, float upwardScale) {
-        return BLAST_VERTICAL_SPEED;
-    }
-
-    @Override
     protected TagKey<Fluid> floatingFluid() {
         return FluidTags.LAVA;
     }
@@ -435,7 +429,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
                 entity -> entity.isAlive() && !entity.isSpectator()
                         && (formerCarrier == null || !entity.isPassengerOfSameVehicle(formerCarrier))
                         && BasinHeadLandingUtil.standsAbove(riderZone, EntityContactBoxes.at(entity)));
-        double riderY = Math.max(launchVel.y, 0.85);
+        double riderY = launchVel.y;
         for (Entity rider : riders) {
             rider.setDeltaMovement(launchVel.x * 0.85, riderY, launchVel.z * 0.85);
             rider.setOnGround(false);
