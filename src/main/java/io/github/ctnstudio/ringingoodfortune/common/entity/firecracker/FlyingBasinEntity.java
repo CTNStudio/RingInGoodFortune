@@ -48,6 +48,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import io.github.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
 import net.minecraft.world.item.Items;
@@ -57,6 +58,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -376,7 +378,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 
     @Override
     protected double getBounceRestitution() {
-        return 0.42;
+        return 0.21;
     }
 
     @Override
@@ -652,14 +654,73 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 
         if (level() instanceof ServerLevel server && isAlive() && !player.isSpectator()
                 && !isInvulnerableTo(server.damageSources().playerAttack(player))) {
-            stopRiding();
-            if (!isPassenger()) {
-                clearTntSupport();
-                inheritFireworkVelocity(player.getLookAngle().scale(PLAYER_STRIKE_SPEED));
-                playContactClang(0.7F, 1.1F, true);
-            }
+            strikeFrom(player);
         }
         return true;
+    }
+
+    private void strikeFrom(Player player) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 view = player.getViewVector(1.0F);
+        double reach = player.entityInteractionRange();
+        HitResult blockHit = player.pick(reach, 1.0F, false);
+        Vec3 end = blockHit.getType() == HitResult.Type.MISS ? eye.add(view.scale(reach)) : blockHit.getLocation();
+        Optional<EntityContactBoxes.ContactRayHit> contact = EntityContactBoxes.clip(this, eye, end);
+        if (contact.isEmpty()) {
+            return;
+        }
+
+        EntityContactBoxes.ContactRayHit hit = contact.get();
+        AABB search = player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(EntityContactBoxes.BROAD_PHASE_MARGIN);
+        EntityHitResult nearer = ProjectileUtil.getEntityHitResult(player, eye, hit.position(), search,
+                entity -> entity != this && entity.isPickable() && !entity.isSpectator(),
+                eye.distanceToSqr(hit.position()));
+        if (nearer != null) {
+            return;
+        }
+
+        Vec3 strikeVelocity = view.scale(PLAYER_STRIKE_SPEED);
+        Vec3 angularDelta = strikeAngularVelocityDegrees(hit.position(), strikeVelocity);
+        stopRiding();
+        if (isPassenger()) {
+            return;
+        }
+
+        setTopSupport(null);
+        clearTntSupport();
+        inheritFireworkVelocity(strikeVelocity);
+        setAngularVelocity(getAngVelX() + (float) angularDelta.x, getAngVelY() + (float) angularDelta.y,
+                getAngVelZ() + (float) angularDelta.z);
+        playContactClang(0.7F, 1.1F, true);
+    }
+
+    private Vec3 strikeAngularVelocityDegrees(Vec3 hitPosition, Vec3 strikeVelocity) {
+        OrientedBox body = EntityContactBoxes.at(this);
+        Vec3 center = EntityContactBoxes.worldBodyCenter(this);
+        Vec3 axisX = body.axisX();
+        Vec3 axisY = body.axisY();
+        Vec3 axisZ = body.axisZ();
+        double mass = 0.0;
+        double inertiaX = 0.0;
+        double inertiaY = 0.0;
+        double inertiaZ = 0.0;
+        for (OrientedBox part : body.parts()) {
+            Vec3 half = part.halfExtents();
+            double partMass = 8.0 * half.x * half.y * half.z;
+            Vec3 offset = part.center().subtract(center);
+            double offsetX = offset.dot(axisX);
+            double offsetY = offset.dot(axisY);
+            double offsetZ = offset.dot(axisZ);
+            mass += partMass;
+            inertiaX += partMass * ((half.y * half.y + half.z * half.z) / 3.0 + offsetY * offsetY + offsetZ * offsetZ);
+            inertiaY += partMass * ((half.x * half.x + half.z * half.z) / 3.0 + offsetX * offsetX + offsetZ * offsetZ);
+            inertiaZ += partMass * ((half.x * half.x + half.y * half.y) / 3.0 + offsetX * offsetX + offsetY * offsetY);
+        }
+
+        Vec3 angularImpulse = hitPosition.subtract(center).cross(strikeVelocity.scale(mass));
+        return axisX.scale(Math.toDegrees(angularImpulse.dot(axisX) / inertiaX))
+                .add(axisY.scale(Math.toDegrees(angularImpulse.dot(axisY) / inertiaY)))
+                .add(axisZ.scale(Math.toDegrees(angularImpulse.dot(axisZ) / inertiaZ)));
     }
 
     @Override
