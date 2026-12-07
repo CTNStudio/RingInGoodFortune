@@ -6,7 +6,11 @@ import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.Fu
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -35,7 +39,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 public class FirecrackerBlock extends BaseEntityBlock {
-    public static final MapCodec<FirecrackerBlock> CODEC = simpleCodec(FirecrackerBlock::new);
+    private static final Codec<FuseMode> FUSE_MODE_CODEC = Codec.STRING.comapFlatMap(
+            FirecrackerBlock::parseFuseMode,
+            mode -> mode.name().toLowerCase(Locale.ROOT));
+    public static final MapCodec<FirecrackerBlock> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            propertiesCodec(),
+            FUSE_MODE_CODEC.optionalFieldOf("fuse_mode", FuseMode.DEADLINE).forGetter(FirecrackerBlock::fuseMode),
+            Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("random_tick_reduction", 0)
+                    .forGetter(block -> block.randomTickReduction)
+    ).apply(instance, FirecrackerBlock::new));
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     private static final VoxelShape SHAPE = Block.box(6, 0, 2, 10, 4, 14);
     private final FuseMode fuseMode;
@@ -54,6 +66,14 @@ public class FirecrackerBlock extends BaseEntityBlock {
         this.fuseMode = fuseMode;
         this.randomTickReduction = randomTickReduction;
         registerDefaultState(stateDefinition.any().setValue(LIT, false));
+    }
+
+    private static DataResult<FuseMode> parseFuseMode(String name) {
+        try {
+            return DataResult.success(FuseMode.valueOf(name.toUpperCase(Locale.ROOT)));
+        } catch (IllegalArgumentException exception) {
+            return DataResult.error(() -> "Unknown fuse mode: " + name);
+        }
     }
 
     @Override
@@ -109,7 +129,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos position,
             Player player, InteractionHand hand, BlockHitResult hit) {
-        if (!FirecrackerItem.isIgniter(stack)) {
+        if (state.getValue(LIT) || !FirecrackerItem.isIgniter(stack)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 

@@ -13,7 +13,9 @@ public final class ModDataComponents {
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, RingInGoodFortune.MOD_ID);
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<FuseState>> FUSE =
-            COMPONENTS.registerComponentType("fuse", builder -> builder.persistent(FuseState.CODEC));
+            COMPONENTS.registerComponentType("fuse", builder -> builder
+                    .persistent(FuseState.CODEC)
+                    .networkSynchronized(FuseState.STREAM_CODEC));
 
     private ModDataComponents() {}
 

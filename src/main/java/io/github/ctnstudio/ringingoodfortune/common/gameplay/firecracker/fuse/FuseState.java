@@ -2,14 +2,18 @@ package io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
-public record FuseState(UUID id, int duration, long deadline, @Nullable UUID owner) {
+public final class FuseState {
     public static final int STANDARD_DURATION = 100;
     public static final Codec<FuseState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             UUIDUtil.CODEC.fieldOf("id").forGetter(FuseState::id),
@@ -17,6 +21,42 @@ public record FuseState(UUID id, int duration, long deadline, @Nullable UUID own
             Codec.LONG.fieldOf("deadline").forGetter(FuseState::deadline),
             UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(state -> Optional.ofNullable(state.owner()))
     ).apply(instance, (id, duration, deadline, owner) -> new FuseState(id, duration, deadline, owner.orElse(null))));
+    public static final StreamCodec<ByteBuf, FuseState> STREAM_CODEC = StreamCodec.composite(
+            UUIDUtil.STREAM_CODEC, FuseState::id,
+            ByteBufCodecs.VAR_INT, FuseState::duration,
+            ByteBufCodecs.VAR_LONG, FuseState::deadline,
+            ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), state -> Optional.ofNullable(state.owner()),
+            (id, duration, deadline, owner) -> new FuseState(id, duration, deadline, owner.orElse(null)));
+
+    private final UUID id;
+    private final int duration;
+    private final long deadline;
+    @Nullable
+    private final UUID owner;
+
+    public FuseState(UUID id, int duration, long deadline, @Nullable UUID owner) {
+        this.id = id;
+        this.duration = duration;
+        this.deadline = deadline;
+        this.owner = owner;
+    }
+
+    public UUID id() {
+        return id;
+    }
+
+    public int duration() {
+        return duration;
+    }
+
+    public long deadline() {
+        return deadline;
+    }
+
+    @Nullable
+    public UUID owner() {
+        return owner;
+    }
 
     public static long now(ServerLevel level) {
         return level.getServer().overworld().getGameTime();
@@ -36,5 +76,29 @@ public record FuseState(UUID id, int duration, long deadline, @Nullable UUID own
 
     public FuseState withRemaining(long now, int remaining) {
         return new FuseState(id, duration, now + Math.clamp(remaining, 0, duration), owner);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof FuseState that)) {
+            return false;
+        }
+        return duration == that.duration
+                && deadline == that.deadline
+                && Objects.equals(id, that.id)
+                && Objects.equals(owner, that.owner);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, duration, deadline, owner);
+    }
+
+    @Override
+    public String toString() {
+        return "FuseState[id=" + id + ", duration=" + duration + ", deadline=" + deadline + ", owner=" + owner + "]";
     }
 }

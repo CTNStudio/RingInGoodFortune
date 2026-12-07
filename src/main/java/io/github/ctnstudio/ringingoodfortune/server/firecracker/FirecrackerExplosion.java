@@ -4,7 +4,7 @@ import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurs
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypeTags;
 import java.util.List;
 import java.util.UUID;
-import javax.annotation.Nullable;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
