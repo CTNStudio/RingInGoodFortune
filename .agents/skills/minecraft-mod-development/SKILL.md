@@ -18,3 +18,11 @@ description: 在年声送福（Ring in Good Fortune）的 Minecraft Java 1.21.1 
 - `registry` 按注册类型集中声明 holder 和标签键，调用方直接引用相应注册项。每个独立注册项在自身声明处确定名称，避免通用 `NAME`、跨注册类型复用名称常量或重复别名。同一项的名称需要多处使用时，以注册回调提供的 ID 或 holder 的 ID 为准。块物品从块 holder 的 `getId()` 派生注册名，在注册 supplier 内延迟调用块 holder 的 `get()`。
 - `RingInGoodFortune.MOD_ID` 是 Java 入口中唯一的模组命名空间常量。公共资源 ID 在 `common.resource` 按资源类型定义，由运行时消费者与 DataGen 共享。网络协议 ID 在对应载荷声明处独立定义，即使路径同名也遵循各自的兼容性约定。
 - `data.ModDataGenerators` 集中注册生成器，按 `includeClient()` 和 `includeServer()` 保留两类开关。模型、语言和粒子资源生成器放 `data.client`，配方、战利品和标签生成器放 `data.server`。生成文件进入 `src/generated/resources`，生成缓存排除在资源集外。
+
+## 编码与实现细节
+
+- 优先使用普通 `final class` 替代 `record`（尤其是状态数据与网络载荷），保留字段与行为的后续扩展性。
+- 需要网络同步的 `DataComponentType` 必须显式配置 `.networkSynchronized(...)` `StreamCodec`。
+- 统一使用 `org.jetbrains.annotations.Nullable`，不与 `javax.annotation.Nullable` 混用。
+- 方块与物品交互按实际是否产生状态变化返回结果，避免已处于目标状态时继续空摆手；带构造参数的方块需配套完整 `MapCodec`。
+- DataGen 方块模型的 `element()` 须显式配置面映射（如 `.allFaces(...)` 或 `.face(...)`），避免生成缺少 `faces` 的不可见元素。
