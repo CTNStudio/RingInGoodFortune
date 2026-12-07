@@ -2,9 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.util.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 public final class FirecrackerWaterproof {
@@ -32,24 +30,12 @@ public final class FirecrackerWaterproof {
         return Boolean.TRUE.equals(stack.get(ModDataComponents.HONEYCOMB_WATERPROOF.get()));
     }
 
-    public static boolean coat(Player player, ItemStack firecracker, ItemStack honeycomb) {
-        if (!honeycomb.is(Items.HONEYCOMB) || !canCoat(firecracker) || isWaterproof(firecracker)) {
-            return false;
+    public static ItemStack applyCoating(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return ItemStack.EMPTY;
         }
-        if (firecracker.getCount() == 1) {
-            firecracker.set(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true);
-        } else {
-            ItemStack coated = firecracker.copyWithCount(1);
-            coated.set(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true);
-            if (!player.getInventory().add(coated) && player.drop(coated, false) == null) {
-                return false;
-            }
-            firecracker.shrink(1);
-        }
-        if (!player.getAbilities().instabuild) {
-            honeycomb.shrink(1);
-        }
-        player.getInventory().setChanged();
-        return true;
+        ItemStack coated = stack.copyWithCount(1);
+        coated.set(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true);
+        return coated;
     }
 }

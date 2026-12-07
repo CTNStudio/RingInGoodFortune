@@ -25,9 +25,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
         add(FireworkAimEvents.CANCELLED_KEY, "已取消烟花选中。");
         add(ModBlocks.FIRECRACKER.get(), "小鞭炮");
         add(ModBlocks.WATER_FIRECRACKER.get(), "水上鞭炮");
-        add(FirecrackerWaterproof.COATED_TOOLTIP, "已涂蜜脾，防水");
+        add(FirecrackerWaterproof.COATED_TOOLTIP, "已上蜡");
         add(FirecrackerWaterproof.FLOATING_TOOLTIP, "可浮在水面");
-        add(FirecrackerWaterproof.COATING_HINT, "另一手持蜜脾，潜行对空右键可为一个物品涂蜡防水。");
+        add(FirecrackerWaterproof.COATING_HINT, "可上蜡");
         add(ModBlocks.FESTIVAL_FIREWORK.get(), "春节烟花");
         add(ModBlocks.BIG_FIREWORK.get(), "大烟花");
         add(ModBlocks.IRON_BASIN.get(), "铁盆");

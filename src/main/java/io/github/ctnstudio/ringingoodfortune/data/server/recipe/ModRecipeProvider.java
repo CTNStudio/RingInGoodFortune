@@ -1,5 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.data.server.recipe;
 
+import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.common.recipe.WaxingRecipe;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.HolderLookup;
@@ -9,6 +11,8 @@ import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 
 public final class ModRecipeProvider extends RecipeProvider {
@@ -81,5 +85,8 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('I', Items.IRON_INGOT)
                 .unlockedBy("has_iron_ingot", has(Items.IRON_INGOT))
                 .save(recipeOutput);
+
+        SpecialRecipeBuilder.special(WaxingRecipe::new)
+                .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "waxing").toString());
     }
 }

@@ -25,9 +25,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(FireworkAimEvents.CANCELLED_KEY, "Firework selection cleared.");
         add(ModBlocks.FIRECRACKER.get(), "Small Firecracker");
         add(ModBlocks.WATER_FIRECRACKER.get(), "Water Firecracker");
-        add(FirecrackerWaterproof.COATED_TOOLTIP, "Honeycomb-coated and waterproof");
+        add(FirecrackerWaterproof.COATED_TOOLTIP, "Waxed");
         add(FirecrackerWaterproof.FLOATING_TOOLTIP, "Floats on water");
-        add(FirecrackerWaterproof.COATING_HINT, "Sneak-use in the air with honeycomb in your other hand to waterproof one.");
+        add(FirecrackerWaterproof.COATING_HINT, "Waxable");
         add(ModBlocks.FESTIVAL_FIREWORK.get(), "Festival Firework");
         add(ModBlocks.BIG_FIREWORK.get(), "Big Firework");
         add(ModBlocks.IRON_BASIN.get(), "Iron Basin");

@@ -9,6 +9,7 @@ import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import io.github.ctnstudio.ringingoodfortune.registry.ModRecipeSerializers;
 
 @Mod(RingInGoodFortune.MOD_ID)
 public final class RingInGoodFortune {
@@ -21,6 +22,7 @@ public final class RingInGoodFortune {
         ModBlockEntityTypes.register(modBus);
         ModEntityTypes.register(modBus);
         ModCriteriaTriggers.register(modBus);
+        ModRecipeSerializers.register(modBus);
         ModCreativeModeTabs.register(modBus);
     }
 }

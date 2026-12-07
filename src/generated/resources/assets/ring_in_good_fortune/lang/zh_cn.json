@@ -37,7 +37,7 @@
   "message.ring_in_good_fortune.firework_aim.cancelled": "已取消烟花选中。",
   "message.ring_in_good_fortune.firework_aim.confirmed": "已设定烟花方向。",
   "message.ring_in_good_fortune.firework_aim.selected": "已选中烟花。朝预期方向看，再右键使用木棍。",
-  "tooltip.ring_in_good_fortune.firecracker.coating_hint": "另一手持蜜脾，潜行对空右键可为一个物品涂蜡防水。",
+  "tooltip.ring_in_good_fortune.firecracker.coating_hint": "可上蜡",
   "tooltip.ring_in_good_fortune.firecracker.floating": "可浮在水面",
-  "tooltip.ring_in_good_fortune.firecracker.honeycomb_waterproof": "已涂蜜脾，防水"
+  "tooltip.ring_in_good_fortune.firecracker.honeycomb_waterproof": "已上蜡"
 }
