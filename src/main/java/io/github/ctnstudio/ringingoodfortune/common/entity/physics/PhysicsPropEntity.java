@@ -177,7 +177,7 @@ public abstract class PhysicsPropEntity extends Entity {
         double powerScale = Mth.clamp(power / 2.0, 0.75, 2.2);
         double horizSpeed = (0.16 + random.nextDouble() * 0.14) * powerScale;
         double vx = dirX * horizSpeed + (random.nextDouble() - 0.5) * 0.18 * powerScale;
-        double vy = (0.78 + random.nextDouble() * 0.28) * powerScale * upwardScale;
+        double vy = getBlastVerticalSpeed(powerScale, upwardScale);
         double vz = dirZ * horizSpeed + (random.nextDouble() - 0.5) * 0.18 * powerScale;
 
         setDeltaMovement(vx, vy, vz);
@@ -194,6 +194,10 @@ public abstract class PhysicsPropEntity extends Entity {
         float angZ = (float) ((-dirX * 18.0 + (random.nextDouble() - 0.5) * 26.0) * powerScale * spinScale);
         setAngularVelocity(angX, angY, angZ);
         return true;
+    }
+
+    protected double getBlastVerticalSpeed(double powerScale, float upwardScale) {
+        return (0.78 + random.nextDouble() * 0.28) * powerScale * upwardScale;
     }
 
     @Override

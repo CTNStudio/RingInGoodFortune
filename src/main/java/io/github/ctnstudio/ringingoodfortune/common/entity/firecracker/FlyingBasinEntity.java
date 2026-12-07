@@ -32,6 +32,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -42,6 +43,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public class FlyingBasinEntity extends PhysicsPropEntity {
+    private static final double BLAST_VERTICAL_SPEED = 0.55;
     private static final float FALL_HEAD_CHANCE = 0.45F;
     private static final double IMPACT_SPEED_SQR_THRESHOLD = 0.08;
     private static final long IMPACT_HIT_COOLDOWN_TICKS = 10L;
@@ -99,7 +101,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     @Override
     protected boolean skipsFreePropPhysics() {
-        return isFireworkCarried() || wasReleasedThisTick();
+        return isFireworkCarried() || getVehicle() instanceof PrimedTnt || wasReleasedThisTick();
     }
 
     @Override
@@ -109,7 +111,33 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     @Override
     public boolean isPushable() {
-        return !isFireworkCarried() && super.isPushable();
+        return !isFireworkCarried() && !(getVehicle() instanceof PrimedTnt) && super.isPushable();
+    }
+
+    @Override
+    public Vec3 getVehicleAttachmentPoint(Entity vehicle) {
+        if (vehicle instanceof PrimedTnt tnt) {
+            return tnt.getPassengerRidingPosition(this).subtract(tntTopPosition(tnt));
+        }
+        return super.getVehicleAttachmentPoint(vehicle);
+    }
+
+    @Override
+    public void removeVehicle() {
+        Entity vehicle = getVehicle();
+        super.removeVehicle();
+        if (vehicle instanceof PrimedTnt tnt && getVehicle() != tnt && !isRemoved()
+                && level() instanceof ServerLevel server && tnt.level() == server
+                && tnt.getRemovalReason() != RemovalReason.UNLOADED_TO_CHUNK
+                && server.hasChunkAt(tnt.blockPosition())) {
+            Vec3 top = tntTopPosition(tnt);
+            setPos(top.x, top.y, top.z);
+            inheritFireworkVelocity(tnt.getDeltaMovement());
+        }
+    }
+
+    public static Vec3 tntTopPosition(PrimedTnt tnt) {
+        return new Vec3(tnt.getX(), tnt.getBoundingBox().maxY, tnt.getZ());
     }
 
     public void onFireworkReleased(Vec3 velocity) {
@@ -156,6 +184,11 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     @Override
+    protected double getBlastVerticalSpeed(double powerScale, float upwardScale) {
+        return BLAST_VERTICAL_SPEED;
+    }
+
+    @Override
     public boolean isInvulnerableTo(DamageSource source) {
         return source.is(DamageTypeTags.IS_EXPLOSION) || super.isInvulnerableTo(source);
     }
@@ -170,6 +203,12 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     }
 
     public void launchFromBlast(Vec3 blastPos, @Nullable ServerPlayer launcher, float power) {
+        if (getVehicle() instanceof PrimedTnt tnt) {
+            stopRiding();
+            if (getVehicle() == tnt) {
+                return;
+            }
+        }
         if (!isFireworkCarried() && !wasReleasedThisTick()) {
             tryLaunchFromBlast(blastPos, launcher, power, null);
         }

@@ -31,8 +31,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
@@ -61,6 +63,7 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.jetbrains.annotations.Nullable;
 
 @EventBusSubscriber(modid = RingInGoodFortune.MOD_ID)
 public class FirecrackerWorldEvents {
@@ -156,7 +159,7 @@ public class FirecrackerWorldEvents {
             event.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
             if (level instanceof ServerLevel server) {
                 Vec3 spawnPos = IronBasinItem.computeEntitySpawnPos(pos, face, isFirecracker, isTnt);
-                spawnBucketBasin(server, player, stack, spawnPos);
+                spawnBasin(server, player, stack, spawnPos, null);
             }
             return;
         }
@@ -172,6 +175,23 @@ public class FirecrackerWorldEvents {
     }
 
     @SubscribeEvent
+    public static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        Player player = event.getEntity();
+        ItemStack stack = event.getItemStack();
+        if (!player.isShiftKeyDown() || !isBasinItem(stack) || !(event.getTarget() instanceof PrimedTnt tnt)
+                || tnt.getType() != EntityType.TNT || !tnt.isAlive()
+                || event.getLocalPos().y < tnt.getBbHeight() - 0.06) {
+            return;
+        }
+
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+        if (event.getLevel() instanceof ServerLevel server && !tnt.isVehicle()) {
+            spawnBasin(server, player, stack, FlyingBasinEntity.tntTopPosition(tnt), tnt);
+        }
+    }
+
+    @SubscribeEvent
     public static void entityInteract(PlayerInteractEvent.EntityInteract event) {
         Player player = event.getEntity();
         if (!player.isShiftKeyDown()) {
@@ -179,8 +199,10 @@ public class FirecrackerWorldEvents {
         }
 
         ItemStack stack = event.getItemStack();
-        boolean supported = stack.is(ModItems.IRON_BASIN.get())
-                || stack.is(Items.BUCKET)
+        if (isBasinItem(stack) && event.getTarget().getType() == EntityType.TNT) {
+            return;
+        }
+        boolean supported = isBasinItem(stack)
                 || stack.is(ModItems.FIRECRACKER.get())
                 || stack.is(ModItems.FESTIVAL_FIREWORK.get())
                 || stack.is(ModItems.BIG_FIREWORK.get());
@@ -197,20 +219,8 @@ public class FirecrackerWorldEvents {
         }
 
         Vec3 topPos = new Vec3(target.getX(), target.getBoundingBox().maxY + 0.02, target.getZ());
-        if (stack.is(ModItems.IRON_BASIN.get())) {
-            FlyingBasinEntity basin = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), server);
-            basin.setBucket(false);
-            basin.setInverted(true);
-            basin.setPos(topPos.x, topPos.y, topPos.z);
-            if (server.addFreshEntity(basin)) {
-                if (!player.getAbilities().instabuild) {
-                    stack.shrink(1);
-                }
-                server.playSound(null, topPos.x, topPos.y, topPos.z, SoundEvents.LANTERN_PLACE,
-                        SoundSource.BLOCKS, 0.9F, 0.85F);
-            }
-        } else if (stack.is(Items.BUCKET)) {
-            spawnBucketBasin(server, player, stack, topPos);
+        if (isBasinItem(stack)) {
+            spawnBasin(server, player, stack, topPos, null);
         } else if (stack.is(ModItems.FIRECRACKER.get())) {
             ThrownFirecracker placed = new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), server);
             placed.setOwner(player);
@@ -230,18 +240,28 @@ public class FirecrackerWorldEvents {
         }
     }
 
-    private static void spawnBucketBasin(ServerLevel server, Player player, ItemStack stack, Vec3 spawnPos) {
+    private static boolean isBasinItem(ItemStack stack) {
+        return stack.is(ModItems.IRON_BASIN.get()) || stack.is(Items.BUCKET);
+    }
+
+    private static void spawnBasin(ServerLevel server, Player player, ItemStack stack, Vec3 spawnPos, @Nullable PrimedTnt tnt) {
         FlyingBasinEntity basin = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), server);
-        basin.setBucket(true);
+        basin.setBucket(stack.is(Items.BUCKET));
         basin.setInverted(true);
         basin.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
-        if (server.addFreshEntity(basin)) {
-            if (!player.getAbilities().instabuild) {
-                stack.shrink(1);
-            }
-            server.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z, SoundEvents.LANTERN_PLACE,
-                    SoundSource.BLOCKS, 0.9F, 0.85F);
+        if (!server.addFreshEntity(basin) || basin.isRemoved()) {
+            return;
         }
+        if (tnt != null && (!tnt.isAlive() || tnt.isVehicle() || !basin.startRiding(tnt)
+                || basin.isRemoved() || !tnt.isAlive() || basin.getVehicle() != tnt || !tnt.hasPassenger(basin))) {
+            basin.discard();
+            return;
+        }
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+        server.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z, SoundEvents.LANTERN_PLACE,
+                SoundSource.BLOCKS, 0.9F, 0.85F);
     }
 
     private static void spawnFireworkProp(ServerLevel server, Player player, ItemStack stack, Vec3 spawnPos) {
