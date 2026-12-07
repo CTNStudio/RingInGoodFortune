@@ -3,6 +3,7 @@ package io.github.ctnstudio.ringingoodfortune.server.firecracker;
 import io.github.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
+import io.github.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;

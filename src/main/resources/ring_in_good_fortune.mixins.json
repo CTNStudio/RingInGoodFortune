@@ -1,10 +1,13 @@
 {
   "required": true,
-  "package": "io.github.ctnstudio.ringingoodfortune.mixin.container",
+  "package": "io.github.ctnstudio.ringingoodfortune.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "FirecrackerContainerMixin",
-    "FirecrackerHopperMixin"
+    "container.FirecrackerContainerMixin",
+    "container.FirecrackerHopperMixin"
+  ],
+  "client": [
+    "client.creative.CreativeInventoryScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

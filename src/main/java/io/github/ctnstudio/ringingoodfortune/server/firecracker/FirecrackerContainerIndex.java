@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.server.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
+import io.github.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -81,12 +82,12 @@ public class FirecrackerContainerIndex {
         for (int slot = 0; slot < container.getContainerSize(); slot++) {
             int index = slot;
             ItemStack stack = container.getItem(index);
-            FuseState fuse = FirecrackerScheduler.fuse(stack);
+            FuseState fuse = FuseStackUtil.firecrackerFuse(stack);
             if (fuse == null) {
                 continue;
             }
 
-            if (!FirecrackerScheduler.consume(stack, now, consumed,
+            if (!FuseStackUtil.consume(stack, fuse, now, consumed,
                     replacement -> setContainerItem(container, index, replacement),
                     triggered -> bursts.add(() -> FirecrackerExplosion.burst(level, center, null, triggered.owner())))) {
                 next = Math.min(next, fuse.deadline());

@@ -11,6 +11,7 @@ CTNStudio 的 Minecraft 春节模组。本分支 `neo/1.21.1_dev` 面向 Minecra
 ## 开发
 
 - Java 根包和 Gradle 发布组为 `io.github.ctnstudio.ringingoodfortune`。游戏注册和资源使用 `ring_in_good_fortune` 命名空间。
+- 自定义创造页的分类、分组与资源约定见[创造栏布局 API](docs/design/creative-tab-layout.md)。
 - 在仓库根目录运行 `.\gradlew.bat compileJava` 检查编译，运行 `.\gradlew.bat runData` 更新配方、模型、粒子定义及语言文件。使用 macOS 或 Linux 时将命令前缀换成 `./gradlew`。
 - 客户端使用 Particle Storm 播放红纸屑效果。开发环境还配置了 GeckoLib、Curios API、JEI、Jade 和森罗物语：厨房；具体版本以 [Gradle 配置](build.gradle) 为准。
 - 协作入口见 [AGENTS.md](AGENTS.md) 和[团队工具速查](docs/team-tools.md)。
