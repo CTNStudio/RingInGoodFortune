@@ -321,9 +321,6 @@ public abstract class PhysicsPropEntity extends Entity {
         }
 
         if (level().isClientSide) {
-            if (!receivedContactRotation && tickCount > 1 && !skipsFreePropPhysics() && shouldSimulatePhysics()) {
-                advanceRotation(getAngVelX(), getAngVelY(), getAngVelZ());
-            }
             receivedContactRotation = false;
             if (lerpSteps > 0) {
                 Vec3 prevPos = position();
@@ -362,7 +359,9 @@ public abstract class PhysicsPropEntity extends Entity {
 
         if (CONTACT_ROTATION.equals(accessor)) {
             Quaternionf updated = entityData.get(CONTACT_ROTATION);
-            previousRotation.set(tickCount <= 1 ? updated : rotation);
+            if (tickCount <= 1 || !receivedContactRotation) {
+                previousRotation.set(tickCount <= 1 ? updated : rotation);
+            }
             rotation.set(updated);
             receivedContactRotation = true;
             refreshContactBoundingBox();
@@ -551,7 +550,7 @@ public abstract class PhysicsPropEntity extends Entity {
             if (entityGrounded) {
                 double impactSpeedY = Math.abs(prevVel.y);
                 Vec3 entityTorque = computeContactTorqueDeg(EntityContactBoxes.at(this), new Vec3(0.0, 1.0, 0.0),
-                        getPhysicsGravity() + impactSpeedY * IMPACT_IMPULSE_FACTOR);
+                        getPhysicsGravity() + Math.max(0.0, -prevVel.y) * IMPACT_IMPULSE_FACTOR);
                 curAngX = clampAngularSpeed(curAngX + (float) Mth.clamp(entityTorque.x, -MAX_CONTACT_TORQUE_DEG, MAX_CONTACT_TORQUE_DEG));
                 curAngY = clampAngularSpeed(curAngY + (float) Mth.clamp(entityTorque.y, -MAX_CONTACT_TORQUE_DEG, MAX_CONTACT_TORQUE_DEG));
                 curAngZ = clampAngularSpeed(curAngZ + (float) Mth.clamp(entityTorque.z, -MAX_CONTACT_TORQUE_DEG, MAX_CONTACT_TORQUE_DEG));
@@ -687,7 +686,7 @@ public abstract class PhysicsPropEntity extends Entity {
         BlockContactSummary summary = new BlockContactSummary();
         CollisionContext context = CollisionContext.of(this);
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        double gravityStep = getPhysicsGravity() / Math.max(1, steps);
+        Vec3 groundNormal = Vec3.ZERO;
 
         for (int iter = 0; iter < MAX_BLOCK_SOLVE_ITERATIONS; iter++) {
             OrientedBox obb = EntityContactBoxes.at(this);
@@ -736,24 +735,22 @@ public abstract class PhysicsPropEntity extends Entity {
                             movedThisIter = true;
 
                             Vec3 normal = mtv.normalize();
-                            if (iter == 0) {
-                                double normalImpulse = Math.max(0.0, normal.y) * gravityStep
-                                        + Math.max(0.0, -velocity.dot(normal)) * IMPACT_IMPULSE_FACTOR;
-                                Vec3 torqueDeg = computeContactTorqueDeg(obb, normal, normalImpulse);
-                                if (torqueDeg.lengthSqr() > 1.0E-8) {
-                                    summary.torqueX += torqueDeg.x;
-                                    summary.torqueY += torqueDeg.y;
-                                    summary.torqueZ += torqueDeg.z;
-                                    summary.hasTorque = true;
-                                }
-                            }
                             if (normal.y > UPWARD_NORMAL_RATIO) {
                                 summary.hasGround = true;
-                            } else if (normal.y < -UPWARD_NORMAL_RATIO) {
-                                summary.hasCeiling = true;
+                                if (normal.y > groundNormal.y) {
+                                    groundNormal = normal;
+                                }
                             } else {
-                                summary.hasWall = true;
-                                summary.wallNormal = summary.wallNormal.add(normal);
+                                if (iter == 0) {
+                                    double impactImpulse = Math.max(0.0, -velocity.dot(normal)) * IMPACT_IMPULSE_FACTOR;
+                                    summary.addTorque(computeContactTorqueDeg(obb, normal, impactImpulse));
+                                }
+                                if (normal.y < -UPWARD_NORMAL_RATIO) {
+                                    summary.hasCeiling = true;
+                                } else {
+                                    summary.hasWall = true;
+                                    summary.wallNormal = summary.wallNormal.add(normal);
+                                }
                             }
                         }
                     }
@@ -762,6 +759,12 @@ public abstract class PhysicsPropEntity extends Entity {
             if (!movedThisIter) {
                 break;
             }
+        }
+        if (summary.hasGround) {
+            double gravityAlongNormal = getPhysicsGravity() * groundNormal.y;
+            double supportImpulse = gravityAlongNormal / steps;
+            double impactImpulse = Math.max(0.0, -velocity.dot(groundNormal) - gravityAlongNormal) * IMPACT_IMPULSE_FACTOR;
+            summary.addTorque(computeContactTorqueDeg(EntityContactBoxes.at(this), groundNormal, supportImpulse + impactImpulse));
         }
         return summary;
     }
@@ -1011,6 +1014,15 @@ public abstract class PhysicsPropEntity extends Entity {
         private double torqueY;
         private double torqueZ;
         private Vec3 wallNormal = Vec3.ZERO;
+
+        private void addTorque(Vec3 torque) {
+            if (torque.lengthSqr() > 1.0E-8) {
+                torqueX += torque.x;
+                torqueY += torque.y;
+                torqueZ += torque.z;
+                hasTorque = true;
+            }
+        }
     }
 
     private static final class SurfaceContact {

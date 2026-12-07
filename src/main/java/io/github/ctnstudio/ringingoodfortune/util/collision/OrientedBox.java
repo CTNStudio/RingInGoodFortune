@@ -157,7 +157,6 @@ public final class OrientedBox {
         }
         Vec3 normal = pushOutNormal.scale(1.0 / Math.sqrt(lenSqr));
         double minProjection = -projectedRadius(normal);
-        double threshold = minProjection + CONTACT_POINT_TOLERANCE;
         Vec3 extentX = axes[0].scale(halfExtents.x);
         Vec3 extentY = axes[1].scale(halfExtents.y);
         Vec3 extentZ = axes[2].scale(halfExtents.z);
@@ -165,7 +164,7 @@ public final class OrientedBox {
         double sumX = 0.0;
         double sumY = 0.0;
         double sumZ = 0.0;
-        int count = 0;
+        double totalWeight = 0.0;
         for (int sx = -1; sx <= 1; sx += 2) {
             for (int sy = -1; sy <= 1; sy += 2) {
                 for (int sz = -1; sz <= 1; sz += 2) {
@@ -173,19 +172,20 @@ public final class OrientedBox {
                     double ry = extentX.y * sx + extentY.y * sy + extentZ.y * sz;
                     double rz = extentX.z * sx + extentY.z * sy + extentZ.z * sz;
                     double projection = rx * normal.x + ry * normal.y + rz * normal.z;
-                    if (projection <= threshold) {
-                        sumX += center.x + rx;
-                        sumY += center.y + ry;
-                        sumZ += center.z + rz;
-                        count++;
+                    double weight = 1.0 - (projection - minProjection) / CONTACT_POINT_TOLERANCE;
+                    if (weight > 0.0) {
+                        sumX += rx * weight;
+                        sumY += ry * weight;
+                        sumZ += rz * weight;
+                        totalWeight += weight;
                     }
                 }
             }
         }
-        if (count == 0) {
+        if (totalWeight == 0.0) {
             return center;
         }
-        return new Vec3(sumX / count, sumY / count, sumZ / count);
+        return center.add(sumX / totalWeight, sumY / totalWeight, sumZ / totalWeight);
     }
 
     private double overlapOnUnitAxis(OrientedBox other, Vec3 centerDelta, Vec3 unitAxis) {
