@@ -27,7 +27,6 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(FirecrackerWaterproof.COATING_HINT, "Waxable");
         add(ModBlocks.FESTIVAL_FIREWORK.get(), "Festival Firework");
         add(ModBlocks.BIG_FIREWORK.get(), "Big Firework");
-        add(ModBlocks.FIREWORK.get(), "Firework");
         add(ModBlocks.IRON_BASIN.get(), "Iron Basin");
         add(ModBlocks.LIGHTER.get(), "Lighter");
         add(ModBlocks.FIRECRACKER_STRING.get(), "Firecracker String");

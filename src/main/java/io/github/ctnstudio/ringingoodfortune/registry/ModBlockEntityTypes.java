@@ -25,7 +25,6 @@ public final class ModBlockEntityTypes {
                             ModBlocks.FESTIVAL_FIREWORK.get(),
                             ModBlocks.BIG_FIREWORK.get(),
                             ModBlocks.IRON_BASIN.get(),
-                            ModBlocks.FIREWORK.get(),
                             ModBlocks.LIGHTER.get(),
                             ModBlocks.FIRECRACKER_STRING.get(),
                             ModBlocks.EXPLOSIVE_BAMBOO.get()).build(null));

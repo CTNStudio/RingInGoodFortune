@@ -30,9 +30,6 @@ public final class ModBlocks {
             new BigFireworkBlock(BlockBehaviour.Properties.of().strength(0.5F).sound(SoundType.BAMBOO).noOcclusion()));
     public static final DeferredBlock<IronBasinBlock> IRON_BASIN = BLOCKS.register("iron_basin", () ->
             new IronBasinBlock(BlockBehaviour.Properties.of().strength(1.2F).sound(SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<SimpleFireworkBlock> FIREWORK = BLOCKS.register("firework", () ->
-            new SimpleFireworkBlock(BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.BAMBOO).noOcclusion(),
-                    SimpleFireworkBlock.Kind.FIREWORK));
     public static final DeferredBlock<GeoPropBlock> LIGHTER = BLOCKS.register("lighter", () ->
             new GeoPropBlock(BlockBehaviour.Properties.of().strength(0.5F).sound(SoundType.METAL).noOcclusion(),
                     Block.box(6.0, 0.0, 6.0, 10.0, 6.0, 10.0)));

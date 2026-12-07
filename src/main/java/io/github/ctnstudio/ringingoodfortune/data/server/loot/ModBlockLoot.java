@@ -29,7 +29,6 @@ public final class ModBlockLoot extends BlockLootSubProvider {
         dropFirework(ModBlocks.TWO_STAGE_FIRECRACKER.get());
         dropFirework(ModBlocks.BIG_FIREWORK.get());
         dropSelf(ModBlocks.IRON_BASIN.get());
-        dropSelf(ModBlocks.FIREWORK.get());
         dropSelf(ModBlocks.LIGHTER.get());
         dropSelf(ModBlocks.FIRECRACKER_STRING.get());
         dropSelf(ModBlocks.EXPLOSIVE_BAMBOO.get());
@@ -59,7 +58,6 @@ public final class ModBlockLoot extends BlockLootSubProvider {
                 ModBlocks.TWO_STAGE_FIRECRACKER.get(),
                 ModBlocks.BIG_FIREWORK.get(),
                 ModBlocks.IRON_BASIN.get(),
-                ModBlocks.FIREWORK.get(),
                 ModBlocks.LIGHTER.get(),
                 ModBlocks.FIRECRACKER_STRING.get(),
                 ModBlocks.EXPLOSIVE_BAMBOO.get());

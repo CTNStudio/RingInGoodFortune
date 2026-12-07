@@ -27,7 +27,6 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
         add(FirecrackerWaterproof.COATING_HINT, "可上蜡");
         add(ModBlocks.FESTIVAL_FIREWORK.get(), "春节烟花");
         add(ModBlocks.BIG_FIREWORK.get(), "大烟花");
-        add(ModBlocks.FIREWORK.get(), "烟花");
         add(ModBlocks.IRON_BASIN.get(), "铁盆");
         add(ModBlocks.LIGHTER.get(), "打火机");
         add(ModBlocks.FIRECRACKER_STRING.get(), "爆竹");

@@ -4,8 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ctnstudio.ringingoodfortune.common.block.geo.GeoPropBlock;
-import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
-import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
@@ -81,24 +79,12 @@ public class SimpleFireworkBlock extends GeoPropBlock {
 
         if (level instanceof ServerLevel server) {
             switch (kind) {
-                case FIREWORK -> triggerSimpleFirework(server, state, pos, player, hand, stack);
                 case FIRECRACKER_STRING -> triggerFirecrackerString(server, pos, player, hand, stack);
                 case EXPLOSIVE_BAMBOO -> triggerExplosiveBamboo(server, pos, player, hand, stack);
             }
         }
 
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
-    }
-
-    private static void triggerSimpleFirework(ServerLevel server, BlockState state, BlockPos pos,
-            Player player, InteractionHand hand, ItemStack stack) {
-        FestivalFireworkEntity firework = new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), server);
-        firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-        firework.ignite(player.getUUID());
-        if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
-            FuseIgnitionUtil.consumeIgniter(player, hand, stack);
-            server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 0.9F, 1.25F);
-        }
     }
 
     private static void triggerFirecrackerString(ServerLevel server, BlockPos pos,
@@ -151,7 +137,6 @@ public class SimpleFireworkBlock extends GeoPropBlock {
     }
 
     public enum Kind implements StringRepresentable {
-        FIREWORK("firework", Block.box(5.0, 0.0, 5.0, 11.0, 11.0, 11.0)),
         FIRECRACKER_STRING("firecracker_string", Block.box(4.0, 0.0, 4.0, 12.0, 14.0, 12.0)),
         EXPLOSIVE_BAMBOO("explosive_bamboo", Block.box(5.5, 0.0, 5.5, 10.5, 12.0, 10.5));
 

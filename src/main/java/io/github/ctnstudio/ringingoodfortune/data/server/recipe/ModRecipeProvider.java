@@ -94,17 +94,6 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .unlockedBy("has_iron_ingot", has(Items.IRON_INGOT))
                 .save(recipeOutput);
 
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.FIREWORK.get())
-                .pattern(" R ")
-                .pattern("PGP")
-                .pattern(" B ")
-                .define('R', Items.RED_DYE)
-                .define('P', Items.PAPER)
-                .define('G', Items.GUNPOWDER)
-                .define('B', Items.BAMBOO)
-                .unlockedBy("has_gunpowder", has(Items.GUNPOWDER))
-                .save(recipeOutput);
-
         ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.LIGHTER.get())
                 .pattern("IF")
                 .pattern("IR")

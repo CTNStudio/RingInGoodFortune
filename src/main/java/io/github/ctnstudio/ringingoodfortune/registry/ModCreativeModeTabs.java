@@ -36,7 +36,6 @@ public final class ModCreativeModeTabs {
                         output.accept(ModItems.SPARKLER.get());
                         output.accept(ModItems.FESTIVAL_FIREWORK.get());
                         output.accept(ModItems.BIG_FIREWORK.get());
-                        output.accept(ModItems.FIREWORK.get());
                         output.accept(ModItems.IRON_BASIN.get());
                         output.accept(ModItems.LIGHTER.get());
                         output.accept(ModItems.FIRECRACKER_STRING.get());

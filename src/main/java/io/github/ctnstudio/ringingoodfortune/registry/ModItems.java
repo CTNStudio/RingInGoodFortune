@@ -30,7 +30,6 @@ public final class ModItems {
     public static final DeferredItem<IronBasinItem> IRON_BASIN = ITEMS.register(
             ModBlocks.IRON_BASIN.getId().getPath(),
             () -> new IronBasinItem(ModBlocks.IRON_BASIN.get(), new Item.Properties()));
-    public static final DeferredItem<BlockItem> FIREWORK = registerBlockItem(ModBlocks.FIREWORK);
     public static final DeferredItem<LighterItem> LIGHTER = ITEMS.register(
             ModBlocks.LIGHTER.getId().getPath(),
             () -> new LighterItem(ModBlocks.LIGHTER.get(), new Item.Properties()));
