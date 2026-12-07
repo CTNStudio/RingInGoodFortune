@@ -2,8 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.server.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
-import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
-import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -11,12 +10,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Consumer;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -53,14 +53,14 @@ public class FirecrackerScheduler {
     }
 
     public static void itemJoined(ServerLevel level, ItemEntity item) {
-        if (fuse(item.getItem()) != null) {
+        if (FuseStackUtil.fuse(item.getItem()) != null) {
             UUID id = item.getUUID();
             onServerThread(level, () -> state(level).drops.add(id));
         }
     }
 
     public static void itemTicked(ServerLevel level, ItemEntity item) {
-        if (!item.isRemoved() && fuse(item.getItem()) != null) {
+        if (!item.isRemoved() && FuseStackUtil.fuse(item.getItem()) != null) {
             state(level).drops.add(item.getUUID());
         }
     }
@@ -128,16 +128,21 @@ public class FirecrackerScheduler {
 
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack held = inventory.getItem(slot);
-            if (!(held.getItem() instanceof FirecrackerItem)) {
-                continue;
-            }
+            boolean sparkler = SparklerItem.isLit(held);
             int index = slot;
-            changed |= consume(held, now, consumed, stack -> inventory.setItem(index, stack),
-                    fuse -> bursts.add(() -> FirecrackerExplosion.burst(level, pos, null, fuse.owner())));
+            changed |= FuseStackUtil.consume(held, FuseStackUtil.fuse(held), now, consumed,
+                    stack -> inventory.setItem(index, stack),
+                    fuse -> bursts.add(sparkler
+                            ? () -> extinguishSparkler(level, pos)
+                            : () -> FirecrackerExplosion.burst(level, pos, null, fuse.owner())));
         }
 
-        changed |= consume(menu.getCarried(), now, consumed, menu::setCarried,
-                fuse -> bursts.add(() -> FirecrackerExplosion.burst(level, pos, null, fuse.owner())));
+        ItemStack carried = menu.getCarried();
+        boolean carriedSparkler = SparklerItem.isLit(carried);
+        changed |= FuseStackUtil.consume(carried, FuseStackUtil.fuse(carried), now, consumed, menu::setCarried,
+                fuse -> bursts.add(carriedSparkler
+                        ? () -> extinguishSparkler(level, pos)
+                        : () -> FirecrackerExplosion.burst(level, pos, null, fuse.owner())));
 
         if (changed) {
             inventory.setChanged();
@@ -148,17 +153,30 @@ public class FirecrackerScheduler {
     private static void consumeDrops(ServerLevel level, LevelState state, long now, Set<UUID> consumed,
                                      List<Runnable> bursts) {
         for (UUID id : List.copyOf(state.drops)) {
-            if (!(level.getEntity(id) instanceof ItemEntity item) || item.isRemoved() || fuse(item.getItem()) == null) {
+            if (!(level.getEntity(id) instanceof ItemEntity item) || item.isRemoved()) {
+                state.drops.remove(id);
+                continue;
+            }
+            ItemStack stack = item.getItem();
+            FuseState fuse = FuseStackUtil.fuse(stack);
+            if (fuse == null) {
                 state.drops.remove(id);
                 continue;
             }
 
             Vec3 pos = item.position();
-            if (consume(item.getItem(), now, consumed, stack -> replaceDrop(item, stack),
-                    fuse -> bursts.add(() -> FirecrackerExplosion.burst(level, pos, item, fuse.owner())))) {
+            boolean sparkler = SparklerItem.isLit(stack);
+            if (FuseStackUtil.consume(stack, fuse, now, consumed, replacement -> replaceDrop(item, replacement),
+                    triggered -> bursts.add(sparkler
+                            ? () -> extinguishSparkler(level, pos)
+                            : () -> FirecrackerExplosion.burst(level, pos, item, triggered.owner())))) {
                 state.drops.remove(id);
             }
         }
+    }
+
+    private static void extinguishSparkler(ServerLevel level, Vec3 pos) {
+        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.35F, 1.8F);
     }
 
     private static void replaceDrop(ItemEntity item, ItemStack stack) {
@@ -167,32 +185,6 @@ public class FirecrackerScheduler {
         } else {
             item.setItem(stack);
         }
-    }
-
-    static boolean consume(ItemStack stack, long now, Set<UUID> consumed, Consumer<ItemStack> write,
-                                   Consumer<FuseState> trigger) {
-        FuseState fuse = fuse(stack);
-        if (fuse == null || !fuse.isDue(now)) {
-            return false;
-        }
-
-        boolean first = consumed.add(fuse.id());
-        ItemStack remainder = stack.copyWithCount(stack.getCount() - 1);
-        if (!remainder.isEmpty()) {
-            remainder.remove(ModDataComponents.FUSE.get());
-        }
-
-        write.accept(remainder);
-        if (first) {
-            trigger.accept(fuse);
-        }
-
-        return true;
-    }
-
-    @Nullable
-    static FuseState fuse(ItemStack stack) {
-        return stack.getItem() instanceof FirecrackerItem ? stack.get(ModDataComponents.FUSE.get()) : null;
     }
 
     static boolean inChunk(BlockPos pos, ChunkPos chunk) {
