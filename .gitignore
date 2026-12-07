@@ -1,0 +1,10 @@
+# 打包产物
+*.mcpack
+*.mcaddon
+
+# 编辑器与系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini

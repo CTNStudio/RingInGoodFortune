@@ -2,6 +2,10 @@
 
 CTNStudio 的 Minecraft 国际基岩版 Add-On 项目。`bedrock/international_dev` 面向国际基岩版，粒子特效计划使用基岩版原生粒子系统。当前分支只有可导入的行为包与资源包骨架（各一份 `manifest.json` 和中文语言文件），还没有玩法内容。
 
+## 目录约定
+
+本分支的提交内容都在仓库目录 `RingInGoodFortune/` 下，包含 `RingInGoodFortune(BP)` 和 `RingInGoodFortune(RP)` 两份包。游戏实际加载的是工作区里的同名副本（`development_behavior_packs/`、`development_resource_packs/`），用于实机测试；改完先在工作区验证，再同步回仓库目录提交。README、许可证、团队文档和工具配置只在仓库目录维护，不放进游戏包。
+
 ## 开发入门
 
 1. 确认目标游戏版本、设备和 Release 或 Preview 通道，以及运行环境是客户端、Bedrock Dedicated Server（BDS）还是 Realms。
