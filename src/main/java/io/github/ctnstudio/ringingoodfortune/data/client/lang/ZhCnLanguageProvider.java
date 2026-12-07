@@ -4,6 +4,7 @@ import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.api.creative.CreativeTabLayout;
 import io.github.ctnstudio.ringingoodfortune.data.server.advancement.ModAdvancementProvider;
+import io.github.ctnstudio.ringingoodfortune.events.FireworkAimEvents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCreativeModeTabs;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
@@ -18,6 +19,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
+        add(FireworkAimEvents.SELECTED_KEY, "已选中烟花。朝预期方向看，再右键使用木棍。");
+        add(FireworkAimEvents.CONFIRMED_KEY, "已设定烟花方向。");
+        add(FireworkAimEvents.CANCELLED_KEY, "已取消烟花选中。");
         add(ModBlocks.FIRECRACKER.get(), "小鞭炮");
         add(ModBlocks.FESTIVAL_FIREWORK.get(), "春节烟花");
         add(ModBlocks.BIG_FIREWORK.get(), "大烟花");

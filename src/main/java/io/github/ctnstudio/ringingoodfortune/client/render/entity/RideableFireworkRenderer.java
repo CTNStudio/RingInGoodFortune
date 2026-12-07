@@ -1,9 +1,9 @@
 package io.github.ctnstudio.ringingoodfortune.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
+import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -14,7 +14,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
 
 public class RideableFireworkRenderer extends EntityRenderer<RideableFireworkEntity> {
-    private static final double CENTER_Y = 0.46875;
     private final BlockRenderDispatcher blockRenderer;
 
     public RideableFireworkRenderer(EntityRendererProvider.Context context) {
@@ -33,20 +32,10 @@ public class RideableFireworkRenderer extends EntityRenderer<RideableFireworkEnt
             float time = entity.tickCount + partialTick;
             poseStack.translate(Math.sin(time * 2.7) * intensity, 0.0, Math.cos(time * 3.1) * intensity);
         }
-        poseStack.translate(0.0, CENTER_Y, 0.0);
-        float rotX = entity.getRenderRotX(partialTick);
-        float rotY = entity.getRenderRotY(partialTick);
-        float rotZ = entity.getRenderRotZ(partialTick);
-        if (rotY != 0.0F) {
-            poseStack.mulPose(Axis.YP.rotationDegrees(rotY));
-        }
-        if (rotX != 0.0F) {
-            poseStack.mulPose(Axis.XP.rotationDegrees(rotX));
-        }
-        if (rotZ != 0.0F) {
-            poseStack.mulPose(Axis.ZP.rotationDegrees(rotZ));
-        }
-        poseStack.translate(-0.5, -CENTER_Y, -0.5);
+        double pivot = EntityContactBoxes.pivotY(entity);
+        poseStack.translate(0.0, pivot + EntityContactBoxes.renderOffsetY(entity, partialTick), 0.0);
+        poseStack.mulPose(EntityContactBoxes.rotation(entity, partialTick));
+        poseStack.translate(-0.5, -pivot, -0.5);
         blockRenderer.renderSingleBlock(ModBlocks.BIG_FIREWORK.get().defaultBlockState(),
                 poseStack, buffer, packedLight, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();

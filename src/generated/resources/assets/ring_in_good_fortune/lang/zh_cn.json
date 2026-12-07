@@ -32,5 +32,8 @@
   "entity.ring_in_good_fortune.thrown_snap_cracker": "摔炮",
   "item.ring_in_good_fortune.snap_cracker": "摔炮",
   "item.ring_in_good_fortune.sparkler": "仙女棒",
-  "itemGroup.ring_in_good_fortune.main": "年声送福"
+  "itemGroup.ring_in_good_fortune.main": "年声送福",
+  "message.ring_in_good_fortune.firework_aim.cancelled": "已取消烟花选中。",
+  "message.ring_in_good_fortune.firework_aim.confirmed": "已设定烟花方向。",
+  "message.ring_in_good_fortune.firework_aim.selected": "已选中烟花。朝预期方向看，再右键使用木棍。"
 }

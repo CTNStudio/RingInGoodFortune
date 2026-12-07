@@ -7,14 +7,17 @@ import io.github.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import io.github.ctnstudio.ringingoodfortune.util.entity.BasinHeadLandingUtil;
+import io.github.ctnstudio.ringingoodfortune.util.entity.TntBasinContact;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.IntArrayTag;
@@ -37,12 +40,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -59,17 +64,27 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     private static final String INVERTED_TAG = "Inverted";
     private static final String LAST_LAUNCHER_TAG = "LastLauncher";
     private static final String TRIED_HEAD_TARGETS_TAG = "TriedHeadTargets";
+    private static final String TNT_SUPPORT_TAG = "TntSupport";
+    private static final String TNT_SUPPORT_OFFSET_TAG = "TntSupportOffset";
+    private static final int TNT_RESTORE_GRACE_TICKS = 2;
+    private static final double TNT_CONTACT_TOLERANCE = 0.06;
+    private static final double TNT_POSITION_EPSILON_SQR = 1.0E-8;
 
     private static final EntityDataAccessor<Boolean> IS_BUCKET = SynchedEntityData.defineId(
             FlyingBasinEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> INVERTED = SynchedEntityData.defineId(
             FlyingBasinEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Optional<UUID>> TNT_SUPPORT = SynchedEntityData.defineId(
+            FlyingBasinEntity.class, EntityDataSerializers.OPTIONAL_UUID);
 
     @Nullable
     private UUID lastLauncher;
     private long lastLaunchTick = -10L;
     private long releaseTick = Long.MIN_VALUE;
     private boolean releasingForBlast;
+    private @Nullable UUID tntSupport;
+    private @Nullable Vec3 lastTntTop;
+    private int tntRestoreGrace;
     private final Set<UUID> triedHeadTargets = new HashSet<>();
     private final Map<UUID, Long> recentImpactHits = new HashMap<>();
 
@@ -113,7 +128,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     @Override
     protected boolean skipsFreePropPhysics() {
-        return isFireworkCarried() || getVehicle() instanceof PrimedTnt || wasReleasedThisTick();
+        return isFireworkCarried() || tntSupport != null || getVehicle() instanceof PrimedTnt || wasReleasedThisTick();
     }
 
     public boolean needsMotionSampling() {
@@ -136,8 +151,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     @Override
     public Vec3 getVehicleAttachmentPoint(Entity vehicle) {
-        if (vehicle instanceof PrimedTnt tnt) {
-            return tnt.getPassengerRidingPosition(this).subtract(tntTopPosition(tnt));
+        if (vehicle instanceof PrimedTnt legacy) {
+            return legacy.getPassengerRidingPosition(this).subtract(tntTopPosition(legacy));
         }
         return super.getVehicleAttachmentPoint(vehicle);
     }
@@ -146,7 +161,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     public void removeVehicle() {
         Entity vehicle = getVehicle();
         super.removeVehicle();
-        if (vehicle instanceof PrimedTnt tnt && getVehicle() != tnt && !isRemoved()
+        if (vehicle instanceof PrimedTnt tnt && tnt.isRemoved() && getVehicle() != tnt && !isRemoved()
                 && level() instanceof ServerLevel server && tnt.level() == server
                 && tnt.getRemovalReason() != RemovalReason.UNLOADED_TO_CHUNK
                 && server.hasChunkAt(tnt.blockPosition())) {
@@ -158,6 +173,130 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
 
     public static Vec3 tntTopPosition(PrimedTnt tnt) {
         return BasinHeadLandingUtil.topCenter(EntityContactBoxes.at(tnt));
+    }
+
+    public static boolean hasTntBasin(ServerLevel server, PrimedTnt tnt) {
+        return tnt.getPassengers().stream().anyMatch(FlyingBasinEntity.class::isInstance)
+                || !supportedBasins(server, tnt).isEmpty();
+    }
+
+    public boolean trySupportOnTnt(ServerLevel server, PrimedTnt tnt) {
+        if (isRemoved() || isPassenger() || level() != server || tnt.level() != server || !tnt.isAlive()
+                || hasTntBasin(server, tnt)) {
+            return false;
+        }
+        setTntSupport(tnt.getUUID());
+        lastTntTop = tntTopPosition(tnt);
+        tntRestoreGrace = 0;
+        setDeltaMovement(Vec3.ZERO);
+        setAirborne(false);
+        return true;
+    }
+
+    public static void updateTntBasins(ServerLevel server, PrimedTnt tnt) {
+        for (FlyingBasinEntity basin : supportedBasins(server, tnt)) {
+            basin.followTnt(server, tnt);
+        }
+    }
+
+    private static List<FlyingBasinEntity> supportedBasins(ServerLevel server, PrimedTnt tnt) {
+        AABB search = new AABB(new Vec3(tnt.xo, tnt.yo, tnt.zo), tnt.position()).inflate(1.5);
+        return server.getEntitiesOfClass(FlyingBasinEntity.class, search,
+                basin -> basin.isAlive() && tnt.getUUID().equals(basin.tntSupport));
+    }
+
+    private void refreshTntSupport(ServerLevel server) {
+        if (getVehicle() instanceof PrimedTnt legacy && legacy.isAlive()) {
+            stopRiding();
+            if (getVehicle() == null && trySupportOnTnt(server, legacy)) {
+                Vec3 top = tntTopPosition(legacy);
+                if (server.hasChunkAt(BlockPos.containing(top))) {
+                    setPos(top.x, top.y, top.z);
+                }
+            }
+        }
+        if (tntSupport == null) {
+            return;
+        }
+        if (server.getEntity(tntSupport) instanceof PrimedTnt tnt && tnt.isAlive()) {
+            if (lastTntTop == null) {
+                lastTntTop = tntTopPosition(tnt);
+                tntRestoreGrace = 0;
+            }
+            if (!canFollowTnt(tnt)) {
+                clearTntSupport();
+            }
+        } else if (tntRestoreGrace > 0) {
+            tntRestoreGrace--;
+        } else {
+            clearTntSupport();
+        }
+    }
+
+    public boolean isSupportedByTnt(PrimedTnt tnt) {
+        if (level().isClientSide) {
+            return entityData.get(TNT_SUPPORT).filter(tnt.getUUID()::equals).isPresent()
+                    && TntBasinContact.overlapsTopFootprint(EntityContactBoxes.at(this), tnt.getBoundingBox());
+        }
+        return tnt.getUUID().equals(tntSupport) && canFollowTnt(tnt);
+    }
+
+    private boolean canFollowTnt(PrimedTnt tnt) {
+        if (lastTntTop == null || getDeltaMovement().lengthSqr() >= RESTING_SPEED_SQR || isPassenger()) {
+            return false;
+        }
+        Vec3 top = tntTopPosition(tnt);
+        Vec3 priorTop = new Vec3(tnt.xo, tnt.yo + tnt.getBbHeight(), tnt.zo);
+        if (top.distanceToSqr(lastTntTop) > TNT_POSITION_EPSILON_SQR
+                && priorTop.distanceToSqr(lastTntTop) > TNT_POSITION_EPSILON_SQR) {
+            return false;
+        }
+        OrientedBox support = EntityContactBoxes.atOffset(tnt, lastTntTop.subtract(top));
+        OrientedBox basin = EntityContactBoxes.at(this);
+        OrientedBox bottom = BasinHeadLandingUtil.faceLayer(basin, false);
+        return Math.abs(bottom.bounds().minY - lastTntTop.y) <= TNT_CONTACT_TOLERANCE
+                && BasinHeadLandingUtil.riderZone(support, 0.0, TNT_CONTACT_TOLERANCE).intersects(bottom)
+                && TntBasinContact.overlapsTopFootprint(basin, tnt.getBoundingBox());
+    }
+
+    private void followTnt(ServerLevel server, PrimedTnt tnt) {
+        if (lastTntTop == null) {
+            lastTntTop = BasinHeadLandingUtil.bottomCenter(EntityContactBoxes.at(this));
+        }
+        if (!canFollowTnt(tnt)) {
+            clearTntSupport();
+            return;
+        }
+        Vec3 top = tntTopPosition(tnt);
+        Vec3 delta = top.subtract(lastTntTop);
+        Vec3 intended = position().add(delta);
+        if (!server.hasChunkAt(BlockPos.containing(intended))) {
+            clearTntSupport();
+            return;
+        }
+        if (delta.lengthSqr() > TNT_POSITION_EPSILON_SQR) {
+            move(MoverType.SELF, delta);
+            if (position().distanceToSqr(intended) > TNT_POSITION_EPSILON_SQR) {
+                clearTntSupport();
+                return;
+            }
+        }
+        lastTntTop = top;
+        if (tnt.isRemoved()) {
+            clearTntSupport();
+            inheritFireworkVelocity(tnt.getDeltaMovement());
+        }
+    }
+
+    private void clearTntSupport() {
+        setTntSupport(null);
+        lastTntTop = null;
+        tntRestoreGrace = 0;
+    }
+
+    private void setTntSupport(@Nullable UUID support) {
+        tntSupport = support;
+        entityData.set(TNT_SUPPORT, Optional.ofNullable(support));
     }
 
     public void onFireworkReleased(Vec3 velocity) {
@@ -196,6 +335,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
         super.defineSynchedData(builder);
         builder.define(IS_BUCKET, false);
         builder.define(INVERTED, true);
+        builder.define(TNT_SUPPORT, Optional.empty());
     }
 
     @Override
@@ -230,6 +370,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
             }
         }
         if (!isFireworkCarried() && !wasReleasedThisTick()) {
+            clearTntSupport();
             tryLaunchFromBlast(blastPos, launcher, power, null);
         }
     }
@@ -277,8 +418,11 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
     @Override
     public void tick() {
         Level startLevel = level();
-        if (startLevel instanceof ServerLevel server && needsMotionSampling()) {
-            EntityMotionEvents.activate(server);
+        if (startLevel instanceof ServerLevel server) {
+            refreshTntSupport(server);
+            if (needsMotionSampling()) {
+                EntityMotionEvents.activate(server);
+            }
         }
         Vec3 startPosition = position();
         Vec3 startVelocity = getDeltaMovement();
@@ -424,6 +568,15 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
         setBucket(tag.getBoolean(IS_BUCKET_TAG));
         setInverted(tag.getBoolean(INVERTED_TAG));
         lastLauncher = tag.hasUUID(LAST_LAUNCHER_TAG) ? tag.getUUID(LAST_LAUNCHER_TAG) : null;
+        clearTntSupport();
+        if (tag.hasUUID(TNT_SUPPORT_TAG)) {
+            setTntSupport(tag.getUUID(TNT_SUPPORT_TAG));
+            tntRestoreGrace = TNT_RESTORE_GRACE_TICKS;
+            if (tag.contains(TNT_SUPPORT_OFFSET_TAG, Tag.TAG_COMPOUND)) {
+                CompoundTag offset = tag.getCompound(TNT_SUPPORT_OFFSET_TAG);
+                lastTntTop = position().add(offset.getDouble("X"), offset.getDouble("Y"), offset.getDouble("Z"));
+            }
+        }
         triedHeadTargets.clear();
         for (Tag entry : tag.getList(TRIED_HEAD_TARGETS_TAG, Tag.TAG_INT_ARRAY)) {
             if (entry instanceof IntArrayTag uuid && uuid.size() == 4) {
@@ -437,6 +590,17 @@ public class FlyingBasinEntity extends PhysicsPropEntity {
         super.addAdditionalSaveData(tag);
         tag.putBoolean(IS_BUCKET_TAG, isBucket());
         tag.putBoolean(INVERTED_TAG, isInverted());
+        if (tntSupport != null) {
+            tag.putUUID(TNT_SUPPORT_TAG, tntSupport);
+            if (lastTntTop != null) {
+                Vec3 offset = lastTntTop.subtract(position());
+                CompoundTag savedOffset = new CompoundTag();
+                savedOffset.putDouble("X", offset.x);
+                savedOffset.putDouble("Y", offset.y);
+                savedOffset.putDouble("Z", offset.z);
+                tag.put(TNT_SUPPORT_OFFSET_TAG, savedOffset);
+            }
+        }
         if (lastLauncher != null) {
             tag.putUUID(LAST_LAUNCHER_TAG, lastLauncher);
         }

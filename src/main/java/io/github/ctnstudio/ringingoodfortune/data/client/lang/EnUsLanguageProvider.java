@@ -4,6 +4,7 @@ import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.api.creative.CreativeTabLayout;
 import io.github.ctnstudio.ringingoodfortune.data.server.advancement.ModAdvancementProvider;
+import io.github.ctnstudio.ringingoodfortune.events.FireworkAimEvents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCreativeModeTabs;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
@@ -18,6 +19,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
+        add(FireworkAimEvents.SELECTED_KEY, "Firework selected. Look where it should launch and use the stick again.");
+        add(FireworkAimEvents.CONFIRMED_KEY, "Firework direction set.");
+        add(FireworkAimEvents.CANCELLED_KEY, "Firework selection cleared.");
         add(ModBlocks.FIRECRACKER.get(), "Small Firecracker");
         add(ModBlocks.FESTIVAL_FIREWORK.get(), "Festival Firework");
         add(ModBlocks.BIG_FIREWORK.get(), "Big Firework");

@@ -5,6 +5,8 @@ import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
+import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FireworkFlightUtil;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -21,7 +23,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -32,9 +33,9 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
     public static final int DEFAULT_FUSE_TICKS = 20;
     public static final int MAX_FLIGHT_TICKS = 45;
     private static final double PASSENGER_OFFSET_Y = 0.95;
-    private static final double LAUNCH_SPEED_Y = 0.85;
-    private static final double ACCELERATION_Y = 0.03;
-    private static final double MAX_SPEED_Y = 1.45;
+    private static final double LAUNCH_SPEED = 0.85;
+    private static final double ACCELERATION = 0.03;
+    private static final double MAX_SPEED = 1.45;
     private static final double RENDER_DISTANCE_SQR = 16384.0;
     private static final String IGNITED_TAG = "Ignited";
     private static final String FUSE_TICKS_TAG = "FuseTicks";
@@ -76,6 +77,7 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
     }
 
     public void ignite(@Nullable UUID owner) {
+        freezePhysicsRotation();
         this.ownerUuid = owner;
         entityData.set(IGNITED, true);
         setFuseTicks(DEFAULT_FUSE_TICKS);
@@ -111,7 +113,10 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity entity, EntityDimensions dimensions, float partialTick) {
-        return new Vec3(0.0, PASSENGER_OFFSET_Y, 0.0);
+        double pivot = EntityContactBoxes.pivotY(this);
+        Vec3 localOffset = new Vec3(0.0, PASSENGER_OFFSET_Y - pivot, 0.0);
+        return EntityContactBoxes.localToWorldVector(this, localOffset, partialTick)
+                .add(0.0, pivot + EntityContactBoxes.renderOffsetY(this, partialTick), 0.0);
     }
 
     @Override
@@ -132,11 +137,18 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (!isIgnited()) {
+            InteractionResult aim = aimWithStick(player, hand);
+            if (aim.consumesAction()) {
+                return aim;
+            }
+        }
         if (FuseIgnitionUtil.isIgniter(stack)) {
             if (isIgnited()) {
                 return InteractionResult.PASS;
             }
             if (level() instanceof ServerLevel server) {
+                aimOnSneakUse(player);
                 ignite(player.getUUID());
                 FuseIgnitionUtil.consumeIgniter(player, hand, stack);
                 server.playSound(null, getX(), getY(), getZ(), SoundEvents.TNT_PRIMED,
@@ -208,25 +220,22 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
 
         if (level().isClientSide) {
             spawnFlightExhaust();
+            return;
         }
 
-        Vec3 velocity = getDeltaMovement();
-        double nextY = Math.min(velocity.y + ACCELERATION_Y, MAX_SPEED_Y);
-        setDeltaMovement(0.0, nextY, 0.0);
         if (level() instanceof ServerLevel server) {
+            setDeltaMovement(FireworkFlightUtil.accelerate(flightDirection(), getDeltaMovement(), ACCELERATION, MAX_SPEED));
             boolean caughtBasin = moveInFlight(server, getDeltaMovement());
             int nextFlight = getFlightTicks() + 1;
             setFlightTicks(nextFlight);
-            if (nextFlight >= MAX_FLIGHT_TICKS || (verticalCollision && !verticalCollisionBelow && !caughtBasin)) {
+            if (nextFlight >= MAX_FLIGHT_TICKS || ((horizontalCollision || verticalCollision) && !caughtBasin)) {
                 explode(server);
             }
-        } else {
-            move(MoverType.SELF, getDeltaMovement());
         }
     }
 
     private void launch(ServerLevel server) {
-        setDeltaMovement(0.0, LAUNCH_SPEED_Y, 0.0);
+        setDeltaMovement(flightDirection().scale(LAUNCH_SPEED));
         this.hasImpulse = true;
         this.hurtMarked = true;
         server.playSound(null, getX(), getY(), getZ(), SoundEvents.FIREWORK_ROCKET_LAUNCH,
@@ -240,10 +249,7 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
         server.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_TWINKLE,
                 SoundSource.AMBIENT, 4.0F, 1.0F);
 
-        server.sendParticles(ParticleTypes.FLASH, pos.x, pos.y + 0.5, pos.z, 2, 0.2, 0.2, 0.2, 0.0);
-        server.sendParticles(ParticleTypes.EXPLOSION, pos.x, pos.y + 0.5, pos.z, 4, 0.6, 0.6, 0.6, 0.05);
-        server.sendParticles(ParticleTypes.FIREWORK, pos.x, pos.y + 0.5, pos.z, 80, 0.5, 0.5, 0.5, 0.55);
-        server.sendParticles(ParticleTypes.FLAME, pos.x, pos.y + 0.5, pos.z, 32, 0.4, 0.4, 0.4, 0.2);
+        sendBurstVisual(server, barrelPoint(0.5), true);
 
         FirecrackerExplosion.burst(server, pos, this, ownerUuid);
         for (Entity passenger : getPassengers()) {
@@ -256,31 +262,31 @@ public class RideableFireworkEntity extends FireworkCarrierEntity {
     }
 
     private void spawnCountdownSparks() {
+        Vec3 bottom = barrelPoint(0.1);
+        Vec3 axis = flightDirection();
         for (int i = 0; i < 3; i++) {
-            double offsetX = (random.nextDouble() - 0.5) * 0.4;
-            double offsetZ = (random.nextDouble() - 0.5) * 0.4;
-            level().addParticle(ParticleTypes.FLAME, getX() + offsetX, getY() + 0.1, getZ() + offsetZ,
-                    offsetX * 0.18, 0.05 + random.nextDouble() * 0.06, offsetZ * 0.18);
+            Vec3 offset = EntityContactBoxes.localToWorldVector(this,
+                    new Vec3((random.nextDouble() - 0.5) * 0.4, 0.0, (random.nextDouble() - 0.5) * 0.4), 1.0F);
+            addLocalParticle(ParticleTypes.FLAME, bottom.add(offset), axis.scale(0.05 + random.nextDouble() * 0.06)
+                    .add(offset.scale(0.18)));
         }
-        level().addParticle(ParticleTypes.SMOKE, getX(), getY() + 0.15, getZ(),
-                (random.nextDouble() - 0.5) * 0.06, 0.05, (random.nextDouble() - 0.5) * 0.06);
+        addLocalParticle(ParticleTypes.SMOKE, bottom, axis.scale(0.05));
         if (tickCount % 2 == 0) {
-            level().addParticle(ParticleTypes.FIREWORK, getX(), getY() + 0.95, getZ(),
-                    (random.nextDouble() - 0.5) * 0.1, 0.12, (random.nextDouble() - 0.5) * 0.1);
+            addLocalParticle(ParticleTypes.FIREWORK, barrelPoint(0.95), axis.scale(0.12));
         }
     }
 
     private void spawnFlightExhaust() {
+        Vec3 bottom = barrelPoint(-0.06);
+        Vec3 axis = flightDirection();
+        Vec3 exhaust = FireworkFlightUtil.exhaust(axis, 0.43);
         for (int i = 0; i < 4; i++) {
-            level().addParticle(ParticleTypes.FIREWORK, getX(), getY(), getZ(),
-                    random.nextGaussian() * 0.08, -getDeltaMovement().y * 0.5, random.nextGaussian() * 0.08);
+            addLocalParticle(ParticleTypes.FIREWORK, bottom, exhaust.add(exhaustSpread(0.04)));
         }
         for (int i = 0; i < 2; i++) {
-            level().addParticle(ParticleTypes.FLAME, getX(), getY(), getZ(),
-                    (random.nextDouble() - 0.5) * 0.1, -0.25, (random.nextDouble() - 0.5) * 0.1);
+            addLocalParticle(ParticleTypes.FLAME, bottom, FireworkFlightUtil.exhaust(axis, 0.25));
         }
-        level().addParticle(ParticleTypes.LARGE_SMOKE, getX(), getY() - 0.1, getZ(),
-                (random.nextDouble() - 0.5) * 0.05, -0.15, (random.nextDouble() - 0.5) * 0.05);
+        addLocalParticle(ParticleTypes.LARGE_SMOKE, bottom, FireworkFlightUtil.exhaust(axis, 0.15));
     }
 
     @Override

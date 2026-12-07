@@ -32,5 +32,8 @@
   "entity.ring_in_good_fortune.thrown_snap_cracker": "Snap Cracker",
   "item.ring_in_good_fortune.snap_cracker": "Snap Cracker",
   "item.ring_in_good_fortune.sparkler": "Sparkler",
-  "itemGroup.ring_in_good_fortune.main": "Ring in Good Fortune"
+  "itemGroup.ring_in_good_fortune.main": "Ring in Good Fortune",
+  "message.ring_in_good_fortune.firework_aim.cancelled": "Firework selection cleared.",
+  "message.ring_in_good_fortune.firework_aim.confirmed": "Firework direction set.",
+  "message.ring_in_good_fortune.firework_aim.selected": "Firework selected. Look where it should launch and use the stick again."
 }

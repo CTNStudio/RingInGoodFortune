@@ -22,6 +22,7 @@ import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerSched
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import io.github.ctnstudio.ringingoodfortune.util.entity.BasinHeadLandingUtil;
+import io.github.ctnstudio.ringingoodfortune.util.entity.TntBasinContact;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -182,14 +183,18 @@ public class FirecrackerWorldEvents {
         Player player = event.getEntity();
         ItemStack stack = event.getItemStack();
         if (!player.isShiftKeyDown() || !isBasinItem(stack) || !(event.getTarget() instanceof PrimedTnt tnt)
-                || tnt.getType() != EntityType.TNT || !tnt.isAlive()
-                || event.getLocalPos().y < tnt.getBbHeight() - 0.06) {
+                || tnt.getType() != EntityType.TNT || !tnt.isAlive()) {
+            return;
+        }
+        Vec3 eye = player.getEyePosition();
+        Vec3 end = eye.add(player.getViewVector(1.0F).scale(player.entityInteractionRange()));
+        if (!TntBasinContact.entersTop(tnt.getBoundingBox(), eye, end)) {
             return;
         }
 
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
-        if (event.getLevel() instanceof ServerLevel server && !tnt.isVehicle()) {
+        if (event.getLevel() instanceof ServerLevel server && !FlyingBasinEntity.hasTntBasin(server, tnt)) {
             spawnBasin(server, player, stack, FlyingBasinEntity.tntTopPosition(tnt), tnt);
         }
     }
@@ -259,8 +264,7 @@ public class FirecrackerWorldEvents {
         if (!server.addFreshEntity(basin) || basin.isRemoved()) {
             return;
         }
-        if (tnt != null && (!tnt.isAlive() || tnt.isVehicle() || !basin.startRiding(tnt)
-                || basin.isRemoved() || !tnt.isAlive() || basin.getVehicle() != tnt || !tnt.hasPassenger(basin))) {
+        if (tnt != null && !basin.trySupportOnTnt(server, tnt)) {
             basin.discard();
             return;
         }
@@ -301,6 +305,9 @@ public class FirecrackerWorldEvents {
         }
 
         Explosion explosion = event.getExplosion();
+        if (explosion.getDirectSourceEntity() instanceof PrimedTnt tnt) {
+            FlyingBasinEntity.updateTntBasins(server, tnt);
+        }
         Vec3 center = explosion.center();
         float power = Math.max(1.2F, explosion.radius());
         double range = Math.max(3.5, explosion.radius() * 1.4);
@@ -393,6 +400,10 @@ public class FirecrackerWorldEvents {
 
     public static void itemTicked(EntityTickEvent.Post event) {
         EntityMotionEvents.afterEntityTick(event.getEntity());
+        if (event.getEntity() instanceof PrimedTnt tnt && tnt.level() instanceof ServerLevel server
+                && BasinHeadLandingEvents.hasProps(server)) {
+            FlyingBasinEntity.updateTntBasins(server, tnt);
+        }
         if (event.getEntity() instanceof ItemEntity item && item.level() instanceof ServerLevel level) {
             FirecrackerScheduler.itemTicked(level, item);
         }

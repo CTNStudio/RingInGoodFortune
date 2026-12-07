@@ -4,6 +4,7 @@ import io.github.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
 import java.util.LinkedHashSet;
 import java.util.function.Predicate;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -11,6 +12,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3d;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 public final class SnapCrackerHitSelection {
     private SnapCrackerHitSelection() {
@@ -50,10 +54,59 @@ public final class SnapCrackerHitSelection {
             double fraction = projectileStart.sweep(projectileEnd, targetStart, targetEnd);
             if (fraction < nearestFraction) {
                 nearestFraction = fraction;
-                nearest = new EntityHitResult(target, start.add(movement.scale(fraction)));
+                Vec3 projectilePosition = start.add(movement.scale(fraction));
+                Vec3 projectileCenter = projectileStart.center().lerp(projectileEnd.center(), fraction);
+                nearest = new SurfaceHit(target, projectilePosition,
+                        surfacePoint(targetStart, targetEnd, projectileCenter, fraction));
             }
         }
         return nearest == null ? block : nearest;
+    }
+
+    private static Vec3 surfacePoint(OrientedBox start, OrientedBox end, Vec3 point, double fraction) {
+        Vec3 center = start.center().lerp(end.center(), fraction);
+        Quaterniond basis = rotation(start).slerp(rotation(end), fraction);
+        Vec3 offset = point.subtract(center);
+        Vector3d local = basis.transformInverse(new Vector3d(offset.x, offset.y, offset.z));
+        Vec3 half = start.halfExtents();
+        if (Math.abs(local.x) <= half.x && Math.abs(local.y) <= half.y && Math.abs(local.z) <= half.z) {
+            double xDepth = half.x - Math.abs(local.x);
+            double yDepth = half.y - Math.abs(local.y);
+            double zDepth = half.z - Math.abs(local.z);
+            if (xDepth <= yDepth && xDepth <= zDepth) {
+                local.x = Math.copySign(half.x, local.x);
+            } else if (yDepth <= zDepth) {
+                local.y = Math.copySign(half.y, local.y);
+            } else {
+                local.z = Math.copySign(half.z, local.z);
+            }
+        } else {
+            local.set(Mth.clamp(local.x, -half.x, half.x), Mth.clamp(local.y, -half.y, half.y),
+                    Mth.clamp(local.z, -half.z, half.z));
+        }
+        basis.transform(local);
+        return center.add(local.x, local.y, local.z);
+    }
+
+    private static Quaterniond rotation(OrientedBox box) {
+        Vec3 xAxis = box.axisX();
+        Vec3 yAxis = box.axisY();
+        Vec3 zAxis = xAxis.cross(yAxis);
+        return new Quaterniond().setFromNormalized(new Matrix3d(
+                xAxis.x, xAxis.y, xAxis.z, yAxis.x, yAxis.y, yAxis.z, zAxis.x, zAxis.y, zAxis.z)).normalize();
+    }
+
+    public static final class SurfaceHit extends EntityHitResult {
+        private final Vec3 surfacePosition;
+
+        private SurfaceHit(Entity target, Vec3 projectilePosition, Vec3 surfacePosition) {
+            super(target, projectilePosition);
+            this.surfacePosition = surfacePosition;
+        }
+
+        public Vec3 surfacePosition() {
+            return surfacePosition;
+        }
     }
 
     private static OrientedBox translate(OrientedBox box, Vec3 movement) {

@@ -6,7 +6,6 @@ import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFire
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -26,8 +25,7 @@ public final class EntityContactBoxes {
     }
 
     public static OrientedBox at(Entity entity, float partialTick) {
-        Vec3 position = new Vec3(entity.xo, entity.yo, entity.zo).lerp(entity.position(), partialTick);
-        return at(entity, position, partialTick);
+        return at(entity, position(entity, partialTick), partialTick);
     }
 
     public static OrientedBox atOffset(Entity entity, Vec3 offset) {
@@ -35,51 +33,91 @@ public final class EntityContactBoxes {
     }
 
     private static OrientedBox at(Entity entity, Vec3 position, float partialTick) {
-        if (entity instanceof ThrownFirecracker firecracker) {
-            return propBox(firecracker, position, partialTick, 2, 4, 4, 12, false);
-        }
-
-        if (entity instanceof FestivalFireworkEntity firework) {
-            return propBox(firework, position, partialTick, 5, 6, 10, 6, false);
-        }
-
-        if (entity instanceof RideableFireworkEntity firework) {
-            return propBox(firework, position, partialTick, 7.5, 10, 15, 10, false);
-        }
-
-        if (entity instanceof FlyingBasinEntity basin) {
-            return propBox(basin, position, partialTick, 3, 12, 6, 12, basin.isInverted());
+        if (entity instanceof PhysicsPropEntity prop) {
+            PropLayout layout = layout(prop);
+            if (layout != null) {
+                Quaternionf rotation = rotation(prop, partialTick);
+                Vec3 localCenter = new Vec3(0.0, layout.halfExtents.y, 0.0);
+                Vec3 center = transformPosition(prop, localCenter, position, layout.pivotY, partialTick, rotation);
+                return orientedBox(center, layout.halfExtents, rotation);
+            }
         }
 
         AABB bounds = entity.getBoundingBox().move(position.subtract(entity.position()));
-        if (entity instanceof ThrownSnapCracker) {
-            float yaw = -Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
-            float pitch = Mth.rotLerp(partialTick, entity.xRotO, entity.getXRot());
+        if (entity instanceof ThrownSnapCracker snap) {
             return orientedBox(bounds.getCenter(), new Vec3(bounds.getXsize(), bounds.getYsize(), bounds.getZsize())
-                    .scale(0.5), rotation(yaw, pitch, 0.0F));
+                    .scale(0.5), snap.getFlightRotation(partialTick));
         }
 
         return OrientedBox.fromAabb(bounds);
     }
 
-    private static OrientedBox propBox(PhysicsPropEntity prop, Vec3 position, float partialTick,
-            double pivot, double width, double height, double depth, boolean inverted) {
-        Quaternionf rotation = rotation(prop.getRenderRotY(partialTick), prop.getRenderRotX(partialTick),
-                prop.getRenderRotZ(partialTick));
-        if (inverted) {
+    public static Quaternionf rotation(PhysicsPropEntity prop, float partialTick) {
+        Quaternionf rotation = prop.getPhysicsRotation(partialTick);
+        if (prop instanceof FlyingBasinEntity basin && basin.isInverted()) {
             rotation.rotateZ((float) Math.PI);
         }
 
-        Vec3 halfExtents = new Vec3(width, height, depth).scale(MODEL_UNIT * 0.5);
-        double pivotY = pivot * MODEL_UNIT;
-        Vec3 center = position.add(0.0, pivotY, 0.0)
-                .add(axis(rotation, new Vector3f(0.0F, 1.0F, 0.0F)).scale(halfExtents.y - pivotY));
-        return orientedBox(center, halfExtents, rotation);
+        return rotation;
     }
 
-    private static Quaternionf rotation(float yaw, float pitch, float roll) {
-        return new Quaternionf().rotationYXZ((float) Math.toRadians(yaw), (float) Math.toRadians(pitch),
-                (float) Math.toRadians(roll));
+    public static double pivotY(PhysicsPropEntity prop) {
+        PropLayout layout = layout(prop);
+        return layout == null ? prop.getBbHeight() * 0.5 : layout.pivotY;
+    }
+
+    public static double renderOffsetY(PhysicsPropEntity prop, float partialTick) {
+        return prop.getContactGroundOffset(partialTick);
+    }
+
+    public static Vec3 localToWorldPosition(PhysicsPropEntity prop, Vec3 local, float partialTick) {
+        return transformPosition(prop, local, position(prop, partialTick), pivotY(prop), partialTick,
+                rotation(prop, partialTick));
+    }
+
+    public static Vec3 localToWorldVector(PhysicsPropEntity prop, Vec3 local, float partialTick) {
+        return axis(rotation(prop, partialTick), new Vector3f((float) local.x, (float) local.y, (float) local.z));
+    }
+
+    private static Vec3 transformPosition(PhysicsPropEntity prop, Vec3 local, Vec3 position, double pivotY,
+            float partialTick, Quaternionf rotation) {
+        Vec3 relative = axis(rotation, new Vector3f((float) local.x, (float) (local.y - pivotY), (float) local.z));
+        return position.add(0.0, pivotY + renderOffsetY(prop, partialTick), 0.0).add(relative);
+    }
+
+    private static Vec3 position(Entity entity, float partialTick) {
+        return new Vec3(entity.xo, entity.yo, entity.zo).lerp(entity.position(), partialTick);
+    }
+
+    private static PropLayout layout(PhysicsPropEntity prop) {
+        if (prop instanceof ThrownFirecracker) {
+            return PropLayout.FIRECRACKER;
+        }
+
+        if (prop instanceof FestivalFireworkEntity) {
+            return PropLayout.FESTIVAL_FIREWORK;
+        }
+
+        if (prop instanceof RideableFireworkEntity) {
+            return PropLayout.RIDEABLE_FIREWORK;
+        }
+
+        return prop instanceof FlyingBasinEntity ? PropLayout.BASIN : null;
+    }
+
+    private enum PropLayout {
+        FIRECRACKER(2, 4, 4, 12),
+        FESTIVAL_FIREWORK(5, 6, 10, 6),
+        RIDEABLE_FIREWORK(7.5, 10, 15, 10),
+        BASIN(3, 12, 6, 12);
+
+        private final double pivotY;
+        private final Vec3 halfExtents;
+
+        PropLayout(double pivot, double width, double height, double depth) {
+            this.pivotY = pivot * MODEL_UNIT;
+            this.halfExtents = new Vec3(width, height, depth).scale(MODEL_UNIT * 0.5);
+        }
     }
 
     private static OrientedBox orientedBox(Vec3 center, Vec3 halfExtents, Quaternionf rotation) {

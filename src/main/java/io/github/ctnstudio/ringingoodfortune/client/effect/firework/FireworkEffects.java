@@ -1,0 +1,80 @@
+package io.github.ctnstudio.ringingoodfortune.client.effect.firework;
+
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
+import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FireworkFlightUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+public final class FireworkEffects {
+    private static final double VANILLA_RANGE_SQUARED = 32.0 * 32.0;
+    private static final double MAX_OUTLINE_RANGE_SQUARED = 96.0 * 96.0;
+
+    private FireworkEffects() {}
+
+    public static void tickDistantExhaust(Entity entity) {
+        if (!entity.level().isClientSide() || !(entity instanceof FireworkCarrierEntity firework)
+                || !firework.isIgnited() || firework.getFuseTicks() != 0 || (firework.tickCount + firework.getId()) % 4 != 0) {
+            return;
+        }
+        boolean large = firework instanceof RideableFireworkEntity;
+        Vec3 bottom = EntityContactBoxes.localToWorldPosition(firework, new Vec3(0.0, large ? -0.06 : -0.04, 0.0), 1.0F);
+        if (!inDistantRange(cameraDistanceSquared(bottom))) {
+            return;
+        }
+        Vec3 axis = FireworkFlightUtil.direction(EntityContactBoxes.rotation(firework, 1.0F));
+        Vec3 velocity = FireworkFlightUtil.exhaust(axis, large ? 0.43 : 0.32);
+        firework.level().addParticle(ParticleTypes.FIREWORK, true, bottom.x, bottom.y, bottom.z,
+                velocity.x, velocity.y, velocity.z);
+    }
+
+    public static void burst(Level level, Vec3 center, boolean large) {
+        if (!level.isClientSide()) {
+            return;
+        }
+        level.addParticle(ParticleTypes.FLASH, center.x, center.y, center.z, 0.0, 0.0, 0.0);
+        if (large) {
+            radial(level, center, ParticleTypes.EXPLOSION, 4, 0.6, 0.05, false);
+        }
+        double distanceSquared = cameraDistanceSquared(center);
+        int distantSparks = distantSparkCount(distanceSquared, large);
+        if (distanceSquared <= VANILLA_RANGE_SQUARED) {
+            radial(level, center, ParticleTypes.FIREWORK, large ? 80 : 40, large ? 0.5 : 0.25,
+                    large ? 0.55 : 0.35, false);
+        } else if (distantSparks > 0) {
+            radial(level, center, ParticleTypes.FIREWORK, distantSparks, large ? 0.5 : 0.25,
+                    large ? 0.55 : 0.35, true);
+        }
+        radial(level, center, ParticleTypes.FLAME, large ? 32 : 18, large ? 0.4 : 0.2,
+                large ? 0.2 : 0.12, false);
+    }
+
+    private static int distantSparkCount(double distanceSquared, boolean large) {
+        return inDistantRange(distanceSquared) ? (large ? 18 : 12) : 0;
+    }
+
+    private static boolean inDistantRange(double distanceSquared) {
+        return distanceSquared > VANILLA_RANGE_SQUARED && distanceSquared <= MAX_OUTLINE_RANGE_SQUARED;
+    }
+
+    private static double cameraDistanceSquared(Vec3 position) {
+        return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(position);
+    }
+
+    private static void radial(Level level, Vec3 center, ParticleOptions particle, int count, double spread,
+                               double speed, boolean force) {
+        RandomSource random = level.getRandom();
+        for (int index = 0; index < count; index++) {
+            Vec3 direction = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize();
+            Vec3 position = center.add(direction.scale(random.nextDouble() * spread));
+            Vec3 velocity = direction.scale(speed * (0.5 + random.nextDouble()));
+            level.addParticle(particle, force, position.x, position.y, position.z, velocity.x, velocity.y, velocity.z);
+        }
+    }
+}

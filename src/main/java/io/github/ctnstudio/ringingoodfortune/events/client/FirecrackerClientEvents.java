@@ -2,34 +2,44 @@ package io.github.ctnstudio.ringingoodfortune.events.client;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.client.effect.firecracker.FirecrackerEffects;
+import io.github.ctnstudio.ringingoodfortune.client.effect.firework.FireworkEffects;
 import io.github.ctnstudio.ringingoodfortune.client.render.blockentity.FirecrackerBlockEntityRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.FestivalFireworkRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.FlyingBasinRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.RideableFireworkRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.ThrownFirecrackerRenderer;
+import io.github.ctnstudio.ringingoodfortune.client.render.entity.ThrownSnapCrackerRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.hud.BasinOverlay;
 import io.github.ctnstudio.ringingoodfortune.client.render.item.FirecrackerFuseBar;
 import io.github.ctnstudio.ringingoodfortune.client.render.trajectory.FirecrackerTrajectoryPreview;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
 import io.github.ctnstudio.ringingoodfortune.events.FirecrackerWorldEvents;
+import io.github.ctnstudio.ringingoodfortune.events.FireworkAimEvents;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
+import io.github.ctnstudio.ringingoodfortune.network.clientbound.FireworkBurstPayload;
+import io.github.ctnstudio.ringingoodfortune.network.serverbound.FireworkAimPayload;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
-import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.IItemDecorator;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 @EventBusSubscriber(modid = RingInGoodFortune.MOD_ID, value = Dist.CLIENT)
@@ -46,6 +56,25 @@ public class FirecrackerClientEvents {
     public static void entityTick(EntityTickEvent.Post event) {
         FirecrackerWorldEvents.itemTicked(event);
         FirecrackerEffects.tickSparks(event.getEntity());
+        FireworkEffects.tickDistantExhaust(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void confirmFireworkAim(InputEvent.InteractionKeyMappingTriggered event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        var player = minecraft.player;
+        if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND || player == null) {
+            return;
+        }
+        if (player.isShiftKeyDown() && minecraft.hitResult instanceof EntityHitResult hit
+                && hit.getEntity() instanceof FireworkCarrierEntity firework && !firework.isIgnited()) {
+            return;
+        }
+        if (FireworkAimEvents.takeClientSelection(player)) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            PacketDistributor.sendToServer(new FireworkAimPayload(player.getYRot(), player.getXRot()));
+        }
     }
 
     @SubscribeEvent
@@ -57,6 +86,9 @@ public class FirecrackerClientEvents {
     public static void registerPayload(RegisterPayloadHandlersEvent event) {
         FirecrackerBurstPayload.register(event,
                 (payload, context) -> FirecrackerEffects.burst(context.player().level(), payload.position()));
+        FireworkBurstPayload.register(event, (payload, context) ->
+                FireworkEffects.burst(context.player().level(), payload.position(), payload.large()));
+        FireworkAimPayload.register(event);
     }
 
     @SubscribeEvent
@@ -79,7 +111,7 @@ public class FirecrackerClientEvents {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntityTypes.THROWN_FIRECRACKER.get(), ThrownFirecrackerRenderer::new);
-        event.registerEntityRenderer(ModEntityTypes.THROWN_SNAP_CRACKER.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.THROWN_SNAP_CRACKER.get(), ThrownSnapCrackerRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.FESTIVAL_FIREWORK.get(), FestivalFireworkRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.RIDEABLE_FIREWORK.get(), RideableFireworkRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.FLYING_BASIN.get(), FlyingBasinRenderer::new);

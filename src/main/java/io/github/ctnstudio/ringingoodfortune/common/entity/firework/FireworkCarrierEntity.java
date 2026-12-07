@@ -5,28 +5,131 @@ import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBas
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
 import io.github.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
+import io.github.ctnstudio.ringingoodfortune.events.FireworkAimEvents;
+import io.github.ctnstudio.ringingoodfortune.network.clientbound.FireworkBurstPayload;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import io.github.ctnstudio.ringingoodfortune.util.entity.BasinHeadLandingUtil;
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FireworkFlightUtil;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     private static final double CONTACT_MARGIN = 0.1;
+    private static final double MOUTH_CONTACT_DEPTH = 0.04;
+    private static final String MANUALLY_AIMED_TAG = "ManuallyAimed";
+    private boolean manuallyAimed;
 
     protected FireworkCarrierEntity(EntityType<? extends FireworkCarrierEntity> type, Level level) {
         super(type, level);
+    }
+
+    public abstract boolean isIgnited();
+
+    public abstract int getFuseTicks();
+
+    protected final InteractionResult aimWithStick(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || !player.isShiftKeyDown() || !player.getMainHandItem().is(Items.STICK)) {
+            return InteractionResult.PASS;
+        }
+        FireworkAimEvents.select(player, this);
+        return InteractionResult.sidedSuccess(level().isClientSide());
+    }
+
+    protected final void aimOnSneakUse(Player player) {
+        if (player.isShiftKeyDown()) {
+            aimBarrel(player.getLookAngle());
+        }
+    }
+
+    public final void aimBarrel(Vec3 direction) {
+        if (level() instanceof ServerLevel && !isIgnited()) {
+            manuallyAimed = true;
+            setAngularVelocity(0.0F, 0.0F, 0.0F);
+            setPhysicsRotation(FireworkFlightUtil.aim(direction));
+            refreshContactGroundOffsetAtRest();
+            FlyingBasinEntity basin = carriedBasin();
+            if (basin != null) {
+                positionRider(basin);
+            }
+        }
+    }
+
+    @Override
+    protected final boolean shouldAlignRestingRotation() {
+        return !manuallyAimed;
+    }
+
+    @Override
+    public void tick() {
+        if (manuallyAimed && level() instanceof ServerLevel && shouldSimulatePhysics()
+                && (isAirborne() || getAngVelX() != 0.0F || getAngVelY() != 0.0F || getAngVelZ() != 0.0F
+                || (!onGround() && getDeltaMovement().lengthSqr() > 0.0025))) {
+            manuallyAimed = false;
+        }
+        super.tick();
+    }
+
+    @Override
+    public boolean applyBlastImpulse(Vec3 position, float power, float upwardScale, float spinScale) {
+        boolean applied = super.applyBlastImpulse(position, power, upwardScale, spinScale);
+        if (applied) {
+            manuallyAimed = false;
+        }
+        return applied;
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        manuallyAimed = tag.getBoolean(MANUALLY_AIMED_TAG);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean(MANUALLY_AIMED_TAG, manuallyAimed);
+    }
+
+    protected final Vec3 flightDirection() {
+        return FireworkFlightUtil.direction(EntityContactBoxes.rotation(this, 1.0F));
+    }
+
+    protected final Vec3 barrelPoint(double height) {
+        return EntityContactBoxes.localToWorldPosition(this, new Vec3(0.0, height, 0.0), 1.0F);
+    }
+
+    protected final void addLocalParticle(ParticleOptions particle, Vec3 origin, Vec3 velocity) {
+        level().addParticle(particle, origin.x, origin.y, origin.z, velocity.x, velocity.y, velocity.z);
+    }
+
+    protected final Vec3 exhaustSpread(double amount) {
+        return EntityContactBoxes.localToWorldVector(this,
+                new Vec3(random.nextGaussian() * amount, 0.0, random.nextGaussian() * amount), 1.0F);
+    }
+
+    protected final void sendBurstVisual(ServerLevel server, Vec3 position, boolean large) {
+        PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(BlockPos.containing(position)),
+                new FireworkBurstPayload(position, large));
     }
 
     public final boolean replaceBlockAndClaimBasin(ServerLevel server, BlockPos pos, BlockState original) {
@@ -52,9 +155,9 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
             return;
         }
         OrientedBox carrierBox = EntityContactBoxes.at(this);
-        OrientedBox top = BasinHeadLandingUtil.riderZone(carrierBox, -0.05, CONTACT_MARGIN);
+        OrientedBox top = mouthZone(carrierBox);
         if (blockTop != null) {
-            double difference = blockTop.getY() - BasinHeadLandingUtil.topCenter(carrierBox).y;
+            double difference = blockTop.getY() - mouthCenter(carrierBox).y;
             OrientedBox originalTop = BasinHeadLandingUtil.shifted(top, new Vec3(0.0, difference, 0.0));
             if (catchBasin(server, originalTop, originalTop)) {
                 return;
@@ -78,10 +181,11 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
 
     protected final boolean moveInFlight(ServerLevel server, Vec3 movement) {
         Vec3 oldPosition = position();
-        OrientedBox oldTop = BasinHeadLandingUtil.riderZone(EntityContactBoxes.at(this), -0.05, CONTACT_MARGIN);
+        OrientedBox oldTop = mouthZone(EntityContactBoxes.at(this));
         move(MoverType.SELF, movement);
-        OrientedBox newTop = BasinHeadLandingUtil.riderZone(EntityContactBoxes.at(this), -0.05, CONTACT_MARGIN);
-        if (movement.y <= 0.0 || newTop.center().y < oldTop.center().y || carriedBasin() != null
+        OrientedBox newTop = mouthZone(EntityContactBoxes.at(this));
+        Vec3 axis = oldTop.axisY();
+        if (movement.dot(axis) <= 0.0 || newTop.center().subtract(oldTop.center()).dot(axis) < 0.0 || carriedBasin() != null
                 || level() != server || !BasinHeadLandingEvents.isContinuous(this, oldPosition)) {
             return false;
         }
@@ -95,9 +199,14 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
                 }
             });
         }
-        if (caught && verticalCollision && !verticalCollisionBelow) {
-            Vec3 velocity = getDeltaMovement();
-            setDeltaMovement(velocity.x, movement.y, velocity.z);
+        if (caught && (horizontalCollision || verticalCollision)) {
+            Vec3 remainder = movement.subtract(position().subtract(oldPosition));
+            AABB remainingPath = getBoundingBox().expandTowards(remainder);
+            if (server.getBlockCollisions(this, remainingPath).iterator().hasNext()
+                    || !server.noCollision(this, getBoundingBox().move(remainder))) {
+                return false;
+            }
+            setDeltaMovement(movement);
         }
         return caught;
     }
@@ -131,7 +240,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
             return topEnd.intersects(bottomEnd) ? 1.0 : Double.POSITIVE_INFINITY;
         }
         OrientedBox bottomStart = BasinHeadLandingUtil.faceLayer(basinStart, false);
-        Vec3 up = BasinHeadLandingUtil.upAxis(topStart);
+        Vec3 up = topStart.axisY();
         double startGap = bottomStart.center().subtract(topStart.center()).dot(up);
         double endGap = bottomEnd.center().subtract(topEnd.center()).dot(up);
         if (startGap < -CONTACT_MARGIN || endGap >= startGap
@@ -174,7 +283,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction move) {
         if (passenger instanceof FlyingBasinEntity basin) {
-            Vec3 top = BasinHeadLandingUtil.topCenter(EntityContactBoxes.at(this));
+            Vec3 top = mouthCenter(EntityContactBoxes.at(this));
             Vec3 bottomOffset = BasinHeadLandingUtil.bottomCenter(EntityContactBoxes.at(basin)).subtract(basin.position());
             Vec3 position = top.subtract(bottomOffset);
             if (!(level() instanceof ServerLevel server) || server.hasChunkAt(BlockPos.containing(position))) {
@@ -183,6 +292,18 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         } else {
             super.positionRider(passenger, move);
         }
+    }
+
+    private static Vec3 mouthCenter(OrientedBox carrier) {
+        return carrier.center().add(carrier.axisY().scale(carrier.halfExtents().y));
+    }
+
+    private static OrientedBox mouthZone(OrientedBox carrier) {
+        Vec3 half = carrier.halfExtents();
+        Vec3 center = mouthCenter(carrier).add(carrier.axisY().scale((CONTACT_MARGIN - MOUTH_CONTACT_DEPTH) * 0.5));
+        return new OrientedBox(center,
+                new Vec3(half.x - 0.05, (CONTACT_MARGIN + MOUTH_CONTACT_DEPTH) * 0.5, half.z - 0.05),
+                carrier.axisX(), carrier.axisY(), carrier.axisZ());
     }
 
     @Override

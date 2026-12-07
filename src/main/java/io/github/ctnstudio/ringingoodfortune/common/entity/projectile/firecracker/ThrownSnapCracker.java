@@ -4,13 +4,20 @@ import io.github.ctnstudio.ringingoodfortune.events.SnapCrackerTickEvents;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
+import io.github.ctnstudio.ringingoodfortune.util.collision.SnapCrackerHitSelection.SurfaceHit;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,13 +32,50 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Quaternionf;
 
 public class ThrownSnapCracker extends ThrowableItemProjectile {
     private static final float BLAST_RADIUS = 2.5F;
     private static final double KNOCKBACK_STRENGTH = 0.28;
+    private static final int TICKS_PER_ROLL = 10;
+    private static final long UNSET_ROLL_START = Long.MIN_VALUE;
+    private static final String ROLL_START_TAG = "RollStartGameTime";
+    private static final EntityDataAccessor<Long> ROLL_START = SynchedEntityData.defineId(
+            ThrownSnapCracker.class, EntityDataSerializers.LONG);
 
     public ThrownSnapCracker(EntityType<? extends ThrownSnapCracker> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ROLL_START, UNSET_ROLL_START);
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (!level().isClientSide() && entityData.get(ROLL_START) == UNSET_ROLL_START) {
+            entityData.set(ROLL_START, level().getGameTime());
+        }
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        long start = entityData.get(ROLL_START);
+        if (start != UNSET_ROLL_START) {
+            tag.putLong(ROLL_START_TAG, start);
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains(ROLL_START_TAG, Tag.TAG_LONG)) {
+            entityData.set(ROLL_START, tag.getLong(ROLL_START_TAG));
+        }
     }
 
     @Override
@@ -47,6 +91,21 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
         return ModItems.SNAP_CRACKER.get();
     }
 
+    public Quaternionf getFlightRotation(float partialTick) {
+        float yaw = -Mth.rotLerp(partialTick, yRotO, getYRot());
+        float pitch = Mth.rotLerp(partialTick, xRotO, getXRot());
+        float roll = rollDegrees(level().getGameTime(), entityData.get(ROLL_START), partialTick);
+        return new Quaternionf().rotationYXZ(yaw * Mth.DEG_TO_RAD, pitch * Mth.DEG_TO_RAD, roll * Mth.DEG_TO_RAD);
+    }
+
+    private static float rollDegrees(long gameTime, long start, float partialTick) {
+        if (start == UNSET_ROLL_START || gameTime <= start) {
+            return 0.0F;
+        }
+        long previousPhase = (gameTime - start - 1) % TICKS_PER_ROLL;
+        return (previousPhase + partialTick) * (360.0F / TICKS_PER_ROLL);
+    }
+
     @Override
     protected void onHit(HitResult hit) {
         super.onHit(hit);
@@ -54,11 +113,12 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
             return;
         }
 
-        detonate(server, hit.getLocation());
+        Vec3 impact = hit.getLocation();
+        detonate(server, impact, hit instanceof SurfaceHit surfaceHit ? surfaceHit.surfacePosition() : impact);
         discard();
     }
 
-    private void detonate(ServerLevel server, Vec3 impact) {
+    private void detonate(ServerLevel server, Vec3 impact, Vec3 particlePosition) {
         Entity owner = getOwner();
         Explosion explosion = new Explosion(server, this, server.damageSources().explosion(this, owner),
                 null, impact.x, impact.y, impact.z, 1.2F, false, Explosion.BlockInteraction.KEEP,
@@ -88,8 +148,8 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
             }
         }
 
-        PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(BlockPos.containing(impact)),
-                new FirecrackerBurstPayload(impact));
+        PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(BlockPos.containing(particlePosition)),
+                new FirecrackerBurstPayload(particlePosition));
         if (owner instanceof ServerPlayer serverPlayer) {
             ModCriteriaTriggers.SNAP_POP.get().trigger(serverPlayer);
         }

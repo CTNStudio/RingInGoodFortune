@@ -1,5 +1,6 @@
 package io.github.ctnstudio.ringingoodfortune.util.collision;
 
+import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
 import java.util.ArrayList;
@@ -8,6 +9,7 @@ import java.util.List;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -136,6 +138,12 @@ public final class EntityMovementContacts {
     }
 
     private static boolean canCollide(Entity mover, Entity target) {
+        if (mover instanceof PrimedTnt tnt && target instanceof FlyingBasinEntity basin && basin.isSupportedByTnt(tnt)) {
+            return false;
+        }
+        if (mover instanceof FlyingBasinEntity basin && target instanceof PrimedTnt tnt && basin.isSupportedByTnt(tnt)) {
+            return false;
+        }
         return mover != target && EntitySelector.NO_SPECTATORS.test(target) && mover.canCollideWith(target);
     }
 
