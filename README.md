@@ -10,4 +10,4 @@ CTNStudio 的 Minecraft 春节模组。`neo/26.1.2_dev` 是 Java 版 26.1.2 的�
 
 ## 许可
 
-项目原创内容适用 [All Rights Reserved](LICENSE)。NeoForge MDK 模板保留其[原始 MIT 许可](TEMPLATE_LICENSE.txt)。
+项目原创代码采用 MIT 许可，原创美术与音频资源保留所有权利（详见 [LICENSE](LICENSE)）。NeoForge MDK 模板保留其[原始 MIT 许可](TEMPLATE_LICENSE.txt)。
