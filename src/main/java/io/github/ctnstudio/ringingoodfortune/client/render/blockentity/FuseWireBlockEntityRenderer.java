@@ -28,6 +28,7 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
     private static final float HALF_WIDTH = 1.25F / 16.0F;
     private static final float HEIGHT = 1.2F / 16.0F;
     private static final float BASE_Y = 0.006F;
+    private static final float CLIMB_BOTTOM_Y = BASE_Y + HEIGHT;
     private static final float CLIMB_TOP_Y = 1.0F + BASE_Y + HEIGHT;
     private static final float EMBER_HALF = 1.65F / 16.0F;
 
@@ -91,15 +92,11 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
             return;
         }
 
-        Direction primary = wire.getPrimaryDirection();
-        float primaryOffset = wire.getPrimaryOffset();
-
-        if (elapsed < centerTicks) {
+        // 火焰尚未越过中心前保持绘制中心衔接块
+        if (elapsed <= centerTicks) {
             drawBox(consumer, pose, 0.5F - HALF_WIDTH, BASE_Y, 0.5F - HALF_WIDTH,
                     0.5F + HALF_WIDTH, BASE_Y + HEIGHT, 0.5F + HALF_WIDTH, red, green, blue, packedLight);
         }
-
-        boolean drewAnyEmber = false;
 
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             RedstoneSide side = wire.sideFor(dir);
@@ -110,60 +107,40 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
             int entryTick = wire.getArmEntryTick(dir);
 
             if (entryTick >= 0) {
-                // 该臂从外端入火向中心烧；若中心已燃则同时向外对烧直至中途汇合
+                // 该臂从外端入火向中心烧；若中心已燃则同时从中心向外对烧直至汇合
                 float inTip = len - Math.max(0.0F, elapsed - entryTick) / tierTicks;
                 float outTip = elapsed > centerTicks ? (elapsed - centerTicks) / tierTicks : 0.0F;
-                if (inTip - outTip > 0.01F) {
-                    drawArmSegment(consumer, pose, dir, side, outTip, inTip, red, green, blue, packedLight);
-                    if (elapsed >= entryTick && inTip < len) {
+                if (inTip > outTip) {
+                    if (inTip - outTip > 0.005F) {
+                        drawArmSegment(consumer, pose, dir, side, outTip, inTip, red, green, blue, packedLight);
+                    }
+                    if (elapsed >= entryTick && inTip >= 0.0F) {
                         Vec3 tip = armPoint(dir, side, Math.max(0.0F, inTip));
                         drawEmberAndSpark(consumer, pose, level, wire,
                                 (float) tip.x, (float) tip.y, (float) tip.z, emitParticles);
-                        drewAnyEmber = true;
                     }
-                    if (outTip > 0.005F) {
+                    if (outTip > 0.0F) {
                         Vec3 tip = armPoint(dir, side, outTip);
                         drawEmberAndSpark(consumer, pose, level, wire,
                                 (float) tip.x, (float) tip.y, (float) tip.z, emitParticles);
-                        drewAnyEmber = true;
                     }
                 }
-            } else if (!wire.hasAnyEdgeEntry() && primary != null && dir == primary) {
-                float burnedDist = elapsed / tierTicks;
-                float inTip = primaryOffset - burnedDist;
-                if (inTip > 0.01F) {
-                    drawArmSegment(consumer, pose, dir, side, 0.0F, inTip, red, green, blue, packedLight);
-                    Vec3 tip = armPoint(dir, side, inTip);
-                    drawEmberAndSpark(consumer, pose, level, wire,
-                            (float) tip.x, (float) tip.y, (float) tip.z, emitParticles);
-                    drewAnyEmber = true;
-                }
-                float outTip = primaryOffset + burnedDist;
-                if (outTip < len - 0.01F) {
-                    drawArmSegment(consumer, pose, dir, side, outTip, len, red, green, blue, packedLight);
-                    Vec3 tip = armPoint(dir, side, outTip);
-                    drawEmberAndSpark(consumer, pose, level, wire,
-                            (float) tip.x, (float) tip.y, (float) tip.z, emitParticles);
-                    drewAnyEmber = true;
-                }
             } else {
+                // 普通出口臂：火焰到中心前保持完整；到中心后平滑从 0 向外端 len 缩短
                 if (elapsed < centerTicks) {
                     drawArmSegment(consumer, pose, dir, side, 0.0F, len, red, green, blue, packedLight);
                 } else {
                     float outDist = (elapsed - centerTicks) / tierTicks;
-                    if (outDist < len - 0.01F) {
-                        drawArmSegment(consumer, pose, dir, side, outDist, len, red, green, blue, packedLight);
+                    if (outDist < len) {
+                        if (len - outDist > 0.005F) {
+                            drawArmSegment(consumer, pose, dir, side, outDist, len, red, green, blue, packedLight);
+                        }
                         Vec3 tip = armPoint(dir, side, outDist);
                         drawEmberAndSpark(consumer, pose, level, wire,
                                 (float) tip.x, (float) tip.y, (float) tip.z, emitParticles);
-                        drewAnyEmber = true;
                     }
                 }
             }
-        }
-
-        if (!drewAnyEmber && elapsed < totalTicks) {
-            drawEmberAndSpark(consumer, pose, level, wire, 0.5F, BASE_Y, 0.5F, emitParticles);
         }
     }
 
@@ -182,7 +159,7 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
             float x = 0.5F + dir.getStepX() * wallOffset;
             float z = 0.5F + dir.getStepZ() * wallOffset;
             float frac = Math.min(1.0F, dist - 0.5F);
-            float y = BASE_Y + frac * (CLIMB_TOP_Y - BASE_Y);
+            float y = CLIMB_BOTTOM_Y + frac * (CLIMB_TOP_Y - CLIMB_BOTTOM_Y);
             return new Vec3(x, y, z);
         }
         float clamped = Math.min(dist, 0.5F);
@@ -219,9 +196,9 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
             float vStart = Math.max(0.5F, startDist) - 0.5F;
             float vEnd = Math.min(1.5F, endDist) - 0.5F;
             if (vEnd - vStart > 0.005F) {
-                // 顶端拉齐至 1.0 + BASE_Y + HEIGHT，与上层水平引线无缝形成 L 形拐角
-                float y0 = BASE_Y + vStart * (CLIMB_TOP_Y - BASE_Y);
-                float y1 = BASE_Y + vEnd * (CLIMB_TOP_Y - BASE_Y);
+                // 从水平段顶面 CLIMB_BOTTOM_Y 紧接向上到 CLIMB_TOP_Y，零重叠无 Z-fighting
+                float y0 = CLIMB_BOTTOM_Y + vStart * (CLIMB_TOP_Y - CLIMB_BOTTOM_Y);
+                float y1 = CLIMB_BOTTOM_Y + vEnd * (CLIMB_TOP_Y - CLIMB_BOTTOM_Y);
                 drawVerticalArm(consumer, pose, dir, y0, y1, r, g, b, light);
             }
         }
