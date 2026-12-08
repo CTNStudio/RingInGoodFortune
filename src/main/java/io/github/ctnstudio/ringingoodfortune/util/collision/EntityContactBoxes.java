@@ -5,6 +5,7 @@ import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFire
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
@@ -227,6 +228,10 @@ public final class EntityContactBoxes {
             return PropLayout.RIDEABLE_FIREWORK;
         }
 
+        if (prop instanceof PhysicsItemEntity) {
+            return PropLayout.PHYSICS_ITEM;
+        }
+
         return null;
     }
 
@@ -235,7 +240,8 @@ public final class EntityContactBoxes {
         MATCH_CRACKER(2.0, 4.0, 4.0, 10.0),
         FESTIVAL_FIREWORK(5, 6, 10, 6),
         TWO_STAGE_FIRECRACKER(5.75, 5, 11.5, 5),
-        RIDEABLE_FIREWORK(7.5, 10, 15, 10);
+        RIDEABLE_FIREWORK(7.5, 10, 15, 10),
+        PHYSICS_ITEM(2.5, 5.0, 5.0, 5.0);
 
         private final double pivotY;
         private final Vec3 halfExtents;

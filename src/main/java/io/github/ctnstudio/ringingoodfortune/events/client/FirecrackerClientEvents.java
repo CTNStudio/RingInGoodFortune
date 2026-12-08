@@ -12,6 +12,7 @@ import io.github.ctnstudio.ringingoodfortune.client.effect.firecracker.Firecrack
 import io.github.ctnstudio.ringingoodfortune.client.effect.firework.FireworkEffects;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.FestivalFireworkRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.FlyingBasinRenderer;
+import io.github.ctnstudio.ringingoodfortune.client.render.entity.PhysicsItemRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.RideableFireworkRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.ThrownFirecrackerRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.ThrownSnapCrackerRenderer;
@@ -142,6 +143,7 @@ public class FirecrackerClientEvents {
                 context -> new SimpleFireworkRenderer(context, Kind.EXPLOSIVE_BAMBOO));
         event.registerEntityRenderer(ModEntityTypes.RIDEABLE_FIREWORK.get(), RideableFireworkRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.FLYING_BASIN.get(), FlyingBasinRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.PHYSICS_ITEM.get(), PhysicsItemRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.FIRECRACKER.get(), FirecrackerBlockGeoRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.GEO_PROP.get(), GeoPropBlockRenderer::new);
     }

@@ -6,6 +6,7 @@ import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFire
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 import net.minecraft.core.registries.Registries;
@@ -49,6 +50,10 @@ public final class ModEntityTypes {
             registerSimpleFirework("firecracker_string", SimpleFireworkEntity.FIRECRACKER_STRING_BOUNDS);
     public static final DeferredHolder<EntityType<?>, EntityType<SimpleFireworkEntity>> EXPLOSIVE_BAMBOO =
             registerSimpleFirework("explosive_bamboo", SimpleFireworkEntity.EXPLOSIVE_BAMBOO_BOUNDS);
+    public static final DeferredHolder<EntityType<?>, EntityType<PhysicsItemEntity>> PHYSICS_ITEM =
+            ENTITIES.register("physics_item", id -> EntityType.Builder.<PhysicsItemEntity>of(PhysicsItemEntity::new, MobCategory.MISC)
+                    .sized(0.32F, 0.32F).clientTrackingRange(6).updateInterval(1)
+                    .build(id.toString()));
 
     private ModEntityTypes() {}
 

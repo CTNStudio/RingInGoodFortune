@@ -8,6 +8,7 @@ import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarr
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
@@ -34,6 +35,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -298,8 +300,77 @@ public class FirecrackerContainerIndex {
     private static void ejectItemPhysically(ServerLevel level, BlockPos pos, ItemStack stack,
                                             @Nullable UUID owner, RandomSource random) {
         Vec3 spawnBase = new Vec3(pos.getX() + 0.5, pos.getY() + 1.05, pos.getZ() + 0.5);
+        ejectItemPhysically(level, spawnBase, stack, owner, random, 0.50, 0.34);
+    }
+
+    public static void scrambleAndEjectPlayer(ServerLevel level, ServerPlayer player, int stackCount) {
+        if (!player.isAlive() || player.isSpectator()) {
+            return;
+        }
+        Inventory inventory = player.getInventory();
+        int mainSize = inventory.items.size();
+        if (mainSize <= 0) {
+            return;
+        }
+
+        RandomSource random = level.getRandom();
+        List<ItemStack> contents = new ArrayList<>(mainSize);
+        for (int slot = 0; slot < mainSize; slot++) {
+            contents.add(inventory.getItem(slot).copy());
+        }
+        for (int index = mainSize - 1; index > 0; index--) {
+            int swap = random.nextInt(index + 1);
+            ItemStack temp = contents.get(index);
+            contents.set(index, contents.get(swap));
+            contents.set(swap, temp);
+        }
+
+        List<Integer> nonEmptySlots = new ArrayList<>();
+        for (int slot = 0; slot < mainSize; slot++) {
+            ItemStack stack = contents.get(slot);
+            inventory.setItem(slot, stack);
+            if (!stack.isEmpty()) {
+                nonEmptySlots.add(slot);
+            }
+        }
+        for (int index = nonEmptySlots.size() - 1; index > 0; index--) {
+            int swap = random.nextInt(index + 1);
+            int temp = nonEmptySlots.get(index);
+            nonEmptySlots.set(index, nonEmptySlots.get(swap));
+            nonEmptySlots.set(swap, temp);
+        }
+
+        int bonus = Math.max(0, stackCount - 1) / 6;
+        int ejectCount = Math.min(nonEmptySlots.size(), Math.min(8, 2 + random.nextInt(3) + bonus));
+        Vec3 spawnBase = player.position().add(0.0, 1.0, 0.0);
+        for (int index = 0; index < ejectCount; index++) {
+            int slot = nonEmptySlots.get(index);
+            ItemStack ejected = inventory.getItem(slot).copy();
+            inventory.setItem(slot, ItemStack.EMPTY);
+            if (!ejected.isEmpty()) {
+                ejectItemPhysically(level, spawnBase, ejected, player.getUUID(), random, 0.62, 0.38);
+            }
+        }
+
+        inventory.setChanged();
+        player.containerMenu.broadcastChanges();
+    }
+
+    private static void ejectItemPhysically(ServerLevel level, Vec3 spawnBase, ItemStack stack,
+                                            @Nullable UUID owner, RandomSource random,
+                                            double horizSpread, double minUpward) {
         if (!isPhysicalPropItem(stack)) {
-            spawnItemDrop(level, spawnBase, stack, random);
+            Vec3 origin = spawnBase.add(
+                    (random.nextDouble() - 0.5) * 0.35,
+                    random.nextDouble() * 0.25,
+                    (random.nextDouble() - 0.5) * 0.35);
+            Vec3 velocity = new Vec3(
+                    (random.nextDouble() - 0.5) * horizSpread,
+                    minUpward + random.nextDouble() * 0.24,
+                    (random.nextDouble() - 0.5) * horizSpread);
+            if (!spawnPhysicsItem(level, origin, velocity, stack, random)) {
+                spawnItemDrop(level, origin, stack, random);
+            }
             return;
         }
 
@@ -311,9 +382,9 @@ public class FirecrackerContainerIndex {
                     random.nextDouble() * 0.25,
                     (random.nextDouble() - 0.5) * 0.35);
             Vec3 velocity = new Vec3(
-                    (random.nextDouble() - 0.5) * 0.50,
-                    0.34 + random.nextDouble() * 0.24,
-                    (random.nextDouble() - 0.5) * 0.50);
+                    (random.nextDouble() - 0.5) * horizSpread,
+                    minUpward + random.nextDouble() * 0.24,
+                    (random.nextDouble() - 0.5) * horizSpread);
             if (!spawnPhysicalProp(level, origin, velocity, single, owner, random)) {
                 spawnItemDrop(level, origin, single, random);
             }
@@ -321,8 +392,28 @@ public class FirecrackerContainerIndex {
 
         int remainder = stack.getCount() - physicalCount;
         if (remainder > 0) {
-            spawnItemDrop(level, spawnBase, stack.copyWithCount(remainder), random);
+            Vec3 velocity = new Vec3(
+                    (random.nextDouble() - 0.5) * horizSpread,
+                    minUpward + random.nextDouble() * 0.22,
+                    (random.nextDouble() - 0.5) * horizSpread);
+            if (!spawnPhysicsItem(level, spawnBase, velocity, stack.copyWithCount(remainder), random)) {
+                spawnItemDrop(level, spawnBase, stack.copyWithCount(remainder), random);
+            }
         }
+    }
+
+    private static boolean spawnPhysicsItem(ServerLevel level, Vec3 origin, Vec3 velocity,
+                                            ItemStack stack, RandomSource random) {
+        PhysicsItemEntity entity = PhysicsItemEntity.create(level, stack, 20);
+        entity.setPos(origin.x, origin.y, origin.z);
+        entity.setOldPosAndRot();
+        entity.setDeltaMovement(velocity);
+        entity.setAirborne(true);
+        entity.setAngularVelocity(
+                (random.nextFloat() - 0.5F) * 28.0F,
+                (random.nextFloat() - 0.5F) * 24.0F,
+                (random.nextFloat() - 0.5F) * 28.0F);
+        return level.addFreshEntity(entity);
     }
 
     private static boolean isPhysicalPropItem(ItemStack stack) {
