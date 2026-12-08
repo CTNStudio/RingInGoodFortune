@@ -28,7 +28,7 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
     private static final float HALF_WIDTH = 1.25F / 16.0F;
     private static final float HEIGHT = 1.2F / 16.0F;
     private static final float BASE_Y = 0.006F;
-    private static final float WALL_INSET = 0.006F;
+    private static final float CLIMB_TOP_Y = 1.0F + BASE_Y + HEIGHT;
     private static final float EMBER_HALF = 1.65F / 16.0F;
 
     private final Map<FuseWireBlockEntity, Long> lastSparkTick = new WeakHashMap<>();
@@ -80,7 +80,6 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
         float totalTicks = wire.totalBurnTicks();
         boolean emitParticles = shouldEmitSpark(wire, level.getGameTime());
 
-        // 孤立无连接单点
         if (!anyConnected) {
             float remaining = 1.0F - Math.min(1.0F, elapsed / totalTicks);
             if (remaining > 0.02F) {
@@ -92,11 +91,9 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
             return;
         }
 
-        Direction entry = wire.getEntryDirection();
         Direction primary = wire.getPrimaryDirection();
         float primaryOffset = wire.getPrimaryOffset();
 
-        // 中心节点在火焰尚未抵达中心前保持绘制
         if (elapsed < centerTicks) {
             drawBox(consumer, pose, 0.5F - HALF_WIDTH, BASE_Y, 0.5F - HALF_WIDTH,
                     0.5F + HALF_WIDTH, BASE_Y + HEIGHT, 0.5F + HALF_WIDTH, red, green, blue, packedLight);
@@ -110,23 +107,29 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
                 continue;
             }
             float len = FuseWireBlockEntity.armLength(side);
+            int entryTick = wire.getArmEntryTick(dir);
 
-            if (entry != null && dir == entry) {
-                // 入火臂：从外端 len 向中心 0 缩短
-                if (elapsed < centerTicks) {
-                    float tipDist = len - (elapsed / tierTicks);
-                    if (tipDist > 0.01F) {
-                        drawArmSegment(consumer, pose, dir, side, 0.0F, tipDist, red, green, blue, packedLight);
+            if (entryTick >= 0) {
+                // 该臂从外端入火向中心烧；若中心已燃则同时向外对烧直至中途汇合
+                float inTip = len - Math.max(0.0F, elapsed - entryTick) / tierTicks;
+                float outTip = elapsed > centerTicks ? (elapsed - centerTicks) / tierTicks : 0.0F;
+                if (inTip - outTip > 0.01F) {
+                    drawArmSegment(consumer, pose, dir, side, outTip, inTip, red, green, blue, packedLight);
+                    if (elapsed >= entryTick && inTip < len) {
+                        Vec3 tip = armPoint(dir, side, Math.max(0.0F, inTip));
+                        drawEmberAndSpark(consumer, pose, level, wire,
+                                (float) tip.x, (float) tip.y, (float) tip.z, emitParticles);
+                        drewAnyEmber = true;
                     }
-                    Vec3 tip = armPoint(dir, side, Math.max(0.0F, tipDist));
-                    drawEmberAndSpark(consumer, pose, level, wire,
-                            (float) tip.x, (float) tip.y, (float) tip.z, emitParticles);
-                    drewAnyEmber = true;
+                    if (outTip > 0.005F) {
+                        Vec3 tip = armPoint(dir, side, outTip);
+                        drawEmberAndSpark(consumer, pose, level, wire,
+                                (float) tip.x, (float) tip.y, (float) tip.z, emitParticles);
+                        drewAnyEmber = true;
+                    }
                 }
-            } else if (entry == null && primary != null && dir == primary) {
-                // 玩家落点主臂：从 primaryOffset 向外端 len 与向中心 0 双向烧出
+            } else if (!wire.hasAnyEdgeEntry() && primary != null && dir == primary) {
                 float burnedDist = elapsed / tierTicks;
-                // 1) 向中心段 [0, primaryOffset - burnedDist]
                 float inTip = primaryOffset - burnedDist;
                 if (inTip > 0.01F) {
                     drawArmSegment(consumer, pose, dir, side, 0.0F, inTip, red, green, blue, packedLight);
@@ -135,7 +138,6 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
                             (float) tip.x, (float) tip.y, (float) tip.z, emitParticles);
                     drewAnyEmber = true;
                 }
-                // 2) 向外端段 [primaryOffset + burnedDist, len]
                 float outTip = primaryOffset + burnedDist;
                 if (outTip < len - 0.01F) {
                     drawArmSegment(consumer, pose, dir, side, outTip, len, red, green, blue, packedLight);
@@ -145,7 +147,6 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
                     drewAnyEmber = true;
                 }
             } else {
-                // 普通出口臂：火焰到中心前保持完整；到中心后从 0 向外端 len 缩短
                 if (elapsed < centerTicks) {
                     drawArmSegment(consumer, pose, dir, side, 0.0F, len, red, green, blue, packedLight);
                 } else {
@@ -177,10 +178,11 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
 
     private static Vec3 armPoint(Direction dir, RedstoneSide side, float dist) {
         if (side == RedstoneSide.UP && dist > 0.5F) {
-            float wallOffset = 0.5F - WALL_INSET - HEIGHT * 0.5F;
+            float wallOffset = 0.5F - HEIGHT * 0.5F;
             float x = 0.5F + dir.getStepX() * wallOffset;
             float z = 0.5F + dir.getStepZ() * wallOffset;
-            float y = BASE_Y + (dist - 0.5F);
+            float frac = Math.min(1.0F, dist - 0.5F);
+            float y = BASE_Y + frac * (CLIMB_TOP_Y - BASE_Y);
             return new Vec3(x, y, z);
         }
         float clamped = Math.min(dist, 0.5F);
@@ -208,18 +210,19 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
 
     private static void drawArmSegment(VertexConsumer consumer, PoseStack.Pose pose, Direction dir, RedstoneSide side,
                                        float startDist, float endDist, float r, float g, float b, int light) {
-        // 水平地面段 [0, 0.5]
         float hStart = Math.max(0.0F, startDist);
         float hEnd = Math.min(0.5F, endDist);
         if (hEnd - hStart > 0.005F) {
             drawHorizontalArm(consumer, pose, dir, hStart, hEnd, r, g, b, light);
         }
-        // 竖直爬壁段 [0.5, 1.5]
         if (side == RedstoneSide.UP) {
             float vStart = Math.max(0.5F, startDist) - 0.5F;
             float vEnd = Math.min(1.5F, endDist) - 0.5F;
             if (vEnd - vStart > 0.005F) {
-                drawVerticalArm(consumer, pose, dir, BASE_Y + vStart, BASE_Y + vEnd, r, g, b, light);
+                // 顶端拉齐至 1.0 + BASE_Y + HEIGHT，与上层水平引线无缝形成 L 形拐角
+                float y0 = BASE_Y + vStart * (CLIMB_TOP_Y - BASE_Y);
+                float y1 = BASE_Y + vEnd * (CLIMB_TOP_Y - BASE_Y);
+                drawVerticalArm(consumer, pose, dir, y0, y1, r, g, b, light);
             }
         }
     }
@@ -263,21 +266,21 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
         if (dir == Direction.NORTH) {
             minX = 0.5F - HALF_WIDTH;
             maxX = 0.5F + HALF_WIDTH;
-            minZ = WALL_INSET;
-            maxZ = WALL_INSET + HEIGHT;
+            minZ = 0.0F;
+            maxZ = HEIGHT;
         } else if (dir == Direction.SOUTH) {
             minX = 0.5F - HALF_WIDTH;
             maxX = 0.5F + HALF_WIDTH;
-            minZ = 1.0F - WALL_INSET - HEIGHT;
-            maxZ = 1.0F - WALL_INSET;
+            minZ = 1.0F - HEIGHT;
+            maxZ = 1.0F;
         } else if (dir == Direction.WEST) {
-            minX = WALL_INSET;
-            maxX = WALL_INSET + HEIGHT;
+            minX = 0.0F;
+            maxX = HEIGHT;
             minZ = 0.5F - HALF_WIDTH;
             maxZ = 0.5F + HALF_WIDTH;
         } else {
-            minX = 1.0F - WALL_INSET - HEIGHT;
-            maxX = 1.0F - WALL_INSET;
+            minX = 1.0F - HEIGHT;
+            maxX = 1.0F;
             minZ = 0.5F - HALF_WIDTH;
             maxZ = 0.5F + HALF_WIDTH;
         }
@@ -290,17 +293,11 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
         int red = (int) (r * 255.0F);
         int green = (int) (g * 255.0F);
         int blue = (int) (b * 255.0F);
-        // Top (+Y)
         quad(consumer, pose, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, 0, 1, 0, red, green, blue, light);
-        // Bottom (-Y)
         quad(consumer, pose, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, 0, -1, 0, red, green, blue, light);
-        // North (-Z)
         quad(consumer, pose, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0, 0, 0, -1, red, green, blue, light);
-        // South (+Z)
         quad(consumer, pose, x0, y1, z1, x0, y0, z1, x1, y0, z1, x1, y1, z1, 0, 0, 1, red, green, blue, light);
-        // West (-X)
         quad(consumer, pose, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1, -1, 0, 0, red, green, blue, light);
-        // East (+X)
         quad(consumer, pose, x1, y1, z1, x1, y0, z1, x1, y0, z0, x1, y1, z0, 1, 0, 0, red, green, blue, light);
     }
 

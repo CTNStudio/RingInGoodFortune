@@ -221,11 +221,14 @@ public final class FuseWireBlock extends BaseEntityBlock {
 
     public static boolean ignite(ServerLevel server, BlockPos pos, @Nullable Direction entryDir, @Nullable UUID owner) {
         BlockState state = server.getBlockState(pos);
-        if (!(state.getBlock() instanceof FuseWireBlock) || state.getValue(LIT)) {
+        if (!(state.getBlock() instanceof FuseWireBlock)) {
             return false;
         }
         if (!(server.getBlockEntity(pos) instanceof FuseWireBlockEntity wire)) {
             return false;
+        }
+        if (state.getValue(LIT)) {
+            return entryDir != null && wire.addEdgeEntry(server, entryDir);
         }
         return wire.startBurningFromEdge(server, entryDir, owner);
     }

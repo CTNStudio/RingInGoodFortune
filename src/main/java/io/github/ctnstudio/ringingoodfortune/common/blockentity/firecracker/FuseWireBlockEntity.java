@@ -18,6 +18,7 @@ import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -45,7 +46,7 @@ import org.jetbrains.annotations.Nullable;
 
 public final class FuseWireBlockEntity extends BlockEntity {
     private static final String BURNING_TAG = "Burning";
-    private static final String ENTRY_DIR_TAG = "EntryDir";
+    private static final String ARM_ENTRY_TICKS_TAG = "ArmEntryTicks";
     private static final String PRIMARY_DIR_TAG = "PrimaryDir";
     private static final String PRIMARY_OFFSET_TAG = "PrimaryOffset";
     private static final String ELAPSED_TICKS_TAG = "ElapsedTicks";
@@ -54,9 +55,9 @@ public final class FuseWireBlockEntity extends BlockEntity {
     private static final String OWNER_TAG = "Owner";
 
     private boolean burning;
-    /** >=0 表示从该水平方向边缘传入；-1 表示玩家手动落点/中心点燃 */
-    private int entryDir = -1;
-    /** 手动落点点燃时落点所在主臂方向（-1 表示中心点燃） */
+    /** 4 个水平方向各自的边缘入火时刻（elapsedTicks）；-1 表示未从该臂外端入火 */
+    private final int[] armEntryTicks = {-1, -1, -1, -1};
+    /** 手动落点点燃时落点所在主臂方向（-1 表示非主臂偏移点燃） */
     private int primaryDir = -1;
     /** 手动落点距中心的偏移 [0, 0.45] */
     private float primaryOffset;
@@ -79,9 +80,17 @@ public final class FuseWireBlockEntity extends BlockEntity {
         return burning;
     }
 
-    @Nullable
-    public Direction getEntryDirection() {
-        return entryDir >= 0 && entryDir < 4 ? Direction.from2DDataValue(entryDir) : null;
+    public int getArmEntryTick(Direction dir) {
+        return dir.getAxis().isHorizontal() ? armEntryTicks[dir.get2DDataValue()] : -1;
+    }
+
+    public boolean hasAnyEdgeEntry() {
+        for (int t : armEntryTicks) {
+            if (t >= 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Nullable
@@ -114,35 +123,32 @@ public final class FuseWireBlockEntity extends BlockEntity {
         return state.getValue(FuseWireBlock.propertyFor(dir));
     }
 
-    /** 火焰抵达方块中心点的时间（tick） */
+    /** 火焰抵达方块中心点的最早时间（tick） */
     public float centerArriveTicks() {
         float tierTicks = Math.max(1, getTierBurnTicks());
-        Direction entry = getEntryDirection();
-        if (entry != null) {
-            float inLen = armLength(sideFor(entry));
-            return (inLen > 0.0F ? inLen : 0.5F) * tierTicks;
-        }
         if (getPrimaryDirection() != null) {
             return primaryOffset * tierTicks;
         }
-        return 0.0F;
+        float earliest = Float.POSITIVE_INFINITY;
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            int entryTick = armEntryTicks[dir.get2DDataValue()];
+            if (entryTick >= 0) {
+                float len = armLength(sideFor(dir));
+                float arrive = entryTick + (len > 0.0F ? len : 0.5F) * tierTicks;
+                earliest = Math.min(earliest, arrive);
+            }
+        }
+        return Float.isFinite(earliest) ? earliest : 0.0F;
     }
 
-    /** 火焰抵达指定连通臂外端的时间（tick）；未连接返回 -1 */
-    public float armArriveTicks(Direction dir) {
+    /** 火焰从中心或落点抵达指定连通臂外端的时间（tick）；若该臂已从外端进火或未连接则返回 -1 */
+    public float armOutwardArriveTicks(Direction dir) {
         RedstoneSide side = sideFor(dir);
-        if (side == RedstoneSide.NONE) {
+        if (side == RedstoneSide.NONE || armEntryTicks[dir.get2DDataValue()] >= 0) {
             return -1.0F;
         }
         float tierTicks = Math.max(1, getTierBurnTicks());
         float len = armLength(side);
-        Direction entry = getEntryDirection();
-        if (entry != null) {
-            if (dir == entry) {
-                return -1.0F;
-            }
-            return centerArriveTicks() + len * tierTicks;
-        }
         Direction primary = getPrimaryDirection();
         if (primary != null && dir == primary) {
             return Math.max(0.05F, len - primaryOffset) * tierTicks;
@@ -150,15 +156,36 @@ public final class FuseWireBlockEntity extends BlockEntity {
         return centerArriveTicks() + len * tierTicks;
     }
 
+    /** 指定连通臂完全烧尽的时间（支持单端进火、双端对烧汇合、落点双向烧） */
+    public float armFinishTicks(Direction dir) {
+        RedstoneSide side = sideFor(dir);
+        if (side == RedstoneSide.NONE) {
+            return -1.0F;
+        }
+        float tierTicks = Math.max(1, getTierBurnTicks());
+        float len = armLength(side);
+        int entryTick = armEntryTicks[dir.get2DDataValue()];
+        float centerTicks = centerArriveTicks();
+        if (entryTick >= 0) {
+            float inwardOnly = entryTick + len * tierTicks;
+            if (centerTicks < inwardOnly) {
+                // 中心已点燃：外端向内 + 中心向外在中途汇合
+                return (entryTick + centerTicks + len * tierTicks) * 0.5F;
+            }
+            return inwardOnly;
+        }
+        return armOutwardArriveTicks(dir);
+    }
+
     /** 本格完全烧尽所需的总时间（tick） */
     public float totalBurnTicks() {
         float maxTicks = centerArriveTicks();
         boolean anyArm = false;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
-            float arrive = armArriveTicks(dir);
-            if (arrive >= 0.0F) {
+            float finish = armFinishTicks(dir);
+            if (finish >= 0.0F) {
                 anyArm = true;
-                maxTicks = Math.max(maxTicks, arrive);
+                maxTicks = Math.max(maxTicks, finish);
             }
         }
         if (!anyArm && maxTicks <= 0.0F) {
@@ -181,17 +208,39 @@ public final class FuseWireBlockEntity extends BlockEntity {
 
     public boolean startBurningFromEdge(ServerLevel server, @Nullable Direction entry, @Nullable UUID owner) {
         if (burning) {
-            return false;
+            return entry != null && addEdgeEntry(server, entry);
         }
         this.burning = true;
-        this.entryDir = entry != null && entry.getAxis().isHorizontal() ? entry.get2DDataValue() : -1;
+        Arrays.fill(this.armEntryTicks, -1);
         this.primaryDir = -1;
         this.primaryOffset = 0.0F;
         this.elapsedTicks = 0;
         this.activatedCenter = false;
-        this.propagatedMask = this.entryDir >= 0 ? (1 << this.entryDir) : 0;
+        this.propagatedMask = 0;
+        if (entry != null && entry.getAxis().isHorizontal()) {
+            int idx = entry.get2DDataValue();
+            this.armEntryTicks[idx] = 0;
+            this.propagatedMask |= (1 << idx);
+        }
         this.ownerUuid = owner;
         return commitLitState(server);
+    }
+
+    /** 闭环/多路汇聚时：向已燃烧的引线追加另一条臂的边缘入火，实现双端同时相向燃烧 */
+    public boolean addEdgeEntry(ServerLevel server, Direction entry) {
+        if (!burning || isRemoved() || !entry.getAxis().isHorizontal()) {
+            return false;
+        }
+        int idx = entry.get2DDataValue();
+        if (sideFor(entry) == RedstoneSide.NONE || armEntryTicks[idx] >= 0) {
+            return false;
+        }
+        armEntryTicks[idx] = elapsedTicks;
+        propagatedMask |= (1 << idx);
+        setChanged();
+        BlockState state = getBlockState();
+        server.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+        return true;
     }
 
     public boolean startBurningAtPoint(ServerLevel server, float hitX, float hitZ, @Nullable UUID owner) {
@@ -211,7 +260,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
             }
         }
         this.burning = true;
-        this.entryDir = -1;
+        Arrays.fill(this.armEntryTicks, -1);
         this.primaryDir = bestDir != null ? bestDir.get2DDataValue() : -1;
         this.primaryOffset = bestDir != null ? Mth.clamp(bestProj, 0.0F, 0.45F) : 0.0F;
         this.elapsedTicks = 0;
@@ -224,7 +273,6 @@ public final class FuseWireBlockEntity extends BlockEntity {
     private boolean commitLitState(ServerLevel server) {
         BlockState oldState = getBlockState();
         BlockState litState = oldState.setValue(FuseWireBlock.LIT, true);
-        // 仅同步客户端（不触发邻格方块更新重算连接），并在客户端直接接收最新 BE 数据
         server.setBlock(worldPosition, litState, Block.UPDATE_CLIENTS);
         setChanged();
         server.sendBlockUpdated(worldPosition, oldState, litState, Block.UPDATE_CLIENTS);
@@ -247,7 +295,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
             if ((propagatedMask & bit) != 0) {
                 continue;
             }
-            float arrive = armArriveTicks(dir);
+            float arrive = armOutwardArriveTicks(dir);
             if (arrive >= 0.0F && elapsedTicks >= arrive) {
                 propagatedMask |= bit;
                 propagateDirection(server, dir);
@@ -264,20 +312,17 @@ public final class FuseWireBlockEntity extends BlockEntity {
         BlockPos sidePos = worldPosition.relative(dir);
         boolean openAbove = !FuseWireBlock.isConductor(server, worldPosition.above());
 
-        // 1) 同层目标或引线
         activateTargetBlock(server, sidePos);
         if (igniteNeighborWire(server, sidePos, dir.getOpposite())) {
             return;
         }
 
-        // 2) 上爬 1 格（UP 且上方无完整阻挡方块）
         if (side == RedstoneSide.UP && openAbove) {
             BlockPos upPos = sidePos.above();
             activateTargetBlock(server, upPos);
             igniteNeighborWire(server, upPos, dir.getOpposite());
         }
 
-        // 3) 下探 1 格（侧方无完整阻挡方块）
         if (!FuseWireBlock.isConductor(server, sidePos)) {
             BlockPos downPos = sidePos.below();
             activateTargetBlock(server, downPos);
@@ -290,7 +335,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
             return false;
         }
         BlockState nextState = server.getBlockState(nextPos);
-        if (nextState.getBlock() instanceof FuseWireBlock && !nextState.getValue(FuseWireBlock.LIT)) {
+        if (nextState.getBlock() instanceof FuseWireBlock) {
             return FuseWireBlock.ignite(server, nextPos, entryFrom, ownerUuid);
         }
         return false;
@@ -303,7 +348,8 @@ public final class FuseWireBlockEntity extends BlockEntity {
         }
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             int bit = 1 << dir.get2DDataValue();
-            if ((propagatedMask & bit) == 0 && sideFor(dir) != RedstoneSide.NONE) {
+            if ((propagatedMask & bit) == 0 && sideFor(dir) != RedstoneSide.NONE
+                    && armEntryTicks[dir.get2DDataValue()] < 0) {
                 propagatedMask |= bit;
                 propagateDirection(server, dir);
             }
@@ -323,9 +369,9 @@ public final class FuseWireBlockEntity extends BlockEntity {
                 activateTargetBlock(server, worldPosition.relative(dir));
             }
         }
-        Vec3 center = Vec3.atBottomCenterOf(worldPosition).add(0.0, 0.25, 0.0);
-        List<Entity> entities = server.getEntities((Entity) null, new AABB(center, center).inflate(0.95),
-                Entity::isAlive);
+        // 比引线方块碰撞体大 0.1 的激活范围
+        AABB activationBox = getBlockState().getShape(server, worldPosition).bounds().move(worldPosition).inflate(0.1);
+        List<Entity> entities = server.getEntities((Entity) null, activationBox, Entity::isAlive);
         for (Entity entity : entities) {
             activateTargetEntity(server, entity);
         }
@@ -427,7 +473,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putBoolean(BURNING_TAG, burning);
-        tag.putInt(ENTRY_DIR_TAG, entryDir);
+        tag.putIntArray(ARM_ENTRY_TICKS_TAG, armEntryTicks);
         tag.putInt(PRIMARY_DIR_TAG, primaryDir);
         tag.putFloat(PRIMARY_OFFSET_TAG, primaryOffset);
         tag.putInt(ELAPSED_TICKS_TAG, elapsedTicks);
@@ -442,7 +488,11 @@ public final class FuseWireBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         burning = tag.getBoolean(BURNING_TAG);
-        entryDir = tag.contains(ENTRY_DIR_TAG) ? tag.getInt(ENTRY_DIR_TAG) : -1;
+        Arrays.fill(armEntryTicks, -1);
+        int[] savedEntries = tag.getIntArray(ARM_ENTRY_TICKS_TAG);
+        for (int i = 0; i < Math.min(4, savedEntries.length); i++) {
+            armEntryTicks[i] = savedEntries[i];
+        }
         primaryDir = tag.contains(PRIMARY_DIR_TAG) ? tag.getInt(PRIMARY_DIR_TAG) : -1;
         primaryOffset = tag.contains(PRIMARY_OFFSET_TAG) ? tag.getFloat(PRIMARY_OFFSET_TAG) : 0.0F;
         elapsedTicks = tag.getInt(ELAPSED_TICKS_TAG);

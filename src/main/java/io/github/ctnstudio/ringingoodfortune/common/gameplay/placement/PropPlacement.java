@@ -177,8 +177,7 @@ public final class PropPlacement {
             return null;
         }
         Entity support = entityHit.getEntity();
-        if (!support.isAlive() || !(support instanceof PrimedTnt || (support instanceof PhysicsPropEntity other
-                ? other.participatesInObbContact() : support.canBeCollidedWith()))) {
+        if (!isSupportEntity(support)) {
             return null;
         }
         Vec3 end = eye.add(view.scale(player.entityInteractionRange()));
@@ -207,14 +206,16 @@ public final class PropPlacement {
                 && !player.getOffhandItem().is(Items.SLIME_BALL) && FlyingBasinEntity.hasTntBasin(level, tnt)) {
             return null;
         }
+        boolean requiresGlue = (player.getOffhandItem().is(Items.SLIME_BALL) && !contact.water)
+                || naturalHang(stack, contact);
         OrientedBox support = contact.support == null ? null : EntityContactBoxes.at(contact.support, partialTick);
-        if (onSurface(level, contact, support)
-                && fits(level, originalBody, obstacles(level, prop, originalBody.bounds(), partialTick))) {
+        if (onSurface(level, contact, support, requiresGlue)
+                && fits(level, originalBody, obstacles(level, prop, contact.support, originalBody.bounds(), partialTick))) {
             return contact;
         }
         double searchRadius = SEARCH_STEPS * SEARCH_STEP + 2 * originalBody.halfExtents().length() + SEPARATION;
         AABB region = new AABB(contact.point, contact.point).inflate(searchRadius);
-        List<OrientedBox> obstacles = obstacles(level, prop, region, partialTick);
+        List<OrientedBox> obstacles = obstacles(level, prop, contact.support, region, partialTick);
         Vec3 tangent = Math.abs(contact.normal.y) < 0.9 ? WORLD_UP.cross(contact.normal).normalize()
                 : new Vec3(0, 0, 1).cross(contact.normal).normalize();
         Vec3 bitangent = contact.normal.cross(tangent);
@@ -222,7 +223,7 @@ public final class PropPlacement {
         for (Vec3 offset : candidateOffsets(originalBody, obstacles, contact.normal, tangent, bitangent)) {
             Vec3 point = contact.point.add(tangent.scale(offset.x)).add(bitangent.scale(offset.y));
             Contact candidate = contact.at(point);
-            if (point.distanceToSqr(eye) > reach * reach || !onSurface(level, candidate, support)
+            if (point.distanceToSqr(eye) > reach * reach || !onSurface(level, candidate, support, requiresGlue)
                     || !candidate.block.equals(contact.block) && !level.mayInteract(player, candidate.block)) {
                 continue;
             }
@@ -289,13 +290,28 @@ public final class PropPlacement {
         }
     }
 
-    private static boolean onSurface(Level level, Contact contact, @Nullable OrientedBox support) {
+    private static boolean isSupportEntity(Entity support) {
+        if (!support.isAlive() || support.isSpectator()) {
+            return false;
+        }
+        if (support instanceof PhysicsPropEntity other) {
+            return other.participatesInObbContact();
+        }
+        return support instanceof PrimedTnt || support.canBeCollidedWith() || support.isPickable();
+    }
+
+    private static boolean onSurface(Level level, Contact contact, @Nullable OrientedBox support, boolean requiresGlue) {
         if (contact.water) {
             return contact.point.x >= contact.block.getX() && contact.point.x < contact.block.getX() + 1
                     && contact.point.z >= contact.block.getZ() && contact.point.z < contact.block.getZ() + 1;
         }
         if (support == null) {
-            return PhysicsPropEntity.hasGlueSurface(level, contact.block, contact.point, contact.blockFace());
+            if (PhysicsPropEntity.hasGlueSurface(level, contact.block, contact.point, contact.blockFace())) {
+                return true;
+            }
+            // 草、花等无碰撞方块允许普通悬空放置（放下后自由下落），但不允许粘附
+            return !requiresGlue && level.hasChunkAt(contact.block)
+                    && level.getBlockState(contact.block).getCollisionShape(level, contact.block).isEmpty();
         }
         Vec3 probe = contact.normal.scale(0.002);
         return EntityContactBoxes.clip(support, contact.point.add(probe), contact.point.subtract(probe))
@@ -319,7 +335,8 @@ public final class PropPlacement {
         return body.move(position);
     }
 
-    private static List<OrientedBox> obstacles(Level level, PhysicsPropEntity prop, AABB region, float partialTick) {
+    private static List<OrientedBox> obstacles(Level level, PhysicsPropEntity prop, @Nullable Entity support,
+                                               AABB region, float partialTick) {
         List<OrientedBox> obstacles = new ArrayList<>();
         for (VoxelShape collision : level.getBlockCollisions(prop, region)) {
             for (AABB box : collision.toAabbs()) {
@@ -327,7 +344,7 @@ public final class PropPlacement {
             }
         }
         for (Entity other : level.getEntities(prop, region.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
-                entity -> !entity.isSpectator() && (entity instanceof PhysicsPropEntity otherProp
+                entity -> entity != support && !entity.isSpectator() && (entity instanceof PhysicsPropEntity otherProp
                         ? otherProp.participatesInObbContact() : entity.canBeCollidedWith()))) {
             obstacles.add(EntityContactBoxes.at(other, partialTick));
         }
