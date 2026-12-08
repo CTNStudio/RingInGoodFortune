@@ -41,27 +41,39 @@ function igniteAt(dimension, location) {
   const block = dimension.getBlock(location);
   if (!block || block.typeId !== FIRECRACKER) return;
 
-  const center = { x: location.x + 0.5, y: location.y + 0.3, z: location.z + 0.5 };
+  const spawnCenter = { x: location.x + 0.5, y: location.y + 0.3, z: location.z + 0.5 };
 
   block.setType("minecraft:air");
-  const primed = dimension.spawnEntity(PRIMED_FIRECRACKER, center);
-  dimension.spawnParticle(BURST_PARTICLE, center);
-  dimension.playSound("fire.ignite", center);
+  const primed = dimension.spawnEntity(PRIMED_FIRECRACKER, spawnCenter);
+  dimension.spawnParticle(BURST_PARTICLE, spawnCenter);
+  dimension.playSound("fire.ignite", spawnCenter);
 
-  // 提前一 tick 补纸屑与抖动，避免和引擎爆炸同一刻谁先谁后不确定
+  // 提前一 tick 补纸屑与抖动，避免和引擎爆炸同一刻谁先谁后不确定。
+  // 实体可能已经被引擎回收或所在区块卸载，坐标会变成 NaN，这时退回点燃时的位置。
   system.runTimeout(() => {
-    if (!primed.isValid) return;
-    const at = primed.location;
-    dimension.spawnParticle(BLAST_PARTICLE, at);
-    shakeNearbyPlayers(dimension, at);
+    const at = primed.isValid ? primed.location : undefined;
+    const blastCenter = isFiniteVector(at) ? at : spawnCenter;
+
+    dimension.spawnParticle(BLAST_PARTICLE, blastCenter);
+    shakeNearbyPlayers(dimension, blastCenter);
   }, FUSE_TICKS - 1);
+}
+
+function isFiniteVector(vector) {
+  return vector !== undefined
+    && Number.isFinite(vector.x)
+    && Number.isFinite(vector.y)
+    && Number.isFinite(vector.z);
 }
 
 function shakeNearbyPlayers(dimension, center) {
   for (const player of dimension.getPlayers({ location: center, maxDistance: SHAKE_RADIUS })) {
     const distance = Math.hypot(player.x - center.x, player.y - center.y, player.z - center.z);
+    if (!Number.isFinite(distance)) continue;
+
     const intensity = SHAKE_INTENSITY * (1 - Math.min(distance / SHAKE_RADIUS, 1));
-    if (intensity <= 0) continue;
+    // 贴脸时强度会算到 0 以上但极小，命令不接受过大或非法值，这里兜在可用区间
+    if (!(intensity > 0)) continue;
 
     player.runCommand(`camerashake add @s ${intensity.toFixed(2)} ${SHAKE_SECONDS} rotational`);
   }

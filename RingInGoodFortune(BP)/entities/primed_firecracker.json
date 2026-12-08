@@ -26,7 +26,7 @@
       "minecraft:explode": {
         "fuse_length": 5,
         "fuse_lit": true,
-        "power": 1.5,
+        "power": 1.0,
         "causes_fire": false,
         "breaks_blocks": false,
         "fire_affected_by_griefing": false,
