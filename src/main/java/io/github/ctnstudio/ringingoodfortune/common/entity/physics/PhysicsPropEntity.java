@@ -1,11 +1,15 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.physics;
 
+import io.github.ctnstudio.ringingoodfortune.events.EntityGlueTickEvents;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityMovementContacts;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import io.github.ctnstudio.ringingoodfortune.util.collision.PropPoseUtil;
+import java.util.ArrayDeque;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,6 +18,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -67,6 +72,7 @@ public abstract class PhysicsPropEntity extends Entity {
     private static final String ROT_Z_TAG = "RotZ";
     private static final String ROT_W_TAG = "RotW";
     private static final String BLOCK_GLUE_TAG = "BlockGlue";
+    private static final String ENTITY_GLUE_TAG = "EntityGlue";
     private static final double GLUE_SURFACE_TOLERANCE = 0.001;
 
     private static final EntityDataAccessor<Float> ANG_VEL_X = SynchedEntityData.defineId(
@@ -87,6 +93,7 @@ public abstract class PhysicsPropEntity extends Entity {
     private BlockPos glueBlock;
     private Vec3 glueHitPoint;
     private Direction glueFace;
+    private @Nullable EntityGlueAnchor entityGlue;
     private long lastBlastTick = -10L;
     private final Quaternionf rotation = new Quaternionf();
     private final Quaternionf previousRotation = new Quaternionf();
@@ -201,24 +208,40 @@ public abstract class PhysicsPropEntity extends Entity {
         }
     }
 
-    public final boolean attachToBlock(BlockPos blockPos, Vec3 hitPoint) {
-        if (level().isClientSide || isRemoved() || isPassenger() || !level().hasChunkAt(blockPos)) {
+    public final boolean attachToBlock(BlockPos blockPos, Vec3 hitPoint, Direction face) {
+        if (level().isClientSide || isRemoved() || isPassenger()
+                || !hasGlueSurface(level(), blockPos, hitPoint, face)) {
             return false;
         }
-        VoxelShape shape = level().getBlockState(blockPos).getCollisionShape(level(), blockPos);
-        for (Direction face : Direction.values()) {
-            if (hasGlueSurface(shape, blockPos, hitPoint, face)) {
-                anchorToBlock(blockPos, hitPoint, face);
-                return true;
-            }
-        }
-        return false;
+        anchorToBlock(blockPos, hitPoint, face);
+        return true;
     }
 
     private void anchorToBlock(BlockPos blockPos, Vec3 hitPoint, Direction face) {
+        entityGlue = null;
         glueBlock = blockPos.immutable();
         glueHitPoint = hitPoint;
         glueFace = face;
+        freezeForGlue();
+    }
+
+    public final boolean attachToEntity(Entity anchor, Vec3 hitPoint) {
+        if (!(level() instanceof ServerLevel server) || isRemoved() || isPassenger()
+                || anchor.level() != server || !anchor.isAlive() || !anchor.isAddedToLevel()
+                || !Double.isFinite(hitPoint.x) || !Double.isFinite(hitPoint.y) || !Double.isFinite(hitPoint.z)
+                || dependsOn(anchor, this, server)) {
+            return false;
+        }
+        entityGlue = new EntityGlueAnchor(anchor, hitPoint, this);
+        glueBlock = null;
+        glueHitPoint = null;
+        glueFace = null;
+        freezeForGlue();
+        EntityGlueTickEvents.defer(server, this);
+        return true;
+    }
+
+    private void freezeForGlue() {
         setTopSupport(null);
         super.setDeltaMovement(Vec3.ZERO);
         setOnGround(false);
@@ -227,9 +250,14 @@ public abstract class PhysicsPropEntity extends Entity {
         entityData.set(GLUED, true);
     }
 
-    private static boolean hasGlueSurface(VoxelShape shape, BlockPos blockPos, Vec3 hitPoint, Direction face) {
+    public static boolean hasGlueSurface(Level level, BlockPos blockPos, Vec3 hitPoint, Direction face) {
+        if (!level.hasChunkAt(blockPos)) {
+            return false;
+        }
+        VoxelShape shape = level.getBlockState(blockPos).getCollisionShape(level, blockPos);
+        Vec3 localPoint = hitPoint.subtract(Vec3.atLowerCornerOf(blockPos));
         Vec3 offset = Vec3.atLowerCornerOf(face.getNormal()).scale(GLUE_SURFACE_TOLERANCE);
-        BlockHitResult hit = shape.clip(hitPoint.add(offset), hitPoint.subtract(offset), blockPos);
+        BlockHitResult hit = shape.clip(localPoint.add(offset), localPoint.subtract(offset), BlockPos.ZERO);
         return hit != null && !hit.isInside() && hit.getDirection() == face;
     }
 
@@ -244,7 +272,103 @@ public abstract class PhysicsPropEntity extends Entity {
         glueBlock = null;
         glueHitPoint = null;
         glueFace = null;
+        entityGlue = null;
         entityData.set(GLUED, false);
+    }
+
+    private static boolean dependsOn(Entity anchor, Entity dependent, ServerLevel server) {
+        Set<UUID> visited = new HashSet<>();
+        for (Entity current = anchor; current != null;) {
+            if (current == dependent || !visited.add(current.getUUID())) {
+                return true;
+            }
+            if (current.getVehicle() != null) {
+                current = current.getVehicle();
+            } else if (current instanceof PhysicsPropEntity prop) {
+                current = prop.entityGlue != null ? server.getEntity(prop.entityGlue.anchorId) : prop.topSupport;
+            } else {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    public final void finishEntityGlueTick(ServerLevel server) {
+        ArrayDeque<PhysicsPropEntity> chain = new ArrayDeque<>();
+        Set<UUID> visited = new HashSet<>();
+        long gameTime = server.getGameTime();
+        PhysicsPropEntity current = this;
+        while (current != null && !current.isRemoved() && current.level() == server
+                && current.entityGlue != null && current.entityGlue.updatedTick != gameTime) {
+            if (!visited.add(current.getUUID())) {
+                current.detachGlue();
+                break;
+            }
+            chain.push(current);
+            Entity anchor = server.getEntity(current.entityGlue.anchorId);
+            current = anchor instanceof PhysicsPropEntity prop ? prop : null;
+        }
+        while (!chain.isEmpty()) {
+            chain.pop().followEntityGlue(server, gameTime);
+        }
+    }
+
+    private void followEntityGlue(ServerLevel server, long gameTime) {
+        EntityGlueAnchor glue = entityGlue;
+        if (glue == null) {
+            return;
+        }
+        glue.updatedTick = gameTime;
+        Entity anchor = server.getEntity(glue.anchorId);
+        Entity previousAnchor = glue.lastAnchor;
+        if (isPassenger() || (previousAnchor != null && (previousAnchor.level() != server
+                || previousAnchor.getRemovalReason() == RemovalReason.CHANGED_DIMENSION
+                || (previousAnchor.getRemovalReason() != null && previousAnchor.getRemovalReason().shouldDestroy())))) {
+            detachGlue();
+            return;
+        }
+        if (anchor == null) {
+            glue.lastAnchor = null;
+            if (!server.areEntitiesLoaded(glue.lastAnchorChunk)) {
+                glue.missingSince = Long.MIN_VALUE;
+            } else if (glue.missingSince == Long.MIN_VALUE) {
+                glue.missingSince = gameTime;
+            } else if (gameTime - glue.missingSince >= 2L) {
+                detachGlue();
+            }
+            return;
+        }
+        if (!anchor.isAlive() || anchor.level() != server || dependsOn(anchor, this, server)) {
+            detachGlue();
+            return;
+        }
+        glue.lastAnchor = anchor;
+        glue.lastAnchorChunk = anchor.chunkPosition().toLong();
+        glue.missingSince = Long.MIN_VALUE;
+        Quaternionf anchorRotation = EntityGlueAnchor.rotationOf(anchor);
+        Vec3 anchorPivotOffset = EntityGlueAnchor.pivotOffset(anchor);
+        Vec3 childPivotOffset = EntityGlueAnchor.pivotOffset(this);
+        Vec3 anchorPivot = anchor.position().add(anchorPivotOffset);
+        Vec3 point = anchorPivot.add(EntityGlueAnchor.transform(anchorRotation, glue.localContact));
+        Vec3 childPivot = point.add(EntityGlueAnchor.transform(anchorRotation, glue.localPivotOffset));
+        Vec3 destination = childPivot.subtract(childPivotOffset);
+        if (!server.hasChunkAt(BlockPos.containing(destination))) {
+            detachGlue();
+            return;
+        }
+        Vec3 movement = destination.subtract(position());
+        OrientedBox previousBox = supportsPropTop() && movement.lengthSqr() > 1.0E-10
+                ? EntityContactBoxes.at(this) : null;
+        setPos(destination.x, destination.y, destination.z);
+        Quaternionf nextRotation = anchorRotation.mul(glue.localRotation).normalize();
+        if (!rotation.equals(nextRotation)) {
+            rotation.set(nextRotation);
+            syncContactRotation();
+        }
+        refreshContactBoundingBox();
+        if (previousBox != null) {
+            carryTopEntities(previousBox, movement);
+        }
     }
 
     @Override
@@ -419,9 +543,10 @@ public abstract class PhysicsPropEntity extends Entity {
             return;
         }
 
-        if (isGlued() && level().hasChunkAt(glueBlock)) {
-            VoxelShape shape = level().getBlockState(glueBlock).getCollisionShape(level(), glueBlock);
-            if (!hasGlueSurface(shape, glueBlock, glueHitPoint, glueFace)) {
+        if (entityGlue != null && level() instanceof ServerLevel server) {
+            EntityGlueTickEvents.defer(server, this);
+        } else if (glueBlock != null && level().hasChunkAt(glueBlock)) {
+            if (!hasGlueSurface(level(), glueBlock, glueHitPoint, glueFace)) {
                 detachGlue();
             }
         }
@@ -973,7 +1098,9 @@ public abstract class PhysicsPropEntity extends Entity {
 
     private boolean canStandOn(Entity entity) {
         return entity.isAlive() && !isPassengerOfSameVehicle(entity) && (entity instanceof PrimedTnt
-                || (entity instanceof PhysicsPropEntity prop ? prop.supportsPropTop() : entity.canBeCollidedWith()));
+                || (entity instanceof PhysicsPropEntity prop ? prop.supportsPropTop() : entity.canBeCollidedWith()))
+                && (!(entity instanceof PhysicsPropEntity prop) || prop.entityGlue == null
+                        || !(level() instanceof ServerLevel server) || !dependsOn(prop, this, server));
     }
 
     private static boolean overlapsFootprint(AABB first, AABB second) {
@@ -1199,7 +1326,11 @@ public abstract class PhysicsPropEntity extends Entity {
             setPhysicsRotation(PropPoseUtil.fromDegrees(tag.getFloat(ROT_X_TAG), tag.getFloat(ROT_Y_TAG),
                     tag.getFloat(ROT_Z_TAG)));
         }
-        if (tag.contains(BLOCK_GLUE_TAG, Tag.TAG_COMPOUND)) {
+        CompoundTag savedEntityGlue = tag.getCompound(ENTITY_GLUE_TAG);
+        if (savedEntityGlue.hasUUID("Anchor")) {
+            entityGlue = new EntityGlueAnchor(savedEntityGlue);
+            freezeForGlue();
+        } else if (tag.contains(BLOCK_GLUE_TAG, Tag.TAG_COMPOUND)) {
             CompoundTag glue = tag.getCompound(BLOCK_GLUE_TAG);
             anchorToBlock(BlockPos.of(glue.getLong("Block")),
                     new Vec3(glue.getDouble("X"), glue.getDouble("Y"), glue.getDouble("Z")),
@@ -1217,7 +1348,9 @@ public abstract class PhysicsPropEntity extends Entity {
         tag.putFloat(ROT_Y_TAG, rotation.y);
         tag.putFloat(ROT_Z_TAG, rotation.z);
         tag.putFloat(ROT_W_TAG, rotation.w);
-        if (glueBlock != null) {
+        if (entityGlue != null) {
+            tag.put(ENTITY_GLUE_TAG, entityGlue.save());
+        } else if (glueBlock != null) {
             CompoundTag glue = new CompoundTag();
             glue.putLong("Block", glueBlock.asLong());
             glue.putDouble("X", glueHitPoint.x);
@@ -1225,6 +1358,83 @@ public abstract class PhysicsPropEntity extends Entity {
             glue.putDouble("Z", glueHitPoint.z);
             glue.putByte("Face", (byte) glueFace.get3DDataValue());
             tag.put(BLOCK_GLUE_TAG, glue);
+        }
+    }
+
+    private static final class EntityGlueAnchor {
+        private final UUID anchorId;
+        private final Vec3 localContact;
+        private final Vec3 localPivotOffset;
+        private final Quaternionf localRotation;
+        private @Nullable Entity lastAnchor;
+        private long lastAnchorChunk;
+        private long missingSince = Long.MIN_VALUE;
+        private long updatedTick = Long.MIN_VALUE;
+
+        private EntityGlueAnchor(Entity anchor, Vec3 point, PhysicsPropEntity prop) {
+            anchorId = anchor.getUUID();
+            lastAnchor = anchor;
+            lastAnchorChunk = anchor.chunkPosition().toLong();
+            Quaternionf inverse = rotationOf(anchor).conjugate();
+            Vec3 anchorPivot = anchor.position().add(pivotOffset(anchor));
+            Vec3 childPivot = prop.position().add(pivotOffset(prop));
+            localContact = transform(inverse, point.subtract(anchorPivot));
+            localPivotOffset = transform(inverse, childPivot.subtract(point));
+            localRotation = inverse.mul(prop.rotation).normalize();
+        }
+
+        private EntityGlueAnchor(CompoundTag tag) {
+            anchorId = tag.getUUID("Anchor");
+            lastAnchorChunk = tag.getLong("Chunk");
+            localContact = readVector(tag.getCompound("PivotContact"));
+            localPivotOffset = readVector(tag.getCompound("PivotOffset"));
+            CompoundTag pose = tag.getCompound("Rotation");
+            localRotation = new Quaternionf(pose.getFloat("X"), pose.getFloat("Y"), pose.getFloat("Z"),
+                    pose.getFloat("W"));
+        }
+
+        private CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            tag.putUUID("Anchor", anchorId);
+            tag.putLong("Chunk", lastAnchorChunk);
+            tag.put("PivotContact", saveVector(localContact));
+            tag.put("PivotOffset", saveVector(localPivotOffset));
+            CompoundTag pose = new CompoundTag();
+            pose.putFloat("X", localRotation.x);
+            pose.putFloat("Y", localRotation.y);
+            pose.putFloat("Z", localRotation.z);
+            pose.putFloat("W", localRotation.w);
+            tag.put("Rotation", pose);
+            return tag;
+        }
+
+        private static Vec3 pivotOffset(Entity entity) {
+            return entity instanceof PhysicsPropEntity prop
+                    ? new Vec3(0.0, EntityContactBoxes.pivotY(prop), 0.0) : Vec3.ZERO;
+        }
+
+        private static Quaternionf rotationOf(Entity anchor) {
+            if (anchor instanceof PhysicsPropEntity prop) {
+                return new Quaternionf(prop.rotation);
+            }
+            return PropPoseUtil.fromDegrees(anchor.getXRot(), -anchor.getYRot(), 0.0F);
+        }
+
+        private static Vec3 transform(Quaternionf rotation, Vec3 vector) {
+            Vector3f transformed = rotation.transform(vector.toVector3f());
+            return new Vec3(transformed.x, transformed.y, transformed.z);
+        }
+
+        private static Vec3 readVector(CompoundTag tag) {
+            return new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"));
+        }
+
+        private static CompoundTag saveVector(Vec3 vector) {
+            CompoundTag tag = new CompoundTag();
+            tag.putDouble("X", vector.x);
+            tag.putDouble("Y", vector.y);
+            tag.putDouble("Z", vector.z);
+            return tag;
         }
     }
 }
