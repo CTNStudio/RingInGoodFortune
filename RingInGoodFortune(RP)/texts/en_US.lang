@@ -6,3 +6,5 @@ item.ring_in_good_fortune:sparkler=Sparkler
 item.ring_in_good_fortune:sparkler_lit=Sparkler (Lit)
 tile.ring_in_good_fortune:firecracker.name=Small Firecracker
 entity.ring_in_good_fortune.primed_firecracker=Small Firecracker
+tile.ring_in_good_fortune:fuse.name=Fuse
+item.ring_in_good_fortune:fuse=Fuse

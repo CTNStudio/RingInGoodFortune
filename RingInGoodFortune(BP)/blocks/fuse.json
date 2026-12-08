@@ -4,21 +4,86 @@
     "description": {
       "identifier": "ring_in_good_fortune:fuse",
       "states": {
-        "ring_in_good_fortune:fuse": ["initial","ignite","off"]
+        "ring_in_good_fortune:fuse": [
+          "initial",
+          "ignite",
+          "off"
+        ],
+        "ring_in_good_fortune:north": [
+          "none",
+          "wire",
+          "firecracker"
+        ],
+        "ring_in_good_fortune:south": [
+          "none",
+          "wire",
+          "firecracker"
+        ],
+        "ring_in_good_fortune:east": [
+          "none",
+          "wire",
+          "firecracker"
+        ],
+        "ring_in_good_fortune:west": [
+          "none",
+          "wire",
+          "firecracker"
+        ]
       }
     },
     "components": {
-      "minecraft:geometry": "minecraft:geometry.full_block",
+      "minecraft:geometry": {
+        "identifier": "geometry.fuse",
+        "bone_visibility": {
+          "north": "q.block_state('ring_in_good_fortune:north') != 'none'",
+          "north_tip": "q.block_state('ring_in_good_fortune:north') == 'firecracker'",
+          "south": "q.block_state('ring_in_good_fortune:south') != 'none'",
+          "south_tip": "q.block_state('ring_in_good_fortune:south') == 'firecracker'",
+          "east": "q.block_state('ring_in_good_fortune:east') != 'none'",
+          "east_tip": "q.block_state('ring_in_good_fortune:east') == 'firecracker'",
+          "west": "q.block_state('ring_in_good_fortune:west') != 'none'",
+          "west_tip": "q.block_state('ring_in_good_fortune:west') == 'firecracker'"
+        }
+      },
       "minecraft:material_instances": {
-        "*": { "texture": "ring_in_good_fortune:fuse" }
-      }
+        "*": {
+          "texture": "ring_in_good_fortune:fuse",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:collision_box": false,
+      "minecraft:selection_box": {
+        "origin": [
+          -8,
+          0,
+          -8
+        ],
+        "size": [
+          16,
+          1.5,
+          16
+        ]
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:tick": {
+        "interval_range": [
+          10,
+          14
+        ],
+        "looping": true
+      },
+      "ring_in_good_fortune:fuse_connections": {},
+      "minecraft:flammable": false
     },
     "permutations": [
       {
         "condition": "q.block_state('ring_in_good_fortune:fuse') == 'ignite'",
         "components": {
           "minecraft:material_instances": {
-            "*": { "texture": "ring_in_good_fortune:fuse_ignite" }
+            "*": {
+              "texture": "ring_in_good_fortune:fuse_ignite",
+              "render_method": "opaque"
+            }
           },
           "minecraft:light_emission": 15
         }
@@ -27,7 +92,10 @@
         "condition": "q.block_state('ring_in_good_fortune:fuse') == 'off'",
         "components": {
           "minecraft:material_instances": {
-            "*": { "texture": "ring_in_good_fortune:fuse_off" }
+            "*": {
+              "texture": "ring_in_good_fortune:fuse_off",
+              "render_method": "opaque"
+            }
           }
         }
       }

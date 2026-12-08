@@ -37,7 +37,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
 });
 
 // 仿原版 TNT：方块点燃后换成计时实体，引信与爆炸都由实体的 minecraft:explode 负责
-function igniteAt(dimension, location) {
+export function igniteAt(dimension, location) {
   const block = dimension.getBlock(location);
   if (!block || block.typeId !== FIRECRACKER) return;
 

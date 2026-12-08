@@ -10,6 +10,9 @@
     },
     "ring_in_good_fortune:sparkler_lit": {
       "textures": "textures/items/sparkler_lit"
+    },
+    "ring_in_good_fortune:fuse": {
+      "textures": "textures/items/fuse"
     }
   }
 }
