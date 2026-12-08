@@ -10,6 +10,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.client.effect.firecracker.FirecrackerEffects;
 import io.github.ctnstudio.ringingoodfortune.client.effect.firework.FireworkEffects;
+import io.github.ctnstudio.ringingoodfortune.client.render.blockentity.FuseWireBlockEntityRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.FestivalFireworkRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.FlyingBasinRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.PhysicsItemRenderer;
@@ -146,5 +147,6 @@ public class FirecrackerClientEvents {
         event.registerEntityRenderer(ModEntityTypes.PHYSICS_ITEM.get(), PhysicsItemRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.FIRECRACKER.get(), FirecrackerBlockGeoRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.GEO_PROP.get(), GeoPropBlockRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntityTypes.FUSE_WIRE.get(), FuseWireBlockEntityRenderer::new);
     }
 }

@@ -124,6 +124,27 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .unlockedBy("has_bamboo", has(Items.BAMBOO))
                 .save(recipeOutput);
 
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.FUSE.get(), 8)
+                .requires(Items.STRING)
+                .requires(Items.GUNPOWDER)
+                .requires(Items.PAPER)
+                .unlockedBy("has_gunpowder", has(Items.GUNPOWDER))
+                .save(recipeOutput);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.FAST_FUSE.get(), 4)
+                .requires(ModItems.FUSE.get(), 4)
+                .requires(Items.REDSTONE)
+                .requires(Items.GUNPOWDER)
+                .unlockedBy("has_fuse", has(ModItems.FUSE.get()))
+                .save(recipeOutput);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.STRONG_FUSE.get(), 4)
+                .requires(ModItems.FAST_FUSE.get(), 4)
+                .requires(Items.BLAZE_POWDER)
+                .requires(Items.GUNPOWDER)
+                .unlockedBy("has_fast_fuse", has(ModItems.FAST_FUSE.get()))
+                .save(recipeOutput);
+
         SpecialRecipeBuilder.special(WaxingRecipe::new)
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "waxing").toString());
         SpecialRecipeBuilder.special(FireworkInheritanceRecipe::new)

@@ -26,6 +26,9 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
         registerGeoPropBlock(ModBlocks.LIGHTER);
         registerGeoPropBlock(ModBlocks.FIRECRACKER_STRING);
         registerGeoPropBlock(ModBlocks.EXPLOSIVE_BAMBOO);
+        registerFuseWireBlock(ModBlocks.FUSE);
+        registerFuseWireBlock(ModBlocks.FAST_FUSE);
+        registerFuseWireBlock(ModBlocks.STRONG_FUSE);
 
         registerItemModels();
     }
@@ -42,6 +45,13 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
         simpleBlock(block.get(), model);
     }
 
+    private void registerFuseWireBlock(DeferredBlock<? extends Block> block) {
+        String path = block.getId().getPath();
+        var model = models().getBuilder("block/" + path)
+                .texture("particle", modLoc("block/fuse_wire"));
+        simpleBlock(block.get(), model);
+    }
+
     private void registerItemModels() {
         itemModels().basicItem(ModItems.FIRECRACKER.get());
         itemModels().basicItem(ModItems.WATER_FIRECRACKER.get());
@@ -54,6 +64,9 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
         itemModels().basicItem(ModItems.LIGHTER.get());
         itemModels().basicItem(ModItems.FIRECRACKER_STRING.get());
         itemModels().basicItem(ModItems.EXPLOSIVE_BAMBOO.get());
+        itemModels().basicItem(ModItems.FUSE.get());
+        itemModels().basicItem(ModItems.FAST_FUSE.get());
+        itemModels().basicItem(ModItems.STRONG_FUSE.get());
 
         var sparklerLit = itemModels().withExistingParent("sparkler_lit", mcLoc("item/generated"))
                 .texture("layer0", modLoc("item/sparkler_lit"));

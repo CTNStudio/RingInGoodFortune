@@ -33,6 +33,9 @@ public final class ModBlockLoot extends BlockLootSubProvider {
         dropSelf(ModBlocks.LIGHTER.get());
         dropSelf(ModBlocks.FIRECRACKER_STRING.get());
         dropSelf(ModBlocks.EXPLOSIVE_BAMBOO.get());
+        dropSelf(ModBlocks.FUSE.get());
+        dropSelf(ModBlocks.FAST_FUSE.get());
+        dropSelf(ModBlocks.STRONG_FUSE.get());
     }
 
     private void dropFirecracker(Block block, Item item) {
@@ -63,6 +66,9 @@ public final class ModBlockLoot extends BlockLootSubProvider {
                 ModBlocks.BIG_FIREWORK.get(),
                 ModBlocks.LIGHTER.get(),
                 ModBlocks.FIRECRACKER_STRING.get(),
-                ModBlocks.EXPLOSIVE_BAMBOO.get());
+                ModBlocks.EXPLOSIVE_BAMBOO.get(),
+                ModBlocks.FUSE.get(),
+                ModBlocks.FAST_FUSE.get(),
+                ModBlocks.STRONG_FUSE.get());
     }
 }

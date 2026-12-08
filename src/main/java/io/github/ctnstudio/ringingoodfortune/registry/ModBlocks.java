@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.registry;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
+import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FuseWireBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.BigFireworkBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.FestivalFireworkBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock;
@@ -38,6 +39,15 @@ public final class ModBlocks {
     public static final DeferredBlock<SimpleFireworkBlock> EXPLOSIVE_BAMBOO = BLOCKS.register("explosive_bamboo", () ->
             new SimpleFireworkBlock(BlockBehaviour.Properties.of().strength(0.3F).sound(SoundType.BAMBOO).noOcclusion(),
                     SimpleFireworkBlock.Kind.EXPLOSIVE_BAMBOO));
+    public static final DeferredBlock<FuseWireBlock> FUSE = BLOCKS.register("fuse", () ->
+            new FuseWireBlock(BlockBehaviour.Properties.of().noCollission().instabreak().sound(SoundType.WOOL).noOcclusion(),
+                    FuseWireBlock.Tier.STANDARD));
+    public static final DeferredBlock<FuseWireBlock> FAST_FUSE = BLOCKS.register("fast_fuse", () ->
+            new FuseWireBlock(BlockBehaviour.Properties.of().noCollission().instabreak().sound(SoundType.WOOL).noOcclusion(),
+                    FuseWireBlock.Tier.FAST));
+    public static final DeferredBlock<FuseWireBlock> STRONG_FUSE = BLOCKS.register("strong_fuse", () ->
+            new FuseWireBlock(BlockBehaviour.Properties.of().noCollission().instabreak().sound(SoundType.WOOL).noOcclusion(),
+                    FuseWireBlock.Tier.STRONG));
 
     private ModBlocks() {}
 

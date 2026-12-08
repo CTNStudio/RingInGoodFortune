@@ -3,6 +3,7 @@ package io.github.ctnstudio.ringingoodfortune.events;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
+import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FuseWireBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.BigFireworkBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.FestivalFireworkBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock;
@@ -357,6 +358,9 @@ public class FirecrackerWorldEvents {
         if (block instanceof FirecrackerBlock) {
             return !state.getValue(FirecrackerBlock.LIT);
         }
+        if (block instanceof FuseWireBlock) {
+            return !state.getValue(FuseWireBlock.LIT);
+        }
         return block instanceof FestivalFireworkBlock
                 || block instanceof BigFireworkBlock
                 || block instanceof TwoStageFirecrackerBlock
@@ -401,6 +405,10 @@ public class FirecrackerWorldEvents {
                     FirecrackerExplosion.burst(server, Vec3.atCenterOf(pos), null, owner, Style.STANDARD);
                 }
             }
+            return;
+        }
+        if (block instanceof FuseWireBlock) {
+            FuseWireBlock.ignite(server, pos, null, owner);
             return;
         }
         if (block instanceof SimpleFireworkBlock simple) {
@@ -463,6 +471,10 @@ public class FirecrackerWorldEvents {
                 server.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS,
                         0.8F, firecracker.isMatchCracker() ? 1.35F : 1.2F);
             }
+            return;
+        }
+        if (block instanceof FuseWireBlock) {
+            FuseWireBlock.ignite(server, pos, null, owner);
             return;
         }
         if (block instanceof SimpleFireworkBlock simple) {

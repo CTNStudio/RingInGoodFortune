@@ -41,6 +41,9 @@ public final class ModCreativeModeTabs {
                         output.accept(ModItems.LIGHTER.get());
                         output.accept(ModItems.FIRECRACKER_STRING.get());
                         output.accept(ModItems.EXPLOSIVE_BAMBOO.get());
+                        output.accept(ModItems.FUSE.get());
+                        output.accept(ModItems.FAST_FUSE.get());
+                        output.accept(ModItems.STRONG_FUSE.get());
                     })
                     .build());
 

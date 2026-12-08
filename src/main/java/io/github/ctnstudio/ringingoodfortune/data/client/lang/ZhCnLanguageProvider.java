@@ -32,6 +32,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
         add(ModBlocks.LIGHTER.get(), "打火机");
         add(ModBlocks.FIRECRACKER_STRING.get(), "挂鞭");
         add(ModBlocks.EXPLOSIVE_BAMBOO.get(), "爆竹");
+        add(ModBlocks.FUSE.get(), "引线");
+        add(ModBlocks.FAST_FUSE.get(), "快速引线");
+        add(ModBlocks.STRONG_FUSE.get(), "强力引线");
         add(ModItems.SNAP_CRACKER.get(), "摔炮");
         add(ModItems.SPARKLER.get(), "仙女棒");
         add(ModEntityTypes.THROWN_FIRECRACKER.get(), "小鞭炮");
@@ -42,6 +45,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
         add(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), "爆竹");
         add(ModEntityTypes.RIDEABLE_FIREWORK.get(), "大烟花");
         add(ModEntityTypes.FLYING_BASIN.get(), "铁盆");
+        add(ModEntityTypes.PHYSICS_ITEM.get(), "物理物品");
         add(FlyingBasinEntity.BUCKET_NAME_KEY, "铁桶");
         add(ModAdvancementProvider.titleKey("root"), "年声送福");
         add(ModAdvancementProvider.descriptionKey("root"), "获得任意鞭炮、摔炮、仙女棒或烟花");

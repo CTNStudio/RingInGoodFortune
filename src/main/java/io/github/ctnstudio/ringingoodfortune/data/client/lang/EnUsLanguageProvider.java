@@ -32,6 +32,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(ModBlocks.LIGHTER.get(), "Lighter");
         add(ModBlocks.FIRECRACKER_STRING.get(), "Hanging Firecrackers");
         add(ModBlocks.EXPLOSIVE_BAMBOO.get(), "Bamboo Firecracker");
+        add(ModBlocks.FUSE.get(), "Fuse");
+        add(ModBlocks.FAST_FUSE.get(), "Fast Fuse");
+        add(ModBlocks.STRONG_FUSE.get(), "Strong Fuse");
         add(ModItems.SNAP_CRACKER.get(), "Snap Cracker");
         add(ModItems.SPARKLER.get(), "Sparkler");
         add(ModEntityTypes.THROWN_FIRECRACKER.get(), "Small Firecracker");
@@ -42,6 +45,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), "Bamboo Firecracker");
         add(ModEntityTypes.RIDEABLE_FIREWORK.get(), "Big Firework");
         add(ModEntityTypes.FLYING_BASIN.get(), "Iron Basin");
+        add(ModEntityTypes.PHYSICS_ITEM.get(), "Physics Item");
         add(FlyingBasinEntity.BUCKET_NAME_KEY, "Iron Bucket");
         add(ModAdvancementProvider.titleKey("root"), "Ring in Good Fortune");
         add(ModAdvancementProvider.descriptionKey("root"), "Obtain any festive firecracker, sparkler, or firework");

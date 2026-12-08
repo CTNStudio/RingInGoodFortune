@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.registry;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
+import io.github.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FuseWireBlockEntity;
 import io.github.ctnstudio.ringingoodfortune.common.blockentity.geo.GeoPropBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -29,6 +30,13 @@ public final class ModBlockEntityTypes {
                             ModBlocks.LIGHTER.get(),
                             ModBlocks.FIRECRACKER_STRING.get(),
                             ModBlocks.EXPLOSIVE_BAMBOO.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FuseWireBlockEntity>> FUSE_WIRE =
+            BLOCK_ENTITIES.register("fuse_wire", () ->
+                    BlockEntityType.Builder.of(FuseWireBlockEntity::new,
+                            ModBlocks.FUSE.get(),
+                            ModBlocks.FAST_FUSE.get(),
+                            ModBlocks.STRONG_FUSE.get()).build(null));
 
     private ModBlockEntityTypes() {}
 

@@ -36,6 +36,9 @@ public final class ModItems {
             () -> new LighterItem(ModBlocks.LIGHTER.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> FIRECRACKER_STRING = registerFirecrackerPropItem(ModBlocks.FIRECRACKER_STRING);
     public static final DeferredItem<BlockItem> EXPLOSIVE_BAMBOO = registerFirecrackerPropItem(ModBlocks.EXPLOSIVE_BAMBOO);
+    public static final DeferredItem<BlockItem> FUSE = registerPlainBlockItem(ModBlocks.FUSE);
+    public static final DeferredItem<BlockItem> FAST_FUSE = registerPlainBlockItem(ModBlocks.FAST_FUSE);
+    public static final DeferredItem<BlockItem> STRONG_FUSE = registerPlainBlockItem(ModBlocks.STRONG_FUSE);
 
     private ModItems() {}
 
@@ -49,5 +52,9 @@ public final class ModItems {
 
     private static DeferredItem<BlockItem> registerFirecrackerPropItem(DeferredBlock<? extends Block> block) {
         return ITEMS.register(block.getId().getPath(), () -> new FirecrackerPropItem(block.get(), new Item.Properties()));
+    }
+
+    private static DeferredItem<BlockItem> registerPlainBlockItem(DeferredBlock<? extends Block> block) {
+        return ITEMS.register(block.getId().getPath(), () -> new BlockItem(block.get(), new Item.Properties()));
     }
 }
