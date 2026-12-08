@@ -1,11 +1,17 @@
 package io.github.ctnstudio.ringingoodfortune.data.client.model;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FuseWireBlock;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.RedstoneSide;
+import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
 import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
+import net.neoforged.neoforge.client.model.generators.ModelFile;
+import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.registries.DeferredBlock;
 
@@ -26,9 +32,7 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
         registerGeoPropBlock(ModBlocks.LIGHTER);
         registerGeoPropBlock(ModBlocks.FIRECRACKER_STRING);
         registerGeoPropBlock(ModBlocks.EXPLOSIVE_BAMBOO);
-        registerFuseWireBlock(ModBlocks.FUSE);
-        registerFuseWireBlock(ModBlocks.FAST_FUSE);
-        registerFuseWireBlock(ModBlocks.STRONG_FUSE);
+        registerFuseWireBlocks();
 
         registerItemModels();
     }
@@ -45,11 +49,49 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
         simpleBlock(block.get(), model);
     }
 
-    private void registerFuseWireBlock(DeferredBlock<? extends Block> block) {
-        String path = block.getId().getPath();
-        var model = models().getBuilder("block/" + path)
-                .texture("particle", modLoc("block/fuse_wire"));
-        simpleBlock(block.get(), model);
+    private void registerFuseWireBlocks() {
+        float inner = 8.0F - FuseWireBlock.MODEL_HALF_WIDTH;
+        float outer = 8.0F + FuseWireBlock.MODEL_HALF_WIDTH;
+        float base = FuseWireBlock.MODEL_BASE_Y;
+        float top = base + FuseWireBlock.MODEL_HEIGHT;
+        var center = fuseWireModel("center");
+        fuseWireBox(center, inner, base, inner, outer, top, outer);
+        var arm = fuseWireModel("arm");
+        fuseWireBox(arm, inner, base, 0.0F, outer, top, inner);
+        var climb = fuseWireModel("climb");
+        fuseWireBox(climb, inner, base, 0.0F, outer, top, inner);
+        fuseWireBox(climb, inner, top, 0.0F, outer, top + 16.0F, FuseWireBlock.MODEL_HEIGHT);
+        var lit = fuseWireModel("lit");
+
+        for (var block : new FuseWireBlock[]{ModBlocks.FUSE.get(), ModBlocks.FAST_FUSE.get(), ModBlocks.STRONG_FUSE.get()}) {
+            var parts = getMultipartBuilder(block);
+            parts.part().modelFile(center).addModel().condition(FuseWireBlock.LIT, false).end();
+            parts.part().modelFile(lit).addModel().condition(FuseWireBlock.LIT, true).end();
+            fuseWireArm(parts, FuseWireBlock.NORTH, 0, arm, climb);
+            fuseWireArm(parts, FuseWireBlock.EAST, 90, arm, climb);
+            fuseWireArm(parts, FuseWireBlock.SOUTH, 180, arm, climb);
+            fuseWireArm(parts, FuseWireBlock.WEST, 270, arm, climb);
+        }
+    }
+
+    private BlockModelBuilder fuseWireModel(String part) {
+        var texture = modLoc("block/fuse_wire");
+        return models().getBuilder("block/fuse_wire_" + part).ao(false)
+                .texture("particle", texture).texture("wire", texture);
+    }
+
+    private static void fuseWireBox(BlockModelBuilder model, float minX, float minY, float minZ,
+                                    float maxX, float maxY, float maxZ) {
+        model.element().from(minX, minY, minZ).to(maxX, maxY, maxZ)
+                .allFaces((direction, face) -> face.texture("#wire").uvs(0, 0, 16, 16).tintindex(0));
+    }
+
+    private static void fuseWireArm(MultiPartBlockStateBuilder parts, EnumProperty<RedstoneSide> direction,
+                                    int rotation, ModelFile arm, ModelFile climb) {
+        parts.part().modelFile(arm).rotationY(rotation).addModel()
+                .condition(FuseWireBlock.LIT, false).condition(direction, RedstoneSide.SIDE).end();
+        parts.part().modelFile(climb).rotationY(rotation).addModel()
+                .condition(FuseWireBlock.LIT, false).condition(direction, RedstoneSide.UP).end();
     }
 
     private void registerItemModels() {

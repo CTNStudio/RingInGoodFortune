@@ -25,9 +25,9 @@ import net.minecraft.world.phys.Vec3;
 public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<FuseWireBlockEntity> {
     private static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "textures/block/fuse_wire.png");
-    private static final float HALF_WIDTH = 1.25F / 16.0F;
-    private static final float HEIGHT = 1.2F / 16.0F;
-    private static final float BASE_Y = 0.006F;
+    private static final float HALF_WIDTH = FuseWireBlock.MODEL_HALF_WIDTH / 16.0F;
+    private static final float HEIGHT = FuseWireBlock.MODEL_HEIGHT / 16.0F;
+    private static final float BASE_Y = FuseWireBlock.MODEL_BASE_Y / 16.0F;
     private static final float CLIMB_BOTTOM_Y = BASE_Y + HEIGHT;
     private static final float CLIMB_TOP_Y = 1.0F + BASE_Y + HEIGHT;
     private static final float EMBER_HALF = 1.65F / 16.0F;
@@ -40,15 +40,14 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
     public void render(FuseWireBlockEntity wire, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight, int packedOverlay) {
         BlockState state = wire.getBlockState();
-        if (!(state.getBlock() instanceof FuseWireBlock block)) {
+        if (!(state.getBlock() instanceof FuseWireBlock block) || !state.getValue(FuseWireBlock.LIT)
+                || !wire.isBurning() || wire.isClientFinished()) {
             return;
         }
         Level level = wire.getLevel();
-        if (wire.isClientFinished()) {
+        if (level == null) {
             return;
         }
-        boolean burning = wire.isBurning() && level != null;
-
         int rgb = block.tier().colorRgb();
         float red = ((rgb >> 16) & 0xFF) / 255.0F;
         float green = ((rgb >> 8) & 0xFF) / 255.0F;
@@ -63,19 +62,6 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
                 anyConnected = true;
                 break;
             }
-        }
-
-        if (!burning) {
-            drawBox(consumer, pose, 0.5F - HALF_WIDTH, BASE_Y, 0.5F - HALF_WIDTH,
-                    0.5F + HALF_WIDTH, BASE_Y + HEIGHT, 0.5F + HALF_WIDTH, red, green, blue, packedLight);
-            for (Direction dir : Direction.Plane.HORIZONTAL) {
-                RedstoneSide side = wire.sideFor(dir);
-                if (side != RedstoneSide.NONE) {
-                    drawArmSegment(consumer, pose, dir, side, 0.0F, FuseWireBlockEntity.armLength(side),
-                            red, green, blue, packedLight);
-                }
-            }
-            return;
         }
 
         float elapsed = wire.clientElapsedTicks(level.getGameTime(), partialTick);

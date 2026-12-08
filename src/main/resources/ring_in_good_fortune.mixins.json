@@ -16,6 +16,8 @@
   ],
   "client": [
     "client.EntityRenderDispatcherMixin",
+    "client.FuseWireSectionCompilerMixin",
+    "client.SodiumFuseWireMeshingMixin",
     "client.creative.CreativeInventoryScreenMixin"
   ],
   "injectors": {

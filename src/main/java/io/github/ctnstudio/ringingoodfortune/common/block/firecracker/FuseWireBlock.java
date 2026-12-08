@@ -59,6 +59,9 @@ public final class FuseWireBlock extends BaseEntityBlock {
     public static final EnumProperty<RedstoneSide> EAST = BlockStateProperties.EAST_REDSTONE;
     public static final EnumProperty<RedstoneSide> WEST = BlockStateProperties.WEST_REDSTONE;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    public static final float MODEL_HALF_WIDTH = 1.25F;
+    public static final float MODEL_HEIGHT = 1.2F;
+    public static final float MODEL_BASE_Y = 0.006F * 16.0F;
 
     private static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 1.5, 16.0);
     private final Tier tier;
@@ -90,7 +93,7 @@ public final class FuseWireBlock extends BaseEntityBlock {
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return state.getValue(LIT) ? RenderShape.INVISIBLE : RenderShape.MODEL;
     }
 
     @Override

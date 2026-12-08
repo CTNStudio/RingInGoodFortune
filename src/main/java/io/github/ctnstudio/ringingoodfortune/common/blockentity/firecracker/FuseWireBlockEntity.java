@@ -19,7 +19,9 @@ import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -56,6 +58,11 @@ public final class FuseWireBlockEntity extends BlockEntity {
     private boolean burning;
     /** 4 个水平方向各自的边缘入火时刻（elapsedTicks）；-1 表示未从该臂外端入火 */
     private final int[] armEntryTicks = {-1, -1, -1, -1};
+    private @Nullable BlockState timingState;
+    private final float[] outwardArrivals = new float[4];
+    private final float[] armFinishes = new float[4];
+    private float centerArrival;
+    private float burnDuration;
     /** 服务端已燃烧刻度（用于零时钟差同步给客户端） */
     private int elapsedTicks;
     private boolean activatedCenter;
@@ -66,6 +73,8 @@ public final class FuseWireBlockEntity extends BlockEntity {
     // 客户端独立模拟状态：客户端按与服务端一致的确定性规则本地逐格接力，彻底消除格间发包延迟
     private boolean clientBurning;
     private boolean clientFinished;
+    private @Nullable ClientIgnitionBatch clientIgnitionBatch;
+    private boolean clientPredictionRolledBack;
     private int clientTicks;
     private int clientPropagatedMask;
 
@@ -117,7 +126,41 @@ public final class FuseWireBlockEntity extends BlockEntity {
 
     /** 火焰抵达方块中心点的最早时间（tick） */
     public float centerArriveTicks() {
-        float tierTicks = Math.max(1, getTierBurnTicks());
+        refreshBurnTiming();
+        return centerArrival;
+    }
+
+    /** 火焰从中心抵达指定连通臂外端的时间（tick）；若该臂已从外端进火或未连接则返回 -1 */
+    public float armOutwardArriveTicks(Direction dir) {
+        if (!dir.getAxis().isHorizontal()) {
+            return -1.0F;
+        }
+        refreshBurnTiming();
+        return outwardArrivals[dir.get2DDataValue()];
+    }
+
+    /** 指定连通臂完全烧尽的时间（支持单端进火、双端对烧汇合、落点双向烧） */
+    public float armFinishTicks(Direction dir) {
+        if (!dir.getAxis().isHorizontal()) {
+            return -1.0F;
+        }
+        refreshBurnTiming();
+        return armFinishes[dir.get2DDataValue()];
+    }
+
+    /** 本格完全烧尽所需的总时间（tick） */
+    public float totalBurnTicks() {
+        refreshBurnTiming();
+        return burnDuration;
+    }
+
+    private void refreshBurnTiming() {
+        BlockState state = getBlockState();
+        if (timingState == state) {
+            return;
+        }
+        int tierBurnTicks = getTierBurnTicks();
+        float tierTicks = Math.max(1, tierBurnTicks);
         float earliest = Float.POSITIVE_INFINITY;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
             int entryTick = armEntryTicks[dir.get2DDataValue()];
@@ -127,55 +170,46 @@ public final class FuseWireBlockEntity extends BlockEntity {
                 earliest = Math.min(earliest, arrive);
             }
         }
-        return Float.isFinite(earliest) ? earliest : 0.0F;
-    }
-
-    /** 火焰从中心抵达指定连通臂外端的时间（tick）；若该臂已从外端进火或未连接则返回 -1 */
-    public float armOutwardArriveTicks(Direction dir) {
-        RedstoneSide side = sideFor(dir);
-        if (side == RedstoneSide.NONE || armEntryTicks[dir.get2DDataValue()] >= 0) {
-            return -1.0F;
-        }
-        float tierTicks = Math.max(1, getTierBurnTicks());
-        return centerArriveTicks() + armLength(side) * tierTicks;
-    }
-
-    /** 指定连通臂完全烧尽的时间（支持单端进火、双端对烧汇合、落点双向烧） */
-    public float armFinishTicks(Direction dir) {
-        RedstoneSide side = sideFor(dir);
-        if (side == RedstoneSide.NONE) {
-            return -1.0F;
-        }
-        float tierTicks = Math.max(1, getTierBurnTicks());
-        float len = armLength(side);
-        int entryTick = armEntryTicks[dir.get2DDataValue()];
-        float centerTicks = centerArriveTicks();
-        if (entryTick >= 0) {
-            float inwardOnly = entryTick + len * tierTicks;
-            if (centerTicks < inwardOnly) {
-                // 中心已点燃：外端向内 + 中心向外在中途汇合
-                return (entryTick + centerTicks + len * tierTicks) * 0.5F;
-            }
-            return inwardOnly;
-        }
-        return armOutwardArriveTicks(dir);
-    }
-
-    /** 本格完全烧尽所需的总时间（tick） */
-    public float totalBurnTicks() {
-        float maxTicks = centerArriveTicks();
+        centerArrival = Float.isFinite(earliest) ? earliest : 0.0F;
+        float maxTicks = centerArrival;
         boolean anyArm = false;
         for (Direction dir : Direction.Plane.HORIZONTAL) {
-            float finish = armFinishTicks(dir);
-            if (finish >= 0.0F) {
-                anyArm = true;
-                maxTicks = Math.max(maxTicks, finish);
+            int index = dir.get2DDataValue();
+            float length = armLength(sideFor(dir));
+            if (length <= 0.0F) {
+                outwardArrivals[index] = -1.0F;
+                armFinishes[index] = -1.0F;
+                continue;
             }
+            int entryTick = armEntryTicks[index];
+            float travelTicks = length * tierTicks;
+            if (entryTick < 0) {
+                outwardArrivals[index] = centerArrival + travelTicks;
+                armFinishes[index] = outwardArrivals[index];
+            } else {
+                outwardArrivals[index] = -1.0F;
+                float inwardArrival = entryTick + travelTicks;
+                armFinishes[index] = centerArrival < inwardArrival
+                        ? (entryTick + centerArrival + travelTicks) * 0.5F : inwardArrival;
+            }
+            anyArm = true;
+            maxTicks = Math.max(maxTicks, armFinishes[index]);
         }
         if (!anyArm && maxTicks <= 0.0F) {
-            maxTicks = Math.max(2.0F, getTierBurnTicks() * 0.5F);
+            maxTicks = Math.max(2.0F, tierBurnTicks * 0.5F);
         }
-        return Math.max(1.0F, maxTicks);
+        burnDuration = Math.max(1.0F, maxTicks);
+        timingState = state;
+    }
+
+    private void resetArmEntries() {
+        Arrays.fill(armEntryTicks, -1);
+        timingState = null;
+    }
+
+    private void setArmEntryTick(int index, int tick) {
+        armEntryTicks[index] = tick;
+        timingState = null;
     }
 
     /** 客户端平滑插值后的当前已燃烧刻度（由客户端独立 tickClient 推进，与 partialTick 严格无缝衔接） */
@@ -188,25 +222,37 @@ public final class FuseWireBlockEntity extends BlockEntity {
 
     /** 客户端本地起火或接力点燃（不等待服务端回包，零延迟衔接） */
     public void startBurningClientLocal(@Nullable Direction entry) {
+        startBurningClientLocal(entry, null);
+    }
+
+    private void startBurningClientLocal(@Nullable Direction entry, @Nullable ClientIgnitionBatch batch) {
+        if (level == null || !level.isClientSide || isRemoved()) {
+            return;
+        }
         if (clientFinished) {
             return;
         }
         if (clientBurning) {
-            if (entry != null) {
+            if (entry != null && (batch == null || batch == clientIgnitionBatch)) {
                 addEdgeEntryClientLocal(entry);
             }
             return;
         }
         clientBurning = true;
         clientFinished = false;
+        clientIgnitionBatch = entry == null ? new ClientIgnitionBatch(this) : batch;
+        if (clientIgnitionBatch != null) {
+            clientIgnitionBatch.members.add(this);
+        }
         clientTicks = 0;
         clientPropagatedMask = 0;
-        Arrays.fill(armEntryTicks, -1);
+        resetArmEntries();
         if (entry != null && entry.getAxis().isHorizontal()) {
             int idx = entry.get2DDataValue();
-            armEntryTicks[idx] = 0;
+            setArmEntryTick(idx, 0);
             clientPropagatedMask |= (1 << idx);
         }
+        setClientLit(true);
     }
 
     public void addEdgeEntryClientLocal(Direction entry) {
@@ -217,12 +263,16 @@ public final class FuseWireBlockEntity extends BlockEntity {
         if (sideFor(entry) == RedstoneSide.NONE || armEntryTicks[idx] >= 0) {
             return;
         }
-        armEntryTicks[idx] = clientTicks;
+        setArmEntryTick(idx, clientTicks);
         clientPropagatedMask |= (1 << idx);
     }
 
     public void tickClient(Level clientLevel) {
-        if (!clientBurning || clientFinished || isRemoved()) {
+        if (!clientBurning || isRemoved()) {
+            return;
+        }
+        checkClientIgnitionRejection();
+        if (!clientBurning || clientFinished) {
             return;
         }
         clientTicks++;
@@ -252,6 +302,29 @@ public final class FuseWireBlockEntity extends BlockEntity {
         }
     }
 
+    private void checkClientIgnitionRejection() {
+        ClientIgnitionBatch batch = clientIgnitionBatch;
+        if (batch != null && batch.root == this && !getBlockState().getValue(FuseWireBlock.LIT)) {
+            batch.finish(true);
+        }
+    }
+
+    private void setClientLit(boolean lit) {
+        BlockState state = getBlockState();
+        if (level != null && state.getBlock() instanceof FuseWireBlock && state.getValue(FuseWireBlock.LIT) != lit) {
+            level.setBlock(worldPosition, state.setValue(FuseWireBlock.LIT, lit),
+                    Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+    }
+
+    private void resetClientBurning() {
+        clientBurning = false;
+        clientFinished = false;
+        clientTicks = 0;
+        clientPropagatedMask = 0;
+        resetArmEntries();
+    }
+
     private void propagateClientDirection(Level clientLevel, Direction dir) {
         RedstoneSide side = sideFor(dir);
         BlockPos sidePos = worldPosition.relative(dir);
@@ -268,12 +341,12 @@ public final class FuseWireBlockEntity extends BlockEntity {
         }
     }
 
-    private static boolean igniteClientNeighborWire(Level clientLevel, BlockPos nextPos, Direction entryFrom) {
+    private boolean igniteClientNeighborWire(Level clientLevel, BlockPos nextPos, Direction entryFrom) {
         if (!clientLevel.hasChunkAt(nextPos)) {
             return false;
         }
         if (clientLevel.getBlockEntity(nextPos) instanceof FuseWireBlockEntity wire) {
-            wire.startBurningClientLocal(entryFrom);
+            wire.startBurningClientLocal(entryFrom, clientIgnitionBatch);
             return true;
         }
         return false;
@@ -284,13 +357,13 @@ public final class FuseWireBlockEntity extends BlockEntity {
             return entry != null && addEdgeEntry(server, entry);
         }
         this.burning = true;
-        Arrays.fill(this.armEntryTicks, -1);
+        resetArmEntries();
         this.elapsedTicks = 0;
         this.activatedCenter = false;
         this.propagatedMask = 0;
         if (entry != null && entry.getAxis().isHorizontal()) {
             int idx = entry.get2DDataValue();
-            this.armEntryTicks[idx] = 0;
+            setArmEntryTick(idx, 0);
             this.propagatedMask |= (1 << idx);
         }
         this.ownerUuid = owner;
@@ -306,7 +379,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
         if (sideFor(entry) == RedstoneSide.NONE || armEntryTicks[idx] >= 0) {
             return false;
         }
-        armEntryTicks[idx] = elapsedTicks;
+        setArmEntryTick(idx, elapsedTicks);
         propagatedMask |= (1 << idx);
         setChanged();
         BlockState state = getBlockState();
@@ -562,8 +635,22 @@ public final class FuseWireBlockEntity extends BlockEntity {
 
         if (level != null && level.isClientSide) {
             if (serverBurning) {
+                ClientIgnitionBatch batch = clientIgnitionBatch;
+                if (batch != null) {
+                    if (batch.root == this) {
+                        batch.finish(false);
+                    } else {
+                        batch.forget(this);
+                    }
+                }
+                if (clientPredictionRolledBack) {
+                    clientPredictionRolledBack = false;
+                    if (!isRemoved() && level.getBlockEntity(worldPosition) == this) {
+                        setClientLit(true);
+                    }
+                }
                 if (!clientBurning && !clientFinished) {
-                    Arrays.fill(armEntryTicks, -1);
+                    resetArmEntries();
                     System.arraycopy(savedEntries, 0, armEntryTicks, 0, Math.min(4, savedEntries.length));
                     clientBurning = true;
                     clientTicks = serverElapsed;
@@ -573,27 +660,72 @@ public final class FuseWireBlockEntity extends BlockEntity {
                     // 客户端已本地在燃：仅合并闭环新增的入火臂，绝不回拨本地 clientTicks
                     for (int i = 0; i < Math.min(4, savedEntries.length); i++) {
                         if (savedEntries[i] >= 0 && armEntryTicks[i] < 0) {
-                            armEntryTicks[i] = clientTicks;
+                            setArmEntryTick(i, clientTicks);
                             clientPropagatedMask |= (1 << i);
                         }
                     }
                 }
             } else if (!clientBurning) {
-                Arrays.fill(armEntryTicks, -1);
-                clientFinished = false;
-                clientTicks = 0;
-                clientPropagatedMask = 0;
+                resetClientBurning();
+            } else {
+                checkClientIgnitionRejection();
             }
             return;
         }
 
-        Arrays.fill(armEntryTicks, -1);
+        resetArmEntries();
         System.arraycopy(savedEntries, 0, armEntryTicks, 0, Math.min(4, savedEntries.length));
         if (serverBurning && !clientBurning) {
             clientBurning = true;
             clientTicks = serverElapsed;
             clientPropagatedMask = serverPropagated;
             clientFinished = clientTicks >= totalBurnTicks();
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        ClientIgnitionBatch batch = clientIgnitionBatch;
+        if (batch != null) {
+            if (batch.root == this) {
+                batch.finish(true);
+            } else {
+                batch.forget(this);
+            }
+        }
+    }
+
+    private static final class ClientIgnitionBatch {
+        private final FuseWireBlockEntity root;
+        private final Set<FuseWireBlockEntity> members = new LinkedHashSet<>();
+
+        private ClientIgnitionBatch(FuseWireBlockEntity root) {
+            this.root = root;
+        }
+
+        private void forget(FuseWireBlockEntity wire) {
+            members.remove(wire);
+            wire.clientIgnitionBatch = null;
+        }
+
+        private void finish(boolean rollback) {
+            List<FuseWireBlockEntity> predicted = List.copyOf(members);
+            members.clear();
+            Level clientLevel = root.level;
+            for (FuseWireBlockEntity wire : predicted) {
+                if (wire.clientIgnitionBatch != this) {
+                    continue;
+                }
+                wire.clientIgnitionBatch = null;
+                if (rollback && !wire.burning && !wire.isRemoved() && clientLevel != null
+                        && wire.level == clientLevel && clientLevel.hasChunkAt(wire.worldPosition)
+                        && clientLevel.getBlockEntity(wire.worldPosition) == wire) {
+                    wire.resetClientBurning();
+                    wire.clientPredictionRolledBack = true;
+                    wire.setClientLit(false);
+                }
+            }
         }
     }
 
