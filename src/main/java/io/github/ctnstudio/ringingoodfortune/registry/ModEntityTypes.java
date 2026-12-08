@@ -4,12 +4,14 @@ import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -43,7 +45,19 @@ public final class ModEntityTypes {
                     .sized(0.75F, 0.4F).clientTrackingRange(8).updateInterval(1)
                     .build(id.toString()));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<SimpleFireworkEntity>> FIRECRACKER_STRING =
+            registerSimpleFirework("firecracker_string", SimpleFireworkEntity.FIRECRACKER_STRING_BOUNDS);
+    public static final DeferredHolder<EntityType<?>, EntityType<SimpleFireworkEntity>> EXPLOSIVE_BAMBOO =
+            registerSimpleFirework("explosive_bamboo", SimpleFireworkEntity.EXPLOSIVE_BAMBOO_BOUNDS);
+
     private ModEntityTypes() {}
+
+    private static DeferredHolder<EntityType<?>, EntityType<SimpleFireworkEntity>> registerSimpleFirework(String name, AABB bounds) {
+        return ENTITIES.register(name, id -> EntityType.Builder.<SimpleFireworkEntity>of(SimpleFireworkEntity::new, MobCategory.MISC)
+                .sized((float) Math.max(bounds.getXsize(), bounds.getZsize()), (float) bounds.getYsize())
+                .clientTrackingRange(8).updateInterval(1)
+                .build(id.toString()));
+    }
 
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);

@@ -71,6 +71,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
     private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
     public static final String BUCKET_NAME_KEY = "entity.ring_in_good_fortune.flying_basin.bucket";
     private static final double PLAYER_STRIKE_SPEED = 0.55;
+    private static final double PLAYER_STRIKE_SPIN_FACTOR = 0.30;
     private static final float FALL_HEAD_CHANCE = 0.45F;
     private static final double IMPACT_SPEED_SQR_THRESHOLD = 0.08;
     private static final double CLANG_APPROACH_SPEED = 0.22;
@@ -81,7 +82,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
     private static final long IMPACT_HIT_COOLDOWN_TICKS = 10L;
     private static final long LAUNCHER_GRACE_TICKS = 6L;
     private static final String IS_BUCKET_TAG = "IsBucket";
-    private static final String INVERTED_TAG = "Inverted";
     private static final String LAST_LAUNCHER_TAG = "LastLauncher";
     private static final String TRIED_HEAD_TARGETS_TAG = "TriedHeadTargets";
     private static final String TNT_SUPPORT_TAG = "TntSupport";
@@ -91,8 +91,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
     private static final double TNT_POSITION_EPSILON_SQR = 1.0E-8;
 
     private static final EntityDataAccessor<Boolean> IS_BUCKET = SynchedEntityData.defineId(
-            FlyingBasinEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Boolean> INVERTED = SynchedEntityData.defineId(
             FlyingBasinEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Optional<UUID>> TNT_SUPPORT = SynchedEntityData.defineId(
             FlyingBasinEntity.class, EntityDataSerializers.OPTIONAL_UUID);
@@ -129,19 +127,10 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
         entityData.set(IS_BUCKET, bucket);
     }
 
-    public boolean isInverted() {
-        return entityData.get(INVERTED);
-    }
-
-    public void setInverted(boolean inverted) {
-        entityData.set(INVERTED, inverted);
-        refreshContactBoundingBox();
-    }
-
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
         super.onSyncedDataUpdated(accessor);
-        if (INVERTED.equals(accessor)) {
+        if (IS_BUCKET.equals(accessor)) {
             refreshContactBoundingBox();
         }
     }
@@ -361,6 +350,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
     }
 
     private void inheritFireworkVelocity(Vec3 velocity) {
+        detachGlue();
         setDeltaMovement(velocity);
         setOnGround(false);
         setAirborne(true);
@@ -372,7 +362,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(IS_BUCKET, false);
-        builder.define(INVERTED, true);
         builder.define(TNT_SUPPORT, Optional.empty());
     }
 
@@ -431,7 +420,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
         lastLaunchTick = level().getGameTime();
         triedHeadTargets.clear();
         recentImpactHits.clear();
-        setInverted(true);
         lastLauncher = launcher != null ? launcher.getUUID() : null;
 
         if (level() instanceof ServerLevel server) {
@@ -717,7 +705,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
             inertiaZ += partMass * ((half.x * half.x + half.y * half.y) / 3.0 + offsetX * offsetX + offsetY * offsetY);
         }
 
-        Vec3 angularImpulse = hitPosition.subtract(center).cross(strikeVelocity.scale(mass));
+        Vec3 angularImpulse = hitPosition.subtract(center).cross(strikeVelocity.scale(mass * PLAYER_STRIKE_SPIN_FACTOR));
         return axisX.scale(Math.toDegrees(angularImpulse.dot(axisX) / inertiaX))
                 .add(axisY.scale(Math.toDegrees(angularImpulse.dot(axisY) / inertiaY)))
                 .add(axisZ.scale(Math.toDegrees(angularImpulse.dot(axisZ) / inertiaZ)));
@@ -727,7 +715,9 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setBucket(tag.getBoolean(IS_BUCKET_TAG));
-        setInverted(tag.getBoolean(INVERTED_TAG));
+        if (tag.getBoolean("Inverted")) {
+            setPhysicsRotation(getPhysicsRotation(1.0F).rotateZ((float) Math.PI));
+        }
         lastLauncher = tag.hasUUID(LAST_LAUNCHER_TAG) ? tag.getUUID(LAST_LAUNCHER_TAG) : null;
         clearTntSupport();
         if (tag.hasUUID(TNT_SUPPORT_TAG)) {
@@ -750,7 +740,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean(IS_BUCKET_TAG, isBucket());
-        tag.putBoolean(INVERTED_TAG, isInverted());
         if (tntSupport != null) {
             tag.putUUID(TNT_SUPPORT_TAG, tntSupport);
             if (lastTntTop != null) {

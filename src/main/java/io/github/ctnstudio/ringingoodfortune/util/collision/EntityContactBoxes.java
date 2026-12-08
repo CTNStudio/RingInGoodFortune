@@ -3,6 +3,7 @@ package io.github.ctnstudio.ringingoodfortune.util.collision;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
@@ -39,6 +40,13 @@ public final class EntityContactBoxes {
         if (entity instanceof FlyingBasinEntity basin) {
             return basinBox(basin, position, partialTick);
         }
+        if (entity instanceof SimpleFireworkEntity firework) {
+            AABB local = firework.localContactBounds();
+            Quaternionf rotation = rotation(firework, partialTick);
+            Vec3 center = transformPosition(local.getCenter(), position, pivotY(firework), rotation);
+            Vec3 halfExtents = new Vec3(local.getXsize(), local.getYsize(), local.getZsize()).scale(0.5);
+            return orientedBox(center, halfExtents, rotation);
+        }
         if (entity instanceof PhysicsPropEntity prop) {
             PropLayout layout = layout(prop);
             if (layout != null) {
@@ -59,17 +67,15 @@ public final class EntityContactBoxes {
     }
 
     public static Quaternionf rotation(PhysicsPropEntity prop, float partialTick) {
-        Quaternionf rotation = prop.getPhysicsRotation(partialTick);
-        if (prop instanceof FlyingBasinEntity basin && basin.isInverted()) {
-            rotation.rotateZ((float) Math.PI);
-        }
-
-        return rotation;
+        return prop.getPhysicsRotation(partialTick);
     }
 
     public static double pivotY(PhysicsPropEntity prop) {
         if (prop instanceof FlyingBasinEntity basin) {
             return basinHeight(basin) * basinScale(basin) * MODEL_UNIT * 0.5;
+        }
+        if (prop instanceof SimpleFireworkEntity firework) {
+            return firework.modelHeight() * 0.5;
         }
         PropLayout layout = layout(prop);
         return layout == null ? prop.getBbHeight() * 0.5 : layout.pivotY;

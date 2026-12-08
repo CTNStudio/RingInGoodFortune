@@ -13,10 +13,13 @@ import io.github.ctnstudio.ringingoodfortune.client.render.entity.RideableFirewo
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.ThrownFirecrackerRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.ThrownSnapCrackerRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.entity.TwoStageFirecrackerRenderer;
+import io.github.ctnstudio.ringingoodfortune.client.render.entity.SimpleFireworkRenderer;
+import io.github.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock.Kind;
 import io.github.ctnstudio.ringingoodfortune.client.render.geo.FirecrackerBlockGeoRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.geo.GeoPropBlockRenderer;
 import io.github.ctnstudio.ringingoodfortune.client.render.hud.BasinOverlay;
 import io.github.ctnstudio.ringingoodfortune.client.render.item.FirecrackerFuseBar;
+import io.github.ctnstudio.ringingoodfortune.client.render.placement.PropPlacementPreview;
 import io.github.ctnstudio.ringingoodfortune.client.render.trajectory.FirecrackerTrajectoryPreview;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import io.github.ctnstudio.ringingoodfortune.events.FirecrackerWorldEvents;
@@ -33,6 +36,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.IItemDecorator;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
@@ -60,7 +64,13 @@ public class FirecrackerClientEvents {
     }
 
     @SubscribeEvent
-    public static void renderTrajectory(RenderLevelStageEvent event) {
+    public static void updatePlacementPreview(ClientTickEvent.Post event) {
+        PropPlacementPreview.tick();
+    }
+
+    @SubscribeEvent
+    public static void renderPreviews(RenderLevelStageEvent event) {
+        PropPlacementPreview.render(event);
         FirecrackerTrajectoryPreview.render(event);
     }
 
@@ -117,6 +127,10 @@ public class FirecrackerClientEvents {
         event.registerEntityRenderer(ModEntityTypes.THROWN_SNAP_CRACKER.get(), ThrownSnapCrackerRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.FESTIVAL_FIREWORK.get(), FestivalFireworkRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), TwoStageFirecrackerRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.FIRECRACKER_STRING.get(),
+                context -> new SimpleFireworkRenderer(context, Kind.FIRECRACKER_STRING));
+        event.registerEntityRenderer(ModEntityTypes.EXPLOSIVE_BAMBOO.get(),
+                context -> new SimpleFireworkRenderer(context, Kind.EXPLOSIVE_BAMBOO));
         event.registerEntityRenderer(ModEntityTypes.RIDEABLE_FIREWORK.get(), RideableFireworkRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.FLYING_BASIN.get(), FlyingBasinRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.FIRECRACKER.get(), FirecrackerBlockGeoRenderer::new);

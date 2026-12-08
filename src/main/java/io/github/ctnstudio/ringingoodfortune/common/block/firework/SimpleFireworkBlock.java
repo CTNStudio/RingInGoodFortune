@@ -78,24 +78,24 @@ public class SimpleFireworkBlock extends GeoPropBlock {
         }
 
         if (level instanceof ServerLevel server) {
-            switch (kind) {
-                case FIRECRACKER_STRING -> triggerFirecrackerString(server, pos, player, hand, stack);
-                case EXPLOSIVE_BAMBOO -> triggerExplosiveBamboo(server, pos, player, hand, stack);
+            if (!server.removeBlock(pos, false)) {
+                return ItemInteractionResult.FAIL;
             }
+            FuseIgnitionUtil.consumeIgniter(player, hand, stack);
+            trigger(kind, server, Vec3.atCenterOf(pos), player.getUUID());
         }
 
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private static void triggerFirecrackerString(ServerLevel server, BlockPos pos,
-            Player player, InteractionHand hand, ItemStack stack) {
-        if (!server.removeBlock(pos, false)) {
-            return;
+    public static void trigger(Kind kind, ServerLevel server, Vec3 origin, UUID owner) {
+        switch (kind) {
+            case FIRECRACKER_STRING -> triggerFirecrackerString(server, origin, owner);
+            case EXPLOSIVE_BAMBOO -> triggerExplosiveBamboo(server, origin, owner);
         }
+    }
 
-        FuseIgnitionUtil.consumeIgniter(player, hand, stack);
-        Vec3 origin = Vec3.atCenterOf(pos);
-        UUID owner = player.getUUID();
+    private static void triggerFirecrackerString(ServerLevel server, Vec3 origin, UUID owner) {
         for (int index = 0; index < STRING_POP_COUNT; index++) {
             int delay = index * STRING_POP_INTERVAL_TICKS;
             int popIndex = index;
@@ -111,15 +111,8 @@ public class SimpleFireworkBlock extends GeoPropBlock {
         }
     }
 
-    private static void triggerExplosiveBamboo(ServerLevel server, BlockPos pos,
-            Player player, InteractionHand hand, ItemStack stack) {
-        if (!server.removeBlock(pos, false)) {
-            return;
-        }
-
-        FuseIgnitionUtil.consumeIgniter(player, hand, stack);
-        Vec3 center = Vec3.atCenterOf(pos);
-        FirecrackerExplosion.burstLight(server, center, null, player.getUUID());
+    private static void triggerExplosiveBamboo(ServerLevel server, Vec3 center, UUID owner) {
+        FirecrackerExplosion.burstLight(server, center, null, owner);
         server.playSound(null, center.x, center.y, center.z, SoundEvents.BAMBOO_BREAK,
                 SoundSource.BLOCKS, 1.4F, 1.45F + server.random.nextFloat() * 0.2F);
         server.playSound(null, center.x, center.y, center.z, SoundEvents.FIREWORK_ROCKET_BLAST,
