@@ -5,7 +5,6 @@ import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityMovementContacts;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import io.github.ctnstudio.ringingoodfortune.util.collision.PropPoseUtil;
-import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -77,15 +76,7 @@ public abstract class PhysicsPropEntity extends Entity {
     private static final String ENTITY_GLUE_TAG = "EntityGlue";
     private static final double GLUE_SURFACE_TOLERANCE = 0.001;
     private static final double DEFAULT_GLUE_STRETCH = 0.65;
-    private static final double GLUE_SPRING = 0.28;
-    private static final double GLUE_DAMPING = 0.36;
-    private static final double GLUE_GRAVITY_SCALE = 0.35;
-    private static final double GLUE_REACTION_SCALE = 0.42;
-    private static final double GLUE_ANGULAR_REACTION = 0.30;
-    private static final double MAX_GLUE_IMPULSE = 0.22;
-    private static final double MAX_GLUE_SPIN_STEP = 5.0;
-    private static final double GLUE_ANGULAR_SPRING = 0.20;
-    private static final double GLUE_ANGULAR_DAMPING = 0.50;
+    private static final String CHILD_CONTACT_TAG = "ChildContact";
 
     private static final EntityDataAccessor<Float> ANG_VEL_X = SynchedEntityData.defineId(
             PhysicsPropEntity.class, EntityDataSerializers.FLOAT);
@@ -106,8 +97,7 @@ public abstract class PhysicsPropEntity extends Entity {
     private Vec3 glueHitPoint;
     private Direction glueFace;
     private @Nullable EntityGlueAnchor entityGlue;
-    private @Nullable GluePose glueTarget;
-    private Vec3 glueTargetVelocity = Vec3.ZERO;
+    private Vec3 ropeChildLocalPoint = Vec3.ZERO;
     private long lastBlastTick = -10L;
     private final Quaternionf rotation = new Quaternionf();
     private final Quaternionf previousRotation = new Quaternionf();
@@ -229,10 +219,12 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     private void anchorToBlock(BlockPos blockPos, Vec3 hitPoint, Direction face) {
+        detachGlue();
         entityGlue = null;
         glueBlock = blockPos.immutable();
         glueHitPoint = hitPoint;
         glueFace = face;
+        ropeChildLocalPoint = localRopePoint(this, hitPoint);
         enableGlue();
     }
 
@@ -243,20 +235,22 @@ public abstract class PhysicsPropEntity extends Entity {
                 || dependsOn(anchor, this, server)) {
             return false;
         }
-        entityGlue = new EntityGlueAnchor(anchor, hitPoint, this);
+        detachGlue();
+        entityGlue = new EntityGlueAnchor(anchor, hitPoint);
+        ropeChildLocalPoint = localRopePoint(this, hitPoint);
         glueBlock = null;
         glueHitPoint = null;
         glueFace = null;
         enableGlue();
-        EntityGlueTickEvents.defer(server, this);
         return true;
     }
 
     private void enableGlue() {
         setTopSupport(null);
-        glueTarget = new GluePose(position(), new Quaternionf(rotation));
-        glueTargetVelocity = Vec3.ZERO;
         entityData.set(GLUED, true);
+        if (level() instanceof ServerLevel server) {
+            EntityGlueTickEvents.track(server, this);
+        }
     }
 
     public static boolean hasGlueSurface(Level level, BlockPos blockPos, Vec3 hitPoint, Direction face) {
@@ -278,12 +272,14 @@ public abstract class PhysicsPropEntity extends Entity {
         if (level().isClientSide || !isGlued()) {
             return;
         }
+        if (level() instanceof ServerLevel server) {
+            EntityGlueTickEvents.untrack(server, this);
+        }
         glueBlock = null;
         glueHitPoint = null;
         glueFace = null;
         entityGlue = null;
-        glueTarget = null;
-        glueTargetVelocity = Vec3.ZERO;
+        ropeChildLocalPoint = Vec3.ZERO;
         entityData.set(GLUED, false);
     }
 
@@ -291,11 +287,117 @@ public abstract class PhysicsPropEntity extends Entity {
         return DEFAULT_GLUE_STRETCH;
     }
 
-    private void checkGlueStretch() {
-        double maxStretch = getMaxGlueStretch();
-        if (glueTarget != null && position().distanceToSqr(glueTarget.position) > maxStretch * maxStretch) {
-            detachGlue();
+    public final boolean usesRopeSolver() {
+        return isGlued() || (level() instanceof ServerLevel && EntityGlueTickEvents.isRopeParent(this));
+    }
+
+    public final @Nullable UUID ropeAnchorId() {
+        return entityGlue == null ? null : entityGlue.anchorId;
+    }
+
+    public final @Nullable Vec3 ropeFixedPoint() {
+        return glueHitPoint;
+    }
+
+    public final Vec3 ropeAnchorPoint(Entity anchor) {
+        return worldRopePoint(anchor, entityGlue == null ? Vec3.ZERO : entityGlue.localContact);
+    }
+
+    public final Vec3 previousRopeAnchorPoint(Entity anchor) {
+        Vec3 current = ropeAnchorPoint(anchor);
+        EntityGlueAnchor glue = entityGlue;
+        if (glue == null || !glue.anchorId.equals(anchor.getUUID())) {
+            return current;
         }
+        long tick = level().getGameTime();
+        Vec3 previous = glue.sampledAnchorPoint != null && glue.anchorSampleTick == tick - 1
+                ? glue.sampledAnchorPoint : current;
+        glue.sampledAnchorPoint = current;
+        glue.anchorSampleTick = tick;
+        return previous;
+    }
+
+    public final Vec3 ropeChildPoint() {
+        return worldRopePoint(this, ropeChildLocalPoint);
+    }
+
+    final boolean ropeMovable() {
+        return respondsToPhysics();
+    }
+
+    final double ropeGravity() {
+        return getPhysicsGravity();
+    }
+
+    final double ropeBreakLength() {
+        return getMaxGlueStretch();
+    }
+
+    final void applyRopeState(Vec3 position, Quaternionf orientation, Vec3 velocity,
+                              Vec3 angularDegrees, boolean grounded) {
+        Vec3 movement = position.subtract(position());
+        OrientedBox previousBox = supportsPropTop() && movement.lengthSqr() > 1.0E-10
+                ? EntityContactBoxes.at(this) : null;
+        boolean rotationChanged = !rotation.equals(orientation);
+        rotation.set(orientation);
+        setPos(position.x, position.y, position.z);
+        refreshContactBoundingBox();
+        boolean velocityChanged = getDeltaMovement().distanceToSqr(velocity) > 1.0E-8;
+        setDeltaMovement(velocity);
+        setAngularVelocity((float) angularDegrees.x, (float) angularDegrees.y, (float) angularDegrees.z);
+        setOnGround(grounded);
+        setAirborne(!grounded);
+        if (rotationChanged) {
+            syncContactRotation();
+        }
+        if (velocityChanged) {
+            hasImpulse = true;
+            hurtMarked = true;
+        }
+        if (previousBox != null) {
+            carryTopEntities(previousBox, movement);
+        }
+    }
+
+    final void applyRopeContactImpulse(Vec3 worldPoint, Vec3 impulse) {
+        if (!ropeMovable() || impulse.lengthSqr() <= 1.0E-8) {
+            return;
+        }
+        OrientedBox box = EntityContactBoxes.at(this);
+        Vec3 lever = worldPoint.subtract(box.center());
+        Vec3 angularDegrees = lever.cross(impulse).scale(Math.toDegrees(contactInverseInertia(box)));
+        applyLinearImpulse(impulse);
+        addSpin(limitLength(angularDegrees, MAX_CONTACT_TORQUE_DEG));
+    }
+
+    final void finishRopeContactTick(Vec3 incomingVelocity, boolean horizontalContact, boolean verticalContact,
+                                     double groundClosingSpeed, double wallClosingSpeed) {
+        horizontalCollision = horizontalContact;
+        verticalCollision = verticalContact;
+        boolean hitGround = groundClosingSpeed > GROUND_IMPACT_SPEED_Y;
+        boolean hitWall = wallClosingSpeed > 0.04;
+        if (hitGround || hitWall) {
+            syncContactRotation();
+            hurtMarked = true;
+            onPhysicsImpact(incomingVelocity, getDeltaMovement(), hitGround, hitWall);
+        }
+    }
+
+    final void notifyRopePropContact(PhysicsPropEntity other, Vec3 incomingVelocity, double closingSpeed) {
+        if (closingSpeed > GROUND_IMPACT_SPEED_Y && isAlive() && other.isAlive() && other.level() == level()
+                && !dependsOnGlueAnchor(other) && !other.dependsOnGlueAnchor(this)) {
+            onPropContact(other, incomingVelocity);
+        }
+    }
+
+    private static Vec3 localRopePoint(Entity entity, Vec3 point) {
+        Vec3 pivot = entity.position().add(EntityGlueAnchor.pivotOffset(entity));
+        return EntityGlueAnchor.transform(EntityGlueAnchor.rotationOf(entity).conjugate(), point.subtract(pivot));
+    }
+
+    private static Vec3 worldRopePoint(Entity entity, Vec3 localPoint) {
+        Vec3 pivot = entity.position().add(EntityGlueAnchor.pivotOffset(entity));
+        return pivot.add(EntityGlueAnchor.transform(EntityGlueAnchor.rotationOf(entity), localPoint));
     }
 
     private static boolean dependsOn(Entity anchor, Entity dependent, ServerLevel server) {
@@ -320,43 +422,23 @@ public abstract class PhysicsPropEntity extends Entity {
                 || (level() instanceof ServerLevel server && dependsOn(server.getEntity(entityGlue.anchorId), other, server)));
     }
 
-    public final void finishEntityGlueTick(ServerLevel server) {
-        ArrayDeque<PhysicsPropEntity> chain = new ArrayDeque<>();
-        Set<UUID> visited = new HashSet<>();
-        long gameTime = server.getGameTime();
-        PhysicsPropEntity current = this;
-        while (current != null && !current.isRemoved() && current.level() == server
-                && current.entityGlue != null && current.entityGlue.updatedTick != gameTime) {
-            if (!visited.add(current.getUUID())) {
-                current.detachGlue();
-                break;
-            }
-            chain.push(current);
-            Entity anchor = server.getEntity(current.entityGlue.anchorId);
-            current = anchor instanceof PhysicsPropEntity prop ? prop : null;
-        }
-        while (!chain.isEmpty()) {
-            chain.pop().followEntityGlue(server, gameTime);
-        }
-    }
-
-    private void followEntityGlue(ServerLevel server, long gameTime) {
+    public final @Nullable Entity resolveRopeAnchor(ServerLevel server) {
         EntityGlueAnchor glue = entityGlue;
-        if (glue == null) {
-            return;
+        if (glue == null || level() != server || isRemoved()) {
+            return null;
         }
-        glue.updatedTick = gameTime;
         Entity anchor = server.getEntity(glue.anchorId);
         Entity previousAnchor = glue.lastAnchor;
         if (isPassenger() || (previousAnchor != null && (previousAnchor.level() != server
                 || previousAnchor.getRemovalReason() == RemovalReason.CHANGED_DIMENSION
                 || (previousAnchor.getRemovalReason() != null && previousAnchor.getRemovalReason().shouldDestroy())))) {
             detachGlue();
-            return;
+            return null;
         }
         if (anchor == null) {
             glue.lastAnchor = null;
-            glueTargetVelocity = Vec3.ZERO;
+            glue.sampledAnchorPoint = null;
+            long gameTime = server.getGameTime();
             if (!server.areEntitiesLoaded(glue.lastAnchorChunk)) {
                 glue.missingSince = Long.MIN_VALUE;
             } else if (glue.missingSince == Long.MIN_VALUE) {
@@ -364,28 +446,16 @@ public abstract class PhysicsPropEntity extends Entity {
             } else if (gameTime - glue.missingSince >= 2L) {
                 detachGlue();
             }
-            checkGlueStretch();
-            return;
+            return null;
         }
         if (!anchor.isAlive() || anchor.level() != server || dependsOn(anchor, this, server)) {
             detachGlue();
-            return;
+            return null;
         }
         glue.lastAnchor = anchor;
         glue.lastAnchorChunk = anchor.chunkPosition().toLong();
         glue.missingSince = Long.MIN_VALUE;
-        Quaternionf anchorRotation = EntityGlueAnchor.rotationOf(anchor);
-        Vec3 anchorPivotOffset = EntityGlueAnchor.pivotOffset(anchor);
-        Vec3 childPivotOffset = EntityGlueAnchor.pivotOffset(this);
-        Vec3 anchorPivot = anchor.position().add(anchorPivotOffset);
-        Vec3 point = anchorPivot.add(EntityGlueAnchor.transform(anchorRotation, glue.localContact));
-        Vec3 childPivot = point.add(EntityGlueAnchor.transform(anchorRotation, glue.localPivotOffset));
-        Vec3 destination = childPivot.subtract(childPivotOffset);
-        Quaternionf nextRotation = anchorRotation.mul(glue.localRotation).normalize();
-        glueTargetVelocity = previousAnchor == anchor && glueTarget != null
-                ? destination.subtract(glueTarget.position) : Vec3.ZERO;
-        glueTarget = new GluePose(destination, nextRotation);
-        checkGlueStretch();
+        return anchor;
     }
 
     protected double getPhysicsGravity() {
@@ -473,9 +543,7 @@ public abstract class PhysicsPropEntity extends Entity {
         double vy = getBlastVerticalSpeed(power, upwardScale);
         double vz = dirZ * horizSpeed + (random.nextDouble() - 0.5) * 0.14 * horizScale;
 
-        Vec3 blastVelocity = new Vec3(vx, vy, vz);
-        Vec3 blastImpulse = blastVelocity.subtract(getDeltaMovement());
-        setDeltaMovement(blastVelocity);
+        setDeltaMovement(vx, vy, vz);
         setTopSupport(null);
         setOnGround(false);
         this.hasImpulse = true;
@@ -487,13 +555,6 @@ public abstract class PhysicsPropEntity extends Entity {
         float angY = (float) (((random.nextDouble() - 0.5) * 32.0) * spinPower * spinScale);
         float angZ = (float) ((-dirX * 18.0 + (random.nextDouble() - 0.5) * 26.0) * spinPower * spinScale);
         setAngularVelocity(angX, angY, angZ);
-        EntityGlueAnchor glue = entityGlue;
-        PhysicsPropEntity parent = movableGlueParent(glue);
-        if (glue != null && parent != null && parent.glueBlock == null) {
-            Vec3 coupled = limitLength(blastImpulse.scale(0.20), MAX_GLUE_IMPULSE);
-            parent.applyLinearImpulse(coupled);
-            parent.addSpin(parent.glueContactTorque(glue.localContact, coupled));
-        }
         syncContactRotation();
         return true;
     }
@@ -555,17 +616,22 @@ public abstract class PhysicsPropEntity extends Entity {
             return;
         }
 
-        if (entityGlue != null && level() instanceof ServerLevel server) {
-            EntityGlueTickEvents.defer(server, this);
-        } else if (glueBlock != null && level().hasChunkAt(glueBlock)) {
-            if (!hasGlueSurface(level(), glueBlock, glueHitPoint, glueFace)) {
+        if (level() instanceof ServerLevel server) {
+            if (entityGlue != null) {
+                resolveRopeAnchor(server);
+            } else if (glueBlock != null && (isPassenger() || (level().hasChunkAt(glueBlock)
+                    && !hasGlueSurface(level(), glueBlock, glueHitPoint, glueFace)))) {
                 detachGlue();
+            }
+            if (usesRopeSolver()) {
+                if (ropeMovable()) {
+                    setTopSupport(null);
+                    EntityGlueTickEvents.defer(server, this);
+                }
+                return;
             }
         }
         tickFreePhysics();
-        if (glueBlock != null) {
-            checkGlueStretch();
-        }
         if (!rotation.equals(previousRotation) || hasSpin(getAngVelX(), getAngVelY(), getAngVelZ())) {
             syncContactRotation();
         }
@@ -630,14 +696,6 @@ public abstract class PhysicsPropEntity extends Entity {
         return isAlive() && !isRemoved() && !isPassenger() && !skipsFreePropPhysics() && shouldSimulatePhysics();
     }
 
-    private @Nullable PhysicsPropEntity movableGlueParent(@Nullable EntityGlueAnchor glue) {
-        if (glue == null || !(level() instanceof ServerLevel server)) {
-            return null;
-        }
-        Entity anchor = server.getEntity(glue.anchorId);
-        return anchor instanceof PhysicsPropEntity prop && prop.respondsToPhysics() ? prop : null;
-    }
-
     private Vec3 angularVelocity() {
         return new Vec3(getAngVelX(), getAngVelY(), getAngVelZ());
     }
@@ -667,13 +725,6 @@ public abstract class PhysicsPropEntity extends Entity {
     private static Vec3 limitLength(Vec3 vector, double maximum) {
         double lengthSqr = vector.lengthSqr();
         return lengthSqr > maximum * maximum ? vector.scale(maximum / Math.sqrt(lengthSqr)) : vector;
-    }
-
-    private Vec3 glueContactTorque(Vec3 localContact, Vec3 impulse) {
-        OrientedBox box = EntityContactBoxes.at(this);
-        Vec3 point = position().add(EntityGlueAnchor.pivotOffset(this)).add(EntityGlueAnchor.transform(rotation, localContact));
-        return limitLength(point.subtract(box.center()).cross(impulse).scale(Math.toDegrees(contactInverseInertia(box))),
-                MAX_GLUE_SPIN_STEP);
     }
 
     private static float spinSpeedSqr(float angX, float angY, float angZ) {
@@ -707,8 +758,7 @@ public abstract class PhysicsPropEntity extends Entity {
 
         Entity support = findSupportEntity();
         boolean supported = onGround() || support != null;
-        GluePose target = glueTarget;
-        if (target == null && !inFloatingFluid && !isAirborne() && supported && getDeltaMovement().lengthSqr() < 1.0E-4
+        if (!inFloatingFluid && !isAirborne() && supported && getDeltaMovement().lengthSqr() < 1.0E-4
                 && !hasSpin(angX, angY, angZ) && isInStaticEquilibrium(currentObb)) {
             if (support != topSupport) {
                 setTopSupport(support);
@@ -722,42 +772,11 @@ public abstract class PhysicsPropEntity extends Entity {
         OrientedBox prevObb = currentObb;
         Vec3 prevVel = getDeltaMovement();
         double drag = getAirDrag();
-        Vec3 velocity = new Vec3(prevVel.x * drag, prevVel.y, prevVel.z * drag);
-        if (target != null) {
-            Vec3 springForce = limitLength(target.position.subtract(position()).scale(GLUE_SPRING)
-                    .add(glueTargetVelocity.subtract(prevVel).scale(GLUE_DAMPING)), MAX_GLUE_IMPULSE);
-            velocity = velocity.add(springForce);
-            Vec3 spin = new Vec3(angX, angY, angZ);
-            PhysicsPropEntity parent = movableGlueParent(entityGlue);
-            Vec3 parentSpin = parent == null ? Vec3.ZERO : parent.angularVelocity();
-            Vec3 correction = limitLength(target.angularError(rotation).scale(GLUE_ANGULAR_SPRING)
-                    .add(parentSpin.subtract(spin).scale(GLUE_ANGULAR_DAMPING)), MAX_GLUE_SPIN_STEP);
-            if (entityGlue != null) {
-                velocity = velocity.add(0.0, -getPhysicsGravity() * GLUE_GRAVITY_SCALE, 0.0);
-                if (parent != null) {
-                    Vec3 reaction = springForce.scale(-GLUE_REACTION_SCALE);
-                    if (parent.glueBlock == null) {
-                        parent.applyLinearImpulse(reaction);
-                    }
-                    parent.addSpin(limitLength(parent.glueContactTorque(entityGlue.localContact, reaction)
-                            .subtract(correction.scale(GLUE_ANGULAR_REACTION)), MAX_GLUE_SPIN_STEP));
-                }
-                correction = limitLength(correction.add(glueContactTorque(entityGlue.childLocalContact, springForce)),
-                        MAX_GLUE_SPIN_STEP);
-            }
-            angX = clampAngularSpeed((float) (angX + correction.x));
-            angY = clampAngularSpeed((float) (angY + correction.y));
-            angZ = clampAngularSpeed((float) (angZ + correction.z));
-        } else {
-            velocity = velocity.add(0.0, -getPhysicsGravity(), 0.0);
-        }
-        double vx = velocity.x;
-        double vy = velocity.y;
-        double vz = velocity.z;
+        double vx = prevVel.x * drag;
+        double vy = prevVel.y - getPhysicsGravity();
+        double vz = prevVel.z * drag;
 
-        double surface = target == null
-                ? Math.max(currentFluidSurface, fluidSurface(currentBottom + Math.min(0.0, vy)))
-                : Double.NEGATIVE_INFINITY;
+        double surface = Math.max(currentFluidSurface, fluidSurface(currentBottom + Math.min(0.0, vy)));
         if (Double.isFinite(surface)) {
             double targetBottom = surface + getFloatingWaveOffset();
             if (currentBottom + vy <= targetBottom || (currentBottom <= surface + 0.12 && vy <= 0.12)) {
@@ -893,7 +912,7 @@ public abstract class PhysicsPropEntity extends Entity {
             if (landingSupport != null) {
                 double impactSpeedY = Math.max(0.0, landingSupport.getDeltaMovement().y - curVy);
                 Vec3 entityTorque = computeContactTorqueDeg(EntityContactBoxes.at(this), new Vec3(0.0, 1.0, 0.0),
-                        (target == null ? getPhysicsGravity() : 0.0) + impactSpeedY * IMPACT_IMPULSE_FACTOR);
+                        getPhysicsGravity() + impactSpeedY * IMPACT_IMPULSE_FACTOR);
                 curAngX = clampAngularSpeed(curAngX + (float) Mth.clamp(entityTorque.x, -MAX_CONTACT_TORQUE_DEG, MAX_CONTACT_TORQUE_DEG));
                 curAngY = clampAngularSpeed(curAngY + (float) Mth.clamp(entityTorque.y, -MAX_CONTACT_TORQUE_DEG, MAX_CONTACT_TORQUE_DEG));
                 curAngZ = clampAngularSpeed(curAngZ + (float) Mth.clamp(entityTorque.z, -MAX_CONTACT_TORQUE_DEG, MAX_CONTACT_TORQUE_DEG));
@@ -1250,6 +1269,7 @@ public abstract class PhysicsPropEntity extends Entity {
             PhysicsPropEntity prop = other instanceof PhysicsPropEntity otherProp ? otherProp : null;
             boolean movable = prop != null && prop.glueBlock == null && prop.respondsToPhysics();
             if (hasTopSupport(other) || (prop != null && (prop.hasTopSupport(this) || !prop.participatesInObbContact()))
+                    || (prop != null && level() instanceof ServerLevel && prop.usesRopeSolver() && prop.respondsToPhysics())
                     || (movable && getId() > other.getId())) {
                 continue;
             }
@@ -1266,6 +1286,9 @@ public abstract class PhysicsPropEntity extends Entity {
             Vec3 normal = mtv.normalize();
             boolean sideContact = Math.abs(normal.y) <= UPWARD_NORMAL_RATIO;
             if (prop == null && !sideContact) {
+                continue;
+            }
+            if (prop != null && !sideContact && defersToFreeLanding(prop, mtv)) {
                 continue;
             }
             if (prop != null && sideContact) {
@@ -1288,6 +1311,27 @@ public abstract class PhysicsPropEntity extends Entity {
             }
             resolveContactImpulse(other, movable ? prop : null, contactBox, otherContact, normal);
         }
+    }
+
+    final boolean defersToFreeLanding(PhysicsPropEntity other, Vec3 separation) {
+        double vertical = separation.y;
+        if (Math.abs(vertical) <= UPWARD_NORMAL_RATIO * separation.length() || Math.abs(vertical) > SUPPORT_REACH) {
+            return false;
+        }
+        PhysicsPropEntity upper = vertical > 0.0 ? this : other;
+        PhysicsPropEntity lower = vertical > 0.0 ? other : this;
+        if (!upper.respondsToPhysics() || upper.usesRopeSolver() || !upper.canStandOn(lower)) {
+            return false;
+        }
+        Vec3 upperVelocity = upper.getDeltaMovement();
+        Vec3 relative = upperVelocity.subtract(lower.getDeltaMovement());
+        if (upperVelocity.y > 0.0 || relative.y > 0.0 || relative.y < -SETTLE_SPEED_Y
+                || relative.horizontalDistanceSqr() > SETTLE_SPEED_HORIZ_SQR) {
+            return false;
+        }
+        SurfaceContact contact = upper.findSurfaceContact(SUPPORT_STEP, 0.0);
+        return contact != null && contact.entity == lower && contact.lift <= SUPPORT_REACH
+                && upper.canMoveToSurface(contact.lift);
     }
 
     private void separateContact(Vec3 separation, OrientedBox box) {
@@ -1342,7 +1386,8 @@ public abstract class PhysicsPropEntity extends Entity {
     @Nullable
     protected Entity findSupportEntity() {
         SurfaceContact support = findSurfaceContact(SUPPORT_STEP, 0.0);
-        return support == null ? null : support.entity;
+        return support == null || (support.entity instanceof PhysicsPropEntity && support.lift > BLOCK_MTV_SKIN)
+                ? null : support.entity;
     }
 
     @Nullable
@@ -1390,21 +1435,24 @@ public abstract class PhysicsPropEntity extends Entity {
     private @Nullable Entity landOnEntity(double startY) {
         double descent = Math.max(0.0, startY - getY());
         SurfaceContact contact = findSurfaceContact(Math.max(SUPPORT_STEP, descent + SUPPORT_REACH), descent);
-        if (contact == null) {
+        if (contact == null || !canMoveToSurface(contact.lift)) {
             return null;
-        }
-
-        for (OrientedBox part : EntityContactBoxes.at(this).parts()) {
-            AABB path = part.bounds().expandTowards(0.0, contact.lift, 0.0);
-            if (level().getBlockCollisions(this, path).iterator().hasNext()) {
-                return null;
-            }
         }
 
         setPos(getX(), getY() + contact.lift, getZ());
         refreshContactBoundingBox();
         setTopSupport(contact.entity);
         return contact.entity;
+    }
+
+    private boolean canMoveToSurface(double lift) {
+        for (OrientedBox part : EntityContactBoxes.at(this).parts()) {
+            AABB path = part.bounds().expandTowards(0.0, lift, 0.0);
+            if (level().getBlockCollisions(this, path).iterator().hasNext()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     protected boolean hasSupportBelow() {
@@ -1493,15 +1541,26 @@ public abstract class PhysicsPropEntity extends Entity {
         CompoundTag savedEntityGlue = tag.getCompound(ENTITY_GLUE_TAG);
         if (savedEntityGlue.hasUUID("Anchor")) {
             entityGlue = new EntityGlueAnchor(savedEntityGlue);
+            if (savedEntityGlue.contains(CHILD_CONTACT_TAG, Tag.TAG_COMPOUND)) {
+                ropeChildLocalPoint = EntityGlueAnchor.readVector(savedEntityGlue.getCompound(CHILD_CONTACT_TAG));
+            } else {
+                Quaternionf relativeRotation = EntityGlueAnchor.readRotation(savedEntityGlue.getCompound("Rotation"));
+                Vec3 pivotOffset = EntityGlueAnchor.readVector(savedEntityGlue.getCompound("PivotOffset"));
+                ropeChildLocalPoint = EntityGlueAnchor.transform(relativeRotation.conjugate(), pivotOffset.scale(-1.0));
+            }
             enableGlue();
         } else if (tag.contains(BLOCK_GLUE_TAG, Tag.TAG_COMPOUND)) {
             CompoundTag glue = tag.getCompound(BLOCK_GLUE_TAG);
             anchorToBlock(BlockPos.of(glue.getLong("Block")),
                     new Vec3(glue.getDouble("X"), glue.getDouble("Y"), glue.getDouble("Z")),
                     Direction.from3DDataValue(glue.getByte("Face")));
-            if (glue.contains("RestOffset", Tag.TAG_COMPOUND) && glue.contains("RestRotation", Tag.TAG_COMPOUND)) {
-                glueTarget = new GluePose(glueHitPoint.add(EntityGlueAnchor.readVector(glue.getCompound("RestOffset"))),
-                        GluePose.readRotation(glue.getCompound("RestRotation")));
+            if (glue.contains(CHILD_CONTACT_TAG, Tag.TAG_COMPOUND)) {
+                ropeChildLocalPoint = EntityGlueAnchor.readVector(glue.getCompound(CHILD_CONTACT_TAG));
+            } else if (glue.contains("RestOffset", Tag.TAG_COMPOUND) && glue.contains("RestRotation", Tag.TAG_COMPOUND)) {
+                Vec3 hitFromPivot = EntityGlueAnchor.readVector(glue.getCompound("RestOffset"))
+                        .add(EntityGlueAnchor.pivotOffset(this)).scale(-1.0);
+                Quaternionf restRotation = EntityGlueAnchor.readRotation(glue.getCompound("RestRotation"));
+                ropeChildLocalPoint = EntityGlueAnchor.transform(restRotation.conjugate(), hitFromPivot);
             }
         }
     }
@@ -1517,7 +1576,9 @@ public abstract class PhysicsPropEntity extends Entity {
         tag.putFloat(ROT_Z_TAG, rotation.z);
         tag.putFloat(ROT_W_TAG, rotation.w);
         if (entityGlue != null) {
-            tag.put(ENTITY_GLUE_TAG, entityGlue.save());
+            CompoundTag glue = entityGlue.save();
+            glue.put(CHILD_CONTACT_TAG, EntityGlueAnchor.saveVector(ropeChildLocalPoint));
+            tag.put(ENTITY_GLUE_TAG, glue);
         } else if (glueBlock != null) {
             CompoundTag glue = new CompoundTag();
             glue.putLong("Block", glueBlock.asLong());
@@ -1525,79 +1586,31 @@ public abstract class PhysicsPropEntity extends Entity {
             glue.putDouble("Y", glueHitPoint.y);
             glue.putDouble("Z", glueHitPoint.z);
             glue.putByte("Face", (byte) glueFace.get3DDataValue());
-            if (glueTarget != null) {
-                glue.put("RestOffset", EntityGlueAnchor.saveVector(glueTarget.position.subtract(glueHitPoint)));
-                glue.put("RestRotation", GluePose.saveRotation(glueTarget.rotation));
-            }
+            glue.put(CHILD_CONTACT_TAG, EntityGlueAnchor.saveVector(ropeChildLocalPoint));
             tag.put(BLOCK_GLUE_TAG, glue);
-        }
-    }
-
-    private static final class GluePose {
-        private final Vec3 position;
-        private final Quaternionf rotation;
-
-        private GluePose(Vec3 position, Quaternionf rotation) {
-            this.position = position;
-            this.rotation = rotation;
-        }
-
-        private Vec3 angularError(Quaternionf current) {
-            Quaternionf error = new Quaternionf(current).conjugate().premul(rotation).normalize();
-            Vec3 axis = new Vec3(error.x, error.y, error.z);
-            double length = axis.length();
-            if (length < 1.0E-6) {
-                return Vec3.ZERO;
-            }
-            double angle = Math.toDegrees(2.0 * Math.atan2(length, Math.abs(error.w)));
-            return axis.scale(Math.copySign(angle / length, error.w));
-        }
-
-        private static Quaternionf readRotation(CompoundTag pose) {
-            return new Quaternionf(pose.getFloat("X"), pose.getFloat("Y"), pose.getFloat("Z"), pose.getFloat("W"));
-        }
-
-        private static CompoundTag saveRotation(Quaternionf rotation) {
-            CompoundTag pose = new CompoundTag();
-            pose.putFloat("X", rotation.x);
-            pose.putFloat("Y", rotation.y);
-            pose.putFloat("Z", rotation.z);
-            pose.putFloat("W", rotation.w);
-            return pose;
         }
     }
 
     private static final class EntityGlueAnchor {
         private final UUID anchorId;
         private final Vec3 localContact;
-        private final Vec3 localPivotOffset;
-        private final Quaternionf localRotation;
-        private final Vec3 childLocalContact;
         private @Nullable Entity lastAnchor;
+        private @Nullable Vec3 sampledAnchorPoint;
+        private long anchorSampleTick = Long.MIN_VALUE;
         private long lastAnchorChunk;
         private long missingSince = Long.MIN_VALUE;
-        private long updatedTick = Long.MIN_VALUE;
 
-        private EntityGlueAnchor(Entity anchor, Vec3 point, PhysicsPropEntity prop) {
+        private EntityGlueAnchor(Entity anchor, Vec3 point) {
             anchorId = anchor.getUUID();
             lastAnchor = anchor;
             lastAnchorChunk = anchor.chunkPosition().toLong();
-            Quaternionf inverse = rotationOf(anchor).conjugate();
-            Vec3 anchorPivot = anchor.position().add(pivotOffset(anchor));
-            Vec3 childPivot = prop.position().add(pivotOffset(prop));
-            localContact = transform(inverse, point.subtract(anchorPivot));
-            localPivotOffset = transform(inverse, childPivot.subtract(point));
-            localRotation = inverse.mul(prop.rotation).normalize();
-            childLocalContact = transform(new Quaternionf(prop.rotation).conjugate(), point.subtract(childPivot));
+            localContact = localRopePoint(anchor, point);
         }
 
         private EntityGlueAnchor(CompoundTag tag) {
             anchorId = tag.getUUID("Anchor");
             lastAnchorChunk = tag.getLong("Chunk");
             localContact = readVector(tag.getCompound("PivotContact"));
-            localPivotOffset = readVector(tag.getCompound("PivotOffset"));
-            localRotation = GluePose.readRotation(tag.getCompound("Rotation"));
-            childLocalContact = transform(new Quaternionf(localRotation).conjugate(), localPivotOffset.scale(-1.0));
         }
 
         private CompoundTag save() {
@@ -1605,8 +1618,6 @@ public abstract class PhysicsPropEntity extends Entity {
             tag.putUUID("Anchor", anchorId);
             tag.putLong("Chunk", lastAnchorChunk);
             tag.put("PivotContact", saveVector(localContact));
-            tag.put("PivotOffset", saveVector(localPivotOffset));
-            tag.put("Rotation", GluePose.saveRotation(localRotation));
             return tag;
         }
 
@@ -1629,6 +1640,13 @@ public abstract class PhysicsPropEntity extends Entity {
 
         private static Vec3 readVector(CompoundTag tag) {
             return new Vec3(tag.getDouble("X"), tag.getDouble("Y"), tag.getDouble("Z"));
+        }
+
+        private static Quaternionf readRotation(CompoundTag pose) {
+            if (!pose.contains("W", Tag.TAG_ANY_NUMERIC)) {
+                return new Quaternionf();
+            }
+            return new Quaternionf(pose.getFloat("X"), pose.getFloat("Y"), pose.getFloat("Z"), pose.getFloat("W"));
         }
 
         private static CompoundTag saveVector(Vec3 vector) {

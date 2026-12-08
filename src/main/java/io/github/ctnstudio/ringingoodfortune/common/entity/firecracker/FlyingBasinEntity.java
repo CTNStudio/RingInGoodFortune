@@ -3,6 +3,7 @@ package io.github.ctnstudio.ringingoodfortune.common.entity.firecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
 import io.github.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
+import io.github.ctnstudio.ringingoodfortune.events.EntityGlueTickEvents;
 import io.github.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
@@ -501,6 +502,15 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
         OrientedBox start = startLevel instanceof ServerLevel && !skipsFreePropPhysics() && shouldSimulatePhysics()
                 ? EntityContactBoxes.at(this) : null;
         super.tick();
+        if (startLevel instanceof ServerLevel server && start != null && usesRopeSolver()
+                && EntityGlueTickEvents.afterMotion(server, this,
+                () -> finishMotion(startLevel, startPosition, startVelocity, wasFlying, start))) {
+            return;
+        }
+        finishMotion(startLevel, startPosition, startVelocity, wasFlying, start);
+    }
+
+    private void finishMotion(Level startLevel, Vec3 startPosition, Vec3 startVelocity, boolean wasFlying, @Nullable OrientedBox start) {
         if (!horizontalCollision && !verticalCollision) {
             soundedWallContact = false;
         }
