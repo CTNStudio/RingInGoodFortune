@@ -6,6 +6,16 @@ import net.minecraft.resources.ResourceLocation;
 public final class ModParticleEffects {
     public static final ResourceLocation FIRECRACKER_BURST =
             ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "firecracker_burst");
+    public static final ResourceLocation FIRECRACKER_STRING_BURST =
+            ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "firecracker_string_burst");
+    public static final ResourceLocation WATER_FIRECRACKER_BURST =
+            ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "water_firecracker_burst");
+    public static final ResourceLocation MATCH_CRACKER_BURST =
+            ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "match_cracker_burst");
+    public static final ResourceLocation SNAP_CRACKER_BURST =
+            ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "snap_cracker_burst");
+    public static final ResourceLocation BAMBOO_CRACKER_BURST =
+            ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "bamboo_cracker_burst");
     public static final ResourceLocation FIRECRACKER_SPARK =
             ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "firecracker_spark");
     public static final ResourceLocation SPARKLER_STAR =

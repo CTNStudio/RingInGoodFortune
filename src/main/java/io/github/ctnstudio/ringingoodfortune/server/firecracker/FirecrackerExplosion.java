@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.server.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
+import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypeTags;
 import java.util.List;
@@ -46,22 +47,35 @@ public class FirecrackerExplosion {
     public static final float DAMAGE_PEAK = 5.0F;
 
     public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
-        burst(level, pos, source, owner, DAMAGE_STANDARD);
+        burst(level, pos, source, owner, DAMAGE_STANDARD, Style.STANDARD);
+    }
+
+    public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
+        burst(level, pos, source, owner, DAMAGE_STANDARD, style);
     }
 
     public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, float maxDamage) {
+        burst(level, pos, source, owner, maxDamage, Style.STANDARD);
+    }
+
+    public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner,
+                             float maxDamage, Style style) {
         burst(level, pos, source, owner, RETREAT_RADIUS / 2.0F, KNOCKBACK_RADIUS,
-                KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, maxDamage);
+                KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, maxDamage, style);
     }
 
     public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
+        burstLight(level, pos, source, owner, Style.MATCH);
+    }
+
+    public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
         burst(level, pos, source, owner, LIGHT_BLAST_RADIUS, LIGHT_KNOCKBACK_RADIUS,
-                LIGHT_KNOCKBACK_STRENGTH, LIGHT_KNOCKBACK_MIN_LIFT, DAMAGE_LIGHT);
+                LIGHT_KNOCKBACK_STRENGTH, LIGHT_KNOCKBACK_MIN_LIFT, DAMAGE_LIGHT, style);
     }
 
     private static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner,
                               float explosionRadius, double knockbackRadius, double knockbackStrength,
-                              double knockbackMinLift, float maxDamage) {
+                              double knockbackMinLift, float maxDamage, Style style) {
         Entity igniter = owner == null ? null : level.getEntity(owner);
         Entity directSource = source == null ? igniter : source;
         DamageSource damageSource = level.damageSources().explosion(directSource, igniter);
@@ -99,7 +113,7 @@ public class FirecrackerExplosion {
         handleUnderwaterBlastFishing(level, pos, damageSource, ownerPlayer);
 
         PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(BlockPos.containing(pos)),
-                new FirecrackerBurstPayload(pos));
+                new FirecrackerBurstPayload(pos, style));
     }
 
     private static void handleUnderwaterBlastFishing(ServerLevel level, Vec3 pos, DamageSource damageSource,

@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.common.blockentity.firecracker;
 
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
+import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseMode;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
@@ -192,11 +193,14 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 
         UUID owner = fuse.owner();
         boolean matchCracker = getBlockState().is(ModBlocks.MATCH_CRACKER.get());
+        boolean waterCracker = getBlockState().is(ModBlocks.WATER_FIRECRACKER.get());
         if (server.removeBlock(worldPosition, false)) {
             if (matchCracker) {
-                FirecrackerExplosion.burstLight(server, Vec3.atCenterOf(worldPosition), null, owner);
+                FirecrackerExplosion.burstLight(server, Vec3.atCenterOf(worldPosition), null, owner, Style.MATCH);
+            } else if (waterCracker) {
+                FirecrackerExplosion.burst(server, Vec3.atCenterOf(worldPosition), null, owner, Style.WATER);
             } else {
-                FirecrackerExplosion.burst(server, Vec3.atCenterOf(worldPosition), null, owner);
+                FirecrackerExplosion.burst(server, Vec3.atCenterOf(worldPosition), null, owner, Style.STANDARD);
             }
         } else {
             FirecrackerScheduler.watchPlaced(server, worldPosition, FuseState.now(server) + 1);

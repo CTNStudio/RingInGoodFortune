@@ -6,6 +6,7 @@ import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.Firecracker
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
+import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
@@ -94,9 +95,11 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 
     public void burst(ServerLevel server, Vec3 pos, @Nullable UUID owner) {
         if (isMatchCracker()) {
-            FirecrackerExplosion.burstLight(server, pos, this, owner);
+            FirecrackerExplosion.burstLight(server, pos, this, owner, Style.MATCH);
+        } else if (FirecrackerWaterproof.isFloating(getItem())) {
+            FirecrackerExplosion.burst(server, pos, this, owner, Style.WATER);
         } else {
-            FirecrackerExplosion.burst(server, pos, this, owner);
+            FirecrackerExplosion.burst(server, pos, this, owner, Style.STANDARD);
         }
     }
 

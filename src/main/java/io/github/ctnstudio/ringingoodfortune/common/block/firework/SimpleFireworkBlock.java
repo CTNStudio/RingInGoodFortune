@@ -4,13 +4,13 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ctnstudio.ringingoodfortune.common.block.geo.GeoPropBlock;
+import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -37,8 +37,8 @@ public class SimpleFireworkBlock extends GeoPropBlock {
             Kind.CODEC.fieldOf("kind").forGetter(SimpleFireworkBlock::kind)
     ).apply(instance, SimpleFireworkBlock::new));
 
-    private static final int STRING_POP_COUNT = 3;
-    private static final int STRING_POP_INTERVAL_TICKS = 5;
+    private static final int STRING_POP_COUNT = 7;
+    private static final int STRING_POP_INTERVAL_TICKS = 3;
 
     private final Kind kind;
 
@@ -99,27 +99,24 @@ public class SimpleFireworkBlock extends GeoPropBlock {
         for (int index = 0; index < STRING_POP_COUNT; index++) {
             int delay = index * STRING_POP_INTERVAL_TICKS;
             int popIndex = index;
+            boolean finale = index == STRING_POP_COUNT - 1;
             scheduleDelayed(server, delay, () -> {
-                double jitterX = (server.random.nextDouble() - 0.5) * 0.35;
-                double jitterY = popIndex * 0.08;
-                double jitterZ = (server.random.nextDouble() - 0.5) * 0.35;
+                double jitterX = (server.random.nextDouble() - 0.5) * (finale ? 0.2 : 0.42);
+                double jitterY = -0.35 + (popIndex / (double) (STRING_POP_COUNT - 1)) * 0.80;
+                double jitterZ = (server.random.nextDouble() - 0.5) * (finale ? 0.2 : 0.42);
                 Vec3 popPos = origin.add(jitterX, jitterY, jitterZ);
-                FirecrackerExplosion.burst(server, popPos, null, owner);
-                server.playSound(null, popPos.x, popPos.y, popPos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
-                        SoundSource.BLOCKS, 1.4F, 1.25F + server.random.nextFloat() * 0.3F);
+                FirecrackerExplosion.burst(server, popPos, null, owner,
+                        finale ? Style.STRING_FINALE : Style.STRING_POP);
             });
         }
     }
 
     private static void triggerExplosiveBamboo(ServerLevel server, Vec3 center, UUID owner) {
-        FirecrackerExplosion.burstLight(server, center, null, owner);
+        FirecrackerExplosion.burstLight(server, center, null, owner, Style.BAMBOO);
         server.playSound(null, center.x, center.y, center.z, SoundEvents.BAMBOO_BREAK,
                 SoundSource.BLOCKS, 1.4F, 1.45F + server.random.nextFloat() * 0.2F);
         server.playSound(null, center.x, center.y, center.z, SoundEvents.FIREWORK_ROCKET_BLAST,
                 SoundSource.BLOCKS, 1.1F, 1.65F + server.random.nextFloat() * 0.2F);
-        server.sendParticles(ParticleTypes.FLAME, center.x, center.y + 0.15, center.z, 10, 0.2, 0.2, 0.2, 0.06);
-        server.sendParticles(ParticleTypes.LAVA, center.x, center.y + 0.15, center.z, 6, 0.18, 0.15, 0.18, 0.04);
-        server.sendParticles(ParticleTypes.SMOKE, center.x, center.y + 0.2, center.z, 8, 0.2, 0.2, 0.2, 0.03);
     }
 
     private static void scheduleDelayed(ServerLevel server, int delayTicks, Runnable action) {
@@ -131,8 +128,8 @@ public class SimpleFireworkBlock extends GeoPropBlock {
     }
 
     public enum Kind implements StringRepresentable {
-        FIRECRACKER_STRING("firecracker_string", Block.box(4.0, 0.0, 4.0, 12.0, 14.0, 12.0)),
-        EXPLOSIVE_BAMBOO("explosive_bamboo", Block.box(5.5, 0.0, 5.5, 10.5, 12.0, 10.5));
+        FIRECRACKER_STRING("firecracker_string", Block.box(3.5, 0.0, 3.5, 12.5, 16.0, 12.5)),
+        EXPLOSIVE_BAMBOO("explosive_bamboo", Block.box(4.65, 0.0, 4.65, 11.35, 12.0, 11.35));
 
         public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 

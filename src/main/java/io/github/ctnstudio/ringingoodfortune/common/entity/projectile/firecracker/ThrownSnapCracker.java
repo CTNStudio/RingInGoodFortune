@@ -173,7 +173,7 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
         }
 
         PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(BlockPos.containing(particlePosition)),
-                new FirecrackerBurstPayload(particlePosition));
+                new FirecrackerBurstPayload(particlePosition, FirecrackerBurstPayload.Style.SNAP));
         if (owner instanceof ServerPlayer serverPlayer) {
             ModCriteriaTriggers.SNAP_POP.get().trigger(serverPlayer);
         }
