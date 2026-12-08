@@ -341,90 +341,106 @@ public final class FuseWireBlockEntity extends BlockEntity {
         }
         BlockState state = server.getBlockState(pos);
         Block block = state.getBlock();
-        if (block instanceof FirecrackerBlock) {
-            if (!state.getValue(FirecrackerBlock.LIT)
-                    && server.getBlockEntity(pos) instanceof FirecrackerBlockEntity blockEntity) {
-                blockEntity.ignite(server, ownerUuid);
-                server.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.8F, 1.25F);
-            }
-            return;
-        }
-        if (block instanceof SimpleFireworkBlock simple) {
-            if (server.removeBlock(pos, false)) {
-                if (simple.kind() == Kind.FIRECRACKER_STRING) {
-                    SimpleFireworkBlock.spawnBurningString(server, Vec3.atBottomCenterOf(pos), ownerUuid);
-                } else {
-                    SimpleFireworkBlock.trigger(Kind.EXPLOSIVE_BAMBOO, server, Vec3.atCenterOf(pos), ownerUuid);
-                }
-            }
-            return;
-        }
-        if (block instanceof TntBlock) {
-            block.onCaughtFire(state, server, pos, null, null);
-            server.removeBlock(pos, false);
-            return;
-        }
-        GeoPropBlockEntity propBlock = server.getBlockEntity(pos) instanceof GeoPropBlockEntity geo ? geo : null;
-        if (block instanceof FestivalFireworkBlock) {
-            FestivalFireworkEntity firework = new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), server);
-            firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
-            if (propBlock != null) {
-                firework.setFireworks(propBlock.getFireworks());
-            }
-            firework.ignite(ownerUuid);
-            if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
-                server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 0.9F, 1.2F);
-            }
-        } else if (block instanceof BigFireworkBlock) {
-            RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
-            firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
-            if (propBlock != null) {
-                firework.setFireworks(propBlock.getFireworks());
-            }
-            firework.ignite(ownerUuid);
-            if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
-                server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.0F, 1.0F);
-            }
-        } else if (block instanceof TwoStageFirecrackerBlock) {
-            TwoStageFirecrackerEntity firecracker = new TwoStageFirecrackerEntity(
-                    ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), server);
-            firecracker.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
-            firecracker.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
-            if (propBlock != null) {
-                firecracker.setFireworks(propBlock.getFireworks());
-            }
-            firecracker.ignite(ownerUuid);
-            if (firecracker.replaceBlockAndClaimBasin(server, pos, state)) {
-                server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 0.9F, 1.2F);
-            }
-        }
+	    switch (block) {
+		    case FirecrackerBlock firecrackerBlock -> {
+			    if (!state.getValue(FirecrackerBlock.LIT)
+					    && server.getBlockEntity(pos) instanceof FirecrackerBlockEntity blockEntity) {
+				    blockEntity.ignite(server, ownerUuid);
+				    server.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.8F, 1.25F);
+			    }
+			    return;
+		    }
+		    case SimpleFireworkBlock simple -> {
+			    if (server.removeBlock(pos, false)) {
+				    if (simple.kind() == Kind.FIRECRACKER_STRING) {
+					    SimpleFireworkBlock.spawnBurningString(server, Vec3.atBottomCenterOf(pos), ownerUuid);
+				    } else {
+					    SimpleFireworkBlock.trigger(Kind.EXPLOSIVE_BAMBOO, server, Vec3.atCenterOf(pos), ownerUuid);
+				    }
+			    }
+			    return;
+		    }
+		    case TntBlock tntBlock -> {
+			    block.onCaughtFire(state, server, pos, null, null);
+			    server.removeBlock(pos, false);
+			    return;
+		    }
+		    default -> {
+		    }
+	    }
+	    GeoPropBlockEntity propBlock = server.getBlockEntity(pos) instanceof GeoPropBlockEntity geo ? geo : null;
+	    switch (block) {
+		    case FestivalFireworkBlock festivalFireworkBlock -> {
+			    FestivalFireworkEntity firework = new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), server);
+			    firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+			    firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
+			    if (propBlock != null) {
+				    firework.setFireworks(propBlock.getFireworks());
+			    }
+			    firework.ignite(ownerUuid);
+			    if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
+				    server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 0.9F, 1.2F);
+			    }
+		    }
+		    case BigFireworkBlock bigFireworkBlock -> {
+			    RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
+			    firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+			    firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
+			    if (propBlock != null) {
+				    firework.setFireworks(propBlock.getFireworks());
+			    }
+			    firework.ignite(ownerUuid);
+			    if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
+				    server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.0F, 1.0F);
+			    }
+		    }
+		    case TwoStageFirecrackerBlock twoStageFirecrackerBlock -> {
+			    TwoStageFirecrackerEntity firecracker = new TwoStageFirecrackerEntity(
+					    ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), server);
+			    firecracker.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+			    firecracker.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
+			    if (propBlock != null) {
+				    firecracker.setFireworks(propBlock.getFireworks());
+			    }
+			    firecracker.ignite(ownerUuid);
+			    if (firecracker.replaceBlockAndClaimBasin(server, pos, state)) {
+				    server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 0.9F, 1.2F);
+			    }
+		    }
+		    default -> {
+		    }
+	    }
     }
 
     private void activateTargetEntity(ServerLevel server, Entity entity) {
-        if (entity instanceof ThrownFirecracker thrown && !thrown.isLit()) {
-            ItemStack lit = thrown.getItem().copyWithCount(1);
-            lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, thrown.fuseDuration()));
-            thrown.setItem(lit);
-            thrown.checkFuse(server);
-            server.playSound(null, thrown.getX(), thrown.getY(), thrown.getZ(), SoundEvents.FLINTANDSTEEL_USE,
-                    SoundSource.BLOCKS, 0.8F, thrown.isMatchCracker() ? 1.35F : 1.2F);
-        } else if (entity instanceof SimpleFireworkEntity simple && !simple.isBurning()) {
-            simple.ignite(server, ownerUuid);
-        } else if (entity instanceof FestivalFireworkEntity festival && !festival.isIgnited()) {
-            festival.ignite(ownerUuid);
-            server.playSound(null, festival.getX(), festival.getY(), festival.getZ(), SoundEvents.TNT_PRIMED,
-                    SoundSource.BLOCKS, 0.9F, 1.2F);
-        } else if (entity instanceof RideableFireworkEntity rideable && !rideable.isIgnited()) {
-            rideable.ignite(ownerUuid);
-            server.playSound(null, rideable.getX(), rideable.getY(), rideable.getZ(), SoundEvents.TNT_PRIMED,
-                    SoundSource.BLOCKS, 1.0F, 1.0F);
-        } else if (entity instanceof TwoStageFirecrackerEntity twoStage && !twoStage.isIgnited()) {
-            twoStage.ignite(ownerUuid);
-            server.playSound(null, twoStage.getX(), twoStage.getY(), twoStage.getZ(), SoundEvents.TNT_PRIMED,
-                    SoundSource.BLOCKS, 0.9F, 1.2F);
-        }
+	    switch (entity) {
+		    case ThrownFirecracker thrown when !thrown.isLit() -> {
+			    ItemStack lit = thrown.getItem().copyWithCount(1);
+			    lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, thrown.fuseDuration()));
+			    thrown.setItem(lit);
+			    thrown.checkFuse(server);
+			    server.playSound(null, thrown.getX(), thrown.getY(), thrown.getZ(), SoundEvents.FLINTANDSTEEL_USE,
+					    SoundSource.BLOCKS, 0.8F, thrown.isMatchCracker() ? 1.35F : 1.2F);
+		    }
+		    case SimpleFireworkEntity simple when !simple.isBurning() -> simple.ignite(server, ownerUuid);
+		    case FestivalFireworkEntity festival when !festival.isIgnited() -> {
+			    festival.ignite(ownerUuid);
+			    server.playSound(null, festival.getX(), festival.getY(), festival.getZ(), SoundEvents.TNT_PRIMED,
+					    SoundSource.BLOCKS, 0.9F, 1.2F);
+		    }
+		    case RideableFireworkEntity rideable when !rideable.isIgnited() -> {
+			    rideable.ignite(ownerUuid);
+			    server.playSound(null, rideable.getX(), rideable.getY(), rideable.getZ(), SoundEvents.TNT_PRIMED,
+					    SoundSource.BLOCKS, 1.0F, 1.0F);
+		    }
+		    case TwoStageFirecrackerEntity twoStage when !twoStage.isIgnited() -> {
+			    twoStage.ignite(ownerUuid);
+			    server.playSound(null, twoStage.getX(), twoStage.getY(), twoStage.getZ(), SoundEvents.TNT_PRIMED,
+					    SoundSource.BLOCKS, 0.9F, 1.2F);
+		    }
+		    case null, default -> {
+		    }
+	    }
     }
 
     @Override
@@ -446,9 +462,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
         burning = tag.getBoolean(BURNING_TAG);
         Arrays.fill(armEntryTicks, -1);
         int[] savedEntries = tag.getIntArray(ARM_ENTRY_TICKS_TAG);
-        for (int i = 0; i < Math.min(4, savedEntries.length); i++) {
-            armEntryTicks[i] = savedEntries[i];
-        }
+	    System.arraycopy(savedEntries, 0, armEntryTicks, 0, Math.min(4, savedEntries.length));
         elapsedTicks = tag.getInt(ELAPSED_TICKS_TAG);
         activatedCenter = tag.getBoolean(ACTIVATED_CENTER_TAG);
         propagatedMask = tag.getInt(PROPAGATED_MASK_TAG);
@@ -462,7 +476,8 @@ public final class FuseWireBlockEntity extends BlockEntity {
         } else if (!clientWasBurning) {
             clientWasBurning = true;
             clientSyncElapsed = elapsedTicks;
-            clientSyncGameTime = level != null ? level.getGameTime() : -1L;
+            // 留待首次渲染帧（level.tick() 自增 gameTime 之后）再锚定，避免首帧跳过 1 tick 导致格间停顿
+            clientSyncGameTime = -1L;
             clientMaxElapsed = elapsedTicks;
         }
     }

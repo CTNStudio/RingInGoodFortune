@@ -138,6 +138,10 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
                         Vec3 tip = armPoint(dir, side, outDist);
                         drawEmberAndSpark(consumer, pose, level, wire,
                                 (float) tip.x, (float) tip.y, (float) tip.z, emitParticles);
+                    } else if (elapsed < totalTicks + 0.01F) {
+                        Vec3 tip = armPoint(dir, side, len);
+                        drawEmberAndSpark(consumer, pose, level, wire,
+                                (float) tip.x, (float) tip.y, (float) tip.z, false);
                     }
                 }
             }
