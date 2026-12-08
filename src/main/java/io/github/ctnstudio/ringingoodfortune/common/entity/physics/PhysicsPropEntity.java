@@ -8,7 +8,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -23,6 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -63,6 +66,8 @@ public abstract class PhysicsPropEntity extends Entity {
     private static final String ROT_Y_TAG = "RotY";
     private static final String ROT_Z_TAG = "RotZ";
     private static final String ROT_W_TAG = "RotW";
+    private static final String BLOCK_GLUE_TAG = "BlockGlue";
+    private static final double GLUE_SURFACE_TOLERANCE = 0.001;
 
     private static final EntityDataAccessor<Float> ANG_VEL_X = SynchedEntityData.defineId(
             PhysicsPropEntity.class, EntityDataSerializers.FLOAT);
@@ -76,7 +81,12 @@ public abstract class PhysicsPropEntity extends Entity {
             PhysicsPropEntity.class, EntityDataSerializers.QUATERNION);
     private static final EntityDataAccessor<Optional<UUID>> CONTACT_SUPPORT = SynchedEntityData.defineId(
             PhysicsPropEntity.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Boolean> GLUED = SynchedEntityData.defineId(
+            PhysicsPropEntity.class, EntityDataSerializers.BOOLEAN);
 
+    private BlockPos glueBlock;
+    private Vec3 glueHitPoint;
+    private Direction glueFace;
     private long lastBlastTick = -10L;
     private final Quaternionf rotation = new Quaternionf();
     private final Quaternionf previousRotation = new Quaternionf();
@@ -116,6 +126,7 @@ public abstract class PhysicsPropEntity extends Entity {
         builder.define(AIRBORNE, false);
         builder.define(CONTACT_ROTATION, new Quaternionf());
         builder.define(CONTACT_SUPPORT, Optional.empty());
+        builder.define(GLUED, false);
     }
 
     public float getAngVelX() {
@@ -131,6 +142,9 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     public void setAngularVelocity(float velX, float velY, float velZ) {
+        if (isGlued()) {
+            return;
+        }
         boolean spinning = hasSpin(getAngVelX(), getAngVelY(), getAngVelZ());
         entityData.set(ANG_VEL_X, velX);
         entityData.set(ANG_VEL_Y, velY);
@@ -165,12 +179,12 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     public void setPhysicsRotation(Quaternionf initialRotation) {
+        rotation.set(initialRotation).normalize();
+        previousRotation.set(rotation);
         if (!level().isClientSide) {
-            rotation.set(initialRotation).normalize();
-            previousRotation.set(rotation);
             syncContactRotation();
-            refreshContactBoundingBox();
         }
+        refreshContactBoundingBox();
     }
 
     protected final void freezePhysicsRotation() {
@@ -182,9 +196,67 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     protected final void resolveBlockInterpenetration() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide && !isGlued()) {
             resolveObbBlockContacts(EntityContactBoxes.at(this).bounds().minY, Vec3.ZERO, 1);
         }
+    }
+
+    public final boolean attachToBlock(BlockPos blockPos, Vec3 hitPoint) {
+        if (level().isClientSide || isRemoved() || isPassenger() || !level().hasChunkAt(blockPos)) {
+            return false;
+        }
+        VoxelShape shape = level().getBlockState(blockPos).getCollisionShape(level(), blockPos);
+        for (Direction face : Direction.values()) {
+            if (hasGlueSurface(shape, blockPos, hitPoint, face)) {
+                anchorToBlock(blockPos, hitPoint, face);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void anchorToBlock(BlockPos blockPos, Vec3 hitPoint, Direction face) {
+        glueBlock = blockPos.immutable();
+        glueHitPoint = hitPoint;
+        glueFace = face;
+        setTopSupport(null);
+        super.setDeltaMovement(Vec3.ZERO);
+        setOnGround(false);
+        setAirborne(false);
+        freezePhysicsRotation();
+        entityData.set(GLUED, true);
+    }
+
+    private static boolean hasGlueSurface(VoxelShape shape, BlockPos blockPos, Vec3 hitPoint, Direction face) {
+        Vec3 offset = Vec3.atLowerCornerOf(face.getNormal()).scale(GLUE_SURFACE_TOLERANCE);
+        BlockHitResult hit = shape.clip(hitPoint.add(offset), hitPoint.subtract(offset), blockPos);
+        return hit != null && !hit.isInside() && hit.getDirection() == face;
+    }
+
+    public final boolean isGlued() {
+        return entityData.get(GLUED);
+    }
+
+    public final void detachGlue() {
+        if (level().isClientSide || !isGlued()) {
+            return;
+        }
+        glueBlock = null;
+        glueHitPoint = null;
+        glueFace = null;
+        entityData.set(GLUED, false);
+    }
+
+    @Override
+    public void move(MoverType moverType, Vec3 movement) {
+        if (!isGlued()) {
+            super.move(moverType, movement);
+        }
+    }
+
+    @Override
+    public void setDeltaMovement(Vec3 movement) {
+        super.setDeltaMovement(entityData != null && isGlued() ? Vec3.ZERO : movement);
     }
 
     protected double getPhysicsGravity() {
@@ -261,6 +333,7 @@ public abstract class PhysicsPropEntity extends Entity {
             return false;
         }
         lastBlastTick = gameTime;
+        detachGlue();
 
         Vec3 delta = position().subtract(blastPos);
         double horizDist = Math.hypot(delta.x, delta.z);
@@ -346,7 +419,15 @@ public abstract class PhysicsPropEntity extends Entity {
             return;
         }
 
-        tickFreePhysics(getAngVelX(), getAngVelY(), getAngVelZ());
+        if (isGlued() && level().hasChunkAt(glueBlock)) {
+            VoxelShape shape = level().getBlockState(glueBlock).getCollisionShape(level(), glueBlock);
+            if (!hasGlueSurface(shape, glueBlock, glueHitPoint, glueFace)) {
+                detachGlue();
+            }
+        }
+        if (!isGlued()) {
+            tickFreePhysics(getAngVelX(), getAngVelY(), getAngVelZ());
+        }
         if (!rotation.equals(previousRotation) || hasSpin(getAngVelX(), getAngVelY(), getAngVelZ())) {
             syncContactRotation();
         }
@@ -842,7 +923,7 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     public final void setTopSupport(@Nullable Entity entity) {
-        if (topSupport == entity) {
+        if (topSupport == entity || (entity != null && isGlued())) {
             return;
         }
         topSupport = entity;
@@ -907,7 +988,7 @@ public abstract class PhysicsPropEntity extends Entity {
                 entity -> entity.isAlive() && !entity.isSpectator() && !entity.isPassenger()
                         && !isPassengerOfSameVehicle(entity));
         for (Entity rider : candidates) {
-            if (rider instanceof PhysicsPropEntity prop && prop.hasTopSupport(this)) {
+            if (rider instanceof PhysicsPropEntity prop && (prop.isGlued() || prop.hasTopSupport(this))) {
                 continue;
             }
             if (level().isClientSide && rider instanceof PhysicsPropEntity) {
@@ -966,7 +1047,7 @@ public abstract class PhysicsPropEntity extends Entity {
             double pushZ = (dz / dist) * PUSH_STRENGTH;
             setDeltaMovement(getDeltaMovement().add(pushX, 0.0, pushZ));
             this.hurtMarked = true;
-            if (other instanceof PhysicsPropEntity) {
+            if (other instanceof PhysicsPropEntity prop && !prop.isGlued()) {
                 other.setDeltaMovement(other.getDeltaMovement().add(-pushX * 0.5, 0.0, -pushZ * 0.5));
                 other.hurtMarked = true;
             }
@@ -1118,6 +1199,12 @@ public abstract class PhysicsPropEntity extends Entity {
             setPhysicsRotation(PropPoseUtil.fromDegrees(tag.getFloat(ROT_X_TAG), tag.getFloat(ROT_Y_TAG),
                     tag.getFloat(ROT_Z_TAG)));
         }
+        if (tag.contains(BLOCK_GLUE_TAG, Tag.TAG_COMPOUND)) {
+            CompoundTag glue = tag.getCompound(BLOCK_GLUE_TAG);
+            anchorToBlock(BlockPos.of(glue.getLong("Block")),
+                    new Vec3(glue.getDouble("X"), glue.getDouble("Y"), glue.getDouble("Z")),
+                    Direction.from3DDataValue(glue.getByte("Face")));
+        }
     }
 
     @Override
@@ -1130,5 +1217,14 @@ public abstract class PhysicsPropEntity extends Entity {
         tag.putFloat(ROT_Y_TAG, rotation.y);
         tag.putFloat(ROT_Z_TAG, rotation.z);
         tag.putFloat(ROT_W_TAG, rotation.w);
+        if (glueBlock != null) {
+            CompoundTag glue = new CompoundTag();
+            glue.putLong("Block", glueBlock.asLong());
+            glue.putDouble("X", glueHitPoint.x);
+            glue.putDouble("Y", glueHitPoint.y);
+            glue.putDouble("Z", glueHitPoint.z);
+            glue.putByte("Face", (byte) glueFace.get3DDataValue());
+            tag.put(BLOCK_GLUE_TAG, glue);
+        }
     }
 }

@@ -258,6 +258,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
     }
 
     private void launchGroundStage(ServerLevel server) {
+        detachGlue();
         Vec3 launchPos = position();
         server.gameEvent(this, GameEvent.EXPLODE, launchPos);
         server.playSound(null, launchPos.x, launchPos.y, launchPos.z, SoundEvents.FIREWORK_ROCKET_BLAST,

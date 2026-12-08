@@ -223,6 +223,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
     }
 
     private void launch(ServerLevel server) {
+        detachGlue();
         setDeltaMovement(flightDirection().scale(LAUNCH_SPEED));
         this.hasImpulse = true;
         this.hurtMarked = true;

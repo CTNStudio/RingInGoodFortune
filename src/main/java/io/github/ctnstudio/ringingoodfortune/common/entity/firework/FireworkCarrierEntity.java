@@ -235,7 +235,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
             candidates.addAll(BasinHeadLandingEvents.movingBasins(server, bounds));
         }
         return candidates.stream().filter(basin -> basin.isAlive() && basin.level() == server
-                        && !basin.isPassenger() && !basin.isAirborne() && !basin.wasReleasedThisTick()
+                        && !basin.isPassenger() && !basin.isGlued() && !basin.isAirborne() && !basin.wasReleasedThisTick()
                         && !EntityMotionEvents.isDiscontinuous(server, basin))
                 .map(basin -> Map.entry(basin, catchTime(server, topStart, topEnd, bounds, basin)))
                 .filter(candidate -> Double.isFinite(candidate.getValue()))
