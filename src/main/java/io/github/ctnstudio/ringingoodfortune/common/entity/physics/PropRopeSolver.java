@@ -179,9 +179,6 @@ public final class PropRopeSolver {
             }
             for (int otherIndex = index + 1; otherIndex < dynamic.size(); otherIndex++) {
                 Body other = dynamic.get(otherIndex);
-                if (other.prop.getUUID().equals(body.prop.ropeAnchorId()) || body.prop.getUUID().equals(other.prop.ropeAnchorId())) {
-                    continue;
-                }
                 if (other.prop.participatesInObbContact() && body.bounds().intersects(other.bounds())) {
                     separate(body, other, null, other.parts(), contacts);
                 }
