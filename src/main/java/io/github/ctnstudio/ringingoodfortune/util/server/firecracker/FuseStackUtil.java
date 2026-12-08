@@ -30,7 +30,9 @@ public final class FuseStackUtil {
         }
 
         boolean first = consumed.add(fuse.id());
-        ItemStack remainder = stack.copyWithCount(stack.getCount() - 1);
+        ItemStack remainder = stack.getItem() instanceof FirecrackerItem
+                ? ItemStack.EMPTY
+                : stack.copyWithCount(stack.getCount() - 1);
         if (!remainder.isEmpty()) {
             remainder.remove(ModDataComponents.FUSE.get());
         }

@@ -6,6 +6,7 @@ import io.github.ctnstudio.ringingoodfortune.common.gameplay.placement.PropPlace
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
+import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerTrajectoryUtil;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
@@ -17,13 +18,18 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
@@ -37,6 +43,61 @@ public class FirecrackerItem extends FirecrackerPropItem {
 
     public static boolean isMatchCracker(ItemStack stack) {
         return stack.is(ModItems.MATCH_CRACKER.get());
+    }
+
+    @Override
+    public boolean overrideOtherStackedOnMe(ItemStack stack, ItemStack other, Slot slot, ClickAction action,
+                                            Player player, SlotAccess access) {
+        if (action != ClickAction.SECONDARY || stack.isEmpty() || stack.has(ModDataComponents.FUSE.get())
+                || !FuseIgnitionUtil.isIgniter(other)) {
+            return false;
+        }
+        return igniteStackInGui(stack, other, slot, player);
+    }
+
+    @Override
+    public boolean overrideStackedOnOther(ItemStack stack, Slot slot, ClickAction action, Player player) {
+        ItemStack target = slot.getItem();
+        if (action != ClickAction.SECONDARY || stack.isEmpty() || stack.has(ModDataComponents.FUSE.get())
+                || !FuseIgnitionUtil.isIgniter(target)) {
+            return false;
+        }
+        return igniteStackInGui(stack, target, slot, player);
+    }
+
+    private static boolean igniteStackInGui(ItemStack firecrackerStack, ItemStack igniterStack,
+                                            Slot slot, Player player) {
+        if (!(player.level() instanceof ServerLevel server)) {
+            return true;
+        }
+        int duration = isMatchCracker(firecrackerStack)
+                ? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
+        firecrackerStack.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), duration));
+        consumeGuiIgniter(player, igniterStack);
+        slot.setChanged();
+        if (slot.container instanceof BlockEntity blockEntity) {
+            FirecrackerScheduler.containerChanged(server, blockEntity.getBlockPos(), blockEntity);
+        }
+        server.playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 0.85F,
+                isMatchCracker(firecrackerStack) ? 1.35F : 1.2F);
+        return true;
+    }
+
+    private static void consumeGuiIgniter(Player player, ItemStack igniter) {
+        if (player.getAbilities().instabuild) {
+            return;
+        }
+        if (igniter.is(Items.FIRE_CHARGE)) {
+            igniter.shrink(1);
+        } else if (igniter.isDamageableItem()) {
+            int nextDamage = igniter.getDamageValue() + 1;
+            if (nextDamage >= igniter.getMaxDamage()) {
+                igniter.shrink(1);
+            } else {
+                igniter.setDamageValue(nextDamage);
+            }
+        }
     }
 
     @Override

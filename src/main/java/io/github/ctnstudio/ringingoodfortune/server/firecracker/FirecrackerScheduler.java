@@ -4,6 +4,7 @@ import io.github.ctnstudio.ringingoodfortune.common.blockentity.firecracker.Fire
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import io.github.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -142,26 +143,34 @@ public class FirecrackerScheduler {
             }
             boolean sparkler = SparklerItem.isLit(held);
             boolean matchCracker = FirecrackerItem.isMatchCracker(held);
+            boolean waterCracker = FirecrackerWaterproof.isFloating(held);
+            int stackCount = held.getCount();
             int index = slot;
             changed |= FuseStackUtil.consume(held, FuseStackUtil.fuse(held), now, consumed,
                     stack -> inventory.setItem(index, stack),
                     fuse -> bursts.add(sparkler
                             ? () -> extinguishSparkler(level, pos)
-                            : matchCracker
-                                    ? () -> FirecrackerExplosion.burstLight(level, pos, null, fuse.owner())
-                                    : () -> FirecrackerExplosion.burst(level, pos, null, fuse.owner())));
+                            : () -> {
+                                FirecrackerContainerIndex.detonateStackBurst(level, pos, stackCount,
+                                        matchCracker, waterCracker, fuse.owner());
+                                FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, stackCount);
+                            }));
         }
 
         ItemStack carried = menu.getCarried();
         changed |= FuseExposure.tickStack(level, carried, pos, null);
         boolean carriedSparkler = SparklerItem.isLit(carried);
         boolean carriedMatchCracker = FirecrackerItem.isMatchCracker(carried);
+        boolean carriedWaterCracker = FirecrackerWaterproof.isFloating(carried);
+        int carriedCount = carried.getCount();
         changed |= FuseStackUtil.consume(carried, FuseStackUtil.fuse(carried), now, consumed, menu::setCarried,
                 fuse -> bursts.add(carriedSparkler
                         ? () -> extinguishSparkler(level, pos)
-                        : carriedMatchCracker
-                                ? () -> FirecrackerExplosion.burstLight(level, pos, null, fuse.owner())
-                                : () -> FirecrackerExplosion.burst(level, pos, null, fuse.owner())));
+                        : () -> {
+                            FirecrackerContainerIndex.detonateStackBurst(level, pos, carriedCount,
+                                    carriedMatchCracker, carriedWaterCracker, fuse.owner());
+                            FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, carriedCount);
+                        }));
 
         if (changed) {
             inventory.setChanged();
@@ -196,12 +205,13 @@ public class FirecrackerScheduler {
             }
             boolean sparkler = SparklerItem.isLit(stack);
             boolean matchCracker = FirecrackerItem.isMatchCracker(stack);
+            boolean waterCracker = FirecrackerWaterproof.isFloating(stack);
+            int stackCount = stack.getCount();
             if (FuseStackUtil.consume(stack, fuse, now, consumed, replacement -> replaceDrop(item, replacement),
                     triggered -> bursts.add(sparkler
                             ? () -> extinguishSparkler(level, pos)
-                            : matchCracker
-                                    ? () -> FirecrackerExplosion.burstLight(level, pos, item, triggered.owner())
-                                    : () -> FirecrackerExplosion.burst(level, pos, item, triggered.owner())))) {
+                            : () -> FirecrackerContainerIndex.detonateStackBurst(level, pos, stackCount,
+                                    matchCracker, waterCracker, triggered.owner())))) {
                 state.drops.remove(id);
             }
         }
