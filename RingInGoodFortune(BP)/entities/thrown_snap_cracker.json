@@ -33,6 +33,15 @@
           }
         }
       }
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "queue_command": {
+          "command": [
+            "stopsound @p random.bow"
+          ]
+        }
+      }
     }
   }
 }
