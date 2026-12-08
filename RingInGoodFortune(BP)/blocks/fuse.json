@@ -1,0 +1,36 @@
+{
+  "format_version": "1.26.20",
+  "minecraft:block": {
+    "description": {
+      "identifier": "ring_in_good_fortune:fuse",
+      "states": {
+        "ring_in_good_fortune:fuse": ["initial","ignite","off"]
+      }
+    },
+    "components": {
+      "minecraft:geometry": "minecraft:geometry.full_block",
+      "minecraft:material_instances": {
+        "*": { "texture": "ring_in_good_fortune:fuse" }
+      }
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('ring_in_good_fortune:fuse') == 'ignite'",
+        "components": {
+          "minecraft:material_instances": {
+            "*": { "texture": "ring_in_good_fortune:fuse_ignite" }
+          },
+          "minecraft:light_emission": 15
+        }
+      },
+      {
+        "condition": "q.block_state('ring_in_good_fortune:fuse') == 'off'",
+        "components": {
+          "minecraft:material_instances": {
+            "*": { "texture": "ring_in_good_fortune:fuse_off" }
+          }
+        }
+      }
+    ]
+  }
+}
