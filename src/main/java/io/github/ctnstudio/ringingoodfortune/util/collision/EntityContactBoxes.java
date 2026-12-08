@@ -39,7 +39,7 @@ public final class EntityContactBoxes {
 
     public static OrientedBox at(Entity entity, Vec3 position, float partialTick) {
         if (entity instanceof FlyingBasinEntity basin) {
-            return basinBox(basin, position, partialTick);
+            return basinBox(basin, position, partialTick, true);
         }
         if (entity instanceof SimpleFireworkEntity firework) {
             AABB local = firework.localContactBounds();
@@ -168,7 +168,11 @@ public final class EntityContactBoxes {
         }
     }
 
-    private static OrientedBox basinBox(FlyingBasinEntity basin, Vec3 position, float partialTick) {
+    public static OrientedBox basinShell(FlyingBasinEntity basin) {
+        return basinBox(basin, basin.position(), 1.0F, false);
+    }
+
+    private static OrientedBox basinBox(FlyingBasinEntity basin, Vec3 position, float partialTick, boolean includeWalls) {
         double unit = MODEL_UNIT * basinScale(basin);
         double width = basinWidth(basin);
         double height = basinHeight(basin);
@@ -181,6 +185,9 @@ public final class EntityContactBoxes {
         Vec3 axisZ = axis(rotation, new Vector3f(0.0F, 0.0F, 1.0F));
         Vec3 center = transformPosition(new Vec3(0.0, pivot, offsetZ), position, pivot, rotation);
         OrientedBox shell = new OrientedBox(center, new Vec3(half * unit, pivot, half * unit), axisX, axisY, axisZ);
+        if (!includeWalls) {
+            return shell;
+        }
         double wallCenter = (half - 0.5) * unit;
         Vec3 endWall = new Vec3(half * unit, (height - 1.0) * unit * 0.5, unit * 0.5);
         Vec3 sideWall = new Vec3(unit * 0.5, endWall.y, (half - 1.0) * unit);

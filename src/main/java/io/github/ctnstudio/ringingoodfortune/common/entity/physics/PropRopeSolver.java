@@ -1,5 +1,6 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.physics;
 
+import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityMovementContacts;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
@@ -95,7 +96,7 @@ public final class PropRopeSolver {
 
         int substeps = BASE_SUBSTEPS;
         for (Body body : dynamic) {
-            Vec3 half = EntityContactBoxes.at(body.prop).halfExtents();
+            Vec3 half = body.initialShell.halfExtents();
             double radius = half.length();
             double targetStep = Math.clamp(Math.min(half.x, Math.min(half.y, half.z)), 0.06, 0.125);
             double travel = body.velocity.length() + body.spin.length() * radius + body.prop.ropeGravity();
@@ -236,8 +237,16 @@ public final class PropRopeSolver {
     }
 
     private static boolean solveBodyPair(Body body, Body other, ContactSet contacts) {
-        return body.bounds().intersects(other.bounds())
-                && separate(body, other, null, other, other.parts(), contacts);
+        if (!body.bounds().intersects(other.bounds())) {
+            return false;
+        }
+        if (body.prop instanceof FlyingBasinEntity && other.prop instanceof FlyingBasinEntity) {
+            OrientedBox first = body.shell();
+            OrientedBox second = other.shell();
+            Vec3 overlap = first.minimumTranslationVector(second);
+            return overlap != null && resolveContact(body, other, null, other, first, second, 0, 0, overlap, contacts);
+        }
+        return separate(body, other, null, other, other.parts(), contacts);
     }
 
     private static boolean separate(Body body, @Nullable Body other, @Nullable Entity external,
@@ -266,7 +275,14 @@ public final class PropRopeSolver {
                 }
             }
         }
-        if (correction == null || ownPart == null || targetPart == null || correction.lengthSqr() <= EPSILON * EPSILON
+        return correction != null && ownPart != null && targetPart != null
+                && resolveContact(body, other, external, targetKey, ownPart, targetPart, ownPartIndex, targetPartIndex, correction, contacts);
+    }
+
+    private static boolean resolveContact(Body body, @Nullable Body other, @Nullable Entity external, Object targetKey,
+                                          OrientedBox ownPart, OrientedBox targetPart, int ownPartIndex, int targetPartIndex,
+                                          Vec3 correction, ContactSet contacts) {
+        if (correction.lengthSqr() <= EPSILON * EPSILON
                 || (external instanceof PhysicsPropEntity prop
                         && (prop.hasTopSupport(body.prop) || body.prop.defersToFreeLanding(prop, correction)))) {
             return false;
@@ -337,7 +353,8 @@ public final class PropRopeSolver {
         private @Nullable AABB neighborhood;
         private final Vec3 pivot;
         private final Vec3 initialCenter;
-        private final List<OrientedBox> initialParts;
+        private final OrientedBox initialShell;
+        private @Nullable List<OrientedBox> initialParts;
         private final Quaternionf initialInverse;
         private final Quaternionf rotation;
         private final double inverseMass;
@@ -352,6 +369,7 @@ public final class PropRopeSolver {
         private double groundClosingSpeed;
         private double wallClosingSpeed;
         private @Nullable List<OrientedBox> cachedParts;
+        private @Nullable OrientedBox cachedShell;
         private @Nullable AABB cachedBounds;
 
         private Body(PhysicsPropEntity prop) {
@@ -361,9 +379,9 @@ public final class PropRopeSolver {
             center = initialCenter;
             rotation = new Quaternionf(EntityContactBoxes.rotation(prop, 1.0F));
             initialInverse = new Quaternionf(rotation).conjugate();
-            OrientedBox box = EntityContactBoxes.at(prop);
-            initialParts = box.parts();
-            Vec3 size = box.halfExtents().scale(2.0);
+            initialShell = prop instanceof FlyingBasinEntity basin ? EntityContactBoxes.basinShell(basin) : EntityContactBoxes.at(prop);
+            cachedShell = initialShell;
+            Vec3 size = initialShell.halfExtents().scale(2.0);
             double mass = Math.max(0.25, Math.min(6.0, size.x * size.y * size.z * 4.0));
             inverseMass = 1.0 / mass;
             inverseInertia = new Vec3(inverseMoment(mass, size.y, size.z),
@@ -462,31 +480,43 @@ public final class PropRopeSolver {
             if (cachedParts != null) {
                 return cachedParts;
             }
+            if (!(prop instanceof FlyingBasinEntity)) {
+                cachedParts = shell().parts();
+                return cachedParts;
+            }
+            if (initialParts == null) {
+                initialParts = EntityContactBoxes.at(prop).parts();
+            }
             Quaternionf delta = new Quaternionf(rotation).mul(initialInverse);
             List<OrientedBox> transformed = new ArrayList<>(initialParts.size());
             for (OrientedBox part : initialParts) {
-                transformed.add(new OrientedBox(center.add(rotate(delta, part.center().subtract(initialCenter))),
-                        part.halfExtents(), rotate(delta, part.axisX()), rotate(delta, part.axisY()),
-                        rotate(delta, part.axisZ())));
+                transformed.add(transform(part, delta));
             }
             cachedParts = transformed;
             return transformed;
         }
 
+        private OrientedBox transform(OrientedBox part, Quaternionf delta) {
+            return new OrientedBox(center.add(rotate(delta, part.center().subtract(initialCenter))),
+                    part.halfExtents(), rotate(delta, part.axisX()), rotate(delta, part.axisY()), rotate(delta, part.axisZ()));
+        }
+
+        private OrientedBox shell() {
+            if (cachedShell == null) {
+                cachedShell = transform(initialShell, new Quaternionf(rotation).mul(initialInverse));
+            }
+            return cachedShell;
+        }
+
         private AABB bounds() {
-            if (cachedBounds != null) {
-                return cachedBounds;
+            if (cachedBounds == null) {
+                cachedBounds = shell().bounds();
             }
-            List<OrientedBox> parts = parts();
-            AABB bounds = parts.getFirst().bounds();
-            for (int index = 1; index < parts.size(); index++) {
-                bounds = bounds.minmax(parts.get(index).bounds());
-            }
-            cachedBounds = bounds;
-            return bounds;
+            return cachedBounds;
         }
 
         private void invalidateGeometry() {
+            cachedShell = null;
             cachedParts = null;
             cachedBounds = null;
         }
