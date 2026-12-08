@@ -1,8 +1,11 @@
 package io.github.ctnstudio.ringingoodfortune.events.client;
 
+import io.github.ctnstudio.ringingoodfortune.common.recipe.FireworkInheritanceRecipe;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.component.Fireworks;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.client.effect.firecracker.FirecrackerEffects;
@@ -36,7 +39,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.IItemDecorator;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
@@ -64,8 +67,8 @@ public class FirecrackerClientEvents {
     }
 
     @SubscribeEvent
-    public static void updatePlacementPreview(ClientTickEvent.Post event) {
-        PropPlacementPreview.tick();
+    public static void clearPlacementPreview(ClientPlayerNetworkEvent.LoggingOut event) {
+        PropPlacementPreview.clear();
     }
 
     @SubscribeEvent
@@ -76,12 +79,12 @@ public class FirecrackerClientEvents {
 
     @SubscribeEvent
     public static void registerPayload(RegisterPayloadHandlersEvent event) {
-        FirecrackerBurstPayload.register(event,
-                (payload, context) -> FirecrackerEffects.burst(context.player().level(), payload.position()));
+        FirecrackerBurstPayload.register(event, (payload, context) ->
+                FirecrackerEffects.burst(context.player().level(), payload.position(), payload.style()));
         FireworkBurstPayload.register(event, (payload, context) ->
-                FireworkEffects.burst(context.player().level(), payload.position(), payload.large()));
+                FireworkEffects.burst(context.player().level(), payload.position(), payload.large(), payload.explosions()));
         TwoStageBurstPayload.register(event, (payload, context) ->
-                FireworkEffects.twoStageBurst(context.player().level(), payload.position(), payload.aerial()));
+                FireworkEffects.twoStageBurst(context.player().level(), payload.position(), payload.aerial(), payload.explosions()));
     }
 
     @SubscribeEvent
@@ -110,6 +113,12 @@ public class FirecrackerClientEvents {
             } else {
                 event.getToolTip().add(Component.translatable(FirecrackerWaterproof.COATING_HINT)
                         .withStyle(ChatFormatting.GRAY));
+            }
+        }
+        if (FireworkInheritanceRecipe.isInheritableFirework(stack)) {
+            Fireworks fireworks = stack.get(DataComponents.FIREWORKS);
+            if (fireworks != null) {
+                fireworks.addToTooltip(event.getContext(), event.getToolTip()::add, event.getFlags());
             }
         }
     }

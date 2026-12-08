@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
@@ -43,6 +44,8 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 
     private void dropFirework(Block block) {
         add(block, createSingleItemTable(block)
+                .apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
+                        .include(DataComponents.FIREWORKS))
                 .apply(SetComponentsFunction.setComponent(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true)
                         .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
                                 .setProperties(StatePropertiesPredicate.Builder.properties()

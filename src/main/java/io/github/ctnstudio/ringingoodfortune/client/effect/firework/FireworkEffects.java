@@ -6,11 +6,16 @@ import io.github.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFire
 import io.github.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FireworkFlightUtil;
+import it.unimi.dsi.fastutil.ints.IntList;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.mesdag.particlestorm.particle.MolangParticleEngine;
@@ -19,6 +24,26 @@ import org.mesdag.particlestorm.particle.ParticleEmitter;
 public final class FireworkEffects {
     private static final double VANILLA_RANGE_SQUARED = 32.0 * 32.0;
     private static final double MAX_OUTLINE_RANGE_SQUARED = 96.0 * 96.0;
+    private static final List<FireworkExplosion> DEFAULT_FESTIVAL_EXPLOSIONS = List.of(
+            new FireworkExplosion(
+                    FireworkExplosion.Shape.BURST,
+                    IntList.of(0xFF2B2B, 0xFFD23F, 0xFF6B35),
+                    IntList.of(0xFFF3B0, 0xFF9F1C),
+                    true,
+                    true));
+    private static final List<FireworkExplosion> DEFAULT_BIG_EXPLOSIONS = List.of(
+            new FireworkExplosion(
+                    FireworkExplosion.Shape.LARGE_BALL,
+                    IntList.of(0xE61919, 0xFFD700, 0xFF4D6D),
+                    IntList.of(0xFFF3B0, 0xFFAA00),
+                    true,
+                    true),
+            new FireworkExplosion(
+                    FireworkExplosion.Shape.STAR,
+                    IntList.of(0xFFD700, 0xFF3333),
+                    IntList.of(0xFFFFFF),
+                    true,
+                    true));
 
     private FireworkEffects() {}
 
@@ -48,6 +73,10 @@ public final class FireworkEffects {
     }
 
     public static void twoStageBurst(Level level, Vec3 center, boolean aerial) {
+        twoStageBurst(level, center, aerial, List.of());
+    }
+
+    public static void twoStageBurst(Level level, Vec3 center, boolean aerial, List<FireworkExplosion> explosions) {
         if (!level.isClientSide()) {
             return;
         }
@@ -65,9 +94,16 @@ public final class FireworkEffects {
             radial(level, center, ParticleTypes.FIREWORK, 14, 0.28, 0.38, true);
         }
         radial(level, center, ParticleTypes.FLAME, 16, 0.2, 0.14, false);
+        if (explosions != null && !explosions.isEmpty() && level instanceof ClientLevel clientLevel) {
+            clientLevel.createFireworks(center.x, center.y, center.z, 0.0, 0.0, 0.0, explosions);
+        }
     }
 
     public static void burst(Level level, Vec3 center, boolean large) {
+        burst(level, center, large, List.of());
+    }
+
+    public static void burst(Level level, Vec3 center, boolean large, List<FireworkExplosion> explosions) {
         if (!level.isClientSide()) {
             return;
         }
@@ -75,16 +111,20 @@ public final class FireworkEffects {
         if (large) {
             radial(level, center, ParticleTypes.EXPLOSION, 4, 0.6, 0.05, false);
         }
+        if (level instanceof ClientLevel clientLevel) {
+            List<FireworkExplosion> combined = new ArrayList<>(large ? DEFAULT_BIG_EXPLOSIONS : DEFAULT_FESTIVAL_EXPLOSIONS);
+            if (explosions != null && !explosions.isEmpty()) {
+                combined.addAll(explosions);
+            }
+            clientLevel.createFireworks(center.x, center.y, center.z, 0.0, 0.0, 0.0, combined);
+        }
         double distanceSquared = cameraDistanceSquared(center);
         int distantSparks = distantSparkCount(distanceSquared, large);
-        if (distanceSquared <= VANILLA_RANGE_SQUARED) {
-            radial(level, center, ParticleTypes.FIREWORK, large ? 80 : 40, large ? 0.5 : 0.25,
-                    large ? 0.55 : 0.35, false);
-        } else if (distantSparks > 0) {
+        if (distantSparks > 0) {
             radial(level, center, ParticleTypes.FIREWORK, distantSparks, large ? 0.5 : 0.25,
                     large ? 0.55 : 0.35, true);
         }
-        radial(level, center, ParticleTypes.FLAME, large ? 32 : 18, large ? 0.4 : 0.2,
+        radial(level, center, ParticleTypes.FLAME, large ? 28 : 16, large ? 0.4 : 0.2,
                 large ? 0.2 : 0.12, false);
     }
 

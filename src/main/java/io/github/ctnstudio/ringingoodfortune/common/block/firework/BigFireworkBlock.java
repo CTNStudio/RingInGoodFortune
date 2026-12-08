@@ -105,6 +105,9 @@ public class BigFireworkBlock extends Block implements EntityBlock {
             RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
             firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
+            if (server.getBlockEntity(pos) instanceof GeoPropBlockEntity propBlock) {
+                firework.setFireworks(propBlock.getFireworks());
+            }
             firework.ignite(player.getUUID());
             if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
                 FuseIgnitionUtil.consumeIgniter(player, hand, stack);
@@ -127,6 +130,9 @@ public class BigFireworkBlock extends Block implements EntityBlock {
             RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
             firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
+            if (server.getBlockEntity(pos) instanceof GeoPropBlockEntity propBlock) {
+                firework.setFireworks(propBlock.getFireworks());
+            }
             if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
                 player.startRiding(firework);
             }

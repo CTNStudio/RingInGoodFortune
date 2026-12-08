@@ -11,10 +11,13 @@ import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import io.github.ctnstudio.ringingoodfortune.util.entity.BasinHeadLandingUtil;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FireworkFlightUtil;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FuseExposure;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -22,6 +25,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.FireworkExplosion;
+import net.minecraft.world.item.component.Fireworks;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,8 +39,10 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     private static final double CONTACT_MARGIN = 0.1;
     private static final double MOUTH_CONTACT_DEPTH = 0.04;
     private static final String FUSE_EXPOSED_TAG = "FuseEnvironmentExposed";
+    private static final String FIREWORKS_TAG = "InheritedFireworks";
     private boolean honeycombWaterproof;
     private boolean fuseEnvironmentExposed;
+    private @Nullable Fireworks inheritedFireworks;
     private @Nullable FlyingBasinEntity supportedBasin;
     private int customTntSourceId;
     private long customTntImpulseTick = Long.MIN_VALUE;
@@ -56,9 +63,31 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         honeycombWaterproof = waterproof;
     }
 
+    public final @Nullable Fireworks getFireworks() {
+        return inheritedFireworks;
+    }
+
+    public final void setFireworks(@Nullable Fireworks fireworks) {
+        this.inheritedFireworks = fireworks;
+    }
+
+    public final List<FireworkExplosion> inheritedExplosions() {
+        return inheritedFireworks == null ? List.of() : inheritedFireworks.explosions();
+    }
+
+    protected final int flightDurationBonusTicks(int ticksPerExtraLevel) {
+        if (inheritedFireworks == null || inheritedFireworks.flightDuration() <= 1) {
+            return 0;
+        }
+        return (inheritedFireworks.flightDuration() - 1) * ticksPerExtraLevel;
+    }
+
     protected final ItemStack recoverCoating(ItemStack stack) {
         if (honeycombWaterproof) {
             stack.set(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true);
+        }
+        if (inheritedFireworks != null) {
+            stack.set(DataComponents.FIREWORKS, inheritedFireworks);
         }
         return stack;
     }
@@ -117,6 +146,9 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         super.readAdditionalSaveData(tag);
         honeycombWaterproof = tag.getBoolean("HoneycombWaterproof");
         fuseEnvironmentExposed = tag.getBoolean(FUSE_EXPOSED_TAG);
+        inheritedFireworks = tag.contains(FIREWORKS_TAG)
+                ? Fireworks.CODEC.parse(NbtOps.INSTANCE, tag.get(FIREWORKS_TAG)).result().orElse(null)
+                : null;
     }
 
     @Override
@@ -126,6 +158,10 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
             tag.putBoolean("HoneycombWaterproof", true);
         }
         tag.putBoolean(FUSE_EXPOSED_TAG, fuseEnvironmentExposed);
+        if (inheritedFireworks != null) {
+            Fireworks.CODEC.encodeStart(NbtOps.INSTANCE, inheritedFireworks).result()
+                    .ifPresent(encoded -> tag.put(FIREWORKS_TAG, encoded));
+        }
     }
 
     protected final Vec3 flightDirection() {
@@ -147,7 +183,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
 
     protected final void sendBurstVisual(ServerLevel server, Vec3 position, boolean large) {
         PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(BlockPos.containing(position)),
-                new FireworkBurstPayload(position, large));
+                new FireworkBurstPayload(position, large, inheritedExplosions()));
     }
 
     public final boolean replaceBlockAndClaimBasin(ServerLevel server, BlockPos pos, BlockState original) {

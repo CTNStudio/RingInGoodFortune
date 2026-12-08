@@ -104,6 +104,9 @@ public class FestivalFireworkBlock extends Block implements EntityBlock {
             FestivalFireworkEntity firework = new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), server);
             firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
+            if (server.getBlockEntity(pos) instanceof GeoPropBlockEntity propBlock) {
+                firework.setFireworks(propBlock.getFireworks());
+            }
             firework.ignite(player.getUUID());
             if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
                 FuseIgnitionUtil.consumeIgniter(player, hand, stack);

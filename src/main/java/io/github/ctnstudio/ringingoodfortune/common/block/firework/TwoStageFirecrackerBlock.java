@@ -105,6 +105,9 @@ public class TwoStageFirecrackerBlock extends Block implements EntityBlock {
                     ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), server);
             firecracker.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             firecracker.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
+            if (server.getBlockEntity(pos) instanceof GeoPropBlockEntity propBlock) {
+                firecracker.setFireworks(propBlock.getFireworks());
+            }
             firecracker.ignite(player.getUUID());
             if (firecracker.replaceBlockAndClaimBasin(server, pos, state)) {
                 FuseIgnitionUtil.consumeIgniter(player, hand, stack);

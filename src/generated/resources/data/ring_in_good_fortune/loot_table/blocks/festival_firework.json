@@ -2,6 +2,13 @@
   "type": "minecraft:block",
   "functions": [
     {
+      "function": "minecraft:copy_components",
+      "include": [
+        "minecraft:fireworks"
+      ],
+      "source": "block_entity"
+    },
+    {
       "components": {
         "ring_in_good_fortune:honeycomb_waterproof": true
       },

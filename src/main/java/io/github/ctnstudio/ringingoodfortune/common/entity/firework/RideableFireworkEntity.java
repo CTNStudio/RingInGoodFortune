@@ -253,7 +253,8 @@ public class RideableFireworkEntity extends FireworkCarrierEntity implements Geo
             boolean caughtBasin = moveInFlight(server, getDeltaMovement());
             int nextFlight = getFlightTicks() + 1;
             setFlightTicks(nextFlight);
-            if (nextFlight >= MAX_FLIGHT_TICKS || ((horizontalCollision || verticalCollision) && !caughtBasin)) {
+            int maxFlight = MAX_FLIGHT_TICKS + flightDurationBonusTicks(12);
+            if (nextFlight >= maxFlight || ((horizontalCollision || verticalCollision) && !caughtBasin)) {
                 explode(server);
             }
         }

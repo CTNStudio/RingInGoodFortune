@@ -8,6 +8,7 @@ import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FireworkFlightUtil;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -251,7 +252,8 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
             boolean caughtBasin = moveInFlight(server, getDeltaMovement());
             int nextFlight = getFlightTicks() + 1;
             setFlightTicks(nextFlight);
-            if (nextFlight >= MAX_FLIGHT_TICKS || ((horizontalCollision || verticalCollision) && !caughtBasin)) {
+            int maxFlight = MAX_FLIGHT_TICKS + flightDurationBonusTicks(6);
+            if (nextFlight >= maxFlight || ((horizontalCollision || verticalCollision) && !caughtBasin)) {
                 detonateAerial(server);
             }
         }
@@ -293,7 +295,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 
     private void sendTwoStageVisual(ServerLevel server, Vec3 pos, boolean aerial) {
         PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(BlockPos.containing(pos)),
-                new TwoStageBurstPayload(pos, aerial));
+                new TwoStageBurstPayload(pos, aerial, aerial ? inheritedExplosions() : List.of()));
     }
 
     private void spawnFlightTrail() {

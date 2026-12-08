@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.data.server.recipe;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.common.recipe.FireworkInheritanceRecipe;
 import io.github.ctnstudio.ringingoodfortune.common.recipe.WaxingRecipe;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import java.util.concurrent.CompletableFuture;
@@ -125,5 +126,7 @@ public final class ModRecipeProvider extends RecipeProvider {
 
         SpecialRecipeBuilder.special(WaxingRecipe::new)
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "waxing").toString());
+        SpecialRecipeBuilder.special(FireworkInheritanceRecipe::new)
+                .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "firework_inheritance").toString());
     }
 }
