@@ -62,9 +62,11 @@ public final class FuseWireBlockEntity extends BlockEntity {
     @Nullable
     private UUID ownerUuid;
 
-    // 客户端本地时钟锚点：消除 C/S gameTime 偏移与包延迟导致的动画跳变
+    // 客户端本地时钟锚点：消除 C/S gameTime 偏移与重复同步包导致的倒退/重烧
+    private boolean clientWasBurning;
     private int clientSyncElapsed;
     private long clientSyncGameTime = -1L;
+    private float clientMaxElapsed;
 
     public FuseWireBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntityTypes.FUSE_WIRE.get(), pos, state);
@@ -171,7 +173,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
         return Math.max(1.0F, maxTicks);
     }
 
-    /** 客户端平滑插值后的当前已燃烧刻度（与服务端 elapsedTicks 严格对齐） */
+    /** 客户端平滑插值后的当前已燃烧刻度（严格单调递增，永不倒退或重烧） */
     public float clientElapsedTicks(long clientGameTime, float partialTick) {
         if (!burning) {
             return 0.0F;
@@ -180,7 +182,11 @@ public final class FuseWireBlockEntity extends BlockEntity {
             clientSyncGameTime = clientGameTime;
         }
         long delta = Math.max(0L, clientGameTime - clientSyncGameTime);
-        return Mth.clamp(clientSyncElapsed + delta + partialTick, 0.0F, totalBurnTicks());
+        float raw = Mth.clamp(clientSyncElapsed + delta + partialTick, 0.0F, totalBurnTicks());
+        if (raw > clientMaxElapsed) {
+            clientMaxElapsed = raw;
+        }
+        return clientMaxElapsed;
     }
 
     public boolean startBurningFromEdge(ServerLevel server, @Nullable Direction entry, @Nullable UUID owner) {
@@ -448,8 +454,17 @@ public final class FuseWireBlockEntity extends BlockEntity {
         propagatedMask = tag.getInt(PROPAGATED_MASK_TAG);
         ownerUuid = tag.hasUUID(OWNER_TAG) ? tag.getUUID(OWNER_TAG) : null;
 
-        clientSyncElapsed = elapsedTicks;
-        clientSyncGameTime = level != null ? level.getGameTime() : -1L;
+        if (!burning) {
+            clientWasBurning = false;
+            clientSyncElapsed = 0;
+            clientSyncGameTime = -1L;
+            clientMaxElapsed = 0.0F;
+        } else if (!clientWasBurning) {
+            clientWasBurning = true;
+            clientSyncElapsed = elapsedTicks;
+            clientSyncGameTime = level != null ? level.getGameTime() : -1L;
+            clientMaxElapsed = elapsedTicks;
+        }
     }
 
     @Override
