@@ -54,6 +54,8 @@ public final class PropPhysicsGameTests {
                 assertTicking(helper, support, column, 60);
                 for (int index = 0; index < column.size(); index++) {
                     SimpleFireworkEntity body = column.get(index);
+                    check(helper, support, column, body.isPhysicsSleeping(),
+                            "Settled column body " + index + " did not go to sleep");
                     double expectedY = helper.absolutePos(support).getY() + 1 + index * BAMBOO_HEIGHT;
                     check(helper, support, column, body.isAlive() && Math.abs(body.getY() - expectedY) < 0.10,
                             "Column body " + index + " did not settle at its expected height: " + body.position());

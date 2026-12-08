@@ -120,11 +120,7 @@ public final class BasinHeadLandingEvents {
         return entity.position().equals(start) || (entity.xo == start.x && entity.yo == start.y && entity.zo == start.z);
     }
 
-    public static void afterLevelTick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel server)) {
-            return;
-        }
-
+    static void finishPending(ServerLevel server) {
         LevelSample sample = SAMPLES.get(server);
         if (sample == null) {
             return;

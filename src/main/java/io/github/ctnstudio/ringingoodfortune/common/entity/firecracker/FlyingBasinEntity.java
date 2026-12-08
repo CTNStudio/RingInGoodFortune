@@ -153,7 +153,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
     }
 
     public boolean needsMotionSampling() {
-        if (!isAlive() || !shouldSimulatePhysics() || skipsFreePropPhysics()) {
+        if (isPhysicsSleeping() || !isAlive() || !shouldSimulatePhysics() || skipsFreePropPhysics()) {
             return false;
         }
         return isAirborne() || getDeltaMovement().lengthSqr() >= RESTING_SPEED_SQR
@@ -509,6 +509,17 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
                 () -> finishMotion(startLevel, startPosition, startVelocity, wasFlying, start))) {
             return;
         }
+        finishMotion(startLevel, startPosition, startVelocity, wasFlying, start);
+    }
+
+    @Override
+    protected void runFreeMotionAfterWake() {
+        Level startLevel = level();
+        Vec3 startPosition = position();
+        Vec3 startVelocity = getDeltaMovement();
+        boolean wasFlying = isAirborne() && !onGround();
+        OrientedBox start = EntityContactBoxes.at(this);
+        super.runFreeMotionAfterWake();
         finishMotion(startLevel, startPosition, startVelocity, wasFlying, start);
     }
 

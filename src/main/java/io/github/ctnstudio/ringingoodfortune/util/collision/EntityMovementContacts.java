@@ -313,6 +313,16 @@ public final class EntityMovementContacts {
     }
 
     public static boolean canCollide(Entity mover, Entity target) {
+        return canCollide(mover, target, false);
+    }
+
+    public static boolean canWakeSleepingProp(Entity mover, PhysicsPropEntity target) {
+        return !target.isGluedTo(mover)
+                && (!(mover instanceof PhysicsPropEntity prop) || !prop.isGluedTo(target))
+                && canCollide(mover, target, true);
+    }
+
+    private static boolean canCollide(Entity mover, Entity target, boolean sleepingContact) {
         if ((mover instanceof PhysicsPropEntity prop && prop.hasTopSupport(target))
                 || (target instanceof PhysicsPropEntity supported && supported.hasTopSupport(mover))) {
             return false;
@@ -324,8 +334,9 @@ public final class EntityMovementContacts {
             return false;
         }
         if (target instanceof PhysicsPropEntity prop) {
-            if (!(mover instanceof PhysicsPropEntity) && (prop.isGluedTo(mover) || yieldsToOrdinaryEntities(prop)
-                    || mover instanceof Player && !(prop instanceof FlyingBasinEntity))) {
+            if (!(mover instanceof PhysicsPropEntity) && (prop.isGluedTo(mover)
+                    || !sleepingContact && (yieldsToOrdinaryEntities(prop)
+                    || mover instanceof Player && !(prop instanceof FlyingBasinEntity)))) {
                 return false;
             }
             return mover != target && EntitySelector.NO_SPECTATORS.test(target)

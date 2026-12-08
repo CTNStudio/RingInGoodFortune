@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.physics;
 
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
+import io.github.ctnstudio.ringingoodfortune.events.EntityGlueTickEvents;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityMovementContacts;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
@@ -62,19 +63,27 @@ public final class PropRopeSolver {
             Body parent = null;
             Vec3 previousAnchorPoint = anchorPoint;
             if (child.prop.ropeAnchorId() != null) {
-                Entity anchor = child.prop.resolveRopeAnchor(level);
+                Entity anchor = child.prop.isPhysicsSleeping()
+                        ? level.getEntity(child.prop.ropeAnchorId()) : child.prop.resolveRopeAnchor(level);
                 if (anchor == null || anchor == child.prop) {
                     continue;
                 }
                 parent = bodies.get(anchor);
                 anchorPoint = child.prop.ropeAnchorPoint(anchor);
+                previousAnchorPoint = anchorPoint;
                 if (parent == null) {
-                    previousAnchorPoint = child.prop.previousRopeAnchorPoint(anchor);
+                    if (child.prop.isPhysicsSleeping()) {
+                        child.unsampledAnchor = anchor;
+                    } else {
+                        previousAnchorPoint = child.prop.previousRopeAnchorPoint(anchor);
+                    }
                 }
             }
             if (anchorPoint != null) {
                 Rope rope = new Rope(child, parent, anchorPoint, previousAnchorPoint);
-                rope.testExternalImpulse(tick);
+                if (!child.prop.isPhysicsSleeping()) {
+                    rope.testExternalImpulse(tick);
+                }
                 child.connection = rope;
                 if (parent != null) {
                     children.computeIfAbsent(parent, ignored -> new ArrayList<>()).add(rope);
@@ -92,17 +101,20 @@ public final class PropRopeSolver {
         ropes.clear();
         int substeps = SHORT_CHAIN_SUBSTEPS;
         for (int depth = 1; !pending.isEmpty(); depth++) {
-            if (depth > SHORT_CHAIN_LIMIT) {
-                substeps = LONG_CHAIN_SUBSTEPS;
-            }
             for (int remaining = pending.size(); remaining > 0; remaining--) {
                 Rope rope = pending.removeFirst();
+                if (depth > SHORT_CHAIN_LIMIT && !rope.child.prop.isPhysicsSleeping()) {
+                    substeps = LONG_CHAIN_SUBSTEPS;
+                }
                 ropes.add(rope);
                 pending.addAll(children.getOrDefault(rope.child, List.of()));
             }
         }
 
         for (Body body : dynamic) {
+            if (body.prop.isPhysicsSleeping()) {
+                continue;
+            }
             Vec3 half = body.initialShell.halfExtents();
             double radius = half.length();
             double targetStep = Math.clamp(Math.min(half.x, Math.min(half.y, half.z)), 0.06, 0.125);
@@ -120,34 +132,49 @@ public final class PropRopeSolver {
         ContactSet contacts = new ContactSet();
         for (int substep = 0; substep < substeps; substep++) {
             for (Body body : dynamic) {
-                body.predict(dt);
+                if (!body.prop.isPhysicsSleeping()) {
+                    body.predict(dt);
+                }
             }
             double progress = (substep + 1) * dt;
             for (Rope rope : ropes) {
                 rope.multiplier = 0.0;
-                rope.testBreak(progress);
+                if (!rope.child.prop.isPhysicsSleeping()) {
+                    rope.testBreak(progress);
+                }
             }
             contacts.clear();
-            int positionIterations = Math.clamp(ropes.size() * 3, ITERATIONS, 32);
+            int positionIterations = ITERATIONS;
             for (int iteration = 0; iteration < positionIterations; iteration++) {
                 solveContacts(level, dynamic, bodies, grid, contacts);
                 double error = 0.0;
+                int activeRopes = 0;
                 for (int index = 0; index < ropes.size(); index++) {
                     Rope rope = ropes.get((iteration & 1) == 0 ? index : ropes.size() - index - 1);
+                    if (rope.child.prop.isPhysicsSleeping()) {
+                        continue;
+                    }
+                    activeRopes++;
                     error = Math.max(error, rope.project(progress, dt));
                 }
+                positionIterations = Math.clamp(activeRopes * 3, ITERATIONS, 32);
                 if (iteration + 1 >= ITERATIONS && error < 0.001) {
                     break;
                 }
             }
             for (Body body : dynamic) {
+                if (body.prop.isPhysicsSleeping()) {
+                    continue;
+                }
                 body.velocity = body.velocity.scale(linearDamping);
                 body.spin = body.spin.scale(angularDamping);
             }
             for (int iteration = 0; iteration < positionIterations; iteration++) {
                 for (int index = 0; index < ropes.size(); index++) {
                     Rope rope = ropes.get((iteration & 1) == 0 ? ropes.size() - index - 1 : index);
-                    rope.solveVelocity(progress);
+                    if (!rope.child.prop.isPhysicsSleeping()) {
+                        rope.solveVelocity(progress);
+                    }
                 }
                 for (int index = 0; index < contacts.ordered.size(); index++) {
                     contacts.ordered.get(index).applyImpulse();
@@ -155,17 +182,134 @@ public final class PropRopeSolver {
             }
         }
         for (Body body : dynamic) {
-            if (!body.prop.ropeMovable()) {
+            if (body.prop.isPhysicsSleeping() || !body.prop.ropeMovable()) {
                 continue;
             }
             body.prop.applyRopeState(body.center.subtract(body.pivot), body.rotation,
                     limit(body.velocity, MAX_SPEED), limit(body.spin, MAX_SPIN).scale(180.0 / Math.PI), body.grounded);
-            LAST_MOTION.put(body.prop, new MotionSample(tick, body.prop.getDeltaMovement(), spinOf(body.prop)));
+            sampleMotion(level, body.prop);
+            if (body.unsampledAnchor != null && body.connection != null && !body.connection.broken) {
+                body.prop.previousRopeAnchorPoint(body.unsampledAnchor);
+            }
         }
         for (Body body : dynamic) {
-            if (body.prop.ropeMovable()) {
+            if (!body.prop.isPhysicsSleeping() && body.prop.ropeMovable()) {
                 body.reportImpact();
             }
+        }
+        sleepConnectedBodies(level, dynamic, ropes, contacts);
+    }
+
+    private static void sampleMotion(ServerLevel level, PhysicsPropEntity prop) {
+        LAST_MOTION.put(prop, new MotionSample(level.getGameTime(), prop.getDeltaMovement(), spinOf(prop)));
+    }
+
+    public static void forgetMotion(PhysicsPropEntity prop) {
+        LAST_MOTION.remove(prop);
+    }
+
+    private static void sleepConnectedBodies(ServerLevel level, List<Body> bodies, List<Rope> ropes, ContactSet contacts) {
+        SupportEdges supports = new SupportEdges(ropes.size() + contacts.ordered.size());
+        for (Body body : bodies) {
+            body.sleepCandidate = !body.prop.isPhysicsSleeping();
+        }
+        for (Rope rope : ropes) {
+            Body child = rope.child;
+            if (!child.sleepCandidate || rope.broken) {
+                continue;
+            }
+            Vec3 parentArm = rope.parent == null ? Vec3.ZERO : rotate(rope.parent.rotation, rope.anchorPoint);
+            Vec3 childPoint = rope.child.center.add(rotate(rope.child.rotation, rope.childPoint));
+            Vec3 lift = rope.anchorPosition(parentArm, 1.0).subtract(childPoint);
+            child.ropeExcess = Math.max(0.0, lift.length() - ROPE_LENGTH);
+            Body parent = rope.parent;
+            boolean bearing = rope.multiplier > 0.0 && lift.y > EPSILON;
+            if (parent != null && parent.sleepCandidate) {
+                child.linkSleepComponent(parent);
+                if (bearing) {
+                    supports.add(parent, child);
+                } else if (rope.multiplier > 0.0 && lift.y < -EPSILON) {
+                    supports.add(child, parent);
+                }
+            } else if (rope.parent == null && rope.anchorPoint.distanceToSqr(rope.previousAnchorPoint) <= EPSILON * EPSILON) {
+                child.supported |= bearing;
+            } else {
+                child.blocked = true;
+            }
+        }
+        for (Contact contact : contacts.ordered) {
+            Body first = contact.first;
+            Body second = contact.second;
+            if (!first.sleepCandidate) {
+                continue;
+            }
+            if (second != null && second.sleepCandidate) {
+                first.linkSleepComponent(second);
+                if (contact.normal.y > 0.65) {
+                    supports.add(second, first);
+                } else if (contact.normal.y < -0.65) {
+                    supports.add(first, second);
+                }
+            } else if (contact.external == null && contact.second == null) {
+                first.supported |= contact.normal.y > 0.65;
+            } else {
+                first.blocked = true;
+            }
+        }
+        ArrayDeque<Body> queue = new ArrayDeque<>();
+        for (Body body : bodies) {
+            if (body.supported) {
+                queue.add(body);
+            }
+        }
+        while (!queue.isEmpty()) {
+            for (int edge = queue.removeFirst().firstSupport; edge >= 0; edge = supports.next[edge]) {
+                Body dependent = supports.targets[edge];
+                if (!dependent.supported) {
+                    dependent.supported = true;
+                    queue.add(dependent);
+                }
+            }
+        }
+        for (Body body : bodies) {
+            if (!body.sleepCandidate) {
+                continue;
+            }
+            PhysicsPropEntity prop = body.prop;
+            boolean valid = prop.isAlive() && prop.ropeMovable() && prop.usesRopeSolver()
+                    && (!prop.isGlued() || (body.connection != null && !body.connection.broken));
+            boolean supported = valid && body.supported && !body.blocked;
+            boolean ready = prop.canSleepAfterMotion(supported, body.ropeExcess);
+            body.sleepRoot().sleepReady &= supported && ready;
+        }
+        Map<Body, List<PhysicsPropEntity>> readyGroups = new LinkedHashMap<>();
+        for (Body body : bodies) {
+            if (body.sleepCandidate) {
+                Body root = body.sleepRoot();
+                if (root.sleepReady) {
+                    readyGroups.computeIfAbsent(root, ignored -> new ArrayList<>()).add(body.prop);
+                }
+            }
+        }
+        for (List<PhysicsPropEntity> members : readyGroups.values()) {
+            EntityGlueTickEvents.sleepGroup(level, members);
+        }
+    }
+
+    private static final class SupportEdges {
+        private final Body[] targets;
+        private final int[] next;
+        private int size;
+
+        private SupportEdges(int capacity) {
+            targets = new Body[capacity];
+            next = new int[capacity];
+        }
+
+        private void add(Body source, Body dependent) {
+            targets[size] = dependent;
+            next[size] = source.firstSupport;
+            source.firstSupport = size++;
         }
     }
 
@@ -199,6 +343,10 @@ public final class PropRopeSolver {
         for (int index = 0; index < dynamic.size(); index++) {
             Body body = dynamic.get(index);
             if (grid == null ? !body.prop.participatesInObbContact() : !grid.enabled[index]) {
+                continue;
+            }
+            if (body.prop.isPhysicsSleeping()) {
+                solveBodyPairs(dynamic, index, grid, contacts);
                 continue;
             }
             body.refreshNeighborhood(level, bodies);
@@ -248,7 +396,8 @@ public final class PropRopeSolver {
     }
 
     private static boolean solveBodyPair(Body body, Body other, ContactSet contacts) {
-        if (!body.bounds().intersects(other.bounds())) {
+        if ((body.prop.isPhysicsSleeping() && other.prop.isPhysicsSleeping())
+                || !body.bounds().intersects(other.bounds())) {
             return false;
         }
         if (body.prop instanceof FlyingBasinEntity && other.prop instanceof FlyingBasinEntity) {
@@ -300,6 +449,15 @@ public final class PropRopeSolver {
         }
         double penetration = correction.length();
         Vec3 normal = correction.scale(1.0 / penetration);
+        if (body.prop.isPhysicsSleeping()) {
+            body.prop.wakePhysics();
+        }
+        if (other != null && other.prop.isPhysicsSleeping()) {
+            other.prop.wakePhysics();
+        }
+        if (external instanceof PhysicsPropEntity prop && prop.isPhysicsSleeping()) {
+            prop.wakePhysics();
+        }
         Vec3 ownPoint = ownPart.deepestContactPoint(normal);
         Vec3 targetPoint = targetPart.deepestContactPoint(normal.scale(-1.0));
         Vec3 ownArm = ownPoint.subtract(body.center);
@@ -357,6 +515,14 @@ public final class PropRopeSolver {
 
     private static final class Body {
         private final PhysicsPropEntity prop;
+        private @Nullable Entity unsampledAnchor;
+        private Body sleepParent = this;
+        private int firstSupport = -1;
+        private double ropeExcess;
+        private boolean sleepCandidate;
+        private boolean sleepReady = true;
+        private boolean supported;
+        private boolean blocked;
         private @Nullable Rope connection;
         private final List<OrientedBox> blocks = new ArrayList<>();
         private List<Entity> neighbors = List.of();
@@ -404,6 +570,19 @@ public final class PropRopeSolver {
 
         private static double inverseMoment(double mass, double width, double height) {
             return 1.0 / (mass * Math.max(0.025, (width * width + height * height) / 12.0));
+        }
+
+        private Body sleepRoot() {
+            Body node = this;
+            while (node.sleepParent != node) {
+                node.sleepParent = node.sleepParent.sleepParent;
+                node = node.sleepParent;
+            }
+            return node;
+        }
+
+        private void linkSleepComponent(Body other) {
+            sleepRoot().sleepParent = other.sleepRoot();
         }
 
         private void predict(double dt) {

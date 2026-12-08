@@ -75,7 +75,8 @@ public final class SnapCrackerTickEvents {
                 }
             }
         }
-        BasinHeadLandingEvents.afterLevelTick(event);
+        EntityMotionEvents.finishFreeMotion(server);
+        BasinHeadLandingEvents.finishPending(server);
     }
 
     public static void levelUnloaded(ServerLevel server) {
