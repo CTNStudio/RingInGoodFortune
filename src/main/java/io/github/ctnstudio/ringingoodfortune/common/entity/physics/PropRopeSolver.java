@@ -27,7 +27,9 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public final class PropRopeSolver {
-    private static final int BASE_SUBSTEPS = 8;
+    private static final int SHORT_CHAIN_SUBSTEPS = 4;
+    private static final int LONG_CHAIN_SUBSTEPS = 8;
+    private static final int SHORT_CHAIN_LIMIT = 4;
     private static final int MAX_SUBSTEPS = 96;
     private static final int ITERATIONS = 5;
     private static final int DIRECT_PAIR_LIMIT = 4;
@@ -88,18 +90,27 @@ public final class PropRopeSolver {
             }
         }
         ropes.clear();
-        while (!pending.isEmpty()) {
-            Rope rope = pending.removeFirst();
-            ropes.add(rope);
-            pending.addAll(children.getOrDefault(rope.child, List.of()));
+        int substeps = SHORT_CHAIN_SUBSTEPS;
+        for (int depth = 1; !pending.isEmpty(); depth++) {
+            if (depth > SHORT_CHAIN_LIMIT) {
+                substeps = LONG_CHAIN_SUBSTEPS;
+            }
+            for (int remaining = pending.size(); remaining > 0; remaining--) {
+                Rope rope = pending.removeFirst();
+                ropes.add(rope);
+                pending.addAll(children.getOrDefault(rope.child, List.of()));
+            }
         }
 
-        int substeps = BASE_SUBSTEPS;
         for (Body body : dynamic) {
             Vec3 half = body.initialShell.halfExtents();
             double radius = half.length();
             double targetStep = Math.clamp(Math.min(half.x, Math.min(half.y, half.z)), 0.06, 0.125);
             double travel = body.velocity.length() + body.spin.length() * radius + body.prop.ropeGravity();
+            Rope connection = body.connection;
+            if (connection != null && !connection.broken && connection.parent == null) {
+                travel += connection.anchorPoint.distanceTo(connection.previousAnchorPoint);
+            }
             substeps = Math.max(substeps, Math.min(MAX_SUBSTEPS, (int) Math.ceil(2.0 * travel / targetStep)));
         }
         double dt = 1.0 / substeps;
