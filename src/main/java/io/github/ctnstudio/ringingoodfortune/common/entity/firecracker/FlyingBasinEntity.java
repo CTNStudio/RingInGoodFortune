@@ -75,6 +75,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
     private static final double PLAYER_STRIKE_SPIN_FACTOR = 0.30;
     private static final float FALL_HEAD_CHANCE = 0.45F;
     private static final double IMPACT_SPEED_SQR_THRESHOLD = 0.08;
+    private static final double DAMAGING_IMPACT_SPEED = 0.60;
+    private static final double IMPACT_CONTACT_PROBE = 0.001;
     private static final double CLANG_APPROACH_SPEED = 0.22;
     private static final double CLANG_CONTACT_MARGIN = 0.04;
     private static final double REPEATED_CLANG_RANGE_SQR = 0.125 * 0.125;
@@ -435,7 +437,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
     private void launchRidersOnTop(ServerLevel server, Vec3 launchVel, @Nullable FireworkCarrierEntity formerCarrier) {
         OrientedBox riderZone = BasinHeadLandingUtil.riderZone(EntityContactBoxes.at(this), 0.2, 0.65);
         List<Entity> riders = server.getEntities(this, riderZone.bounds().inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
-                entity -> entity.isAlive() && !entity.isSpectator()
+                entity -> entity.isAlive() && !entity.isSpectator() && !isGluedTo(entity)
                         && (formerCarrier == null || !entity.isPassengerOfSameVehicle(formerCarrier))
                         && BasinHeadLandingUtil.standsAbove(riderZone, EntityContactBoxes.at(entity)));
         double riderY = launchVel.y;
@@ -527,6 +529,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
             return;
         }
         Vec3 endPosition = position();
+        Vec3 movement = endPosition.subtract(startPosition);
         long launchTick = lastLaunchTick;
         if (BasinHeadLandingEvents.queue(server, start, end, impact, (heads, impacts) -> {
                     if (isRemoved() || level() != server || !position().equals(endPosition)
@@ -534,14 +537,14 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
                         return;
                     }
                     if (!tryEquipHead(server, heads)) {
-                        handleFlyingImpacts(server, impactVelocity, impacts);
+                        handleFlyingImpacts(server, start, end, movement, impactVelocity, impacts);
                     }
                 })) {
             return;
         }
 
         if (impact) {
-            handleFlyingImpacts(server, impactVelocity, server.getEntitiesOfClass(LivingEntity.class, end.bounds(),
+            handleFlyingImpacts(server, start, end, movement, impactVelocity, server.getEntitiesOfClass(LivingEntity.class, end.bounds(),
                     entity -> entity.isAlive() && !entity.isSpectator() && end.intersects(EntityContactBoxes.at(entity))));
         }
     }
@@ -578,7 +581,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
         return false;
     }
 
-    private void handleFlyingImpacts(ServerLevel server, Vec3 vel, List<LivingEntity> targets) {
+    private void handleFlyingImpacts(ServerLevel server, OrientedBox start, OrientedBox end, Vec3 movement,
+                                     Vec3 vel, List<LivingEntity> targets) {
         if (targets.isEmpty()) {
             return;
         }
@@ -594,12 +598,20 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
                     && now - lastLaunchTick < LAUNCHER_GRACE_TICKS) {
                 continue;
             }
-            Long lastHit = recentImpactHits.get(target.getUUID());
-            Vec3 contactDirection = EntityContactBoxes.at(target).center().subtract(EntityContactBoxes.at(this).center()).normalize();
+            OrientedBox targetEnd = EntityContactBoxes.at(target);
+            OrientedBox sampledStart = BasinHeadLandingEvents.startBox(server, target, targetEnd);
+            OrientedBox targetStart = sampledStart == null ? targetEnd : sampledStart;
+            Vec3 targetMovement = targetEnd.center().subtract(targetStart.center());
+            Vec3 contactDirection = impactContactDirection(start, end, targetStart, targetEnd, targetMovement);
             if (vel.subtract(target.getDeltaMovement()).dot(contactDirection) >= CLANG_APPROACH_SPEED
                     && soundingContacts.add(target.getUUID())) {
                 playBounceClang(0.55F, 1.55F);
             }
+            if (isGluedTo(target) || speed < DAMAGING_IMPACT_SPEED
+                    || movement.subtract(targetMovement).dot(contactDirection) < DAMAGING_IMPACT_SPEED) {
+                continue;
+            }
+            Long lastHit = recentImpactHits.get(target.getUUID());
             if (lastHit != null && now - lastHit < IMPACT_HIT_COOLDOWN_TICKS) {
                 continue;
             }
@@ -608,6 +620,23 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
             target.push(vel.x * 0.35, 0.18, vel.z * 0.35);
             target.hurtMarked = true;
         }
+    }
+
+    private static Vec3 impactContactDirection(OrientedBox start, OrientedBox end, OrientedBox targetStart,
+                                               OrientedBox targetEnd, Vec3 targetMovement) {
+        double hit = start.sweep(end, targetStart, targetEnd);
+        if (!Double.isFinite(hit)) {
+            return Vec3.ZERO;
+        }
+
+        Vec3 relativeMovement = end.center().subtract(start.center()).subtract(targetMovement);
+        Vec3 atImpact = relativeMovement.scale(hit);
+        Vec3 probe = atImpact.add(relativeMovement.normalize().scale(IMPACT_CONTACT_PROBE));
+        Vec3 separation = start.move(probe).minimumTranslationVector(targetStart);
+        if (separation != null) {
+            return separation.normalize().scale(-1.0);
+        }
+        return targetStart.center().subtract(start.center()).subtract(atImpact).normalize();
     }
 
     private void equipOntoHead(ServerLevel server, ServerPlayer target) {

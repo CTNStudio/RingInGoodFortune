@@ -92,6 +92,8 @@ public abstract class PhysicsPropEntity extends Entity {
             PhysicsPropEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Boolean> GLUED = SynchedEntityData.defineId(
             PhysicsPropEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Optional<UUID>> GLUE_ANCHOR = SynchedEntityData.defineId(
+            PhysicsPropEntity.class, EntityDataSerializers.OPTIONAL_UUID);
 
     private BlockPos glueBlock;
     private Vec3 glueHitPoint;
@@ -138,6 +140,7 @@ public abstract class PhysicsPropEntity extends Entity {
         builder.define(CONTACT_ROTATION, new Quaternionf());
         builder.define(CONTACT_SUPPORT, Optional.empty());
         builder.define(GLUED, false);
+        builder.define(GLUE_ANCHOR, Optional.empty());
     }
 
     public float getAngVelX() {
@@ -247,6 +250,7 @@ public abstract class PhysicsPropEntity extends Entity {
 
     private void enableGlue() {
         setTopSupport(null);
+        entityData.set(GLUE_ANCHOR, Optional.ofNullable(ropeAnchorId()));
         entityData.set(GLUED, true);
         if (level() instanceof ServerLevel server) {
             EntityGlueTickEvents.track(server, this);
@@ -268,6 +272,10 @@ public abstract class PhysicsPropEntity extends Entity {
         return entityData.get(GLUED);
     }
 
+    public final boolean isGluedTo(Entity entity) {
+        return entityData.get(GLUE_ANCHOR).filter(entity.getUUID()::equals).isPresent();
+    }
+
     public final void detachGlue() {
         if (level().isClientSide || !isGlued()) {
             return;
@@ -280,6 +288,7 @@ public abstract class PhysicsPropEntity extends Entity {
         glueFace = null;
         entityGlue = null;
         ropeChildLocalPoint = Vec3.ZERO;
+        entityData.set(GLUE_ANCHOR, Optional.empty());
         entityData.set(GLUED, false);
     }
 
@@ -418,8 +427,8 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     private boolean dependsOnGlueAnchor(Entity other) {
-        return entityGlue != null && (entityGlue.anchorId.equals(other.getUUID())
-                || (level() instanceof ServerLevel server && dependsOn(server.getEntity(entityGlue.anchorId), other, server)));
+        return isGluedTo(other) || (entityGlue != null && level() instanceof ServerLevel server
+                && dependsOn(server.getEntity(entityGlue.anchorId), other, server));
     }
 
     public final @Nullable Entity resolveRopeAnchor(ServerLevel server) {
@@ -1336,6 +1345,9 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     private void separateContact(Vec3 separation, OrientedBox box) {
+        for (OrientedBox part : box.parts()) {
+            separation = Entity.collideBoundingBox(this, separation, part.bounds(), level(), List.of());
+        }
         setPos(position().add(separation));
         refreshContactBoundingBox();
         resolveObbBlockContacts(box.bounds().minY, Vec3.ZERO, 1);

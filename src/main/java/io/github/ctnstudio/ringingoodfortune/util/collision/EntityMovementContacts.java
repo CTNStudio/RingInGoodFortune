@@ -175,11 +175,11 @@ public final class EntityMovementContacts {
         return contactBounds.maxY;
     }
 
-    public static Vec3 clip(Entity mover, Vec3 motion, AABB box, List<VoxelShape> shapes, List<OrientedBox> contacts) {
-        OrientedBox moving = at(mover, box);
-        double vertical = clipVertical(motion.y, box, shapes, moving, contacts);
+    public static Vec3 clip(Entity mover, Vec3 motion, AABB startBox, List<VoxelShape> shapes, List<OrientedBox> contacts) {
+        OrientedBox moving = at(mover, startBox);
+        double vertical = clipVertical(motion.y, startBox, shapes, moving, contacts);
         Vec3 rise = new Vec3(0.0, vertical, 0.0);
-        box = box.move(rise);
+        AABB box = startBox.move(rise);
         moving = translate(moving, rise);
 
         double dx = motion.x;
@@ -195,6 +195,8 @@ public final class EntityMovementContacts {
             }
         }
 
+        double clippedX = dx;
+        double clippedZ = dz;
         double liftY = 0.0;
         double maxStep = mover.maxUpStep();
         for (int iter = 0; iter < MAX_SLIDE_ITERATIONS; iter++) {
@@ -255,7 +257,12 @@ public final class EntityMovementContacts {
             }
         }
 
-        return new Vec3(dx, vertical + liftY, dz);
+        Vec3 result = new Vec3(dx, vertical + liftY, dz);
+        if (liftY == 0.0 && dx == clippedX && dz == clippedZ) {
+            return result;
+        }
+        AABB swept = startBox.expandTowards(result);
+        return Entity.collideBoundingBox(mover, result, startBox, mover.level(), ordinaryShapes(mover.level(), mover, swept));
     }
 
     private static double clipVertical(double delta, AABB box, List<VoxelShape> shapes,
@@ -317,7 +324,7 @@ public final class EntityMovementContacts {
             return false;
         }
         if (target instanceof PhysicsPropEntity prop) {
-            if (!(mover instanceof PhysicsPropEntity) && (yieldsToOrdinaryEntities(prop)
+            if (!(mover instanceof PhysicsPropEntity) && (prop.isGluedTo(mover) || yieldsToOrdinaryEntities(prop)
                     || mover instanceof Player && !(prop instanceof FlyingBasinEntity))) {
                 return false;
             }
