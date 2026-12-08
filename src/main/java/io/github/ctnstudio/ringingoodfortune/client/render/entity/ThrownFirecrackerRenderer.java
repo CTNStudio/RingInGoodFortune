@@ -5,6 +5,7 @@ import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.client.render.geo.SimpleGeoModel;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
+import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -14,6 +15,10 @@ public class ThrownFirecrackerRenderer extends GeoEntityRenderer<ThrownFirecrack
             ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "geo/match_cracker.geo.json");
     private static final ResourceLocation MATCH_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "textures/geo/match_cracker.png");
+    private static final ResourceLocation WATER_MODEL =
+            ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "geo/water_firecracker.geo.json");
+    private static final ResourceLocation WATER_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "textures/geo/water_firecracker.png");
 
     public ThrownFirecrackerRenderer(EntityRendererProvider.Context context) {
         super(context, new ThrownFirecrackerGeoModel());
@@ -36,11 +41,17 @@ public class ThrownFirecrackerRenderer extends GeoEntityRenderer<ThrownFirecrack
 
         @Override
         public ResourceLocation getModelResource(ThrownFirecracker animatable) {
+            if (FirecrackerWaterproof.isFloating(animatable.getItem())) {
+                return WATER_MODEL;
+            }
             return animatable.isMatchCracker() ? MATCH_MODEL : super.getModelResource(animatable);
         }
 
         @Override
         public ResourceLocation getTextureResource(ThrownFirecracker animatable) {
+            if (FirecrackerWaterproof.isFloating(animatable.getItem())) {
+                return WATER_TEXTURE;
+            }
             return animatable.isMatchCracker() ? MATCH_TEXTURE : super.getTextureResource(animatable);
         }
     }

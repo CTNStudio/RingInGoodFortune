@@ -20,7 +20,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
     @Override
     protected void addTranslations() {
         add(ModBlocks.FIRECRACKER.get(), "Small Firecracker");
-        add(ModBlocks.WATER_FIRECRACKER.get(), "Water Firecracker");
+        add(ModBlocks.WATER_FIRECRACKER.get(), "Water Mine Firecracker");
         add(ModBlocks.MATCH_CRACKER.get(), "Match Cracker");
         add(ModBlocks.TWO_STAGE_FIRECRACKER.get(), "Two-Stage Firecracker");
         add(FirecrackerWaterproof.COATED_TOOLTIP, "Waxed");
@@ -30,14 +30,16 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(ModBlocks.BIG_FIREWORK.get(), "Big Firework");
         add(ModItems.IRON_BASIN.get(), "Iron Basin");
         add(ModBlocks.LIGHTER.get(), "Lighter");
-        add(ModBlocks.FIRECRACKER_STRING.get(), "Firecracker String");
-        add(ModBlocks.EXPLOSIVE_BAMBOO.get(), "Explosive Bamboo");
+        add(ModBlocks.FIRECRACKER_STRING.get(), "Hanging Firecrackers");
+        add(ModBlocks.EXPLOSIVE_BAMBOO.get(), "Bamboo Firecracker");
         add(ModItems.SNAP_CRACKER.get(), "Snap Cracker");
         add(ModItems.SPARKLER.get(), "Sparkler");
         add(ModEntityTypes.THROWN_FIRECRACKER.get(), "Small Firecracker");
         add(ModEntityTypes.THROWN_SNAP_CRACKER.get(), "Snap Cracker");
         add(ModEntityTypes.FESTIVAL_FIREWORK.get(), "Festival Firework");
         add(ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), "Two-Stage Firecracker");
+        add(ModEntityTypes.FIRECRACKER_STRING.get(), "Hanging Firecrackers");
+        add(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), "Bamboo Firecracker");
         add(ModEntityTypes.RIDEABLE_FIREWORK.get(), "Big Firework");
         add(ModEntityTypes.FLYING_BASIN.get(), "Iron Basin");
         add(FlyingBasinEntity.BUCKET_NAME_KEY, "Iron Bucket");

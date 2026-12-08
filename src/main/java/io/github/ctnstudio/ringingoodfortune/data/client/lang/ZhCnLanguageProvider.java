@@ -20,7 +20,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
     @Override
     protected void addTranslations() {
         add(ModBlocks.FIRECRACKER.get(), "小鞭炮");
-        add(ModBlocks.WATER_FIRECRACKER.get(), "水上鞭炮");
+        add(ModBlocks.WATER_FIRECRACKER.get(), "水雷鞭炮");
         add(ModBlocks.MATCH_CRACKER.get(), "擦炮");
         add(ModBlocks.TWO_STAGE_FIRECRACKER.get(), "二踢脚");
         add(FirecrackerWaterproof.COATED_TOOLTIP, "已上蜡");
@@ -30,14 +30,16 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
         add(ModBlocks.BIG_FIREWORK.get(), "大烟花");
         add(ModItems.IRON_BASIN.get(), "铁盆");
         add(ModBlocks.LIGHTER.get(), "打火机");
-        add(ModBlocks.FIRECRACKER_STRING.get(), "爆竹");
-        add(ModBlocks.EXPLOSIVE_BAMBOO.get(), "“爆”竹");
+        add(ModBlocks.FIRECRACKER_STRING.get(), "挂鞭");
+        add(ModBlocks.EXPLOSIVE_BAMBOO.get(), "爆竹");
         add(ModItems.SNAP_CRACKER.get(), "摔炮");
         add(ModItems.SPARKLER.get(), "仙女棒");
         add(ModEntityTypes.THROWN_FIRECRACKER.get(), "小鞭炮");
         add(ModEntityTypes.THROWN_SNAP_CRACKER.get(), "摔炮");
         add(ModEntityTypes.FESTIVAL_FIREWORK.get(), "春节烟花");
         add(ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), "二踢脚");
+        add(ModEntityTypes.FIRECRACKER_STRING.get(), "挂鞭");
+        add(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), "爆竹");
         add(ModEntityTypes.RIDEABLE_FIREWORK.get(), "大烟花");
         add(ModEntityTypes.FLYING_BASIN.get(), "铁盆");
         add(FlyingBasinEntity.BUCKET_NAME_KEY, "铁桶");

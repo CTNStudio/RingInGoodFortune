@@ -16,6 +16,7 @@ import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterpr
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -68,6 +69,11 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
     public ItemStack getItem() {
         ItemStack stack = entityData.get(DATA_ITEM_STACK);
         return stack.isEmpty() ? new ItemStack(ModItems.FIRECRACKER.get()) : stack;
+    }
+
+    @Override
+    protected Component getTypeName() {
+        return getItem().getHoverName();
     }
 
     public void setItem(ItemStack stack) {
