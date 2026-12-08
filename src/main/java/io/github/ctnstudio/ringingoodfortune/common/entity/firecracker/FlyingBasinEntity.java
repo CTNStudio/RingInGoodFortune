@@ -193,9 +193,9 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
         return new Vec3(tnt.getX(), tnt.getBoundingBox().maxY, tnt.getZ());
     }
 
-    public static boolean hasTntBasin(ServerLevel server, PrimedTnt tnt) {
+    public static boolean hasTntBasin(Level level, PrimedTnt tnt) {
         return tnt.getPassengers().stream().anyMatch(FlyingBasinEntity.class::isInstance)
-                || !supportedBasins(server, tnt).isEmpty();
+                || !supportedBasins(level, tnt).isEmpty();
     }
 
     public boolean trySupportOnTnt(ServerLevel server, PrimedTnt tnt) {
@@ -217,10 +217,10 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
         }
     }
 
-    private static List<FlyingBasinEntity> supportedBasins(ServerLevel server, PrimedTnt tnt) {
+    private static List<FlyingBasinEntity> supportedBasins(Level level, PrimedTnt tnt) {
         AABB search = new AABB(new Vec3(tnt.xo, tnt.yo, tnt.zo), tnt.position()).inflate(1.5);
-        return server.getEntitiesOfClass(FlyingBasinEntity.class, search,
-                basin -> basin.isAlive() && tnt.getUUID().equals(basin.tntSupport));
+        return level.getEntitiesOfClass(FlyingBasinEntity.class, search,
+                basin -> basin.isAlive() && basin.entityData.get(TNT_SUPPORT).filter(tnt.getUUID()::equals).isPresent());
     }
 
     private void refreshTntSupport(ServerLevel server) {
@@ -350,7 +350,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
     }
 
     private void inheritFireworkVelocity(Vec3 velocity) {
-        detachGlue();
         setDeltaMovement(velocity);
         setOnGround(false);
         setAirborne(true);

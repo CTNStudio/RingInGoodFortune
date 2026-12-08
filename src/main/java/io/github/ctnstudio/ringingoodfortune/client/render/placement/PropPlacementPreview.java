@@ -2,6 +2,8 @@ package io.github.ctnstudio.ringingoodfortune.client.render.placement;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.common.gameplay.placement.PropPlacement;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
@@ -19,23 +21,22 @@ public final class PropPlacementPreview {
     private static final int MAIN_AXIS_COLOR = 0xFF56E8FF;
     private static final int FORWARD_COLOR = 0xFFFFC85A;
     private static final int MODEL_ALPHA = 112;
+    private static final int INVALID_MARKER_COLOR = 0xD0FF4848;
+    private static final double INVALID_MARKER_RADIUS = 0.075;
+    private static final double INVALID_MARKER_OFFSET = 0.018;
     @Nullable
-    private static PhysicsPropEntity tickPreview;
+    private static PhysicsPropEntity cachedPreview;
+    @Nullable
+    private static Player cachedPlayer;
+    private static ItemStack cachedStack = ItemStack.EMPTY;
 
     private PropPlacementPreview() {
     }
 
-    public static void tick() {
-        Minecraft minecraft = Minecraft.getInstance();
-        Player player = minecraft.player;
-        HitResult hit = minecraft.hitResult;
-        if (player == null || hit == null || !canPreview(minecraft, player)) {
-            tickPreview = null;
-            return;
-        }
-
-        ItemStack stack = player.getMainHandItem();
-        tickPreview = stack.isEmpty() ? null : PropPlacement.preview(player, stack, hit);
+    public static void clear() {
+        cachedPreview = null;
+        cachedPlayer = null;
+        cachedStack = ItemStack.EMPTY;
     }
 
     public static void render(RenderLevelStageEvent event) {
@@ -44,13 +45,35 @@ public final class PropPlacementPreview {
         }
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
-        PhysicsPropEntity preview = tickPreview;
-        if (player == null || preview == null || preview.level() != player.level()
-                || minecraft.options.hideGui || !canPreview(minecraft, player)) {
+        if (player == null) {
+            clear();
+            return;
+        }
+        HitResult hit = minecraft.hitResult;
+        if (hit == null || minecraft.options.hideGui || !canPreview(minecraft, player)) {
             return;
         }
 
+        ItemStack stack = player.getMainHandItem();
+        if (!PropPlacement.isPlaceable(stack)) {
+            clear();
+            return;
+        }
+
+        PhysicsPropEntity preview = cachedPreview;
+        if (preview == null || cachedPlayer != player || preview.level() != player.level()
+                || !ItemStack.isSameItemSameComponents(cachedStack, stack)) {
+            preview = PropPlacement.createPreview(player, stack);
+            cachedPreview = preview;
+            cachedPlayer = player;
+            cachedStack = stack.copy();
+        }
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+        Boolean valid = PropPlacement.updatePreview(player, stack, hit, preview, partialTick);
+        if (valid == null) {
+            return;
+        }
+
         Vec3 offset = preview.position().subtract(event.getCamera().getPosition());
         PoseStack poses = event.getPoseStack();
         var buffers = minecraft.renderBuffers().bufferSource();
@@ -66,7 +89,7 @@ public final class PropPlacementPreview {
                 Vec3 renderOffset = renderer.getRenderOffset(preview, partialTick);
                 poses.translate(renderOffset.x, renderOffset.y, renderOffset.z);
                 renderer.render(preview, preview.getYRot(), partialTick, poses,
-                        renderType -> new PreviewVertices(buffers.getBuffer(modelType)),
+                        renderType -> new PreviewVertices(buffers.getBuffer(modelType), valid),
                         dispatcher.getPackedLightCoords(preview, partialTick));
             } finally {
                 poses.popPose();
@@ -75,8 +98,33 @@ public final class PropPlacementPreview {
             double pivot = EntityContactBoxes.pivotY(preview);
             poses.translate(0.0, pivot, 0.0);
             poses.mulPose(EntityContactBoxes.rotation(preview, partialTick));
+            if (FirecrackerItem.isMatchCracker(stack)) {
+                poses.mulPose(Axis.XN.rotationDegrees(90.0F));
+            }
             poses.translate(0.0, -pivot, 0.0);
             renderAxes(poses.last(), buffers.getBuffer(RenderType.lines()));
+        } finally {
+            poses.popPose();
+        }
+
+        if (!valid) {
+            renderInvalidMarker(event, hit, buffers.getBuffer(RenderType.lines()));
+        }
+    }
+
+    private static void renderInvalidMarker(RenderLevelStageEvent event, HitResult hit, VertexConsumer vertices) {
+        Vec3 relativeHit = hit.getLocation().subtract(event.getCamera().getPosition());
+        Vec3 markerPosition = relativeHit.subtract(relativeHit.normalize().scale(INVALID_MARKER_OFFSET));
+        PoseStack poses = event.getPoseStack();
+        poses.pushPose();
+        try {
+            poses.translate(markerPosition.x, markerPosition.y, markerPosition.z);
+            poses.mulPose(event.getCamera().rotation());
+            double radius = INVALID_MARKER_RADIUS;
+            line(poses.last(), vertices, new Vec3(-radius, -radius, 0.0), new Vec3(radius, radius, 0.0),
+                    INVALID_MARKER_COLOR);
+            line(poses.last(), vertices, new Vec3(-radius, radius, 0.0), new Vec3(radius, -radius, 0.0),
+                    INVALID_MARKER_COLOR);
         } finally {
             poses.popPose();
         }
@@ -114,9 +162,11 @@ public final class PropPlacementPreview {
 
     private static final class PreviewVertices implements VertexConsumer {
         private final VertexConsumer delegate;
+        private final boolean valid;
 
-        private PreviewVertices(VertexConsumer delegate) {
+        private PreviewVertices(VertexConsumer delegate, boolean valid) {
             this.delegate = delegate;
+            this.valid = valid;
         }
 
         @Override
@@ -127,7 +177,11 @@ public final class PropPlacementPreview {
 
         @Override
         public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-            delegate.setColor(red, green, blue, alpha * MODEL_ALPHA / 255);
+            if (valid) {
+                delegate.setColor(red, green, blue, alpha * MODEL_ALPHA / 255);
+            } else {
+                delegate.setColor(255, green / 5, blue / 5, alpha * MODEL_ALPHA / 255);
+            }
             return this;
         }
 

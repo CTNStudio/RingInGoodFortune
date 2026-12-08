@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -41,8 +42,11 @@ public class FirecrackerItem extends FirecrackerPropItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (FirecrackerWaterproof.isFloating(stack) && placeOnWater(level, player, hand)) {
-            return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
+        if (FirecrackerWaterproof.isFloating(stack)) {
+            InteractionResult placement = placeOnWater(level, player, hand);
+            if (placement != InteractionResult.PASS) {
+                return new InteractionResultHolder<>(placement, player.getItemInHand(hand));
+            }
         }
 
         if (stack.has(ModDataComponents.FUSE.get())) {
@@ -79,13 +83,15 @@ public class FirecrackerItem extends FirecrackerPropItem {
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
     }
 
-    private static boolean placeOnWater(Level level, Player player, InteractionHand hand) {
+    private static InteractionResult placeOnWater(Level level, Player player, InteractionHand hand) {
         BlockHitResult hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
         if (hit.getType() != HitResult.Type.BLOCK) {
-            return false;
+            return InteractionResult.PASS;
         }
         var fluid = level.getFluidState(hit.getBlockPos());
-        return fluid.isSource() && fluid.is(FluidTags.WATER) && PropPlacement.place(player, hand, hit);
+        return fluid.isSource() && fluid.is(FluidTags.WATER)
+                ? PropPlacement.place(player, hand, hit)
+                : InteractionResult.PASS;
     }
 
     @Override

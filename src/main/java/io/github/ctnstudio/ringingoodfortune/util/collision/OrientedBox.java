@@ -334,7 +334,7 @@ public final class OrientedBox {
         return interval[0] <= interval[1];
     }
 
-    private double projectedRadius(Vec3 axis) {
+    public double projectedRadius(Vec3 axis) {
         return halfExtents.x * Math.abs(axis.dot(axisX()))
                 + halfExtents.y * Math.abs(axis.dot(axisY()))
                 + halfExtents.z * Math.abs(axis.dot(axisZ()));

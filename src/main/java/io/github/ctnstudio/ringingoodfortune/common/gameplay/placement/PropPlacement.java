@@ -16,13 +16,21 @@ import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
@@ -33,6 +41,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AbstractCauldronBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BucketPickup;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -45,41 +55,48 @@ import org.joml.Quaternionf;
 public final class PropPlacement {
     private static final Vec3 WORLD_UP = new Vec3(0, 1, 0);
     private static final double SEPARATION = 0.0001;
+    private static final double SEARCH_STEP = 0.125;
+    private static final int SEARCH_STEPS = 6;
+    private static final List<Vec3> FACE_OFFSETS = faceOffsets();
 
     private PropPlacement() {}
 
-    public static boolean place(Player player, InteractionHand hand, HitResult hit) {
+    public static InteractionResult place(Player player, InteractionHand hand, HitResult hit) {
         if (hand != InteractionHand.MAIN_HAND) {
-            return false;
+            return InteractionResult.PASS;
         }
         ItemStack stack = player.getItemInHand(hand);
-        Contact contact = findContact(player, stack, hit);
-        PhysicsPropEntity prop = contact == null ? null : prepare(player, stack, contact);
-        if (prop == null) {
-            return false;
+        Contact original = findContact(player, stack, hit, 1.0F);
+        if (original == null) {
+            return InteractionResult.PASS;
+        }
+        PhysicsPropEntity prop = create(player, stack);
+        Contact contact = resolve(player, stack, prop, original, 1.0F);
+        if (contact == null) {
+            return InteractionResult.FAIL;
         }
         if (!(player.level() instanceof ServerLevel server)) {
-            return true;
+            return InteractionResult.SUCCESS;
         }
-        boolean glued = player.getOffhandItem().is(Items.SLIME_BALL) && !contact.water;
-        if (glued) {
+        boolean slime = player.getOffhandItem().is(Items.SLIME_BALL) && !contact.water;
+        if (slime || naturalHang(stack, contact)) {
             boolean attached = contact.support == null
                     ? prop.attachToBlock(contact.block, contact.point, contact.blockFace())
                     : prop.attachToEntity(contact.support, contact.point);
             if (!attached) {
-                return false;
+                return InteractionResult.FAIL;
             }
         } else if (prop instanceof FlyingBasinEntity basin && contact.support instanceof PrimedTnt tnt
                 && contact.normal.y > 0.99 && !basin.trySupportOnTnt(server, tnt)) {
-            return false;
+            return InteractionResult.FAIL;
         }
         if (!server.addFreshEntity(prop) || prop.isRemoved()) {
-            return false;
+            return InteractionResult.FAIL;
         }
         if (!player.getAbilities().instabuild || stack.has(ModDataComponents.FUSE.get())) {
             stack.shrink(1);
         }
-        if (glued && !player.getAbilities().instabuild) {
+        if (slime && !player.getAbilities().instabuild) {
             player.getOffhandItem().shrink(1);
         }
         server.playSound(null, contact.point.x, contact.point.y, contact.point.z,
@@ -88,34 +105,46 @@ public final class PropPlacement {
         if (prop instanceof ThrownFirecracker cracker) {
             cracker.checkFuse(server);
         }
-        return true;
+        return InteractionResult.CONSUME;
     }
 
-    public static @Nullable PhysicsPropEntity preview(Player player, ItemStack stack, HitResult hit) {
+    public static PhysicsPropEntity createPreview(Player player, ItemStack stack) {
+        return create(player, stack);
+    }
+
+    public static @Nullable Boolean updatePreview(Player player, ItemStack stack, HitResult hit, PhysicsPropEntity prop,
+                                                   float partialTick) {
         if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK && !isBasin(stack)
                 && !player.isShiftKeyDown() && !player.getOffhandItem().is(Items.SLIME_BALL)
-                && player.level().getBlockState(block.getBlockPos()).getMenuProvider(player.level(), block.getBlockPos()) != null) {
+                && usesBlockFirst(player.level(), block.getBlockPos())) {
             return null;
         }
-        Contact contact = findContact(player, stack, hit);
-        return contact == null ? null : prepare(player, stack, contact);
+        Contact contact = findContact(player, stack, hit, partialTick);
+        if (contact == null) {
+            return null;
+        }
+        return resolve(player, stack, prop, contact, partialTick) != null;
     }
 
-    private static @Nullable Contact findContact(Player player, ItemStack stack, HitResult hit) {
+    private static boolean usesBlockFirst(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.getMenuProvider(level, pos) != null || state.is(BlockTags.BUTTONS) || state.is(Blocks.LEVER)
+                || state.is(BlockTags.FENCE_GATES) || state.getBlock() instanceof DoorBlock door && door.type().canOpenByHand()
+                || state.is(BlockTags.TRAPDOORS) && !state.is(Blocks.IRON_TRAPDOOR);
+    }
+
+    private static @Nullable Contact findContact(Player player, ItemStack stack, HitResult hit, float partialTick) {
         if (!isPlaceable(stack) || player.isSpectator() || !player.mayBuild() || player.isUsingItem()) {
             return null;
         }
         Level level = player.level();
         boolean slime = player.getOffhandItem().is(Items.SLIME_BALL);
-        if (stack.is(ModItems.FIRECRACKER_STRING.get()) && !slime) {
-            return null;
-        }
         if (stack.getItem() instanceof FirecrackerItem && !player.isShiftKeyDown() && !slime
                 && (stack.has(ModDataComponents.FUSE.get()) || FuseIgnitionUtil.isIgniter(player.getOffhandItem()))) {
             return null;
         }
-        Vec3 eye = player.getEyePosition();
-        Vec3 view = player.getViewVector(1.0F);
+        Vec3 eye = player.getEyePosition(partialTick);
+        Vec3 view = player.getViewVector(partialTick);
         if (stack.is(Items.BUCKET) || FirecrackerWaterproof.isFloating(stack)) {
             BlockHitResult fluidHit = level.clip(new ClipContext(eye, eye.add(view.scale(player.blockInteractionRange())),
                     ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
@@ -139,12 +168,7 @@ public final class PropPlacement {
         if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult block) {
             BlockPos pos = block.getBlockPos();
             var state = level.getBlockState(pos);
-            if (state.getCollisionShape(level, pos).isEmpty() || stack.is(Items.BUCKET)
-                    && (state.getBlock() instanceof AbstractCauldronBlock || state.is(Blocks.POWDER_SNOW))) {
-                return null;
-            }
-            if (!player.mayUseItemAt(pos, block.getDirection(), stack) || slime
-                    && !PhysicsPropEntity.hasGlueSurface(level, pos, block.getLocation(), block.getDirection())) {
+            if (stack.is(Items.BUCKET) && (state.getBlock() instanceof AbstractCauldronBlock || state.is(Blocks.POWDER_SNOW))) {
                 return null;
             }
             return new Contact(pos, block.getLocation(), Vec3.atLowerCornerOf(block.getDirection().getNormal()), null, false);
@@ -160,71 +184,192 @@ public final class PropPlacement {
         Vec3 end = eye.add(view.scale(player.entityInteractionRange()));
         BlockHitResult obstacle = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, player));
-        var surface = EntityContactBoxes.clip(support, eye, obstacle.getType() == HitResult.Type.MISS ? end : obstacle.getLocation());
+        var surface = EntityContactBoxes.clip(EntityContactBoxes.at(support, partialTick), eye,
+                obstacle.getType() == HitResult.Type.MISS ? end : obstacle.getLocation());
         return surface.map(face -> new Contact(BlockPos.containing(face.position()), face.position(), face.normal(),
                 support, false)).orElse(null);
     }
 
-    private static @Nullable PhysicsPropEntity prepare(Player player, ItemStack stack, Contact contact) {
+    private static boolean naturalHang(ItemStack stack, Contact contact) {
+        return stack.is(ModItems.FIRECRACKER_STRING.get()) && contact.support == null && !contact.water && contact.normal.y < 0.5;
+    }
+
+    private static @Nullable Contact resolve(Player player, ItemStack stack, PhysicsPropEntity prop, Contact contact,
+                                             float partialTick) {
         Level level = player.level();
-        if (!level.hasChunkAt(contact.block) || !level.mayInteract(player, contact.block)) {
-            return null;
-        }
-        boolean hanging = stack.is(ModItems.FIRECRACKER_STRING.get());
-        if (hanging && (contact.normal.y > 0.5 || contact.support != null)) {
+        Vec3 eye = player.getEyePosition(partialTick);
+        OrientedBox originalBody = positionProp(prop, contact, player, stack, eye);
+        if (!level.hasChunkAt(contact.block) || !level.mayInteract(player, contact.block)
+                || contact.support == null && !player.mayUseItemAt(contact.block, contact.blockFace(), stack)) {
             return null;
         }
         if (contact.support instanceof PrimedTnt tnt && isBasin(stack) && contact.normal.y > 0.99
-                && !player.getOffhandItem().is(Items.SLIME_BALL) && level instanceof ServerLevel server
-                && FlyingBasinEntity.hasTntBasin(server, tnt)) {
+                && !player.getOffhandItem().is(Items.SLIME_BALL) && FlyingBasinEntity.hasTntBasin(level, tnt)) {
             return null;
         }
-        PhysicsPropEntity prop = create(player, stack);
-        prop.setPhysicsRotation(orientation(contact.normal, player, hanging));
-        OrientedBox body = EntityContactBoxes.at(prop);
-        Vec3 anchor = body.deepestContactPoint(contact.normal);
-        if (hanging && Math.abs(contact.normal.y) < 0.5) {
-            anchor = anchor.add(0, body.bounds().maxY - anchor.y, 0);
+        OrientedBox support = contact.support == null ? null : EntityContactBoxes.at(contact.support, partialTick);
+        if (onSurface(level, contact, support)
+                && fits(level, originalBody, obstacles(level, prop, originalBody.bounds(), partialTick))) {
+            return contact;
         }
-        Vec3 position = prop.position().add(contact.point.subtract(anchor)).add(contact.normal.scale(SEPARATION));
-        prop.setPos(position.x, position.y, position.z);
-        prop.setOldPosAndRot();
-        body = EntityContactBoxes.at(prop);
-        AABB bounds = body.bounds();
-        if (!level.getWorldBorder().isWithinBounds(bounds) || bounds.minY < level.getMinBuildHeight()
-                || bounds.maxY > level.getMaxBuildHeight()) {
-            return null;
+        double searchRadius = SEARCH_STEPS * SEARCH_STEP + 2 * originalBody.halfExtents().length() + SEPARATION;
+        AABB region = new AABB(contact.point, contact.point).inflate(searchRadius);
+        List<OrientedBox> obstacles = obstacles(level, prop, region, partialTick);
+        Vec3 tangent = Math.abs(contact.normal.y) < 0.9 ? WORLD_UP.cross(contact.normal).normalize()
+                : new Vec3(0, 0, 1).cross(contact.normal).normalize();
+        Vec3 bitangent = contact.normal.cross(tangent);
+        double reach = contact.support == null ? player.blockInteractionRange() : player.entityInteractionRange();
+        for (Vec3 offset : candidateOffsets(originalBody, obstacles, contact.normal, tangent, bitangent)) {
+            Vec3 point = contact.point.add(tangent.scale(offset.x)).add(bitangent.scale(offset.y));
+            Contact candidate = contact.at(point);
+            if (point.distanceToSqr(eye) > reach * reach || !onSurface(level, candidate, support)
+                    || !candidate.block.equals(contact.block) && !level.mayInteract(player, candidate.block)) {
+                continue;
+            }
+            if (fits(level, positionProp(prop, candidate, player, stack, eye), obstacles)) {
+                return candidate;
+            }
         }
-        for (VoxelShape collision : level.getBlockCollisions(prop, bounds)) {
-            for (AABB box : collision.toAabbs()) {
-                if (body.intersects(OrientedBox.fromAabb(box))) {
-                    return null;
+        positionProp(prop, contact, player, stack, eye);
+        return null;
+    }
+
+    private static List<Vec3> faceOffsets() {
+        List<Vec3> offsets = new ArrayList<>();
+        for (int horizontal = -SEARCH_STEPS; horizontal <= SEARCH_STEPS; horizontal++) {
+            for (int vertical = -SEARCH_STEPS; vertical <= SEARCH_STEPS; vertical++) {
+                int squared = horizontal * horizontal + vertical * vertical;
+                if (squared > 0 && squared <= SEARCH_STEPS * SEARCH_STEPS) {
+                    offsets.add(new Vec3(horizontal * SEARCH_STEP, vertical * SEARCH_STEP, 0));
                 }
             }
         }
-        for (Entity other : level.getEntities(prop, bounds.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
-                entity -> !entity.isSpectator() && (entity instanceof PhysicsPropEntity otherProp
-                        ? otherProp.participatesInObbContact() : entity.canBeCollidedWith()))) {
-            if (body.minimumTranslationVector(EntityContactBoxes.at(other)) != null) {
-                return null;
-            }
-        }
-        return prop;
+        offsets.sort(Comparator.comparingDouble(Vec3::lengthSqr));
+        return List.copyOf(offsets);
     }
 
-    private static Quaternionf orientation(Vec3 normal, Player player, boolean hanging) {
+    private static List<Vec3> candidateOffsets(OrientedBox body, List<OrientedBox> obstacles, Vec3 normal, Vec3 tangent, Vec3 bitangent) {
+        Set<Double> horizontal = new LinkedHashSet<>();
+        Set<Double> vertical = new LinkedHashSet<>();
+        horizontal.add(0.0);
+        vertical.add(0.0);
+        for (OrientedBox obstacle : obstacles) {
+            Vec3 delta = obstacle.center().subtract(body.center());
+            if (Math.abs(delta.dot(normal)) >= body.projectedRadius(normal) + obstacle.projectedRadius(normal)) {
+                continue;
+            }
+            addEdges(horizontal, delta.dot(tangent), body.projectedRadius(tangent) + obstacle.projectedRadius(tangent));
+            addEdges(vertical, delta.dot(bitangent), body.projectedRadius(bitangent) + obstacle.projectedRadius(bitangent));
+        }
+        if (horizontal.size() == 1 && vertical.size() == 1) {
+            return FACE_OFFSETS;
+        }
+        List<Vec3> offsets = new ArrayList<>(FACE_OFFSETS);
+        double radius = SEARCH_STEPS * SEARCH_STEP;
+        for (double across : horizontal) {
+            for (double along : vertical) {
+                double distance = across * across + along * along;
+                if (distance > 0.0 && distance <= radius * radius) {
+                    offsets.add(new Vec3(across, along, 0));
+                }
+            }
+        }
+        offsets.sort(Comparator.comparingDouble(Vec3::lengthSqr));
+        return offsets;
+    }
+
+    private static void addEdges(Set<Double> offsets, double center, double radius) {
+        double lower = center - radius - SEPARATION;
+        double upper = center + radius + SEPARATION;
+        if (Math.abs(lower) <= SEARCH_STEPS * SEARCH_STEP) {
+            offsets.add(lower);
+        }
+        if (Math.abs(upper) <= SEARCH_STEPS * SEARCH_STEP) {
+            offsets.add(upper);
+        }
+    }
+
+    private static boolean onSurface(Level level, Contact contact, @Nullable OrientedBox support) {
+        if (contact.water) {
+            return contact.point.x >= contact.block.getX() && contact.point.x < contact.block.getX() + 1
+                    && contact.point.z >= contact.block.getZ() && contact.point.z < contact.block.getZ() + 1;
+        }
+        if (support == null) {
+            return PhysicsPropEntity.hasGlueSurface(level, contact.block, contact.point, contact.blockFace());
+        }
+        Vec3 probe = contact.normal.scale(0.002);
+        return EntityContactBoxes.clip(support, contact.point.add(probe), contact.point.subtract(probe))
+                .filter(hit -> hit.normal().dot(contact.normal) > 0.999 && hit.position().distanceToSqr(contact.point) < 1.0E-8)
+                .isPresent();
+    }
+
+    private static OrientedBox positionProp(PhysicsPropEntity prop, Contact contact, Player player, ItemStack stack, Vec3 eye) {
+        boolean hanging = naturalHang(stack, contact);
+        prop.setPhysicsRotation(orientation(contact, player, stack, eye, hanging));
+        OrientedBox body = EntityContactBoxes.at(prop, Vec3.ZERO, 1.0F);
+        Vec3 normal = contact.normal;
+        Vec3 anchor = body.deepestContactPoint(normal);
+        anchor = anchor.add(normal.scale(body.center().subtract(anchor).dot(normal) - body.projectedRadius(normal)));
+        if (hanging && !player.isShiftKeyDown() && Math.abs(normal.y) < 0.5) {
+            anchor = anchor.add(0, body.bounds().maxY - anchor.y, 0);
+        }
+        Vec3 position = contact.point.subtract(anchor).add(normal.scale(SEPARATION));
+        prop.setPos(position.x, position.y, position.z);
+        prop.setOldPosAndRot();
+        return body.move(position);
+    }
+
+    private static List<OrientedBox> obstacles(Level level, PhysicsPropEntity prop, AABB region, float partialTick) {
+        List<OrientedBox> obstacles = new ArrayList<>();
+        for (VoxelShape collision : level.getBlockCollisions(prop, region)) {
+            for (AABB box : collision.toAabbs()) {
+                obstacles.add(OrientedBox.fromAabb(box));
+            }
+        }
+        for (Entity other : level.getEntities(prop, region.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
+                entity -> !entity.isSpectator() && (entity instanceof PhysicsPropEntity otherProp
+                        ? otherProp.participatesInObbContact() : entity.canBeCollidedWith()))) {
+            obstacles.add(EntityContactBoxes.at(other, partialTick));
+        }
+        return obstacles;
+    }
+
+    private static boolean fits(Level level, OrientedBox body, List<OrientedBox> obstacles) {
+        AABB bounds = body.bounds();
+        if (!level.getWorldBorder().isWithinBounds(bounds) || bounds.minY < level.getMinBuildHeight()
+                || bounds.maxY > level.getMaxBuildHeight()) {
+            return false;
+        }
+        for (OrientedBox obstacle : obstacles) {
+            if (bounds.intersects(obstacle.bounds()) && body.minimumTranslationVector(obstacle) != null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Quaternionf orientation(Contact contact, Player player, ItemStack stack, Vec3 eye, boolean hanging) {
+        Vec3 normal = contact.normal;
         boolean wall = Math.abs(normal.y) < 0.5;
         Vec3 heading = Vec3.directionFromRotation(0.0F, player.getYRot());
         Vec3 up = normal;
         Vec3 front = wall ? WORLD_UP : heading;
-        if (hanging || player.isShiftKeyDown() && wall) {
+        if (player.isShiftKeyDown() && !isBasin(stack)) {
+            Vec3 toPlayer = eye.subtract(contact.point);
+            up = toPlayer.lengthSqr() < 1.0E-10 ? normal : toPlayer.normalize();
+            front = Math.abs(up.y) < 0.99 ? WORLD_UP : heading;
+        } else if (hanging || player.isShiftKeyDown() && wall) {
             up = WORLD_UP;
             front = wall ? normal : heading;
         } else if (player.isShiftKeyDown()) {
             up = normal.scale(-1.0);
         }
         front = front.subtract(up.scale(front.dot(up))).normalize();
-        return new Quaternionf().lookAlong(front.scale(-1.0).toVector3f(), up.toVector3f()).conjugate();
+        Quaternionf rotation = new Quaternionf().lookAlong(front.scale(-1.0).toVector3f(), up.toVector3f()).conjugate();
+        if (player.isShiftKeyDown() && FirecrackerItem.isMatchCracker(stack)) {
+            rotation.rotateX((float) (Math.PI * 0.5));
+        }
+        return rotation;
     }
 
     private static boolean isBasin(ItemStack stack) {
@@ -268,6 +413,7 @@ public final class PropPlacement {
             carrier = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), level);
         }
         carrier.setWaterproof(FirecrackerWaterproof.hasCoating(stack));
+        carrier.setFireworks(stack.get(DataComponents.FIREWORKS));
         return carrier;
     }
 
@@ -288,6 +434,10 @@ public final class PropPlacement {
 
         Direction blockFace() {
             return Direction.getNearest(normal.x, normal.y, normal.z);
+        }
+
+        Contact at(Vec3 position) {
+            return new Contact(support == null ? block : BlockPos.containing(position), position, normal, support, water);
         }
     }
 }

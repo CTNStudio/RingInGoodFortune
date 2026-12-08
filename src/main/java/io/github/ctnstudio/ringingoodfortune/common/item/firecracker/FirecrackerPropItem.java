@@ -24,9 +24,7 @@ public class FirecrackerPropItem extends BlockItem {
 
         BlockHitResult hit = new BlockHitResult(
                 context.getClickLocation(), context.getClickedFace(), context.getClickedPos(), context.isInside());
-        return PropPlacement.place(player, context.getHand(), hit)
-                ? InteractionResult.sidedSuccess(context.getLevel().isClientSide())
-                : InteractionResult.PASS;
+        return PropPlacement.place(player, context.getHand(), hit);
     }
 
     @Override

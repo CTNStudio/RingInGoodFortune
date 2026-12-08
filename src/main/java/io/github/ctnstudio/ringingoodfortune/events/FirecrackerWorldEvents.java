@@ -165,9 +165,10 @@ public class FirecrackerWorldEvents {
                 && !player.getOffhandItem().is(Items.SLIME_BALL)) {
             return;
         }
-        if (PropPlacement.place(event.getEntity(), event.getHand(), event.getHitVec())) {
+        InteractionResult result = PropPlacement.place(player, event.getHand(), event.getHitVec());
+        if (result != InteractionResult.PASS) {
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+            event.setCancellationResult(result);
         }
     }
 
@@ -175,9 +176,12 @@ public class FirecrackerWorldEvents {
     public static void entityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
         Entity target = event.getTarget();
         EntityHitResult hit = new EntityHitResult(target, target.position().add(event.getLocalPos()));
-        if (PropPlacement.place(event.getEntity(), event.getHand(), hit)) {
+        InteractionResult result = PropPlacement.place(event.getEntity(), event.getHand(), hit);
+        if (result != InteractionResult.PASS) {
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
+            event.setCancellationResult(result == InteractionResult.FAIL && event.getLevel().isClientSide
+                    ? InteractionResult.CONSUME
+                    : result);
         }
     }
 
