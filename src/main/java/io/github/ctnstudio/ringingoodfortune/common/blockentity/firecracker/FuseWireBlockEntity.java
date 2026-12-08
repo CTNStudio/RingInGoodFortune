@@ -35,6 +35,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.TntBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -62,18 +63,22 @@ public final class FuseWireBlockEntity extends BlockEntity {
     @Nullable
     private UUID ownerUuid;
 
-    // 客户端本地时钟锚点：消除 C/S gameTime 偏移与重复同步包导致的倒退/重烧
-    private boolean clientWasBurning;
-    private int clientSyncElapsed;
-    private long clientSyncGameTime = -1L;
-    private float clientMaxElapsed;
+    // 客户端独立模拟状态：客户端按与服务端一致的确定性规则本地逐格接力，彻底消除格间发包延迟
+    private boolean clientBurning;
+    private boolean clientFinished;
+    private int clientTicks;
+    private int clientPropagatedMask;
 
     public FuseWireBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntityTypes.FUSE_WIRE.get(), pos, state);
     }
 
     public boolean isBurning() {
-        return burning;
+        return level != null && level.isClientSide ? clientBurning : burning;
+    }
+
+    public boolean isClientFinished() {
+        return clientFinished;
     }
 
     public int getArmEntryTick(Direction dir) {
@@ -173,20 +178,105 @@ public final class FuseWireBlockEntity extends BlockEntity {
         return Math.max(1.0F, maxTicks);
     }
 
-    /** 客户端平滑插值后的当前已燃烧刻度（严格单调递增，永不倒退或重烧） */
+    /** 客户端平滑插值后的当前已燃烧刻度（由客户端独立 tickClient 推进，与 partialTick 严格无缝衔接） */
     public float clientElapsedTicks(long clientGameTime, float partialTick) {
-        if (!burning) {
+        if (!clientBurning) {
             return 0.0F;
         }
-        if (clientSyncGameTime < 0L) {
-            clientSyncGameTime = clientGameTime;
+        return Mth.clamp(clientTicks + partialTick, 0.0F, totalBurnTicks());
+    }
+
+    /** 客户端本地起火或接力点燃（不等待服务端回包，零延迟衔接） */
+    public void startBurningClientLocal(@Nullable Direction entry) {
+        if (clientFinished) {
+            return;
         }
-        long delta = Math.max(0L, clientGameTime - clientSyncGameTime);
-        float raw = Mth.clamp(clientSyncElapsed + delta + partialTick, 0.0F, totalBurnTicks());
-        if (raw > clientMaxElapsed) {
-            clientMaxElapsed = raw;
+        if (clientBurning) {
+            if (entry != null) {
+                addEdgeEntryClientLocal(entry);
+            }
+            return;
         }
-        return clientMaxElapsed;
+        clientBurning = true;
+        clientFinished = false;
+        clientTicks = 0;
+        clientPropagatedMask = 0;
+        Arrays.fill(armEntryTicks, -1);
+        if (entry != null && entry.getAxis().isHorizontal()) {
+            int idx = entry.get2DDataValue();
+            armEntryTicks[idx] = 0;
+            clientPropagatedMask |= (1 << idx);
+        }
+    }
+
+    public void addEdgeEntryClientLocal(Direction entry) {
+        if (!clientBurning || clientFinished || !entry.getAxis().isHorizontal()) {
+            return;
+        }
+        int idx = entry.get2DDataValue();
+        if (sideFor(entry) == RedstoneSide.NONE || armEntryTicks[idx] >= 0) {
+            return;
+        }
+        armEntryTicks[idx] = clientTicks;
+        clientPropagatedMask |= (1 << idx);
+    }
+
+    public void tickClient(Level clientLevel) {
+        if (!clientBurning || clientFinished || isRemoved()) {
+            return;
+        }
+        clientTicks++;
+
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            int bit = 1 << dir.get2DDataValue();
+            if ((clientPropagatedMask & bit) != 0) {
+                continue;
+            }
+            float arrive = armOutwardArriveTicks(dir);
+            if (arrive >= 0.0F && clientTicks >= arrive) {
+                clientPropagatedMask |= bit;
+                propagateClientDirection(clientLevel, dir);
+            }
+        }
+
+        if (clientTicks >= totalBurnTicks()) {
+            for (Direction dir : Direction.Plane.HORIZONTAL) {
+                int bit = 1 << dir.get2DDataValue();
+                if ((clientPropagatedMask & bit) == 0 && sideFor(dir) != RedstoneSide.NONE
+                        && armEntryTicks[dir.get2DDataValue()] < 0) {
+                    clientPropagatedMask |= bit;
+                    propagateClientDirection(clientLevel, dir);
+                }
+            }
+            clientFinished = true;
+        }
+    }
+
+    private void propagateClientDirection(Level clientLevel, Direction dir) {
+        RedstoneSide side = sideFor(dir);
+        BlockPos sidePos = worldPosition.relative(dir);
+        boolean openAbove = !FuseWireBlock.isConductor(clientLevel, worldPosition.above());
+
+        if (igniteClientNeighborWire(clientLevel, sidePos, dir.getOpposite())) {
+            return;
+        }
+        if (side == RedstoneSide.UP && openAbove) {
+            igniteClientNeighborWire(clientLevel, sidePos.above(), dir.getOpposite());
+        }
+        if (!FuseWireBlock.isConductor(clientLevel, sidePos)) {
+            igniteClientNeighborWire(clientLevel, sidePos.below(), dir.getOpposite());
+        }
+    }
+
+    private static boolean igniteClientNeighborWire(Level clientLevel, BlockPos nextPos, Direction entryFrom) {
+        if (!clientLevel.hasChunkAt(nextPos)) {
+            return false;
+        }
+        if (clientLevel.getBlockEntity(nextPos) instanceof FuseWireBlockEntity wire) {
+            wire.startBurningClientLocal(entryFrom);
+            return true;
+        }
+        return false;
     }
 
     public boolean startBurningFromEdge(ServerLevel server, @Nullable Direction entry, @Nullable UUID owner) {
@@ -459,26 +549,51 @@ public final class FuseWireBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        burning = tag.getBoolean(BURNING_TAG);
-        Arrays.fill(armEntryTicks, -1);
+        boolean serverBurning = tag.getBoolean(BURNING_TAG);
         int[] savedEntries = tag.getIntArray(ARM_ENTRY_TICKS_TAG);
-	    System.arraycopy(savedEntries, 0, armEntryTicks, 0, Math.min(4, savedEntries.length));
-        elapsedTicks = tag.getInt(ELAPSED_TICKS_TAG);
+        int serverElapsed = tag.getInt(ELAPSED_TICKS_TAG);
+        int serverPropagated = tag.getInt(PROPAGATED_MASK_TAG);
+
+        burning = serverBurning;
+        elapsedTicks = serverElapsed;
         activatedCenter = tag.getBoolean(ACTIVATED_CENTER_TAG);
-        propagatedMask = tag.getInt(PROPAGATED_MASK_TAG);
+        propagatedMask = serverPropagated;
         ownerUuid = tag.hasUUID(OWNER_TAG) ? tag.getUUID(OWNER_TAG) : null;
 
-        if (!burning) {
-            clientWasBurning = false;
-            clientSyncElapsed = 0;
-            clientSyncGameTime = -1L;
-            clientMaxElapsed = 0.0F;
-        } else if (!clientWasBurning) {
-            clientWasBurning = true;
-            clientSyncElapsed = elapsedTicks;
-            // 留待首次渲染帧（level.tick() 自增 gameTime 之后）再锚定，避免首帧跳过 1 tick 导致格间停顿
-            clientSyncGameTime = -1L;
-            clientMaxElapsed = elapsedTicks;
+        if (level != null && level.isClientSide) {
+            if (serverBurning) {
+                if (!clientBurning && !clientFinished) {
+                    Arrays.fill(armEntryTicks, -1);
+                    System.arraycopy(savedEntries, 0, armEntryTicks, 0, Math.min(4, savedEntries.length));
+                    clientBurning = true;
+                    clientTicks = serverElapsed;
+                    clientPropagatedMask = serverPropagated;
+                    clientFinished = clientTicks >= totalBurnTicks();
+                } else if (clientBurning && !clientFinished) {
+                    // 客户端已本地在燃：仅合并闭环新增的入火臂，绝不回拨本地 clientTicks
+                    for (int i = 0; i < Math.min(4, savedEntries.length); i++) {
+                        if (savedEntries[i] >= 0 && armEntryTicks[i] < 0) {
+                            armEntryTicks[i] = clientTicks;
+                            clientPropagatedMask |= (1 << i);
+                        }
+                    }
+                }
+            } else if (!clientBurning) {
+                Arrays.fill(armEntryTicks, -1);
+                clientFinished = false;
+                clientTicks = 0;
+                clientPropagatedMask = 0;
+            }
+            return;
+        }
+
+        Arrays.fill(armEntryTicks, -1);
+        System.arraycopy(savedEntries, 0, armEntryTicks, 0, Math.min(4, savedEntries.length));
+        if (serverBurning && !clientBurning) {
+            clientBurning = true;
+            clientTicks = serverElapsed;
+            clientPropagatedMask = serverPropagated;
+            clientFinished = clientTicks >= totalBurnTicks();
         }
     }
 

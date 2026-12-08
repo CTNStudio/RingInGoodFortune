@@ -116,7 +116,8 @@ public final class FuseWireBlock extends BaseEntityBlock {
             return Blocks.AIR.defaultBlockState();
         }
         // 已点燃的引线锁定连接形态，避免邻格燃尽移除触发方块更新导致入口臂瞬间断开
-        if (state.getValue(LIT)) {
+        if (state.getValue(LIT)
+                || (level.isClientSide() && level.getBlockEntity(pos) instanceof FuseWireBlockEntity wire && wire.isBurning())) {
             return state;
         }
         if (direction == Direction.UP) {
@@ -215,6 +216,8 @@ public final class FuseWireBlock extends BaseEntityBlock {
                 FuseIgnitionUtil.consumeIgniter(player, hand, stack);
                 server.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.85F, 1.3F);
             }
+        } else if (level.getBlockEntity(pos) instanceof FuseWireBlockEntity wire) {
+            wire.startBurningClientLocal(null);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -314,11 +317,15 @@ public final class FuseWireBlock extends BaseEntityBlock {
     @Override
     @Nullable
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (!(level instanceof ServerLevel server) || !state.getValue(LIT)) {
-            return null;
+        if (level instanceof ServerLevel server) {
+            if (!state.getValue(LIT)) {
+                return null;
+            }
+            return createTickerHelper(type, ModBlockEntityTypes.FUSE_WIRE.get(),
+                    (world, pos, blockState, blockEntity) -> blockEntity.tickServer(server));
         }
         return createTickerHelper(type, ModBlockEntityTypes.FUSE_WIRE.get(),
-                (world, pos, blockState, blockEntity) -> blockEntity.tickServer(server));
+                (world, pos, blockState, blockEntity) -> blockEntity.tickClient(world));
     }
 
     public enum Tier implements StringRepresentable {
