@@ -1,7 +1,10 @@
 package io.github.ctnstudio.ringingoodfortune.util.collision;
 
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -298,10 +301,11 @@ public final class EntityMovementContacts {
         return box.move(offset);
     }
 
+    public static boolean yieldsToOrdinaryEntities(PhysicsPropEntity prop) {
+        return prop instanceof ThrownFirecracker || prop instanceof SimpleFireworkEntity || prop instanceof FireworkCarrierEntity;
+    }
+
     public static boolean canCollide(Entity mover, Entity target) {
-        if (mover instanceof Player && target instanceof PhysicsPropEntity && !(target instanceof FlyingBasinEntity)) {
-            return false;
-        }
         if ((mover instanceof PhysicsPropEntity prop && prop.hasTopSupport(target))
                 || (target instanceof PhysicsPropEntity supported && supported.hasTopSupport(mover))) {
             return false;
@@ -313,6 +317,10 @@ public final class EntityMovementContacts {
             return false;
         }
         if (target instanceof PhysicsPropEntity prop) {
+            if (!(mover instanceof PhysicsPropEntity) && (yieldsToOrdinaryEntities(prop)
+                    || mover instanceof Player && !(prop instanceof FlyingBasinEntity))) {
+                return false;
+            }
             return mover != target && EntitySelector.NO_SPECTATORS.test(target)
                     && prop.participatesInObbContact() && !mover.isPassengerOfSameVehicle(prop);
         }

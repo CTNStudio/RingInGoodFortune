@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.physics;
 
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
+import io.github.ctnstudio.ringingoodfortune.util.collision.EntityMovementContacts;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
@@ -374,7 +375,8 @@ public final class PropRopeSolver {
                     entity -> entity.isAlive() && !bodies.containsKey(entity)
                             && (entity instanceof PhysicsPropEntity other
                                     ? other.participatesInObbContact() && !(other.usesRopeSolver() && other.ropeMovable())
-                                    : entity.canBeCollidedWith()));
+                                    : EntityMovementContacts.yieldsToOrdinaryEntities(prop)
+                                            ? EntityMovementContacts.canCollide(prop, entity) : entity.canBeCollidedWith()));
         }
 
         private void reportImpact() {

@@ -1234,7 +1234,7 @@ public abstract class PhysicsPropEntity extends Entity {
     }
 
     private void carryTopEntities(OrientedBox prevObb, Vec3 delta) {
-        if (level().isClientSide && isGlued()) {
+        if (EntityMovementContacts.yieldsToOrdinaryEntities(this) || level().isClientSide && isGlued()) {
             return;
         }
         AABB prevBounds = prevObb.bounds();
@@ -1285,7 +1285,8 @@ public abstract class PhysicsPropEntity extends Entity {
             }
             Vec3 normal = mtv.normalize();
             boolean sideContact = Math.abs(normal.y) <= UPWARD_NORMAL_RATIO;
-            if (prop == null && !sideContact) {
+            if (prop == null && !sideContact && !(EntityMovementContacts.yieldsToOrdinaryEntities(this)
+                    && EntityMovementContacts.canCollide(this, other))) {
                 continue;
             }
             if (prop != null && !sideContact && defersToFreeLanding(prop, mtv)) {
