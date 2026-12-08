@@ -2,3 +2,6 @@ pack.name=年声送福
 pack.description=dev 0.1
 item.ring_in_good_fortune:snap_cracker=摔炮
 entity.ring_in_good_fortune.thrown_snap_cracker=摔炮
+item.ring_in_good_fortune:sparkler=仙女棒
+item.ring_in_good_fortune:sparkler_lit=仙女棒（点燃）
+tile.ring_in_good_fortune:firecracker.name=小鞭炮

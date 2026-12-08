@@ -4,6 +4,12 @@
   "texture_data": {
     "ring_in_good_fortune:snap_cracker": {
       "textures": "textures/items/snap_cracker"
+    },
+    "ring_in_good_fortune:sparkler": {
+      "textures": "textures/items/sparkler"
+    },
+    "ring_in_good_fortune:sparkler_lit": {
+      "textures": "textures/items/sparkler_lit"
     }
   }
 }

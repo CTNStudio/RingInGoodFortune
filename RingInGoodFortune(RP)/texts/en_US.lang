@@ -2,3 +2,6 @@ pack.name=Ring in Good Fortune
 pack.description=dev 0.1
 item.ring_in_good_fortune:snap_cracker=Snap Cracker
 entity.ring_in_good_fortune.thrown_snap_cracker=Snap Cracker
+item.ring_in_good_fortune:sparkler=Sparkler
+item.ring_in_good_fortune:sparkler_lit=Sparkler (Lit)
+tile.ring_in_good_fortune:firecracker.name=Small Firecracker

@@ -1,0 +1,17 @@
+{
+  "resource_pack_name": "ring_in_good_fortune",
+  "texture_name": "atlas.terrain",
+  "padding": 8,
+  "num_mip_levels": 4,
+  "texture_data": {
+    "firecracker_body": {
+      "textures": "textures/blocks/firecracker_body"
+    },
+    "firecracker_end": {
+      "textures": "textures/blocks/firecracker_end"
+    },
+    "firecracker_fuse": {
+      "textures": "textures/blocks/firecracker_fuse"
+    }
+  }
+}
