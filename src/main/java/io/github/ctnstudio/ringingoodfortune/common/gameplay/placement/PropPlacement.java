@@ -215,7 +215,7 @@ public final class PropPlacement {
         }
         double searchRadius = SEARCH_STEPS * SEARCH_STEP + 2 * originalBody.halfExtents().length() + SEPARATION;
         AABB region = new AABB(contact.point, contact.point).inflate(searchRadius);
-        List<OrientedBox> obstacles = obstacles(level, prop, contact.support, region, partialTick);
+        List<Obstacle> obstacles = obstacles(level, prop, contact.support, region, partialTick);
         Vec3 tangent = Math.abs(contact.normal.y) < 0.9 ? WORLD_UP.cross(contact.normal).normalize()
                 : new Vec3(0, 0, 1).cross(contact.normal).normalize();
         Vec3 bitangent = contact.normal.cross(tangent);
@@ -249,18 +249,22 @@ public final class PropPlacement {
         return List.copyOf(offsets);
     }
 
-    private static List<Vec3> candidateOffsets(OrientedBox body, List<OrientedBox> obstacles, Vec3 normal, Vec3 tangent, Vec3 bitangent) {
+    private static List<Vec3> candidateOffsets(OrientedBox body, List<Obstacle> obstacles, Vec3 normal, Vec3 tangent, Vec3 bitangent) {
         Set<Double> horizontal = new LinkedHashSet<>();
         Set<Double> vertical = new LinkedHashSet<>();
         horizontal.add(0.0);
         vertical.add(0.0);
-        for (OrientedBox obstacle : obstacles) {
+        double normalRadius = body.projectedRadius(normal);
+        double tangentRadius = body.projectedRadius(tangent);
+        double bitangentRadius = body.projectedRadius(bitangent);
+        for (Obstacle entry : obstacles) {
+            OrientedBox obstacle = entry.shape;
             Vec3 delta = obstacle.center().subtract(body.center());
-            if (Math.abs(delta.dot(normal)) >= body.projectedRadius(normal) + obstacle.projectedRadius(normal)) {
+            if (Math.abs(delta.dot(normal)) >= normalRadius + obstacle.projectedRadius(normal)) {
                 continue;
             }
-            addEdges(horizontal, delta.dot(tangent), body.projectedRadius(tangent) + obstacle.projectedRadius(tangent));
-            addEdges(vertical, delta.dot(bitangent), body.projectedRadius(bitangent) + obstacle.projectedRadius(bitangent));
+            addEdges(horizontal, delta.dot(tangent), tangentRadius + obstacle.projectedRadius(tangent));
+            addEdges(vertical, delta.dot(bitangent), bitangentRadius + obstacle.projectedRadius(bitangent));
         }
         if (horizontal.size() == 1 && vertical.size() == 1) {
             return FACE_OFFSETS;
@@ -335,30 +339,31 @@ public final class PropPlacement {
         return body.move(position);
     }
 
-    private static List<OrientedBox> obstacles(Level level, PhysicsPropEntity prop, @Nullable Entity support,
+    private static List<Obstacle> obstacles(Level level, PhysicsPropEntity prop, @Nullable Entity support,
                                                AABB region, float partialTick) {
-        List<OrientedBox> obstacles = new ArrayList<>();
+        List<Obstacle> obstacles = new ArrayList<>();
         for (VoxelShape collision : level.getBlockCollisions(prop, region)) {
             for (AABB box : collision.toAabbs()) {
-                obstacles.add(OrientedBox.fromAabb(box));
+                obstacles.add(new Obstacle(OrientedBox.fromAabb(box), box));
             }
         }
         for (Entity other : level.getEntities(prop, region.inflate(EntityContactBoxes.BROAD_PHASE_MARGIN),
                 entity -> entity != support && !entity.isSpectator() && (entity instanceof PhysicsPropEntity otherProp
                         ? otherProp.participatesInObbContact() : entity.canBeCollidedWith()))) {
-            obstacles.add(EntityContactBoxes.at(other, partialTick));
+            OrientedBox shape = EntityContactBoxes.at(other, partialTick);
+            obstacles.add(new Obstacle(shape, shape.bounds()));
         }
         return obstacles;
     }
 
-    private static boolean fits(Level level, OrientedBox body, List<OrientedBox> obstacles) {
+    private static boolean fits(Level level, OrientedBox body, List<Obstacle> obstacles) {
         AABB bounds = body.bounds();
         if (!level.getWorldBorder().isWithinBounds(bounds) || bounds.minY < level.getMinBuildHeight()
                 || bounds.maxY > level.getMaxBuildHeight()) {
             return false;
         }
-        for (OrientedBox obstacle : obstacles) {
-            if (bounds.intersects(obstacle.bounds()) && body.minimumTranslationVector(obstacle) != null) {
+        for (Obstacle obstacle : obstacles) {
+            if (bounds.intersects(obstacle.bounds) && body.minimumTranslationVector(obstacle.shape) != null) {
                 return false;
             }
         }
@@ -432,6 +437,16 @@ public final class PropPlacement {
         carrier.setWaterproof(FirecrackerWaterproof.hasCoating(stack));
         carrier.setFireworks(stack.get(DataComponents.FIREWORKS));
         return carrier;
+    }
+
+    private static final class Obstacle {
+        final OrientedBox shape;
+        final AABB bounds;
+
+        Obstacle(OrientedBox shape, AABB bounds) {
+            this.shape = shape;
+            this.bounds = bounds;
+        }
     }
 
     private static final class Contact {

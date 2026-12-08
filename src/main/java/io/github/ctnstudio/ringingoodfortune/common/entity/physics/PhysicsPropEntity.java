@@ -772,7 +772,7 @@ public abstract class PhysicsPropEntity extends Entity {
             if (support != topSupport) {
                 setTopSupport(support);
             }
-            if (hasSupportBelow()) {
+            if (support != null || hasBlockSupport()) {
                 return;
             }
         }
@@ -1466,10 +1466,6 @@ public abstract class PhysicsPropEntity extends Entity {
             }
         }
         return true;
-    }
-
-    protected boolean hasSupportBelow() {
-        return hasBlockSupport() || findSupportEntity() != null;
     }
 
     private boolean hasBlockSupport() {

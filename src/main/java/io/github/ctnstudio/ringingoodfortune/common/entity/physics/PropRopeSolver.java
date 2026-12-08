@@ -3,14 +3,20 @@ package io.github.ctnstudio.ringingoodfortune.common.entity.physics;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityMovementContacts;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
+import java.util.BitSet;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
@@ -23,6 +29,7 @@ public final class PropRopeSolver {
     private static final int BASE_SUBSTEPS = 8;
     private static final int MAX_SUBSTEPS = 96;
     private static final int ITERATIONS = 5;
+    private static final int DIRECT_PAIR_LIMIT = 4;
     private static final double ROPE_LENGTH = 0.06;
     private static final double ROPE_COMPLIANCE = 0.00008;
     public static final double MAX_SPEED = 4.0;
@@ -97,6 +104,8 @@ public final class PropRopeSolver {
         double dt = 1.0 / substeps;
         double linearDamping = Math.pow(0.95, dt);
         double angularDamping = Math.pow(0.92, dt);
+        ContactGrid grid = dynamic.size() > DIRECT_PAIR_LIMIT ? new ContactGrid(dynamic) : null;
+        ContactSet contacts = new ContactSet();
         for (int substep = 0; substep < substeps; substep++) {
             for (Body body : dynamic) {
                 body.predict(dt);
@@ -106,10 +115,10 @@ public final class PropRopeSolver {
                 rope.multiplier = 0.0;
                 rope.testBreak(progress);
             }
-            List<Contact> contacts = new ArrayList<>();
+            contacts.clear();
             int positionIterations = Math.clamp(ropes.size() * 3, ITERATIONS, 32);
             for (int iteration = 0; iteration < positionIterations; iteration++) {
-                solveContacts(level, dynamic, bodies, contacts);
+                solveContacts(level, dynamic, bodies, grid, contacts);
                 double error = 0.0;
                 for (int index = 0; index < ropes.size(); index++) {
                     Rope rope = ropes.get((iteration & 1) == 0 ? index : ropes.size() - index - 1);
@@ -128,8 +137,8 @@ public final class PropRopeSolver {
                     Rope rope = ropes.get((iteration & 1) == 0 ? ropes.size() - index - 1 : index);
                     rope.solveVelocity(progress);
                 }
-                for (Contact contact : contacts) {
-                    contact.applyImpulse();
+                for (int index = 0; index < contacts.ordered.size(); index++) {
+                    contacts.ordered.get(index).applyImpulse();
                 }
             }
         }
@@ -166,42 +175,85 @@ public final class PropRopeSolver {
     }
 
     private static void solveContacts(ServerLevel level, List<Body> dynamic,
-                                      Map<PhysicsPropEntity, Body> bodies, List<Contact> contacts) {
+                                      Map<PhysicsPropEntity, Body> bodies, @Nullable ContactGrid grid,
+                                      ContactSet contacts) {
+        if (grid != null) {
+            for (int index = 0; index < dynamic.size(); index++) {
+                if (grid.enabled[index]) {
+                    grid.refresh(index);
+                }
+            }
+        }
         for (int index = 0; index < dynamic.size(); index++) {
             Body body = dynamic.get(index);
-            if (!body.prop.participatesInObbContact()) {
+            if (grid == null ? !body.prop.participatesInObbContact() : !grid.enabled[index]) {
                 continue;
             }
             body.refreshNeighborhood(level, bodies);
             for (OrientedBox block : body.blocks) {
-                if (body.bounds().intersects(block.bounds())) {
-                    separate(body, null, null, block.parts(), contacts);
+                AABB blockBounds = block.bounds();
+                if (body.bounds().intersects(blockBounds)) {
+                    separate(body, null, null, blockBounds, block.parts(), contacts);
                 }
             }
-            for (int otherIndex = index + 1; otherIndex < dynamic.size(); otherIndex++) {
-                Body other = dynamic.get(otherIndex);
-                if (other.prop.participatesInObbContact() && body.bounds().intersects(other.bounds())) {
-                    separate(body, other, null, other.parts(), contacts);
-                }
-            }
+            solveBodyPairs(dynamic, index, grid, contacts);
             for (Entity other : body.neighbors) {
                 if (other.isRemoved() || !body.bounds().intersects(other.getBoundingBox())) {
                     continue;
                 }
                 OrientedBox target = EntityContactBoxes.at(other);
-                separate(body, null, other, target.parts(), contacts);
+                separate(body, null, other, other, target.parts(), contacts);
+            }
+            if (grid != null) {
+                grid.refresh(index);
             }
         }
     }
 
-    private static void separate(Body body, @Nullable Body other, @Nullable Entity external,
-                                 List<OrientedBox> targets, List<Contact> contacts) {
+    private static void solveBodyPairs(List<Body> dynamic, int index, @Nullable ContactGrid grid, ContactSet contacts) {
+        Body body = dynamic.get(index);
+        if (grid == null) {
+            for (int otherIndex = index + 1; otherIndex < dynamic.size(); otherIndex++) {
+                Body other = dynamic.get(otherIndex);
+                if (other.prop.participatesInObbContact()) {
+                    solveBodyPair(body, other, contacts);
+                }
+            }
+            return;
+        }
+
+        grid.refresh(index);
+        BitSet candidates = grid.candidates(index);
+        for (int otherIndex = candidates.nextSetBit(index + 1); otherIndex >= 0;
+                otherIndex = candidates.nextSetBit(otherIndex + 1)) {
+            if (solveBodyPair(body, dynamic.get(otherIndex), contacts)) {
+                grid.refresh(otherIndex);
+                if (grid.refresh(index)) {
+                    grid.candidates(index);
+                }
+            }
+        }
+    }
+
+    private static boolean solveBodyPair(Body body, Body other, ContactSet contacts) {
+        return body.bounds().intersects(other.bounds())
+                && separate(body, other, null, other, other.parts(), contacts);
+    }
+
+    private static boolean separate(Body body, @Nullable Body other, @Nullable Entity external,
+                                    Object targetKey, List<OrientedBox> targets, ContactSet contacts) {
         Vec3 correction = null;
         OrientedBox ownPart = null;
         OrientedBox targetPart = null;
-        for (OrientedBox part : body.parts()) {
-            for (OrientedBox target : targets) {
-                if (!part.bounds().intersects(target.bounds())) {
+        int ownPartIndex = 0;
+        int targetPartIndex = 0;
+        List<OrientedBox> parts = body.parts();
+        for (int partIndex = 0; partIndex < parts.size(); partIndex++) {
+            OrientedBox part = parts.get(partIndex);
+            AABB partBounds = part.bounds();
+            for (int index = 0; index < targets.size(); index++) {
+                OrientedBox target = targets.get(index);
+                if (!partBounds.intersects(target.bounds())) {
                     continue;
                 }
                 Vec3 overlap = part.minimumTranslationVector(target);
@@ -209,13 +261,15 @@ public final class PropRopeSolver {
                     correction = overlap;
                     ownPart = part;
                     targetPart = target;
+                    ownPartIndex = partIndex;
+                    targetPartIndex = index;
                 }
             }
         }
         if (correction == null || ownPart == null || targetPart == null || correction.lengthSqr() <= EPSILON * EPSILON
                 || (external instanceof PhysicsPropEntity prop
                         && (prop.hasTopSupport(body.prop) || body.prop.defersToFreeLanding(prop, correction)))) {
-            return;
+            return false;
         }
         double penetration = correction.length();
         Vec3 normal = correction.scale(1.0 / penetration);
@@ -225,13 +279,29 @@ public final class PropRopeSolver {
         Vec3 otherArm = other == null ? Vec3.ZERO : targetPoint.subtract(other.center);
         double mass = effectiveMass(body, ownArm, other, otherArm, normal);
         double impulse = Math.min(penetration, MAX_CONTACT_CORRECTION) / mass;
-        contacts.add(new Contact(body, other, external, ownArm, otherArm, targetPoint, normal));
+        int faces = contactFace(ownPart, normal) * 6 + contactFace(targetPart, normal.scale(-1.0));
+        contacts.add(body, other, external, targetKey, ownPartIndex, targetPartIndex, faces,
+                ownArm, otherArm, targetPoint, normal);
         body.project(ownArm, normal.scale(impulse));
         if (other != null) {
             other.project(otherArm, normal.scale(-impulse));
             other.grounded |= normal.y < -0.65;
         }
         body.grounded |= normal.y > 0.65;
+        return true;
+    }
+
+    private static int contactFace(OrientedBox part, Vec3 normal) {
+        double alongX = normal.dot(part.axisX());
+        double alongY = normal.dot(part.axisY());
+        double alongZ = normal.dot(part.axisZ());
+        if (Math.abs(alongX) >= Math.max(Math.abs(alongY), Math.abs(alongZ))) {
+            return alongX < 0.0 ? 0 : 1;
+        }
+        if (Math.abs(alongY) >= Math.abs(alongZ)) {
+            return alongY < 0.0 ? 2 : 3;
+        }
+        return alongZ < 0.0 ? 4 : 5;
     }
 
     private static double effectiveMass(Body first, Vec3 firstArm, @Nullable Body second, Vec3 secondArm, Vec3 axis) {
@@ -537,25 +607,213 @@ public final class PropRopeSolver {
         }
     }
 
+    private static final class ContactGrid {
+        private final List<Body> bodies;
+        private final boolean[] enabled;
+        private final CellRange[] ranges;
+        private final Long2ObjectOpenHashMap<IntArrayList> cells = new Long2ObjectOpenHashMap<>();
+        private final ArrayDeque<IntArrayList> spareBuckets = new ArrayDeque<>();
+        private final BitSet candidates = new BitSet();
+
+        private ContactGrid(List<Body> bodies) {
+            this.bodies = bodies;
+            enabled = new boolean[bodies.size()];
+            ranges = new CellRange[bodies.size()];
+            for (int index = 0; index < bodies.size(); index++) {
+                enabled[index] = bodies.get(index).prop.participatesInObbContact();
+                if (enabled[index]) {
+                    ranges[index] = new CellRange();
+                }
+            }
+        }
+
+        private boolean refresh(int index) {
+            CellRange range = ranges[index];
+            AABB bounds = bodies.get(index).bounds();
+            int minX = Mth.floor(bounds.minX);
+            int minY = Mth.floor(bounds.minY);
+            int minZ = Mth.floor(bounds.minZ);
+            int maxX = Mth.floor(bounds.maxX);
+            int maxY = Mth.floor(bounds.maxY);
+            int maxZ = Mth.floor(bounds.maxZ);
+            if (range.minX == minX && range.minY == minY && range.minZ == minZ
+                    && range.maxX == maxX && range.maxY == maxY && range.maxZ == maxZ) {
+                return false;
+            }
+            for (int cellX = range.minX; cellX <= range.maxX; cellX++) {
+                for (int cellY = range.minY; cellY <= range.maxY; cellY++) {
+                    for (int cellZ = range.minZ; cellZ <= range.maxZ; cellZ++) {
+                        if (cellX >= minX && cellX <= maxX && cellY >= minY && cellY <= maxY
+                                && cellZ >= minZ && cellZ <= maxZ) {
+                            continue;
+                        }
+                        long key = BlockPos.asLong(cellX, cellY, cellZ);
+                        IntArrayList bucket = cells.get(key);
+                        bucket.rem(index);
+                        if (bucket.isEmpty()) {
+                            cells.remove(key);
+                            spareBuckets.addLast(bucket);
+                        }
+                    }
+                }
+            }
+            for (int cellX = minX; cellX <= maxX; cellX++) {
+                for (int cellY = minY; cellY <= maxY; cellY++) {
+                    for (int cellZ = minZ; cellZ <= maxZ; cellZ++) {
+                        if (cellX >= range.minX && cellX <= range.maxX && cellY >= range.minY && cellY <= range.maxY
+                                && cellZ >= range.minZ && cellZ <= range.maxZ) {
+                            continue;
+                        }
+                        long key = BlockPos.asLong(cellX, cellY, cellZ);
+                        IntArrayList bucket = cells.get(key);
+                        if (bucket == null) {
+                            bucket = spareBuckets.isEmpty() ? new IntArrayList() : spareBuckets.removeLast();
+                            cells.put(key, bucket);
+                        }
+                        bucket.add(index);
+                    }
+                }
+            }
+            range.minX = minX;
+            range.minY = minY;
+            range.minZ = minZ;
+            range.maxX = maxX;
+            range.maxY = maxY;
+            range.maxZ = maxZ;
+            return true;
+        }
+
+        private BitSet candidates(int index) {
+            candidates.clear();
+            CellRange range = ranges[index];
+            for (int cellX = range.minX; cellX <= range.maxX; cellX++) {
+                for (int cellY = range.minY; cellY <= range.maxY; cellY++) {
+                    for (int cellZ = range.minZ; cellZ <= range.maxZ; cellZ++) {
+                        IntArrayList bucket = cells.get(BlockPos.asLong(cellX, cellY, cellZ));
+                        for (int entry = 0; entry < bucket.size(); entry++) {
+                            int otherIndex = bucket.getInt(entry);
+                            if (otherIndex > index) {
+                                candidates.set(otherIndex);
+                            }
+                        }
+                    }
+                }
+            }
+            return candidates;
+        }
+    }
+
+    private static final class CellRange {
+        private int minX = 1;
+        private int minY = 1;
+        private int minZ = 1;
+        private int maxX;
+        private int maxY;
+        private int maxZ;
+    }
+
+    private static final class ContactSet {
+        private static final double POINT_TOLERANCE_SQUARED = 0.025 * 0.025;
+        private static final double MIN_NORMAL_DOT = 0.98;
+        private final Map<ContactKey, Contact> byFeature = new HashMap<>();
+        private final List<Contact> ordered = new ArrayList<>();
+        private final ContactKey probe = new ContactKey();
+
+        private void clear() {
+            byFeature.clear();
+            ordered.clear();
+        }
+
+        private void add(Body first, @Nullable Body second, @Nullable Entity external, Object target,
+                         int ownPart, int targetPart, int faces, Vec3 firstArm, Vec3 secondArm,
+                         Vec3 targetPoint, Vec3 normal) {
+            probe.set(first, target, ownPart, targetPart, faces);
+            Contact head = byFeature.get(probe);
+            Vec3 firstLocal = rotate(new Quaternionf(first.rotation).conjugate(), firstArm);
+            Vec3 secondLocal = second == null ? targetPoint
+                    : rotate(new Quaternionf(second.rotation).conjugate(), secondArm);
+            for (Contact contact = head; contact != null; contact = contact.nextFeature) {
+                if (contact.referenceFirst.distanceToSqr(firstLocal) <= POINT_TOLERANCE_SQUARED
+                        && contact.referenceSecond.distanceToSqr(secondLocal) <= POINT_TOLERANCE_SQUARED
+                        && contact.referenceNormal.dot(normal) >= MIN_NORMAL_DOT) {
+                    contact.update(firstLocal, secondLocal, targetPoint, normal);
+                    return;
+                }
+            }
+
+            Contact contact = new Contact(first, second, external, firstLocal, secondLocal, normal, head);
+            contact.update(firstLocal, secondLocal, targetPoint, normal);
+            if (head == null) {
+                ContactKey key = new ContactKey();
+                key.set(first, target, ownPart, targetPart, faces);
+                byFeature.put(key, contact);
+            } else {
+                byFeature.replace(probe, contact);
+            }
+            ordered.add(contact);
+        }
+    }
+
+    private static final class ContactKey {
+        private Body first;
+        private Object target;
+        private int ownPart;
+        private int targetPart;
+        private int faces;
+
+        private void set(Body first, Object target, int ownPart, int targetPart, int faces) {
+            this.first = first;
+            this.target = target;
+            this.ownPart = ownPart;
+            this.targetPart = targetPart;
+            this.faces = faces;
+        }
+
+        @Override
+        public int hashCode() {
+            int hash = 31 * System.identityHashCode(first) + target.hashCode();
+            hash = 31 * hash + ownPart;
+            hash = 31 * hash + targetPart;
+            return 31 * hash + faces;
+        }
+
+        @Override
+        public boolean equals(Object object) {
+            return object instanceof ContactKey key && first == key.first && target.equals(key.target)
+                    && ownPart == key.ownPart && targetPart == key.targetPart && faces == key.faces;
+        }
+    }
+
     private static final class Contact {
         private final Body first;
         @Nullable
         private final Body second;
         @Nullable
         private final Entity external;
-        private final Vec3 firstLocalArm;
-        private final Vec3 secondLocalArm;
-        private final Vec3 targetPoint;
-        private final Vec3 normal;
+        @Nullable
+        private final Contact nextFeature;
+        private final Vec3 referenceFirst;
+        private final Vec3 referenceSecond;
+        private final Vec3 referenceNormal;
+        private Vec3 firstLocalArm;
+        private Vec3 secondLocalArm;
+        private Vec3 targetPoint;
+        private Vec3 normal;
 
-        private Contact(Body first, @Nullable Body second, @Nullable Entity external, Vec3 firstArm,
-                        Vec3 secondArm, Vec3 targetPoint, Vec3 normal) {
+        private Contact(Body first, @Nullable Body second, @Nullable Entity external,
+                        Vec3 firstLocal, Vec3 secondLocal, Vec3 normal, @Nullable Contact nextFeature) {
             this.first = first;
             this.second = second;
             this.external = external;
-            this.firstLocalArm = rotate(new Quaternionf(first.rotation).conjugate(), firstArm);
-            this.secondLocalArm = second == null ? Vec3.ZERO
-                    : rotate(new Quaternionf(second.rotation).conjugate(), secondArm);
+            this.referenceFirst = firstLocal;
+            this.referenceSecond = secondLocal;
+            this.referenceNormal = normal;
+            this.nextFeature = nextFeature;
+        }
+
+        private void update(Vec3 firstLocal, Vec3 secondLocal, Vec3 targetPoint, Vec3 normal) {
+            this.firstLocalArm = firstLocal;
+            this.secondLocalArm = secondLocal;
             this.targetPoint = targetPoint;
             this.normal = normal;
         }
