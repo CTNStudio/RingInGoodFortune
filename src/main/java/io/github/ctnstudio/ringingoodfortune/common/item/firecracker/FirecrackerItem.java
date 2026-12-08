@@ -10,10 +10,13 @@ import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerSched
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerTrajectoryUtil;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.CompoundContainer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -67,21 +70,46 @@ public class FirecrackerItem extends FirecrackerPropItem {
 
     private static boolean igniteStackInGui(ItemStack firecrackerStack, ItemStack igniterStack,
                                             Slot slot, Player player) {
-        if (!(player.level() instanceof ServerLevel server)) {
-            return true;
-        }
         int duration = isMatchCracker(firecrackerStack)
                 ? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
+        if (!(player.level() instanceof ServerLevel server)) {
+            if (player.getAbilities().instabuild) {
+                firecrackerStack.set(ModDataComponents.FUSE.get(),
+                        FuseState.igniteAt(player.level().getGameTime(), player.getUUID(), duration));
+                slot.setChanged();
+                player.playSound(SoundEvents.FLINTANDSTEEL_USE, 0.85F,
+                        isMatchCracker(firecrackerStack) ? 1.35F : 1.2F);
+            }
+            return true;
+        }
         firecrackerStack.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), duration));
         consumeGuiIgniter(player, igniterStack);
         slot.setChanged();
-        if (slot.container instanceof BlockEntity blockEntity) {
-            FirecrackerScheduler.containerChanged(server, blockEntity.getBlockPos(), blockEntity);
-        }
+        notifyGuiContainer(server, slot.container, player);
+        player.containerMenu.broadcastChanges();
         server.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 0.85F,
                 isMatchCracker(firecrackerStack) ? 1.35F : 1.2F);
         return true;
+    }
+
+    private static void notifyGuiContainer(ServerLevel server, Container container, Player player) {
+        if (container instanceof BlockEntity blockEntity) {
+            FirecrackerScheduler.containerChanged(server, blockEntity.getBlockPos(), blockEntity);
+            return;
+        }
+        if (container instanceof CompoundContainer compound) {
+            BlockPos origin = player.blockPosition();
+            for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-6, -6, -6), origin.offset(6, 6, 6))) {
+                if (!server.hasChunkAt(pos)) {
+                    continue;
+                }
+                BlockEntity blockEntity = server.getBlockEntity(pos);
+                if (blockEntity instanceof Container candidate && compound.contains(candidate)) {
+                    FirecrackerScheduler.containerChanged(server, blockEntity.getBlockPos(), blockEntity);
+                }
+            }
+        }
     }
 
     private static void consumeGuiIgniter(Player player, ItemStack igniter) {

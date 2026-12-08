@@ -76,7 +76,11 @@ public final class FuseState {
     }
 
     public static FuseState ignite(ServerLevel level, @Nullable UUID owner, int duration) {
-        return new FuseState(UUID.randomUUID(), duration, now(level) + duration, owner);
+        return igniteAt(now(level), owner, duration);
+    }
+
+    public static FuseState igniteAt(long gameTime, @Nullable UUID owner, int duration) {
+        return new FuseState(UUID.randomUUID(), duration, gameTime + duration, owner);
     }
 
     public boolean isDue(long now) {

@@ -16,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -39,6 +40,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -51,10 +54,10 @@ public final class FuseWireBlock extends BaseEntityBlock {
             Tier.CODEC.fieldOf("tier").forGetter(FuseWireBlock::tier)
     ).apply(instance, FuseWireBlock::new));
 
-    public static final BooleanProperty NORTH = BlockStateProperties.NORTH;
-    public static final BooleanProperty SOUTH = BlockStateProperties.SOUTH;
-    public static final BooleanProperty EAST = BlockStateProperties.EAST;
-    public static final BooleanProperty WEST = BlockStateProperties.WEST;
+    public static final EnumProperty<RedstoneSide> NORTH = BlockStateProperties.NORTH_REDSTONE;
+    public static final EnumProperty<RedstoneSide> SOUTH = BlockStateProperties.SOUTH_REDSTONE;
+    public static final EnumProperty<RedstoneSide> EAST = BlockStateProperties.EAST_REDSTONE;
+    public static final EnumProperty<RedstoneSide> WEST = BlockStateProperties.WEST_REDSTONE;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     private static final VoxelShape SHAPE = Block.box(0.0, 0.0, 0.0, 16.0, 1.5, 16.0);
@@ -64,10 +67,10 @@ public final class FuseWireBlock extends BaseEntityBlock {
         super(properties);
         this.tier = tier;
         registerDefaultState(stateDefinition.any()
-                .setValue(NORTH, false)
-                .setValue(SOUTH, false)
-                .setValue(EAST, false)
-                .setValue(WEST, false)
+                .setValue(NORTH, RedstoneSide.NONE)
+                .setValue(SOUTH, RedstoneSide.NONE)
+                .setValue(EAST, RedstoneSide.NONE)
+                .setValue(WEST, RedstoneSide.NONE)
                 .setValue(LIT, false));
     }
 
@@ -112,10 +115,74 @@ public final class FuseWireBlock extends BaseEntityBlock {
         if (direction == Direction.DOWN && !state.canSurvive(level, pos)) {
             return Blocks.AIR.defaultBlockState();
         }
+        // 已点燃的引线锁定连接形态，避免邻格燃尽移除触发方块更新导致入口臂瞬间断开
+        if (state.getValue(LIT)) {
+            return state;
+        }
+        if (direction == Direction.UP) {
+            return updateConnections(level, pos, state);
+        }
         if (direction.getAxis().isHorizontal()) {
-            return state.setValue(propertyFor(direction), canConnectTo(neighborState));
+            boolean openAbove = !isConductor(level, pos.above());
+            return state.setValue(propertyFor(direction), getConnectingSide(level, pos, direction, openAbove));
         }
         return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+    }
+
+    @Override
+    protected void updateIndirectNeighbourShapes(BlockState state, LevelAccessor level, BlockPos pos,
+                                                 int flags, int recursionLeft) {
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            cursor.setWithOffset(pos, dir);
+            if (!(level.getBlockState(cursor).getBlock() instanceof FuseWireBlock)) {
+                cursor.move(Direction.UP);
+                BlockState upState = level.getBlockState(cursor);
+                if (upState.getBlock() instanceof FuseWireBlock && !upState.getValue(LIT)) {
+                    level.neighborShapeChanged(dir.getOpposite(), state, cursor, pos, flags, recursionLeft);
+                }
+                cursor.setWithOffset(pos, dir).move(Direction.DOWN);
+                BlockState downState = level.getBlockState(cursor);
+                if (downState.getBlock() instanceof FuseWireBlock && !downState.getValue(LIT)) {
+                    level.neighborShapeChanged(dir.getOpposite(), state, cursor, pos, flags, recursionLeft);
+                }
+            }
+        }
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        if (!oldState.is(state.getBlock()) && !level.isClientSide) {
+            updateDiagonalNeighbors(level, pos);
+        }
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!movedByPiston && !state.is(newState.getBlock())) {
+            super.onRemove(state, level, pos, newState, false);
+            if (!level.isClientSide) {
+                updateDiagonalNeighbors(level, pos);
+            }
+        }
+    }
+
+    private static void updateDiagonalNeighbors(Level level, BlockPos pos) {
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            BlockPos sidePos = pos.relative(dir);
+            refreshIfUnlitWire(level, sidePos.above());
+            refreshIfUnlitWire(level, sidePos.below());
+        }
+    }
+
+    private static void refreshIfUnlitWire(Level level, BlockPos pos) {
+        BlockState target = level.getBlockState(pos);
+        if (target.getBlock() instanceof FuseWireBlock && !target.getValue(LIT)) {
+            BlockState updated = updateConnections(level, pos, target);
+            if (updated != target) {
+                level.setBlock(pos, updated, Block.UPDATE_CLIENTS);
+            }
+        }
     }
 
     @Override
@@ -141,8 +208,10 @@ public final class FuseWireBlock extends BaseEntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (level instanceof ServerLevel server) {
-            Direction entry = nearestHorizontalEdge(pos, hit.getLocation());
-            if (ignite(server, pos, entry, player.getUUID())) {
+            Vec3 loc = hit.getLocation();
+            float hitX = Mth.clamp((float) (loc.x - pos.getX()), 0.05F, 0.95F);
+            float hitZ = Mth.clamp((float) (loc.z - pos.getZ()), 0.05F, 0.95F);
+            if (igniteAtPoint(server, pos, hitX, hitZ, player.getUUID())) {
                 FuseIgnitionUtil.consumeIgniter(player, hand, stack);
                 server.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.85F, 1.3F);
             }
@@ -158,27 +227,59 @@ public final class FuseWireBlock extends BaseEntityBlock {
         if (!(server.getBlockEntity(pos) instanceof FuseWireBlockEntity wire)) {
             return false;
         }
-        return wire.startBurning(server, entryDir, owner);
+        return wire.startBurningFromEdge(server, entryDir, owner);
     }
 
-    private static Direction nearestHorizontalEdge(BlockPos pos, Vec3 hitLocation) {
-        double dx = hitLocation.x - (pos.getX() + 0.5);
-        double dz = hitLocation.z - (pos.getZ() + 0.5);
-        if (Math.abs(dx) < 0.08 && Math.abs(dz) < 0.08) {
-            return null;
+    public static boolean igniteAtPoint(ServerLevel server, BlockPos pos, float hitX, float hitZ, @Nullable UUID owner) {
+        BlockState state = server.getBlockState(pos);
+        if (!(state.getBlock() instanceof FuseWireBlock) || state.getValue(LIT)) {
+            return false;
         }
-        if (Math.abs(dx) >= Math.abs(dz)) {
-            return dx >= 0.0 ? Direction.EAST : Direction.WEST;
+        if (!(server.getBlockEntity(pos) instanceof FuseWireBlockEntity wire)) {
+            return false;
         }
-        return dz >= 0.0 ? Direction.SOUTH : Direction.NORTH;
+        return wire.startBurningAtPoint(server, hitX, hitZ, owner);
     }
 
-    private static BlockState updateConnections(LevelReader level, BlockPos pos, BlockState state) {
+    private static BlockState updateConnections(BlockGetter level, BlockPos pos, BlockState state) {
+        boolean openAbove = !isConductor(level, pos.above());
         return state
-                .setValue(NORTH, canConnectTo(level.getBlockState(pos.north())))
-                .setValue(SOUTH, canConnectTo(level.getBlockState(pos.south())))
-                .setValue(EAST, canConnectTo(level.getBlockState(pos.east())))
-                .setValue(WEST, canConnectTo(level.getBlockState(pos.west())));
+                .setValue(NORTH, getConnectingSide(level, pos, Direction.NORTH, openAbove))
+                .setValue(SOUTH, getConnectingSide(level, pos, Direction.SOUTH, openAbove))
+                .setValue(EAST, getConnectingSide(level, pos, Direction.EAST, openAbove))
+                .setValue(WEST, getConnectingSide(level, pos, Direction.WEST, openAbove));
+    }
+
+    public static RedstoneSide getConnectingSide(BlockGetter level, BlockPos pos, Direction dir, boolean openAbove) {
+        BlockPos sidePos = pos.relative(dir);
+        BlockState sideState = level.getBlockState(sidePos);
+        if (openAbove) {
+            boolean sturdyTop = sideState.isFaceSturdy(level, sidePos, Direction.UP) || sideState.is(Blocks.HOPPER);
+            if (sturdyTop && canConnectWireOrTargetUp(level.getBlockState(sidePos.above()))) {
+                return sideState.isFaceSturdy(level, sidePos, dir.getOpposite())
+                        ? RedstoneSide.UP : RedstoneSide.SIDE;
+            }
+        }
+        if (canConnectTo(sideState)) {
+            return RedstoneSide.SIDE;
+        }
+        if (!sideState.isRedstoneConductor(level, sidePos)
+                && canConnectWireOrTargetDown(level.getBlockState(sidePos.below()))) {
+            return RedstoneSide.SIDE;
+        }
+        return RedstoneSide.NONE;
+    }
+
+    public static boolean isConductor(BlockGetter level, BlockPos pos) {
+        return level.getBlockState(pos).isRedstoneConductor(level, pos);
+    }
+
+    private static boolean canConnectWireOrTargetUp(BlockState state) {
+        return state.getBlock() instanceof FuseWireBlock || canConnectTo(state);
+    }
+
+    private static boolean canConnectWireOrTargetDown(BlockState state) {
+        return state.getBlock() instanceof FuseWireBlock;
     }
 
     public static boolean canConnectTo(BlockState state) {
@@ -192,7 +293,7 @@ public final class FuseWireBlock extends BaseEntityBlock {
                 || block instanceof TntBlock;
     }
 
-    public static BooleanProperty propertyFor(Direction direction) {
+    public static EnumProperty<RedstoneSide> propertyFor(Direction direction) {
         return switch (direction) {
             case NORTH -> NORTH;
             case SOUTH -> SOUTH;
