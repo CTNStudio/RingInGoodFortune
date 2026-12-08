@@ -396,7 +396,6 @@ public final class FuseWireBlockEntity extends BlockEntity {
         BlockState litState = oldState.setValue(FuseWireBlock.LIT, true);
         server.setBlock(worldPosition, litState, Block.UPDATE_CLIENTS);
         setChanged();
-        server.sendBlockUpdated(worldPosition, oldState, litState, Block.UPDATE_CLIENTS);
         return true;
     }
 
