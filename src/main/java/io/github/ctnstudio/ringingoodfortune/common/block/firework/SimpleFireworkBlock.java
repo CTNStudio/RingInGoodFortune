@@ -4,7 +4,9 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.ctnstudio.ringingoodfortune.common.block.geo.GeoPropBlock;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
+import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
@@ -82,10 +84,25 @@ public class SimpleFireworkBlock extends GeoPropBlock {
                 return ItemInteractionResult.FAIL;
             }
             FuseIgnitionUtil.consumeIgniter(player, hand, stack);
-            trigger(kind, server, Vec3.atCenterOf(pos), player.getUUID());
+            if (kind == Kind.FIRECRACKER_STRING) {
+                spawnBurningString(server, Vec3.atBottomCenterOf(pos), player.getUUID());
+            } else {
+                trigger(kind, server, Vec3.atCenterOf(pos), player.getUUID());
+            }
         }
 
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    public static void spawnBurningString(ServerLevel server, Vec3 bottomCenter, UUID owner) {
+        SimpleFireworkEntity entity = new SimpleFireworkEntity(ModEntityTypes.FIRECRACKER_STRING.get(), server);
+        entity.setPos(bottomCenter.x, bottomCenter.y, bottomCenter.z);
+        entity.setOldPosAndRot();
+        if (server.addFreshEntity(entity)) {
+            entity.ignite(server, owner);
+        } else {
+            triggerFirecrackerString(server, bottomCenter.add(0.0, 0.5, 0.0), owner);
+        }
     }
 
     public static void trigger(Kind kind, ServerLevel server, Vec3 origin, UUID owner) {
@@ -128,7 +145,7 @@ public class SimpleFireworkBlock extends GeoPropBlock {
     }
 
     public enum Kind implements StringRepresentable {
-        FIRECRACKER_STRING("firecracker_string", Block.box(3.5, 0.0, 3.5, 12.5, 16.0, 12.5)),
+        FIRECRACKER_STRING("firecracker_string", Block.box(7.0, 0.0, 7.0, 9.0, 16.0, 9.0)),
         EXPLOSIVE_BAMBOO("explosive_bamboo", Block.box(4.65, 0.0, 4.65, 11.35, 12.0, 11.35));
 
         public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
