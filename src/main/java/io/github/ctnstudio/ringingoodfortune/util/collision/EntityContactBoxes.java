@@ -211,8 +211,8 @@ public final class EntityContactBoxes {
     }
 
     private static PropLayout layout(PhysicsPropEntity prop) {
-        if (prop instanceof ThrownFirecracker) {
-            return PropLayout.FIRECRACKER;
+        if (prop instanceof ThrownFirecracker thrown) {
+            return thrown.isMatchCracker() ? PropLayout.MATCH_CRACKER : PropLayout.FIRECRACKER;
         }
 
         if (prop instanceof FestivalFireworkEntity) {
@@ -231,7 +231,8 @@ public final class EntityContactBoxes {
     }
 
     private enum PropLayout {
-        FIRECRACKER(2, 4, 4, 12),
+        FIRECRACKER(6.0, 5.0, 12.0, 5.0),
+        MATCH_CRACKER(2.0, 4.0, 4.0, 10.0),
         FESTIVAL_FIREWORK(5, 6, 10, 6),
         TWO_STAGE_FIRECRACKER(5.75, 5, 11.5, 5),
         RIDEABLE_FIREWORK(7.5, 10, 15, 10);

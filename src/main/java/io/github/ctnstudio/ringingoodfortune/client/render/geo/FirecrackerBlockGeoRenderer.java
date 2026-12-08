@@ -20,6 +20,10 @@ public class FirecrackerBlockGeoRenderer extends GeoBlockRenderer<FirecrackerBlo
             ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "geo/match_cracker.geo.json");
     private static final ResourceLocation MATCH_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "textures/geo/match_cracker.png");
+    private static final ResourceLocation WATER_MODEL =
+            ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "geo/water_firecracker.geo.json");
+    private static final ResourceLocation WATER_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "textures/geo/water_firecracker.png");
 
     private final Map<FirecrackerBlockEntity, Long> lastSpark = new WeakHashMap<>();
 
@@ -39,7 +43,9 @@ public class FirecrackerBlockGeoRenderer extends GeoBlockRenderer<FirecrackerBlo
 
         long now = level.getGameTime();
         if (now % 3 == 0 && !Long.valueOf(now).equals(lastSpark.put(block, now))) {
-            FirecrackerEffects.spark(level, Vec3.atLowerCornerOf(block.getBlockPos()).add(0.5, 0.16, 0.10));
+            boolean match = block.getBlockState().is(ModBlocks.MATCH_CRACKER.get());
+            Vec3 offset = match ? new Vec3(0.5, 0.16, 0.10) : new Vec3(0.5, 15.5 / 16.0, 0.5);
+            FirecrackerEffects.spark(level, Vec3.atLowerCornerOf(block.getBlockPos()).add(offset));
         }
     }
 
@@ -50,12 +56,18 @@ public class FirecrackerBlockGeoRenderer extends GeoBlockRenderer<FirecrackerBlo
 
         @Override
         public ResourceLocation getModelResource(FirecrackerBlockEntity animatable) {
+            if (animatable.getBlockState().is(ModBlocks.WATER_FIRECRACKER.get())) {
+                return WATER_MODEL;
+            }
             return animatable.getBlockState().is(ModBlocks.MATCH_CRACKER.get())
                     ? MATCH_MODEL : super.getModelResource(animatable);
         }
 
         @Override
         public ResourceLocation getTextureResource(FirecrackerBlockEntity animatable) {
+            if (animatable.getBlockState().is(ModBlocks.WATER_FIRECRACKER.get())) {
+                return WATER_TEXTURE;
+            }
             return animatable.getBlockState().is(ModBlocks.MATCH_CRACKER.get())
                     ? MATCH_TEXTURE : super.getTextureResource(animatable);
         }

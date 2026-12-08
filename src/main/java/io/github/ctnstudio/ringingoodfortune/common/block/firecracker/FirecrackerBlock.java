@@ -53,7 +53,8 @@ public class FirecrackerBlock extends BaseEntityBlock {
                     .forGetter(block -> block.randomTickReduction)
     ).apply(instance, FirecrackerBlock::new));
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
-    private static final VoxelShape SHAPE = Block.box(6, 0, 2, 10, 4, 14);
+    private static final VoxelShape UPRIGHT_SHAPE = Block.box(5.5, 0.0, 5.5, 10.5, 12.0, 10.5);
+    private static final VoxelShape MATCH_SHAPE = Block.box(6.0, 0.0, 3.0, 10.0, 4.0, 13.0);
     private final FuseMode fuseMode;
     private final int randomTickReduction;
 
@@ -109,12 +110,12 @@ public class FirecrackerBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos position, CollisionContext context) {
-        return SHAPE;
+        return isMatchCracker() ? MATCH_SHAPE : UPRIGHT_SHAPE;
     }
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos position, CollisionContext context) {
-        return SHAPE;
+        return isMatchCracker() ? MATCH_SHAPE : UPRIGHT_SHAPE;
     }
 
     @Override

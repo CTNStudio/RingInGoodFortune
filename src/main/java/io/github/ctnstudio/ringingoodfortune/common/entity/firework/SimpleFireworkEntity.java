@@ -27,8 +27,8 @@ import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class SimpleFireworkEntity extends PhysicsPropEntity implements GeoEntity {
-    public static final AABB FIRECRACKER_STRING_BOUNDS = modelBounds(-4.4, -4.4, 4.4, 16, 4.4);
-    public static final AABB EXPLOSIVE_BAMBOO_BOUNDS = modelBounds(-3.35, -3.35, 6.5, 12, 3.35);
+    public static final AABB FIRECRACKER_STRING_BOUNDS = modelBounds(-4.5, -4.5, 4.5, 16.0, 4.5);
+    public static final AABB EXPLOSIVE_BAMBOO_BOUNDS = modelBounds(-3.35, -3.35, 3.35, 12.0, 3.35);
 
     private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
 
