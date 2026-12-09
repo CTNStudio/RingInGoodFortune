@@ -5,6 +5,7 @@ import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FuseWireBl
 import io.github.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -36,6 +37,25 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
         registerFuseWireBlocks();
 
         registerItemModels();
+        registerPlannedModels();
+    }
+
+    private void registerPlannedModels() {
+        for (var block : ModBlocks.PLANNED_BLOCKS) {
+            String path = block.getId().getPath();
+            var model = block == ModBlocks.RED_LANTERN
+                    ? models().withExistingParent("block/" + path, mcLoc("block/template_lantern"))
+                            .texture("lantern", modLoc("block/" + path))
+                    : models().getBuilder("block/" + path);
+            simpleBlock(block.get(), model);
+        }
+        for (ModItems.PlannedItem planned : ModItems.PLANNED_ITEMS) {
+            if (planned.hasTexture()) {
+                itemModels().basicItem(planned.item());
+            } else {
+                itemModels().getBuilder(BuiltInRegistries.ITEM.getKey(planned.item()).getPath());
+            }
+        }
     }
 
     private void registerExistingBlockOnly(DeferredBlock<? extends Block> block) {

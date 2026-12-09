@@ -1,14 +1,15 @@
 package io.github.ctnstudio.ringingoodfortune.data.server.loot;
 
+import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
-import java.util.List;
 import java.util.Set;
 import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
@@ -36,6 +37,7 @@ public final class ModBlockLoot extends BlockLootSubProvider {
         dropSelf(ModBlocks.FUSE.get());
         dropSelf(ModBlocks.FAST_FUSE.get());
         dropSelf(ModBlocks.STRONG_FUSE.get());
+        ModBlocks.PLANNED_BLOCKS.forEach(block -> dropSelf(block.get()));
     }
 
     private void dropFirecracker(Block block, Item item) {
@@ -57,18 +59,8 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 
     @Override
     protected Iterable<Block> getKnownBlocks() {
-        return List.of(
-                ModBlocks.FIRECRACKER.get(),
-                ModBlocks.WATER_FIRECRACKER.get(),
-                ModBlocks.MATCH_CRACKER.get(),
-                ModBlocks.FESTIVAL_FIREWORK.get(),
-                ModBlocks.TWO_STAGE_FIRECRACKER.get(),
-                ModBlocks.BIG_FIREWORK.get(),
-                ModBlocks.LIGHTER.get(),
-                ModBlocks.FIRECRACKER_STRING.get(),
-                ModBlocks.EXPLOSIVE_BAMBOO.get(),
-                ModBlocks.FUSE.get(),
-                ModBlocks.FAST_FUSE.get(),
-                ModBlocks.STRONG_FUSE.get());
+        return BuiltInRegistries.BLOCK.stream()
+                .filter(block -> BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(RingInGoodFortune.MOD_ID))
+                .toList();
     }
 }

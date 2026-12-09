@@ -35,6 +35,7 @@ import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -145,6 +146,9 @@ public class FirecrackerClientEvents {
         event.registerEntityRenderer(ModEntityTypes.RIDEABLE_FIREWORK.get(), RideableFireworkRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.FLYING_BASIN.get(), FlyingBasinRenderer::new);
         event.registerEntityRenderer(ModEntityTypes.PHYSICS_ITEM.get(), PhysicsItemRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.NIAN_BEAST.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.CAISHEN.get(), NoopRenderer::new);
+        event.registerEntityRenderer(ModEntityTypes.FESTIVAL_CHILD.get(), NoopRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.FIRECRACKER.get(), FirecrackerBlockGeoRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.GEO_PROP.get(), GeoPropBlockRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.FUSE_WIRE.get(), FuseWireBlockEntityRenderer::new);

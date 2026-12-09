@@ -8,6 +8,7 @@ import io.github.ctnstudio.ringingoodfortune.common.block.firework.FestivalFirew
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.TwoStageFirecrackerBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.geo.GeoPropBlock;
+import java.util.List;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -49,7 +50,37 @@ public final class ModBlocks {
             new FuseWireBlock(BlockBehaviour.Properties.of().noCollission().instabreak().sound(SoundType.WOOL).noOcclusion(),
                     FuseWireBlock.Tier.STRONG));
 
+    public static final DeferredBlock<Block> BIG_RED_CRACKER = planned("big_red_cracker");
+    public static final DeferredBlock<Block> RED_LANTERN = planned("red_lantern");
+    public static final DeferredBlock<Block> PAPER_CUT = planned("paper_cut");
+    public static final DeferredBlock<Block> COUPLET_UPPER = planned("couplet_upper");
+    public static final DeferredBlock<Block> COUPLET_LOWER = planned("couplet_lower");
+    public static final DeferredBlock<Block> COUPLET_BANNER = planned("couplet_banner");
+    public static final DeferredBlock<Block> FU = planned("fu");
+    public static final DeferredBlock<Block> INVERTED_FU = planned("inverted_fu");
+    public static final DeferredBlock<Block> QIN_QIONG_PRINT = planned("qin_qiong_print");
+    public static final DeferredBlock<Block> YUCHI_GONG_PRINT = planned("yuchi_gong_print");
+    public static final DeferredBlock<Block> ZHONG_KUI_PRINT = planned("zhong_kui_print");
+    public static final DeferredBlock<Block> CAISHEN_PRINT = planned("caishen_print");
+    public static final DeferredBlock<Block> WHOLE_FISH = planned("whole_fish");
+    public static final DeferredBlock<Block> POON_CHOI = planned("poon_choi");
+    public static final DeferredBlock<Block> RICE_CAKE = planned("rice_cake");
+    public static final DeferredBlock<Block> KITCHEN_GOD_ALTAR = planned("kitchen_god_altar");
+    public static final DeferredBlock<Block> CAISHEN_STATUE = planned("caishen_statue");
+    public static final DeferredBlock<Block> GUZHENG_STAND = planned("guzheng_stand");
+    public static final DeferredBlock<Block> FESTIVAL_LANTERN = planned("festival_lantern");
+
+    public static final List<DeferredBlock<Block>> PLANNED_BLOCKS = List.of(
+            BIG_RED_CRACKER, RED_LANTERN, PAPER_CUT, COUPLET_UPPER, COUPLET_LOWER, COUPLET_BANNER, FU, INVERTED_FU,
+            QIN_QIONG_PRINT, YUCHI_GONG_PRINT, ZHONG_KUI_PRINT, CAISHEN_PRINT, WHOLE_FISH, POON_CHOI, RICE_CAKE,
+            KITCHEN_GOD_ALTAR, CAISHEN_STATUE, GUZHENG_STAND, FESTIVAL_LANTERN);
+
     private ModBlocks() {}
+
+    private static DeferredBlock<Block> planned(String name) {
+        return BLOCKS.register(name,
+                () -> new Block(BlockBehaviour.Properties.of().strength(0.3F).noOcclusion()));
+    }
 
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);

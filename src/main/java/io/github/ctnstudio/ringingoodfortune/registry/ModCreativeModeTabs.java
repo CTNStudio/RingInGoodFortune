@@ -44,6 +44,7 @@ public final class ModCreativeModeTabs {
                         output.accept(ModItems.FUSE.get());
                         output.accept(ModItems.FAST_FUSE.get());
                         output.accept(ModItems.STRONG_FUSE.get());
+                        ModItems.PLANNED_ITEMS.forEach(item -> output.accept(item.item()));
                     })
                     .build());
 

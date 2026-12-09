@@ -49,6 +49,10 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(ModEntityTypes.RIDEABLE_FIREWORK.get(), "Big Firework");
         add(ModEntityTypes.FLYING_BASIN.get(), "Iron Basin");
         add(ModEntityTypes.PHYSICS_ITEM.get(), "Physics Item");
+        add(ModEntityTypes.NIAN_BEAST.get(), "Nian Beast");
+        add(ModEntityTypes.CAISHEN.get(), "Caishen");
+        add(ModEntityTypes.FESTIVAL_CHILD.get(), "Festival Child");
+        ModItems.PLANNED_ITEMS.forEach(item -> add(item.item(), item.englishName()));
         add(FlyingBasinEntity.BUCKET_NAME_KEY, "Iron Bucket");
         add(ModAdvancementProvider.titleKey("root"), "Ring in Good Fortune");
         add(ModAdvancementProvider.descriptionKey("root"), "Obtain any festive firecracker, sparkler, or firework");

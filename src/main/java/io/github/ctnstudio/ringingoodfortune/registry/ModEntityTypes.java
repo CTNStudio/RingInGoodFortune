@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.registry;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.common.entity.PlannedEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
@@ -18,7 +19,6 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModEntityTypes {
-    private static final DeferredRegister<EntityType<?>> ENTITIES =
     public static final AABB FIRECRACKER_BOUNDS = body(2.0, 6.0, 2.0);
     public static final AABB MATCH_CRACKER_BOUNDS = body(4.0, 4.0, 10.0);
     public static final AABB FESTIVAL_FIREWORK_BOUNDS = body(6.0, 10.0, 6.0);
@@ -34,6 +34,7 @@ public final class ModEntityTypes {
     public static final float BUCKET_SCALE = 0.85F;
     public static final double BUCKET_OFFSET_Z = 2.0 / 16.0;
 
+    private static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(Registries.ENTITY_TYPE, RingInGoodFortune.MOD_ID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<ThrownFirecracker>> THROWN_FIRECRACKER =
@@ -69,6 +70,12 @@ public final class ModEntityTypes {
             ENTITIES.register("physics_item", id -> EntityType.Builder.<PhysicsItemEntity>of(PhysicsItemEntity::new, MobCategory.MISC)
                     .sized(0.32F, 0.32F).clientTrackingRange(6).updateInterval(1)
                     .build(id.toString()));
+    public static final DeferredHolder<EntityType<?>, EntityType<PlannedEntity>> NIAN_BEAST =
+            registerPlanned("nian_beast", 1.4F, 1.8F);
+    public static final DeferredHolder<EntityType<?>, EntityType<PlannedEntity>> CAISHEN =
+            registerPlanned("caishen", 0.6F, 1.8F);
+    public static final DeferredHolder<EntityType<?>, EntityType<PlannedEntity>> FESTIVAL_CHILD =
+            registerPlanned("festival_child", 0.4F, 0.95F);
 
     private ModEntityTypes() {}
 
@@ -76,6 +83,12 @@ public final class ModEntityTypes {
         double halfWidth = width / 32.0;
         double halfDepth = depth / 32.0;
         return new AABB(-halfWidth, 0.0, -halfDepth, halfWidth, height / 16.0, halfDepth);
+    }
+
+    private static DeferredHolder<EntityType<?>, EntityType<PlannedEntity>> registerPlanned(
+            String name, float width, float height) {
+        return ENTITIES.register(name, id -> EntityType.Builder.<PlannedEntity>of(PlannedEntity::new, MobCategory.MISC)
+                .sized(width, height).build(id.toString()));
     }
 
     private static DeferredHolder<EntityType<?>, EntityType<SimpleFireworkEntity>> registerSimpleFirework(String name, AABB bounds) {
