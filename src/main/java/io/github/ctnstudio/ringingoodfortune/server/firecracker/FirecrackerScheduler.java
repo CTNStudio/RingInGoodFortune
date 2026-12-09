@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -20,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -32,15 +34,58 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
 
 public class FirecrackerScheduler {
+    private static final int CHAIN_MIN_DELAY_TICKS = 2;
+    private static final int CHAIN_MAX_DELAY_TICKS = 4;
     private static final Map<ServerLevel, LevelState> LEVELS = new HashMap<>();
 
     public static void queue(ServerLevel level, Runnable recheckAndConsume) {
-        onServerThread(level, () -> state(level).callbacks.add(recheckAndConsume));
+        onServerThread(level, () -> {
+            state(level).callbacks.add(recheckAndConsume);
+        });
+    }
+
+    public static int randomChainDelay(RandomSource random) {
+        return CHAIN_MIN_DELAY_TICKS + random.nextInt(CHAIN_MAX_DELAY_TICKS - CHAIN_MIN_DELAY_TICKS + 1);
+    }
+
+    public static boolean scheduleChainBlock(ServerLevel level, BlockPos pos, int delayTicks, Runnable action) {
+        BlockPos position = pos.immutable();
+        return onServerThread(level, () -> {
+            LevelState state = state(level);
+            if (!state.pendingChainBlocks.add(position)) {
+                return false;
+            }
+            state.delayedChainTasks.add(new DelayedChainTask(FuseState.now(level) + delayTicks,
+                    position, null, new ChunkPos(position), action));
+            return true;
+        });
+    }
+
+    public static boolean scheduleChainEntity(ServerLevel level, UUID entityId, int delayTicks, Runnable action) {
+        return onServerThread(level, () -> {
+            LevelState state = state(level);
+            if (!state.pendingChainEntities.add(entityId)) {
+                return false;
+            }
+            state.delayedChainTasks.add(new DelayedChainTask(FuseState.now(level) + delayTicks,
+                    null, entityId, null, action));
+            return true;
+        });
+    }
+
+    public static void scheduleChainAction(ServerLevel level, BlockPos anchorPos, int delayTicks, Runnable action) {
+        ChunkPos chunk = new ChunkPos(anchorPos);
+        onServerThread(level, () -> {
+            state(level).delayedChainTasks.add(new DelayedChainTask(FuseState.now(level) + delayTicks,
+                    null, null, chunk, action));
+        });
     }
 
     public static void watchPlaced(ServerLevel level, BlockPos pos, long deadline) {
         BlockPos position = pos.immutable();
-        onServerThread(level, () -> state(level).placedDeadlines.put(position, deadline));
+        onServerThread(level, () -> {
+            state(level).placedDeadlines.put(position, deadline);
+        });
     }
 
     public static void containerChanged(ServerLevel level, BlockPos pos, @Nullable BlockEntity blockEntity) {
@@ -60,7 +105,9 @@ public class FirecrackerScheduler {
     public static void itemJoined(ServerLevel level, ItemEntity item) {
         if (FuseStackUtil.fuse(item.getItem()) != null) {
             UUID id = item.getUUID();
-            onServerThread(level, () -> state(level).drops.add(id));
+            onServerThread(level, () -> {
+                state(level).drops.add(id);
+            });
         }
     }
 
@@ -82,6 +129,7 @@ public class FirecrackerScheduler {
         Set<UUID> consumed = new HashSet<>();
         List<Runnable> bursts = new ArrayList<>();
         List<Runnable> callbacks = new ArrayList<>();
+        List<Runnable> delayedChainActions = new ArrayList<>();
 
         for (ServerLevel level : server.getAllLevels()) {
             LevelState state = state(level);
@@ -89,6 +137,15 @@ public class FirecrackerScheduler {
             wakePlaced(level, state, now);
             callbacks.addAll(state.callbacks);
             state.callbacks.clear();
+            state.delayedChainTasks.removeIf(task -> {
+                if (task.executeAt > now) {
+                    return false;
+                }
+                state.pendingChainBlocks.remove(task.blockPos);
+                state.pendingChainEntities.remove(task.entityId);
+                delayedChainActions.add(task.action);
+                return true;
+            });
 
             for (ServerPlayer player : level.players()) {
                 consumePlayer(level, player, now, consumed, bursts);
@@ -100,6 +157,7 @@ public class FirecrackerScheduler {
 
         bursts.forEach(Runnable::run);
         callbacks.forEach(Runnable::run);
+        delayedChainActions.forEach(Runnable::run);
     }
 
     private static void wakePlaced(ServerLevel level, LevelState state, long now) {
@@ -238,6 +296,14 @@ public class FirecrackerScheduler {
         if (state != null) {
             state.containers.chunkUnloaded(chunk);
             state.placedDeadlines.keySet().removeIf(pos -> inChunk(pos, chunk));
+            state.delayedChainTasks.removeIf(task -> {
+                if (!chunk.equals(task.chunkPos)) {
+                    return false;
+                }
+                state.pendingChainBlocks.remove(task.blockPos);
+                return true;
+            });
+            state.pendingChainBlocks.removeIf(pos -> inChunk(pos, chunk));
         }
     }
 
@@ -249,6 +315,11 @@ public class FirecrackerScheduler {
         }
     }
 
+    private static boolean onServerThread(ServerLevel level, Supplier<Boolean> action) {
+        MinecraftServer server = level.getServer();
+        return server.isSameThread() ? action.get() : server.submit(action).join();
+    }
+
     private static LevelState state(ServerLevel level) {
         return LEVELS.computeIfAbsent(level, ignored -> new LevelState());
     }
@@ -258,5 +329,25 @@ public class FirecrackerScheduler {
         private final Map<BlockPos, Long> placedDeadlines = new HashMap<>();
         private final Set<UUID> drops = new HashSet<>();
         private final List<Runnable> callbacks = new ArrayList<>();
+        private final List<DelayedChainTask> delayedChainTasks = new ArrayList<>();
+        private final Set<BlockPos> pendingChainBlocks = new HashSet<>();
+        private final Set<UUID> pendingChainEntities = new HashSet<>();
+    }
+
+    private static final class DelayedChainTask {
+        private final long executeAt;
+        private final @Nullable BlockPos blockPos;
+        private final @Nullable UUID entityId;
+        private final @Nullable ChunkPos chunkPos;
+        private final Runnable action;
+
+        private DelayedChainTask(long executeAt, @Nullable BlockPos blockPos, @Nullable UUID entityId,
+                                 @Nullable ChunkPos chunkPos, Runnable action) {
+            this.executeAt = executeAt;
+            this.blockPos = blockPos;
+            this.entityId = entityId;
+            this.chunkPos = chunkPos;
+            this.action = action;
+        }
     }
 }

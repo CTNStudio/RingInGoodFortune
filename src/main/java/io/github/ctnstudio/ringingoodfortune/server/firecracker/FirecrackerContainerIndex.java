@@ -50,8 +50,6 @@ import org.jetbrains.annotations.Nullable;
 
 public class FirecrackerContainerIndex {
     private static final int MAX_PHYSICAL_ENTITIES_PER_SLOT = 6;
-    private static final float CHAIN_DETONATE_CHANCE = 0.30F;
-    private static final float CHAIN_IGNITE_THRESHOLD = 0.80F;
 
     private final Set<BlockPos> dirtyContainers = new HashSet<>();
     private final Set<ChunkPos> loadedChunks = new HashSet<>();
@@ -150,43 +148,36 @@ public class FirecrackerContainerIndex {
         BlockPos pos = container.getBlockPos();
         Vec3 center = Vec3.atCenterOf(pos);
         RandomSource random = level.getRandom();
-        boolean detonatedAny = false;
-        boolean ignitedAny = false;
+        boolean triggeredAny = false;
+        boolean[] scrambled = {false};
 
         for (int slot = 0; slot < container.getContainerSize(); slot++) {
             ItemStack stack = container.getItem(slot);
             if (stack.isEmpty() || !isExplosiveStack(stack)) {
                 continue;
             }
-            float roll = random.nextFloat();
-            if (roll >= CHAIN_IGNITE_THRESHOLD) {
-                continue;
-            }
-            int count = stack.getCount();
-            if (roll < CHAIN_DETONATE_CHANCE || !(stack.getItem() instanceof FirecrackerItem)) {
-                setContainerItem(container, slot, ItemStack.EMPTY);
-                detonateContainerExplosiveStack(level, center, stack, count, owner);
-                detonatedAny = true;
-            } else if (!stack.has(ModDataComponents.FUSE.get())) {
-                ItemStack lit = stack.copy();
-                int duration = FirecrackerItem.isMatchCracker(lit)
-                        ? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
-                int remaining = 1 + random.nextInt(duration);
-                lit.set(ModDataComponents.FUSE.get(),
-                        FuseState.ignite(level, owner, duration).withRemaining(FuseState.now(level), remaining));
-                setContainerItem(container, slot, lit);
-                ignitedAny = true;
-            }
+            ItemStack triggered = stack.copy();
+            int count = triggered.getCount();
+            setContainerItem(container, slot, ItemStack.EMPTY);
+            triggeredAny = true;
+
+            int delay = FirecrackerScheduler.randomChainDelay(random);
+            FirecrackerScheduler.scheduleChainAction(level, pos, delay, () -> {
+                detonateContainerExplosiveStack(level, center, triggered, count, owner);
+                if (!scrambled[0]) {
+                    scrambled[0] = true;
+                    if (level.hasChunkAt(pos) && !container.isRemoved() && level.getBlockEntity(pos) == container) {
+                        scrambleAndEject(level, container, pos, owner);
+                    }
+                }
+            });
         }
 
-        if (ignitedAny) {
+        if (triggeredAny) {
             container.setChanged();
             FirecrackerScheduler.containerChanged(level, pos, container);
         }
-        if (detonatedAny) {
-            scrambleAndEject(level, container, pos, owner);
-        }
-        return detonatedAny || ignitedAny;
+        return triggeredAny;
     }
 
     public static boolean isExplosiveStack(ItemStack stack) {
