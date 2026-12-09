@@ -1,10 +1,10 @@
 # 年声送福（Ring in Good Fortune）模组开发规范
 
-处理本分支任务前，先读这两份项目说明。
-
-1. [团队工具与协作速查](docs/team-tools.md) — 核对本分支工具、腾讯文档接入和策划表操作约定。
-2. [本分支 Minecraft 开发技能](.agents/skills/minecraft-mod-development/SKILL.md) — 按当前版本的官方入口、运行环境与验证要求开发。
-
 ## 强制协作约定
 
 - **腾讯文档必须优先更新**：新增或调整玩法机制、物品、方块、实体、配方或进度成就时，须优先同步更新腾讯文档项目策划表及对应副表，确保策划与开发状态保持一致。
+
+## 按需阅读
+
+- 开发、维护或排查本分支模组与资源时，读取[本分支 Minecraft 开发技能](.agents/skills/minecraft-mod-development/SKILL.md)。
+- 准备团队工具、接入腾讯文档、更新策划表或核对团队验收流程时，读取[团队工具与协作速查](docs/team-tools.md)。
