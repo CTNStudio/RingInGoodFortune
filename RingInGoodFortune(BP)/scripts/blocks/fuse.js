@@ -1,10 +1,15 @@
 import { igniteAt } from "./firecracker.js";
 import { LocationInUnloadedChunkError, LocationOutOfWorldBoundariesError, system, world } from "@minecraft/server";
 
-const FUSE = "ring_in_good_fortune:fuse";
+const FUSES = new Set([
+    "ring_in_good_fortune:fuse",
+    "ring_in_good_fortune:fast_fuse",
+    "ring_in_good_fortune:strong_fuse",
+]);
 const FIRECRACKER = "ring_in_good_fortune:firecracker";
 const TNT = "minecraft:tnt";
 const IGNITING_FUSE_PROPERTY = "ignitingfuse";
+const BURN_TICKS_BY_TYPE = new Map();
 const IGNITERS = new Set([
     "minecraft:flint_and_steel",
     "minecraft:fire_charge",
@@ -29,6 +34,10 @@ const DIRECTIONS = [
 // 同层优先，同层没得连才看上下各一格，避免贴着台阶的引线到处爬坡
 const HEIGHTS = [0, 1, -1];
 
+function isFuse(typeId) {
+    return FUSES.has(typeId);
+}
+
 function getBlockAt(dimension, location) {
     try {
         const block = dimension.getBlock(location);
@@ -52,7 +61,7 @@ function neighborAt(block, direction, heightOffset) {
 
 function connectionFor(type) {
     if (type === FIRECRACKER) return "firecracker";
-    if (type === FUSE || type === TNT) return "wire";
+    if (isFuse(type) || type === TNT) return "wire";
     return "none";
 }
 
@@ -66,8 +75,8 @@ function resolveConnection(block, direction) {
     const direct = connectionFor(same.typeId);
     if (direct !== "none") return direct;
 
-    if (neighborAt(block, direction, 1)?.typeId === FUSE) return "wire_up";
-    if (neighborAt(block, direction, -1)?.typeId === FUSE) return "wire_down";
+    if (isFuse(neighborAt(block, direction, 1)?.typeId)) return "wire_up";
+    if (isFuse(neighborAt(block, direction, -1)?.typeId)) return "wire_down";
     return "none";
 }
 
@@ -90,23 +99,30 @@ function updateNeighborConnections(block) {
         // 上下各一格的引线也会把当前格当成邻居，破/放方块后要一并刷新
         for (const heightOffset of HEIGHTS) {
             const neighbor = neighborAt(block, direction, heightOffset);
-            if (neighbor?.typeId === FUSE) updateConnections(neighbor);
+            if (neighbor && isFuse(neighbor.typeId)) updateConnections(neighbor);
         }
     }
 }
 
 system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
     blockComponentRegistry.registerCustomComponent("ring_in_good_fortune:fuse_connections", {
-        onTick({ block }) {
+        onTick({ block }, { params }) {
+            const burnTicks = Number(params?.burn_ticks);
+            if (Number.isFinite(burnTicks) && burnTicks > 0) {
+                BURN_TICKS_BY_TYPE.set(block.typeId, Math.max(1, Math.floor(burnTicks)));
+            }
             clearFireOnFuse(block);
             updateConnections(block);
+            if (block.permutation.getState("ring_in_good_fortune:fuse") === "ignite") {
+                registerIgnitingFuse(block);
+            }
         },
     });
 });
 
 world.afterEvents.playerPlaceBlock.subscribe(({ block }) => {
     const type = block.typeId;
-    if (type === FUSE) updateConnections(block);
+    if (isFuse(type)) updateConnections(block);
     if (connectionFor(type) !== "none") updateNeighborConnections(block);
 });
 
@@ -123,7 +139,7 @@ function isFire(typeId) {
 // 保证只显示引线自己的 ignite 材质和发光。
 // 未点燃的引线不做清理，免得误删玩家自己放的装饰火。
 function clearFireOnFuse(block) {
-    if (block.permutation.getState(FUSE) !== "ignite") return;
+    if (block.permutation.getState("ring_in_good_fortune:fuse") !== "ignite") return;
 
     for (const offset of FUSE_FIRE_OFFSETS) {
         const target = getBlockAt(block.dimension, {
@@ -171,11 +187,43 @@ function getDimension(id) {
     }
 }
 
+function locationMatches(entry, dimensionId, location) {
+    return entry.dimension === dimensionId
+        && entry.x === location.x
+        && entry.y === location.y
+        && entry.z === location.z;
+}
+
+// 保存每一段引线各自剩余的燃烧 tick，兼容旧版只存坐标的队列。
+function registerIgnitingFuse(block) {
+    const burnTicks = BURN_TICKS_BY_TYPE.get(block.typeId);
+    if (!burnTicks) return;
+
+    const location = block.location;
+    const entries = getIgnitingFuseLocations();
+    const existing = entries.find((entry) => locationMatches(entry, block.dimension.id, location));
+    if (Number.isFinite(existing?.remaining)) return;
+
+    const remaining = burnTicks;
+    if (existing) {
+        existing.remaining = remaining;
+    } else {
+        entries.push({
+            dimension: block.dimension.id,
+            x: location.x,
+            y: location.y,
+            z: location.z,
+            remaining,
+        });
+    }
+    world.setDynamicProperty(IGNITING_FUSE_PROPERTY, JSON.stringify(entries));
+}
+
 // 打火石/火焰弹会在引线面上直接生成原版火焰方块。用 before 事件拦下这次交互，
 // 只把引线切到 ignite 状态；视觉火焰由引线自身的材质/发光负责，火焰方块不落地。
 world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
     const block = event.block;
-    if (block.typeId !== FUSE) return;
+    if (!isFuse(block.typeId)) return;
 
     const held = event.itemStack;
     if (!held || !IGNITERS.has(held.typeId)) return;
@@ -184,7 +232,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
     event.cancel = true;
 
     // 已点燃或已烧毁的引线只拦火焰，不再重复点燃。
-    if (block.permutation.getState(FUSE) !== "initial") return;
+    if (block.permutation.getState("ring_in_good_fortune:fuse") !== "initial") return;
 
     // before 事件里不能改世界，推迟到下一 tick 点燃。
     const dimension = block.dimension;
@@ -194,18 +242,11 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
 
 function igniteFuse(dimension, location) {
     const block = getBlockAt(dimension, location);
-    if (!block || block.typeId !== FUSE) return;
-    if (block.permutation.getState(FUSE) !== "initial") return;
+    if (!block || !isFuse(block.typeId)) return;
+    if (block.permutation.getState("ring_in_good_fortune:fuse") !== "initial") return;
 
-    block.setPermutation(block.permutation.withState(FUSE, "ignite"));
-
-    const ignitingfuse = getIgnitingFuseLocations().filter((entry) =>
-        entry.dimension !== dimension.id
-        || entry.x !== location.x
-        || entry.y !== location.y
-        || entry.z !== location.z);
-    ignitingfuse.push({ dimension: dimension.id, x: location.x, y: location.y, z: location.z });
-    world.setDynamicProperty(IGNITING_FUSE_PROPERTY, JSON.stringify(ignitingfuse));
+    block.setPermutation(block.permutation.withState("ring_in_good_fortune:fuse", "ignite"));
+    registerIgnitingFuse(block);
 }
 
 // 引线烧到 TNT 时按原版方式点燃：清掉方块，换成会自行爆炸的 tnt 实体
@@ -233,55 +274,59 @@ function igniteConnectedNeighbor(dimension, block, direction, heightOffset) {
         y: block.location.y + heightOffset,
         z: block.location.z + direction.z,
     });
-    if (!neighbor) return undefined;
+    if (!neighbor) return;
 
     const { x, y, z } = neighbor.location;
 
     if (neighbor.typeId === FIRECRACKER) {
         igniteAt(dimension, { x, y, z });
-        return undefined;
+        return;
     }
 
     if (neighbor.typeId === TNT) {
         primeTnt(dimension, { x, y, z });
-        return undefined;
+        return;
     }
 
-    if (neighbor.typeId !== FUSE) return undefined;
-    if (neighbor.permutation.getState(FUSE) !== "initial") return undefined;
+    if (!isFuse(neighbor.typeId)) return;
+    if (neighbor.permutation.getState("ring_in_good_fortune:fuse") !== "initial") return;
 
-    neighbor.setPermutation(neighbor.permutation.withState(FUSE, "ignite"));
-    return { dimension: dimension.id, x, y, z };
+    neighbor.setPermutation(neighbor.permutation.withState("ring_in_good_fortune:fuse", "ignite"));
 }
 
-// 引线燃烧 20 tick 后烧毁，并把火沿着连在一起的引线往下传。
+// 每 tick 扣除各段引线自己的燃烧时间，不同速度的引线混接时仍按 JSON 配置传播。
 system.runInterval(() => {
-    if (world.getDynamicProperty(IGNITING_FUSE_PROPERTY) === undefined) return;
+    const entries = getIgnitingFuseLocations();
+    if (entries.length === 0) return;
 
-    const nextFuses = [];
-    for (const entry of getIgnitingFuseLocations()) {
+    const remainingFuses = [];
+    for (const entry of entries) {
         const dimension = getDimension(entry.dimension);
         if (!dimension) continue;
 
         const block = getBlockAt(dimension, entry);
-        if (!block || block.typeId !== FUSE) continue;
-        if (block.permutation.getState(FUSE) !== "ignite") continue;
+        if (!block || !isFuse(block.typeId)) continue;
+        if (block.permutation.getState("ring_in_good_fortune:fuse") !== "ignite") continue;
 
-        block.setPermutation(block.permutation.withState(FUSE, "off"));
+        if (!Number.isFinite(entry.remaining)) {
+            remainingFuses.push(entry);
+            continue;
+        }
+        entry.remaining -= 1;
+        if (entry.remaining > 0) {
+            remainingFuses.push(entry);
+            continue;
+        }
 
+        block.setPermutation(block.permutation.withState("ring_in_good_fortune:fuse", "off"));
         for (const direction of DIRECTIONS) {
             const state = block.permutation.getState(direction.state);
-            if (state === "none") continue;
-
-            const next = igniteConnectedNeighbor(dimension, block, direction, stepFor(state));
-            if (next) nextFuses.push(next);
+            if (state !== "none") igniteConnectedNeighbor(dimension, block, direction, stepFor(state));
         }
     }
 
-    if (nextFuses.length === 0) {
-        world.setDynamicProperty(IGNITING_FUSE_PROPERTY, undefined);
-        return;
-    }
-
-    world.setDynamicProperty(IGNITING_FUSE_PROPERTY, JSON.stringify(nextFuses));
-}, 20);
+    world.setDynamicProperty(
+        IGNITING_FUSE_PROPERTY,
+        remainingFuses.length === 0 ? undefined : JSON.stringify(remainingFuses),
+    );
+}, 1);

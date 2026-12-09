@@ -1,0 +1,18 @@
+{
+  "format_version": "1.26.20",
+  "minecraft:item": {
+    "description": {
+      "identifier": "ring_in_good_fortune:fast_fuse",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "ring_in_good_fortune:fast_fuse",
+      "minecraft:block_placer": {
+        "block": "ring_in_good_fortune:fast_fuse",
+        "replace_block_item": true
+      }
+    }
+  }
+}

@@ -79,12 +79,14 @@
       "minecraft:light_dampening": 0,
       "minecraft:tick": {
         "interval_range": [
-          10,
-          14
+          1,
+          1
         ],
         "looping": true
       },
-      "ring_in_good_fortune:fuse_connections": {},
+      "ring_in_good_fortune:fuse_connections": {
+        "burn_ticks": 20
+      },
       "minecraft:flammable": false
     },
     "permutations": [

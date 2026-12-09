@@ -8,3 +8,7 @@ tile.ring_in_good_fortune:firecracker.name=Small Firecracker
 entity.ring_in_good_fortune.primed_firecracker=Small Firecracker
 tile.ring_in_good_fortune:fuse.name=Fuse
 item.ring_in_good_fortune:fuse=Fuse
+tile.ring_in_good_fortune:fast_fuse.name=Fast Fuse
+item.ring_in_good_fortune:fast_fuse=Fast Fuse
+tile.ring_in_good_fortune:strong_fuse.name=Strong Fuse
+item.ring_in_good_fortune:strong_fuse=Strong Fuse

@@ -13,14 +13,20 @@
     "firecracker_fuse": {
       "textures": "textures/blocks/firecracker_fuse"
     },
-    "ring_in_good_fortune:fuse":{
+    "ring_in_good_fortune:fuse": {
       "textures": "textures/blocks/fuse"
     },
-    "ring_in_good_fortune:fuse_ignite":{
+    "ring_in_good_fortune:fuse_ignite": {
       "textures": "textures/blocks/fuse_ignite"
     },
-    "ring_in_good_fortune:fuse_off":{
+    "ring_in_good_fortune:fuse_off": {
       "textures": "textures/blocks/fuse_off"
+    },
+    "ring_in_good_fortune:fast_fuse": {
+      "textures": "textures/blocks/fast_fuse"
+    },
+    "ring_in_good_fortune:strong_fuse": {
+      "textures": "textures/blocks/strong_fuse"
     }
   }
 }

@@ -8,3 +8,7 @@ tile.ring_in_good_fortune:firecracker.name=小鞭炮
 entity.ring_in_good_fortune.primed_firecracker=小鞭炮
 tile.ring_in_good_fortune:fuse.name=引线
 item.ring_in_good_fortune:fuse=引线
+tile.ring_in_good_fortune:fast_fuse.name=快速引线
+item.ring_in_good_fortune:fast_fuse=快速引线
+tile.ring_in_good_fortune:strong_fuse.name=强力引线
+item.ring_in_good_fortune:strong_fuse=强力引线

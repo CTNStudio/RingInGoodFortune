@@ -13,6 +13,12 @@
     },
     "ring_in_good_fortune:fuse": {
       "textures": "textures/items/fuse"
+    },
+    "ring_in_good_fortune:fast_fuse": {
+      "textures": "textures/items/fast_fuse"
+    },
+    "ring_in_good_fortune:strong_fuse": {
+      "textures": "textures/items/strong_fuse"
     }
   }
 }
