@@ -26,6 +26,8 @@ const DIRECTIONS = [
     { x: 1, z: 0, state: "ring_in_good_fortune:east" },
     { x: -1, z: 0, state: "ring_in_good_fortune:west" },
 ];
+// 同层优先，同层没得连才看上下各一格，避免贴着台阶的引线到处爬坡
+const HEIGHTS = [0, 1, -1];
 
 function getBlockAt(dimension, location) {
     try {
@@ -39,9 +41,13 @@ function getBlockAt(dimension, location) {
     }
 }
 
-function getNeighbor(block, direction) {
+function neighborAt(block, direction, heightOffset) {
     const { x, y, z } = block.location;
-    return getBlockAt(block.dimension, { x: x + direction.x, y, z: z + direction.z });
+    return getBlockAt(block.dimension, {
+        x: x + direction.x,
+        y: y + heightOffset,
+        z: z + direction.z,
+    });
 }
 
 function connectionFor(type) {
@@ -50,15 +56,28 @@ function connectionFor(type) {
     return "none";
 }
 
+// 同层能连就直接连；同层没有可连的东西时，才接受上下各一格的引线，
+// 分别记成 wire_up / wire_down，对应几何里的竖直爬升段。
+// 返回 undefined 表示邻居区块未加载，无法确认，保持原有状态等下次 tick。
+function resolveConnection(block, direction) {
+    const same = neighborAt(block, direction, 0);
+    if (!same) return undefined;
+
+    const direct = connectionFor(same.typeId);
+    if (direct !== "none") return direct;
+
+    if (neighborAt(block, direction, 1)?.typeId === FUSE) return "wire_up";
+    if (neighborAt(block, direction, -1)?.typeId === FUSE) return "wire_down";
+    return "none";
+}
+
 function updateConnections(block) {
     const original = block.permutation;
     let permutation = original;
     for (const direction of DIRECTIONS) {
-        const neighbor = getNeighbor(block, direction);
-        // 未加载的区块无法确认是否有连接，等下次 tick 再核对。
-        if (!neighbor) continue;
+        const connection = resolveConnection(block, direction);
+        if (connection === undefined) continue;
 
-        const connection = connectionFor(neighbor.typeId);
         if (permutation.getState(direction.state) !== connection) {
             permutation = permutation.withState(direction.state, connection);
         }
@@ -68,8 +87,11 @@ function updateConnections(block) {
 
 function updateNeighborConnections(block) {
     for (const direction of DIRECTIONS) {
-        const neighbor = getNeighbor(block, direction);
-        if (neighbor?.typeId === FUSE) updateConnections(neighbor);
+        // 上下各一格的引线也会把当前格当成邻居，破/放方块后要一并刷新
+        for (const heightOffset of HEIGHTS) {
+            const neighbor = neighborAt(block, direction, heightOffset);
+            if (neighbor?.typeId === FUSE) updateConnections(neighbor);
+        }
     }
 }
 
@@ -197,11 +219,18 @@ function primeTnt(dimension, location) {
     dimension.playSound("random.fuse", center);
 }
 
+// 状态值决定这一路要跨几层：wire_up 连上一格，wire_down 连下一格
+function stepFor(state) {
+    if (state === "wire_up") return 1;
+    if (state === "wire_down") return -1;
+    return 0;
+}
+
 // 火烧完一段引线后，往四个方向继续传：接引线就点亮，接鞭炮就点燃，接 TNT 就引爆。
-function igniteConnectedNeighbor(dimension, block, direction) {
+function igniteConnectedNeighbor(dimension, block, direction, heightOffset) {
     const neighbor = getBlockAt(dimension, {
         x: block.location.x + direction.x,
-        y: block.location.y,
+        y: block.location.y + heightOffset,
         z: block.location.z + direction.z,
     });
     if (!neighbor) return undefined;
@@ -241,7 +270,10 @@ system.runInterval(() => {
         block.setPermutation(block.permutation.withState(FUSE, "off"));
 
         for (const direction of DIRECTIONS) {
-            const next = igniteConnectedNeighbor(dimension, block, direction);
+            const state = block.permutation.getState(direction.state);
+            if (state === "none") continue;
+
+            const next = igniteConnectedNeighbor(dimension, block, direction, stepFor(state));
             if (next) nextFuses.push(next);
         }
     }

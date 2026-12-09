@@ -12,21 +12,29 @@
         "ring_in_good_fortune:north": [
           "none",
           "wire",
+          "wire_up",
+          "wire_down",
           "firecracker"
         ],
         "ring_in_good_fortune:south": [
           "none",
           "wire",
+          "wire_up",
+          "wire_down",
           "firecracker"
         ],
         "ring_in_good_fortune:east": [
           "none",
           "wire",
+          "wire_up",
+          "wire_down",
           "firecracker"
         ],
         "ring_in_good_fortune:west": [
           "none",
           "wire",
+          "wire_up",
+          "wire_down",
           "firecracker"
         ]
       }
@@ -42,7 +50,11 @@
           "east": "q.block_state('ring_in_good_fortune:east') != 'none'",
           "east_tip": "q.block_state('ring_in_good_fortune:east') == 'firecracker'",
           "west": "q.block_state('ring_in_good_fortune:west') != 'none'",
-          "west_tip": "q.block_state('ring_in_good_fortune:west') == 'firecracker'"
+          "west_tip": "q.block_state('ring_in_good_fortune:west') == 'firecracker'",
+          "north_up": "q.block_state('ring_in_good_fortune:north') == 'wire_up'",
+          "south_up": "q.block_state('ring_in_good_fortune:south') == 'wire_up'",
+          "east_up": "q.block_state('ring_in_good_fortune:east') == 'wire_up'",
+          "west_up": "q.block_state('ring_in_good_fortune:west') == 'wire_up'"
         }
       },
       "minecraft:material_instances": {
