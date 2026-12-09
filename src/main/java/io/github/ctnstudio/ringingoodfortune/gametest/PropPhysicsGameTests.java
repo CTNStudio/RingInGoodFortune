@@ -21,8 +21,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class PropPhysicsGameTests {
     private static final String EMPTY_TEMPLATE = "bastion/mobs/empty";
     private static final String BATCH = "ring_in_good_fortune_prop_physics";
-    private static final double BAMBOO_HEIGHT = SimpleFireworkEntity.EXPLOSIVE_BAMBOO_BOUNDS.getYsize();
-    private static final double BAMBOO_RADIUS = SimpleFireworkEntity.EXPLOSIVE_BAMBOO_BOUNDS.getXsize() * 0.5;
+    private static final double BAMBOO_HEIGHT = ModEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS.getYsize();
+    private static final double BAMBOO_RADIUS = ModEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS.getXsize() * 0.5;
     private static final int LONG_CHAIN_SIZE = 8;
     private static final double ROPE_LENGTH = 0.06;
     private static final double JOINT_LENGTH_TOLERANCE = 0.02;

@@ -51,9 +51,6 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
     private static final long UNSET_CHAIN_TRIGGER_TICK = Long.MIN_VALUE;
     private static final String CHAIN_TRIGGER_TICK_TAG = "ChainTriggerTick";
 
-    public static final AABB FIRECRACKER_STRING_BOUNDS = modelBounds(-1.0, -1.0, 1.0, 16.0, 1.0);
-    public static final AABB EXPLOSIVE_BAMBOO_BOUNDS = modelBounds(-3.35, -3.35, 3.35, 12.0, 3.35);
-
     private static final EntityDataAccessor<Boolean> BURNING = SynchedEntityData.defineId(
             SimpleFireworkEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> POPPED_COUNT = SynchedEntityData.defineId(
@@ -95,7 +92,8 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
     }
 
     public AABB localContactBounds() {
-        return kind() == Kind.FIRECRACKER_STRING ? FIRECRACKER_STRING_BOUNDS : EXPLOSIVE_BAMBOO_BOUNDS;
+        return kind() == Kind.FIRECRACKER_STRING
+                ? ModEntityTypes.FIRECRACKER_STRING_BOUNDS : ModEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS;
     }
 
     public double modelHeight() {
@@ -281,7 +279,4 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
         return animatableCache;
     }
 
-    private static AABB modelBounds(double minX, double minZ, double maxX, double maxY, double maxZ) {
-        return new AABB(minX / 16.0, 0.0, minZ / 16.0, maxX / 16.0, maxY / 16.0, maxZ / 16.0);
-    }
 }

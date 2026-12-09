@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.client.render.geo;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.model.GeoModel;
@@ -15,8 +16,8 @@ public class SimpleGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
 
     public SimpleGeoModel(String modelName) {
         this(
-                ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "geo/" + modelName + ".geo.json"),
-                ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "textures/geo/" + modelName + ".png"),
+                ModGeoResources.model(modelName),
+                ModGeoResources.texture(modelName),
                 EMPTY_ANIMATION
         );
     }

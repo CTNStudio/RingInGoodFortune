@@ -9,6 +9,7 @@ import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEn
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
+import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.world.entity.Entity;
@@ -41,20 +42,13 @@ public final class EntityContactBoxes {
         if (entity instanceof FlyingBasinEntity basin) {
             return basinBox(basin, position, partialTick, true);
         }
-        if (entity instanceof SimpleFireworkEntity firework) {
-            AABB local = firework.localContactBounds();
-            Quaternionf rotation = rotation(firework, partialTick);
-            Vec3 center = transformPosition(local.getCenter(), position, pivotY(firework), rotation);
-            Vec3 halfExtents = new Vec3(local.getXsize(), local.getYsize(), local.getZsize()).scale(0.5);
-            return orientedBox(center, halfExtents, rotation);
-        }
         if (entity instanceof PhysicsPropEntity prop) {
-            PropLayout layout = layout(prop);
-            if (layout != null) {
+            AABB local = bodyBounds(prop);
+            if (local != null) {
                 Quaternionf rotation = rotation(prop, partialTick);
-                Vec3 localCenter = new Vec3(0.0, layout.halfExtents.y, 0.0);
-                Vec3 center = transformPosition(localCenter, position, layout.pivotY, rotation);
-                return orientedBox(center, layout.halfExtents, rotation);
+                Vec3 halfExtents = new Vec3(local.getXsize(), local.getYsize(), local.getZsize()).scale(0.5);
+                Vec3 center = position.add(0.0, halfExtents.y, 0.0);
+                return orientedBox(center, halfExtents, rotation);
             }
         }
 
@@ -75,27 +69,24 @@ public final class EntityContactBoxes {
         if (prop instanceof FlyingBasinEntity basin) {
             return basinHeight(basin) * basinScale(basin) * MODEL_UNIT * 0.5;
         }
-        if (prop instanceof SimpleFireworkEntity firework) {
-            return firework.modelHeight() * 0.5;
-        }
-        PropLayout layout = layout(prop);
-        return layout == null ? prop.getBbHeight() * 0.5 : layout.pivotY;
+        AABB local = bodyBounds(prop);
+        return local == null ? prop.getBbHeight() * 0.5 : local.getYsize() * 0.5;
     }
 
     public static float basinScale(FlyingBasinEntity basin) {
-        return basin.isBucket() ? 0.85F : 1.0F;
+        return basin.isBucket() ? ModEntityTypes.BUCKET_SCALE : 1.0F;
     }
 
     public static double basinOffsetZ(FlyingBasinEntity basin) {
-        return basin.isBucket() ? 2.0 * MODEL_UNIT : 0.0;
+        return basin.isBucket() ? ModEntityTypes.BUCKET_OFFSET_Z : 0.0;
     }
 
     private static double basinHeight(FlyingBasinEntity basin) {
-        return basin.isBucket() ? 11.0 : 6.0;
+        return basin.isBucket() ? ModEntityTypes.BUCKET_HEIGHT : ModEntityTypes.BASIN_HEIGHT;
     }
 
     private static double basinWidth(FlyingBasinEntity basin) {
-        return basin.isBucket() ? 10.0 : 12.0;
+        return basin.isBucket() ? ModEntityTypes.BUCKET_WIDTH : ModEntityTypes.BASIN_WIDTH;
     }
 
     public static Vec3 localBodyCenter(FlyingBasinEntity basin) {
@@ -218,45 +209,17 @@ public final class EntityContactBoxes {
         return new Vec3(entity.xo, entity.yo, entity.zo).lerp(entity.position(), partialTick);
     }
 
-    private static PropLayout layout(PhysicsPropEntity prop) {
-        if (prop instanceof ThrownFirecracker thrown) {
-            return thrown.isMatchCracker() ? PropLayout.MATCH_CRACKER : PropLayout.FIRECRACKER;
-        }
-
-        if (prop instanceof FestivalFireworkEntity) {
-            return PropLayout.FESTIVAL_FIREWORK;
-        }
-
-        if (prop instanceof TwoStageFirecrackerEntity) {
-            return PropLayout.TWO_STAGE_FIRECRACKER;
-        }
-
-        if (prop instanceof RideableFireworkEntity) {
-            return PropLayout.RIDEABLE_FIREWORK;
-        }
-
-        if (prop instanceof PhysicsItemEntity) {
-            return PropLayout.PHYSICS_ITEM;
-        }
-
-        return null;
-    }
-
-    private enum PropLayout {
-        FIRECRACKER(6.0, 5.0, 12.0, 5.0),
-        MATCH_CRACKER(2.0, 4.0, 4.0, 10.0),
-        FESTIVAL_FIREWORK(5, 6, 10, 6),
-        TWO_STAGE_FIRECRACKER(5.75, 5, 11.5, 5),
-        RIDEABLE_FIREWORK(7.5, 10, 15, 10),
-        PHYSICS_ITEM(2.5, 5.0, 5.0, 5.0);
-
-        private final double pivotY;
-        private final Vec3 halfExtents;
-
-        PropLayout(double pivot, double width, double height, double depth) {
-            this.pivotY = pivot * MODEL_UNIT;
-            this.halfExtents = new Vec3(width, height, depth).scale(MODEL_UNIT * 0.5);
-        }
+    private static AABB bodyBounds(PhysicsPropEntity prop) {
+        return switch (prop) {
+            case ThrownFirecracker thrown -> thrown.isMatchCracker()
+                    ? ModEntityTypes.MATCH_CRACKER_BOUNDS : ModEntityTypes.FIRECRACKER_BOUNDS;
+            case SimpleFireworkEntity firework -> firework.localContactBounds();
+            case FestivalFireworkEntity ignored -> ModEntityTypes.FESTIVAL_FIREWORK_BOUNDS;
+            case TwoStageFirecrackerEntity ignored -> ModEntityTypes.TWO_STAGE_FIRECRACKER_BOUNDS;
+            case RideableFireworkEntity ignored -> ModEntityTypes.RIDEABLE_FIREWORK_BOUNDS;
+            case PhysicsItemEntity ignored -> ModEntityTypes.PHYSICS_ITEM_BOUNDS;
+            default -> null;
+        };
     }
 
     private static OrientedBox orientedBox(Vec3 center, Vec3 halfExtents, Quaternionf rotation) {

@@ -7,6 +7,7 @@ import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
@@ -53,7 +55,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
                     .forGetter(block -> block.randomTickReduction)
     ).apply(instance, FirecrackerBlock::new));
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
-    private static final VoxelShape UPRIGHT_SHAPE = Block.box(5.5, 0.0, 5.5, 10.5, 12.0, 10.5);
+    private static final VoxelShape UPRIGHT_SHAPE = Shapes.create(ModEntityTypes.FIRECRACKER_BOUNDS.move(0.5, 0.0, 0.5));
     private static final VoxelShape MATCH_SHAPE = Block.box(6.0, 0.0, 3.0, 10.0, 4.0, 13.0);
     private final FuseMode fuseMode;
     private final int randomTickReduction;

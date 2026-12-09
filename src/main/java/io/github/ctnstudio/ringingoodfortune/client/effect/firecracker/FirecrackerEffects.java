@@ -6,6 +6,7 @@ import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerIte
 import io.github.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
 import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import io.github.ctnstudio.ringingoodfortune.util.client.particle.HandParticlePositionUtil;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import net.minecraft.core.BlockPos;
@@ -28,7 +29,7 @@ import org.mesdag.particlestorm.particle.MolangParticleEngine;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
 
 public class FirecrackerEffects {
-    private static final Vec3 UPRIGHT_FUSE_TIP = new Vec3(0.0, 15.5 / 16.0, 0.0);
+    private static final Vec3 UPRIGHT_FUSE_TIP = new Vec3(0.0, ModEntityTypes.FIRECRACKER_BOUNDS.maxY, 0.0);
     private static final Vec3 MATCH_FUSE_TIP = new Vec3(0.0, 2.0 / 16.0, -7.5 / 16.0);
 
     public static void burst(Level level, Vec3 pos) {

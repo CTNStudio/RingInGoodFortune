@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.data.client.model;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FuseWireBlock;
+import io.github.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import net.minecraft.data.PackOutput;
@@ -45,7 +46,7 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
     private void registerGeoPropBlock(DeferredBlock<? extends Block> block) {
         String path = block.getId().getPath();
         var model = models().getBuilder("block/" + path)
-                .texture("particle", modLoc("geo/" + path));
+                .texture("particle", ModGeoResources.textureSprite(block.getId()));
         simpleBlock(block.get(), model);
     }
 
