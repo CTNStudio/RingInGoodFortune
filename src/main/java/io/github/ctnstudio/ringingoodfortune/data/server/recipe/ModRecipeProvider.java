@@ -24,6 +24,8 @@ public final class ModRecipeProvider extends RecipeProvider {
 
     @Override
     protected void buildRecipes(RecipeOutput recipeOutput) {
+        buildFestivalPrepRecipes(recipeOutput);
+
         ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.FIRECRACKER.get())
                 .requires(Items.PAPER)
                 .requires(Items.RED_DYE)
@@ -152,5 +154,33 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "unwaxing").toString());
         SpecialRecipeBuilder.special(FireworkInheritanceRecipe::new)
                 .save(recipeOutput, ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "firework_inheritance").toString());
+    }
+
+    private void buildFestivalPrepRecipes(RecipeOutput output) {
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, ModItems.LABA_PORRIDGE.get())
+                .requires(Items.WHEAT)
+                .requires(Items.BEETROOT)
+                .requires(Items.BOWL)
+                .unlockedBy("has_bowl", has(Items.BOWL))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, ModItems.LABA_GARLIC.get())
+                .requires(Items.ALLIUM)
+                .requires(Items.SUGAR)
+                .requires(Items.GLASS_BOTTLE)
+                .unlockedBy("has_allium", has(Items.ALLIUM))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.KITCHEN_GOD_CANDY.get())
+                .requires(Items.WHEAT)
+                .requires(Items.SUGAR)
+                .unlockedBy("has_sugar", has(Items.SUGAR))
+                .save(output);
+
+        ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ModItems.FESTIVAL_GUIDE.get())
+                .requires(Items.BOOK)
+                .requires(Items.RED_DYE)
+                .unlockedBy("has_book", has(Items.BOOK))
+                .save(output);
     }
 }

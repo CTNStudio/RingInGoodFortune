@@ -124,6 +124,10 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
         itemModels().basicItem(ModItems.FUSE.get());
         itemModels().basicItem(ModItems.FAST_FUSE.get());
         itemModels().basicItem(ModItems.STRONG_FUSE.get());
+        itemModels().basicItem(ModItems.FESTIVAL_GUIDE.get());
+        itemModels().basicItem(ModItems.LABA_PORRIDGE.get());
+        itemModels().basicItem(ModItems.KITCHEN_GOD_CANDY.get());
+        itemModels().getBuilder(ModItems.LABA_GARLIC.getId().getPath());
 
         var sparklerLit = itemModels().withExistingParent("sparkler_lit", mcLoc("item/generated"))
                 .texture("layer0", modLoc("item/sparkler_lit"));

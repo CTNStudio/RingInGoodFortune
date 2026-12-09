@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.data.server.advancement;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.advancement.SimpleEventTrigger;
+import io.github.ctnstudio.ringingoodfortune.common.gameplay.festival.FestivalProgress;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
 import java.util.List;
@@ -11,7 +12,9 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementType;
+import net.minecraft.advancements.critereon.ConsumeItemTrigger;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
+import net.minecraft.advancements.critereon.RecipeCraftedTrigger;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.network.chat.Component;
@@ -61,7 +64,13 @@ public final class ModAdvancementProvider extends AdvancementProvider {
                             InventoryChangeTrigger.TriggerInstance.hasItems(ModItems.FESTIVAL_FIREWORK.get()))
                     .addCriterion("has_big_firework",
                             InventoryChangeTrigger.TriggerInstance.hasItems(ModItems.BIG_FIREWORK.get()))
+                    .addCriterion("has_laba_porridge",
+                            InventoryChangeTrigger.TriggerInstance.hasItems(ModItems.LABA_PORRIDGE.get()))
+                    .addCriterion("has_laba_garlic",
+                            InventoryChangeTrigger.TriggerInstance.hasItems(ModItems.LABA_GARLIC.get()))
                     .save(saver, id("root"), existingFiles);
+
+            generateFestivalPrep(root, saver, existingFiles);
 
             Advancement.Builder.advancement()
                     .parent(root)
@@ -165,6 +174,41 @@ public final class ModAdvancementProvider extends AdvancementProvider {
                     .addCriterion("basin_head",
                             SimpleEventTrigger.createCriterion(ModCriteriaTriggers.BASIN_HEAD.get()))
                     .save(saver, id("basin_head"), existingFiles);
+        }
+
+        private static void generateFestivalPrep(AdvancementHolder root, Consumer<AdvancementHolder> saver,
+                                                 ExistingFileHelper existingFiles) {
+            String prep = FestivalProgress.LABA_PREP.getPath();
+            String blessing = FestivalProgress.KITCHEN_GOD_BLESSING.getPath();
+            String craftedPorridge = "crafted_porridge";
+            String atePorridge = "ate_porridge";
+            String craftedGarlic = "crafted_garlic";
+            String ateGarlic = "ate_garlic";
+
+            AdvancementHolder labaPrep = Advancement.Builder.advancement()
+                    .parent(root)
+                    .display(ModItems.LABA_PORRIDGE.get(), Component.translatable(titleKey(prep)),
+                            Component.translatable(descriptionKey(prep)), null, AdvancementType.TASK, true, true, false)
+                    .addCriterion(craftedPorridge,
+                            RecipeCraftedTrigger.TriggerInstance.craftedItem(ModItems.LABA_PORRIDGE.getId()))
+                    .addCriterion(atePorridge, ConsumeItemTrigger.TriggerInstance.usedItem(ModItems.LABA_PORRIDGE.get()))
+                    .addCriterion(craftedGarlic,
+                            RecipeCraftedTrigger.TriggerInstance.craftedItem(ModItems.LABA_GARLIC.getId()))
+                    .addCriterion(ateGarlic, ConsumeItemTrigger.TriggerInstance.usedItem(ModItems.LABA_GARLIC.get()))
+                    .requirements(new AdvancementRequirements(List.of(
+                            List.of(craftedPorridge, craftedGarlic),
+                            List.of(craftedPorridge, ateGarlic),
+                            List.of(atePorridge, craftedGarlic),
+                            List.of(atePorridge, ateGarlic))))
+                    .save(saver, FestivalProgress.LABA_PREP, existingFiles);
+
+            Advancement.Builder.advancement()
+                    .parent(labaPrep)
+                    .display(ModItems.KITCHEN_GOD_CANDY.get(), Component.translatable(titleKey(blessing)),
+                            Component.translatable(descriptionKey(blessing)), null, AdvancementType.GOAL, true, true, false)
+                    .addCriterion("offered_candy",
+                            SimpleEventTrigger.createCriterion(ModCriteriaTriggers.KITCHEN_GOD_OFFERING.get()))
+                    .save(saver, FestivalProgress.KITCHEN_GOD_BLESSING, existingFiles);
         }
 
         private static ResourceLocation id(String name) {

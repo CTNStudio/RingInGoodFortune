@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.registry;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
+import io.github.ctnstudio.ringingoodfortune.common.item.festival.FestivalGuideItem;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerPropItem;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.IronBasinItem;
@@ -9,8 +10,10 @@ import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.LighterItem
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SnapCrackerItem;
 import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import java.util.List;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -41,15 +44,22 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> FAST_FUSE = registerPlainBlockItem(ModBlocks.FAST_FUSE);
     public static final DeferredItem<BlockItem> STRONG_FUSE = registerPlainBlockItem(ModBlocks.STRONG_FUSE);
 
+    public static final DeferredItem<FestivalGuideItem> FESTIVAL_GUIDE =
+            ITEMS.register("festival_guide", () -> new FestivalGuideItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> LABA_PORRIDGE = ITEMS.register("laba_porridge", () -> new Item(
+            new Item.Properties().stacksTo(16).food(new FoodProperties.Builder()
+                    .nutrition(6).saturationModifier(0.6F).alwaysEdible().usingConvertsTo(Items.BOWL).build())));
+    public static final DeferredItem<Item> LABA_GARLIC = ITEMS.register("laba_garlic", () -> new Item(
+            new Item.Properties().stacksTo(16).food(new FoodProperties.Builder()
+                    .nutrition(3).saturationModifier(0.3F).alwaysEdible().usingConvertsTo(Items.GLASS_BOTTLE).build())));
+    public static final DeferredItem<Item> KITCHEN_GOD_CANDY =
+            ITEMS.register("kitchen_god_candy", () -> new Item(new Item.Properties()));
+
     public static final List<PlannedItem> PLANNED_ITEMS = List.of(
             planned("red_paper", "红纸", "Red Paper", true),
             planned("writing_brush", "毛笔", "Writing Brush", true),
             planned("guzheng", "古筝", "Guzheng", false),
             planned("sheet_music", "乐谱", "Sheet Music", true),
-            planned("festival_guide", "年俗指南", "Festival Guide", true),
-            planned("laba_porridge", "腊八粥", "Laba Porridge", false),
-            planned("laba_garlic", "腊八蒜", "Laba Garlic", false),
-            planned("kitchen_god_candy", "糖瓜", "Kitchen God Candy", false),
             planned("dumpling", "饺子", "Dumpling", false),
             planned("candy", "糖果", "Candy", false),
             planned("red_date", "红枣", "Red Date", false),

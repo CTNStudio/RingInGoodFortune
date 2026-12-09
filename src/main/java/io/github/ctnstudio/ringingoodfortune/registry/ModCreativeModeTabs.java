@@ -44,6 +44,10 @@ public final class ModCreativeModeTabs {
                         output.accept(ModItems.FUSE.get());
                         output.accept(ModItems.FAST_FUSE.get());
                         output.accept(ModItems.STRONG_FUSE.get());
+                        output.accept(ModItems.FESTIVAL_GUIDE.get());
+                        output.accept(ModItems.LABA_PORRIDGE.get());
+                        output.accept(ModItems.LABA_GARLIC.get());
+                        output.accept(ModItems.KITCHEN_GOD_CANDY.get());
                         ModItems.PLANNED_ITEMS.forEach(item -> output.accept(item.item()));
                     })
                     .build());

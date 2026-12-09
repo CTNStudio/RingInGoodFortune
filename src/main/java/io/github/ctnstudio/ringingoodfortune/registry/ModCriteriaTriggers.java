@@ -26,6 +26,8 @@ public final class ModCriteriaTriggers {
             TRIGGERS.register("sky_rider", SimpleEventTrigger::new);
     public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> BASIN_HEAD =
             TRIGGERS.register("basin_head", SimpleEventTrigger::new);
+    public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> KITCHEN_GOD_OFFERING =
+            TRIGGERS.register("kitchen_god_offering", SimpleEventTrigger::new);
 
     private ModCriteriaTriggers() {}
 
