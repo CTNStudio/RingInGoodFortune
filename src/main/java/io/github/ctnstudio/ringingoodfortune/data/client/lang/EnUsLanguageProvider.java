@@ -72,5 +72,17 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(CreativeTabLayout.ALL_TITLE_KEY, "All");
         add(CreativeTabLayout.OTHER_TITLE_KEY, "Other");
         add(CreativeTabLayout.SELECT_CATEGORY_KEY, "Select Category");
+        add("creative.ring_in_good_fortune.filter.firecrackers", "Firecrackers");
+        add("creative.ring_in_good_fortune.filter.fireworks", "Fireworks");
+        add("creative.ring_in_good_fortune.filter.waxable", "Waxable");
+        add("creative.ring_in_good_fortune.filter.unwaxable", "Unwaxable");
+        add("creative.ring_in_good_fortune.filter.firecrackers.short", "Cr");
+        add("creative.ring_in_good_fortune.filter.fireworks.short", "Fw");
+        add("creative.ring_in_good_fortune.filter.waxable.short", "Wax");
+        add("creative.ring_in_good_fortune.filter.unwaxable.short", "Off");
+        add("creative.ring_in_good_fortune.filter.previous_page", "Previous filters");
+        add("creative.ring_in_good_fortune.filter.next_page", "Next filters");
+        add("creative.ring_in_good_fortune.filter.previous_items", "Previous items");
+        add("creative.ring_in_good_fortune.filter.next_items", "Next items");
     }
 }

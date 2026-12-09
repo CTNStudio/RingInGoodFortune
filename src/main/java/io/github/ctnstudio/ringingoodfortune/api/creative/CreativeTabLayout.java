@@ -30,10 +30,12 @@ public final class CreativeTabLayout {
 
     private final List<Category> categories;
     private final List<Group> groups;
+    private final List<Filter> filters;
 
-    private CreativeTabLayout(List<Category> categories, List<Group> groups) {
+    private CreativeTabLayout(List<Category> categories, List<Group> groups, List<Filter> filters) {
         this.categories = List.copyOf(categories);
         this.groups = groups.stream().sorted(Comparator.comparingInt(Group::priority)).toList();
+        this.filters = List.copyOf(filters);
     }
 
     public static Builder builder() {
@@ -56,6 +58,10 @@ public final class CreativeTabLayout {
 
     public List<Group> groups() {
         return groups;
+    }
+
+    public List<Filter> filters() {
+        return filters;
     }
 
     public static Predicate<ItemStack> item(Holder<Item> item) {
@@ -85,6 +91,7 @@ public final class CreativeTabLayout {
     public static final class Builder {
         private final List<Category> categories = new ArrayList<>();
         private final List<Group> groups = new ArrayList<>();
+        private final List<Filter> filters = new ArrayList<>();
         private final HashSet<ResourceLocation> categoryIds = new HashSet<>();
         private final HashSet<ResourceLocation> groupIds = new HashSet<>();
 
@@ -114,8 +121,37 @@ public final class CreativeTabLayout {
             return this;
         }
 
+        public Builder filter(Component label, Component title, Predicate<ItemStack> matcher) {
+            filters.add(new Filter(label, title, matcher));
+            return this;
+        }
+
         public CreativeTabLayout build() {
-            return new CreativeTabLayout(categories, groups);
+            return new CreativeTabLayout(categories, groups, filters);
+        }
+    }
+
+    public static final class Filter {
+        private final Component label;
+        private final Component title;
+        private final Predicate<ItemStack> matcher;
+
+        private Filter(Component label, Component title, Predicate<ItemStack> matcher) {
+            this.label = label.copy();
+            this.title = title.copy();
+            this.matcher = matcher;
+        }
+
+        public Component label() {
+            return label.copy();
+        }
+
+        public Component title() {
+            return title.copy();
+        }
+
+        public boolean matches(ItemStack stack) {
+            return matcher.test(stack);
         }
     }
 

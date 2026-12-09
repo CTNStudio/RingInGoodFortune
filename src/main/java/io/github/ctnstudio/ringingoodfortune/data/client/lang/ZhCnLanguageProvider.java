@@ -72,5 +72,17 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
         add(CreativeTabLayout.ALL_TITLE_KEY, "全部");
         add(CreativeTabLayout.OTHER_TITLE_KEY, "其他");
         add(CreativeTabLayout.SELECT_CATEGORY_KEY, "选择分类");
+        add("creative.ring_in_good_fortune.filter.firecrackers", "鞭炮");
+        add("creative.ring_in_good_fortune.filter.fireworks", "烟花");
+        add("creative.ring_in_good_fortune.filter.waxable", "可上蜡");
+        add("creative.ring_in_good_fortune.filter.unwaxable", "可去蜡");
+        add("creative.ring_in_good_fortune.filter.firecrackers.short", "鞭");
+        add("creative.ring_in_good_fortune.filter.fireworks.short", "烟");
+        add("creative.ring_in_good_fortune.filter.waxable.short", "蜡");
+        add("creative.ring_in_good_fortune.filter.unwaxable.short", "除");
+        add("creative.ring_in_good_fortune.filter.previous_page", "上一组筛选");
+        add("creative.ring_in_good_fortune.filter.next_page", "下一组筛选");
+        add("creative.ring_in_good_fortune.filter.previous_items", "上一页物品");
+        add("creative.ring_in_good_fortune.filter.next_items", "下一页物品");
     }
 }

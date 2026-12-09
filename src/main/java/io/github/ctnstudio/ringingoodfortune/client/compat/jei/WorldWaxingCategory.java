@@ -25,9 +25,11 @@ public final class WorldWaxingCategory extends AbstractRecipeCategory<WorldWaxin
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, WorldWaxingRecipe recipe, IFocusGroup focuses) {
-        builder.addInputSlot(16, 6).setStandardSlotBackground().addItemStack(recipe.target());
+        var targetSlot = builder.addInputSlot(16, 6).setStandardSlotBackground().addItemStacks(recipe.targets());
         builder.addInputSlot(58, 6).setStandardSlotBackground().addIngredients(recipe.tool());
-        builder.addOutputSlot(116, 6).setOutputSlotBackground().addItemStack(recipe.result());
+        var resultSlot = builder.addOutputSlot(116, 6).setOutputSlotBackground()
+                .addItemStacks(recipe.resultItems());
+        builder.createFocusLink(targetSlot, resultSlot);
     }
 
     @Override
@@ -35,6 +37,6 @@ public final class WorldWaxingCategory extends AbstractRecipeCategory<WorldWaxin
         builder.addRecipePlusSign().setPosition(39, 8);
         builder.addRecipeArrow().setPosition(83, 6);
         builder.addText(Component.translatable(recipe.hintKey()), getWidth() - 8, 18)
-                .setPosition(4, 29).setLineSpacing(0).setColor(0xFF555555);
+                .setPosition(4, 24).setLineSpacing(0).setColor(0xFF555555);
     }
 }

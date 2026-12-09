@@ -23,9 +23,8 @@ public class CreativeInventoryEvents {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.execute(() -> {
             if (minecraft.screen instanceof CreativeTabScreenState.Access access) {
-                int firstRow = access.ringInGoodFortune$firstRow();
                 if (access.ringInGoodFortune$creativeState().refreshAfterTagUpdate()) {
-                    access.ringInGoodFortune$showLayout(firstRow);
+                    access.ringInGoodFortune$showLayout();
                 }
             }
         });
@@ -46,11 +45,13 @@ public class CreativeInventoryEvents {
             return;
         }
 
-        var banner = CreativeTabScreenRenderer.bannerAt(screen, access, event.getMouseX(), event.getMouseY());
-        boolean actionable = banner != null
-                || CreativeTabScreenRenderer.overCategory(screen, access, event.getMouseX(), event.getMouseY());
-        if (actionable || CreativeTabScreenRenderer.paddingAt(screen, access, event.getMouseX(), event.getMouseY())) {
-            access.ringInGoodFortune$creativeState().press(event.getButton(), actionable, banner == null ? null : banner.id());
+        if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT || !screen.getMenu().getCarried().isEmpty()) {
+            return;
+        }
+        var state = access.ringInGoodFortune$creativeState();
+        int control = CreativeTabScreenRenderer.controlAt(screen, state, event.getMouseX(), event.getMouseY());
+        if (control >= 0) {
+            state.press(control);
             event.setCanceled(true);
         }
     }
@@ -58,7 +59,8 @@ public class CreativeInventoryEvents {
     @SubscribeEvent
     public static void mouseDragged(ScreenEvent.MouseDragged.Pre event) {
         if (event.getScreen() instanceof CreativeTabScreenState.Access access
-                && access.ringInGoodFortune$creativeState().isPressed(event.getMouseButton())) {
+                && event.getMouseButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                && access.ringInGoodFortune$creativeState().isPressed()) {
             event.setCanceled(true);
         }
     }
@@ -71,24 +73,15 @@ public class CreativeInventoryEvents {
         }
 
         var state = access.ringInGoodFortune$creativeState();
-        int button = event.getButton();
-        if (!state.isPressed(button)) {
+        if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT || !state.isPressed()) {
             return;
         }
 
         event.setCanceled(true);
-        var banner = CreativeTabScreenRenderer.bannerAt(screen, access, event.getMouseX(), event.getMouseY());
-        boolean overControl = banner != null
-                || CreativeTabScreenRenderer.overCategory(screen, access, event.getMouseX(), event.getMouseY());
-        if (!state.release(button, overControl, banner == null ? null : banner.id()) || button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            return;
-        }
-
-        if (banner == null) {
-            state.cycleCategory();
-            access.ringInGoodFortune$showLayout(0);
-        } else if (screen.getMenu().getCarried().isEmpty()) {
-            access.ringInGoodFortune$showLayout(state.toggle(banner.id(), access.ringInGoodFortune$firstRow()));
+        int control = CreativeTabScreenRenderer.controlAt(screen, state, event.getMouseX(), event.getMouseY());
+        if (state.release(control) && screen.getMenu().getCarried().isEmpty()) {
+            CreativeTabScreenRenderer.activateControl(state, control);
+            access.ringInGoodFortune$showLayout();
         }
     }
 }

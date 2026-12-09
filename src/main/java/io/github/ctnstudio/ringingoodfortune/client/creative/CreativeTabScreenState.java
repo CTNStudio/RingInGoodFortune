@@ -1,24 +1,18 @@
 package io.github.ctnstudio.ringingoodfortune.client.creative;
 
 import io.github.ctnstudio.ringingoodfortune.api.creative.CreativeTabLayout;
-import io.github.ctnstudio.ringingoodfortune.util.client.creative.CreativeTabBannerUtil;
 import java.util.Collection;
 import java.util.IdentityHashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 public final class CreativeTabScreenState {
+    public static final int FILTERS_PER_PAGE = 5;
     private final Map<CreativeModeTab, TabSelection> selections = new IdentityHashMap<>();
-    private final Map<Integer, Control> pressedControls = new LinkedHashMap<>();
+    private int pressedControl = -1;
     private @Nullable TabSelection selection;
     private @Nullable CreativeTabLayout layout;
     private @Nullable CreativeTabView view;
@@ -27,7 +21,9 @@ public final class CreativeTabScreenState {
     public void activate(CreativeModeTab tab, CreativeTabLayout layout, Collection<ItemStack> items) {
         this.layout = layout;
         this.source = List.copyOf(items);
-        TabSelection active = selections.computeIfAbsent(tab, ignored -> new TabSelection(layout.groups()));
+        TabSelection active = selections.computeIfAbsent(tab, ignored -> new TabSelection());
+        active.selectedFilter = Math.min(active.selectedFilter, layout.filters().size() - 1);
+        active.filterPage = Math.clamp(active.filterPage, 0, filterPageCount() - 1);
         this.selection = active;
         rebuild(layout, active);
     }
@@ -37,19 +33,11 @@ public final class CreativeTabScreenState {
         selection = null;
         view = null;
         source = List.of();
+        pressedControl = -1;
     }
 
     public @Nullable CreativeTabView view() {
         return view;
-    }
-
-    public int firstRow(float scroll) {
-        return view == null ? 0 : CreativeTabBannerUtil.firstRow(scroll, view.maxFirstRow());
-    }
-
-    public boolean isPadding(int firstRow, int visibleSlot) {
-        int index = CreativeTabBannerUtil.logicalSlot(firstRow, visibleSlot);
-        return view != null && index < view.slots().size() && view.isPadding(index);
     }
 
     public boolean refreshAfterTagUpdate() {
@@ -61,113 +49,104 @@ public final class CreativeTabScreenState {
         return true;
     }
 
-    public @Nullable Component categoryTitle() {
-        if (layout == null || selection == null || layout.categories().isEmpty()) {
-            return null;
-        }
-
-        for (var category : layout.categories()) {
-            if (category.id().equals(selection.category)) {
-                return category.title();
-            }
-        }
-
-        return Component.translatable(CreativeTabLayout.ALL_TITLE_KEY);
+    public void press(int control) {
+        pressedControl = control;
     }
 
-    public void press(int button, boolean actionable, @Nullable ResourceLocation group) {
-        if (selection != null) {
-            pressedControls.put(button, new Control(selection, actionable, group));
-        }
+    public boolean isPressed() {
+        return pressedControl >= 0;
     }
 
-    public boolean isPressed(int button) {
-        return pressedControls.containsKey(button);
+    public boolean release(int control) {
+        boolean matches = control >= 0 && pressedControl == control;
+        pressedControl = -1;
+        return matches;
     }
 
-    public boolean release(int button, boolean overControl, @Nullable ResourceLocation group) {
-        Control control = pressedControls.remove(button);
-        return control != null && control.actionable && control.selection == selection && overControl
-                && Objects.equals(control.group, group);
-    }
-
-    public void cycleCategory() {
+    public void selectFilter(int filter) {
         if (layout == null || selection == null) {
             return;
         }
-
-        boolean tryNext = selection.category == null;
-        for (var category : layout.categories()) {
-            if (tryNext) {
-                selection.category = category.id();
-                if (rebuild(layout, selection).selectedCategory() != null) {
-                    return;
-                }
-            } else {
-                tryNext = category.id().equals(selection.category);
-            }
-        }
-
-        selection.category = null;
+        selection.selectedFilter = filter;
+        selection.itemPage = 0;
         rebuild(layout, selection);
     }
 
-    public int toggle(ResourceLocation group, int firstRow) {
-        if (layout == null || selection == null || view == null) {
-            return firstRow;
+    public void changeFilterPage(int amount) {
+        if (selection == null) {
+            return;
         }
-
-        int oldRow = view.rowOf(group);
-        if (oldRow < 0) {
-            return firstRow;
-        }
-
-        if (!selection.collapsed.add(group)) {
-            selection.collapsed.remove(group);
-        }
-        int newRow = rebuild(layout, selection).rowOf(group);
-        return newRow < 0 ? firstRow : newRow - (oldRow - firstRow);
+        selection.filterPage = Math.clamp(selection.filterPage + amount, 0, filterPageCount() - 1);
     }
 
-    private CreativeTabView rebuild(CreativeTabLayout layout, TabSelection selection) {
-        CreativeTabView rebuilt = CreativeTabView.build(layout, source, selection.category, selection.collapsed);
-        selection.category = rebuilt.selectedCategory();
-        view = rebuilt;
-        return rebuilt;
+    public void changeItemPage(int amount) {
+        if (layout == null || selection == null || view == null) {
+            return;
+        }
+        selection.itemPage = Math.clamp(selection.itemPage + amount, 0, view.pageCount() - 1);
+        rebuild(layout, selection);
+    }
+
+    public int filterPage() {
+        return selection == null ? 0 : selection.filterPage;
+    }
+
+    public int selectedFilter() {
+        return selection == null ? -1 : selection.selectedFilter;
+    }
+
+    public int itemPage() {
+        return selection == null ? 0 : selection.itemPage;
+    }
+
+    public int itemPageCount() {
+        return view == null ? 1 : view.pageCount();
+    }
+
+    public int filterPageCount() {
+        return layout == null ? 1 : Math.max(1, Math.ceilDiv(layout.filters().size(), FILTERS_PER_PAGE));
+    }
+
+    public List<CreativeTabLayout.Filter> visibleFilters() {
+        if (layout == null) {
+            return List.of();
+        }
+        int start = filterPage() * FILTERS_PER_PAGE;
+        return layout.filters().subList(start, Math.min(start + FILTERS_PER_PAGE, layout.filters().size()));
+    }
+
+    public boolean sidebarButtonVisible(int index) {
+        if (layout == null || index < 0) {
+            return false;
+        }
+        if (index == 0) {
+            return true;
+        }
+        if (index <= visibleFilters().size()) {
+            return true;
+        }
+        return index == 6 && selection != null && selection.filterPage > 0
+                || index == 7 && selection != null && selection.filterPage + 1 < filterPageCount();
+    }
+
+    public boolean isActive() {
+        return layout != null && view != null;
+    }
+
+    private void rebuild(CreativeTabLayout layout, TabSelection selection) {
+        view = CreativeTabView.build(layout, source, selection.selectedFilter, selection.itemPage);
+        selection.itemPage = view.page();
     }
 
     private static final class TabSelection {
-        private @Nullable ResourceLocation category;
-        private final Set<ResourceLocation> collapsed = new LinkedHashSet<>();
-
-        private TabSelection(List<CreativeTabLayout.Group> groups) {
-            for (var group : groups) {
-                if (!group.defaultExpanded()) {
-                    collapsed.add(group.id());
-                }
-            }
-        }
-    }
-
-    private static final class Control {
-        private final TabSelection selection;
-        private final boolean actionable;
-        private final @Nullable ResourceLocation group;
-
-        private Control(TabSelection selection, boolean actionable, @Nullable ResourceLocation group) {
-            this.selection = selection;
-            this.actionable = actionable;
-            this.group = group;
-        }
+        private int selectedFilter = -1;
+        private int filterPage;
+        private int itemPage;
     }
 
     public interface Access {
         CreativeTabScreenState ringInGoodFortune$creativeState();
 
-        int ringInGoodFortune$firstRow();
-
-        int ringInGoodFortune$searchLeft();
-
-        void ringInGoodFortune$showLayout(int firstRow);
+        void ringInGoodFortune$showLayout();
     }
 }

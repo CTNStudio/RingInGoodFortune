@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.registry;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.api.creative.CreativeTabLayout;
+import io.github.ctnstudio.ringingoodfortune.registry.ModItemTags;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -26,7 +27,6 @@ public final class ModCreativeModeTabs {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN = TABS.register("main", () ->
             CreativeModeTab.builder()
                     .title(Component.translatable(TITLE_KEY))
-                    .withSearchBar()
                     .icon(() -> ModItems.FIRECRACKER.get().getDefaultInstance())
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.FIRECRACKER.get());
@@ -55,6 +55,18 @@ public final class ModCreativeModeTabs {
                 .category(ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "festivities"),
                         Component.translatable(FESTIVITIES_TITLE_KEY), stack -> stack.getItemHolder().unwrapKey()
                                 .map(key -> RingInGoodFortune.MOD_ID.equals(key.location().getNamespace())).orElse(false))
+                .filter(Component.translatable("creative.ring_in_good_fortune.filter.firecrackers.short"),
+                        Component.translatable("creative.ring_in_good_fortune.filter.firecrackers"),
+                        CreativeTabLayout.tag(ModItemTags.FIRECRACKERS))
+                .filter(Component.translatable("creative.ring_in_good_fortune.filter.fireworks.short"),
+                        Component.translatable("creative.ring_in_good_fortune.filter.fireworks"),
+                        CreativeTabLayout.tag(ModItemTags.FIREWORKS))
+                .filter(Component.translatable("creative.ring_in_good_fortune.filter.waxable.short"),
+                        Component.translatable("creative.ring_in_good_fortune.filter.waxable"),
+                        CreativeTabLayout.tag(ModItemTags.WAXABLE))
+                .filter(Component.translatable("creative.ring_in_good_fortune.filter.unwaxable.short"),
+                        Component.translatable("creative.ring_in_good_fortune.filter.unwaxable"),
+                        CreativeTabLayout.tag(ModItemTags.UNWAXABLE))
                 .group(ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "firecrackers"),
                         Component.translatable(FIRECRACKERS_TITLE_KEY), 0, null, true,
                         CreativeTabLayout.item(ModItems.FIRECRACKER), CreativeTabLayout.item(ModItems.WATER_FIRECRACKER),

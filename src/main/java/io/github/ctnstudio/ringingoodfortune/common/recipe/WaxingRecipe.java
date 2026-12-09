@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.common.recipe;
 
 import io.github.ctnstudio.ringingoodfortune.registry.ModRecipeSerializers;
+import io.github.ctnstudio.ringingoodfortune.registry.ModItemTags;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
@@ -30,7 +31,7 @@ public final class WaxingRecipe extends CustomRecipe {
                     return false;
                 }
                 hasHoneycomb = true;
-            } else if (FirecrackerWaterproof.canCoat(stack) && !FirecrackerWaterproof.hasCoating(stack)) {
+            } else if (stack.is(ModItemTags.WAXABLE) && !FirecrackerWaterproof.hasCoating(stack)) {
                 if (hasTarget) {
                     return false;
                 }
@@ -56,7 +57,7 @@ public final class WaxingRecipe extends CustomRecipe {
                     return ItemStack.EMPTY;
                 }
                 hasHoneycomb = true;
-            } else if (FirecrackerWaterproof.canCoat(stack) && !FirecrackerWaterproof.hasCoating(stack)) {
+            } else if (stack.is(ModItemTags.WAXABLE) && !FirecrackerWaterproof.hasCoating(stack)) {
                 if (!target.isEmpty()) {
                     return ItemStack.EMPTY;
                 }

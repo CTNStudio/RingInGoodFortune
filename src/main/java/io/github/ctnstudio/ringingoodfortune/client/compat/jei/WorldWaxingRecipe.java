@@ -1,31 +1,32 @@
 package io.github.ctnstudio.ringingoodfortune.client.compat.jei;
 
+import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 
 public final class WorldWaxingRecipe {
-    private final ItemStack target;
+    private final List<ItemStack> targets;
     private final Ingredient tool;
-    private final ItemStack result;
+    private final List<ItemStack> resultItems;
     private final String hintKey;
 
-    public WorldWaxingRecipe(ItemStack target, Ingredient tool, ItemStack result, String hintKey) {
-        this.target = target;
+    public WorldWaxingRecipe(List<ItemStack> targets, Ingredient tool, List<ItemStack> resultItems, String hintKey) {
+        this.targets = List.copyOf(targets);
         this.tool = tool;
-        this.result = result;
+        this.resultItems = List.copyOf(resultItems);
         this.hintKey = hintKey;
     }
 
-    public ItemStack target() {
-        return target;
+    public List<ItemStack> targets() {
+        return targets;
+    }
+
+    public List<ItemStack> resultItems() {
+        return resultItems;
     }
 
     public Ingredient tool() {
         return tool;
-    }
-
-    public ItemStack result() {
-        return result;
     }
 
     public String hintKey() {

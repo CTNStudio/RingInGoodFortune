@@ -1,116 +1,125 @@
 package io.github.ctnstudio.ringingoodfortune.client.creative;
 
-import io.github.ctnstudio.ringingoodfortune.util.client.creative.CreativeTabBannerUtil;
+import io.github.ctnstudio.ringingoodfortune.api.creative.CreativeTabLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.network.chat.Component;
-import org.jetbrains.annotations.Nullable;
 
 public final class CreativeTabScreenRenderer {
-    private static final int FILTER_TOP = 4;
-    private static final int FILTER_HEIGHT = 12;
-    private static final int MIN_FILTER_WIDTH = 22;
-    private static final int COMPACT_FILTER_LEFT = 174;
+    private static final int SIDEBAR_WIDTH = 24;
+    private static final int SIDEBAR_HEIGHT = 17;
+    private static final int PREVIOUS_ITEMS = 8;
+    private static final int NEXT_ITEMS = 9;
 
     public static void render(CreativeModeInventoryScreen screen, CreativeTabScreenState.Access access,
                               GuiGraphics graphics, int mouseX, int mouseY) {
         var state = access.ringInGoodFortune$creativeState();
-        var view = state.view();
-        if (view == null) {
+        if (!state.isActive()) {
             return;
         }
 
         Font font = Minecraft.getInstance().font;
-        int left = CreativeTabBannerUtil.left(screen);
-        int firstRow = access.ringInGoodFortune$firstRow();
-        for (int row = 0; row < CreativeTabBannerUtil.VISIBLE_ROWS; row++) {
-            var banner = view.banner(CreativeTabBannerUtil.logicalRow(firstRow, row));
-            if (banner != null) {
-                drawBanner(graphics, font, banner, left, CreativeTabBannerUtil.top(screen, row));
+        drawSidebar(screen, access, graphics, font, mouseX, mouseY);
+    }
+
+    public static int controlAt(CreativeModeInventoryScreen screen, CreativeTabScreenState state,
+                                double mouseX, double mouseY) {
+        if (!state.isActive()) {
+            return -1;
+        }
+        int sidebarLeft = sidebarLeft(screen);
+        int sidebarTop = screen.getGuiTop() + 18;
+        for (int index = 0; index < PREVIOUS_ITEMS; index++) {
+            if (state.sidebarButtonVisible(index)
+                    && overButton(sidebarLeft, sidebarTop + index * (SIDEBAR_HEIGHT + 1), mouseX, mouseY)) {
+                return index;
             }
         }
+        int pageLeft = screen.getGuiLeft() + 185;
+        int pageTop = screen.getGuiTop() + 110;
+        if (state.itemPage() > 0 && overButton(pageLeft, pageTop, mouseX, mouseY)) {
+            return PREVIOUS_ITEMS;
+        }
+        if (state.itemPage() + 1 < state.itemPageCount()
+                && overButton(pageLeft + SIDEBAR_WIDTH + 2, pageTop, mouseX, mouseY)) {
+            return NEXT_ITEMS;
+        }
+        return -1;
+    }
 
-        Component category = state.categoryTitle();
-        if (category != null) {
-            drawCategory(screen, access, graphics, font, category, mouseX, mouseY);
+    public static void activateControl(CreativeTabScreenState state, int control) {
+        if (control == PREVIOUS_ITEMS || control == NEXT_ITEMS) {
+            state.changeItemPage(control == PREVIOUS_ITEMS ? -1 : 1);
+        } else if (control == 6 || control == 7) {
+            state.changeFilterPage(control == 6 ? -1 : 1);
+        } else {
+            state.selectFilter(control == 0 ? -1 : state.filterPage() * CreativeTabScreenState.FILTERS_PER_PAGE + control - 1);
         }
     }
 
-    public static @Nullable CreativeTabView.Banner bannerAt(CreativeModeInventoryScreen screen,
-                                                          CreativeTabScreenState.Access access,
-                                                          double mouseX, double mouseY) {
-        var view = access.ringInGoodFortune$creativeState().view();
-        int slot = CreativeTabBannerUtil.visibleSlotAt(screen, mouseX, mouseY);
-        if (view == null || slot < 0) {
-            return null;
+    private static int sidebarLeft(CreativeModeInventoryScreen screen) {
+        return Math.max(0, screen.getGuiLeft() - SIDEBAR_WIDTH - 3);
+    }
+
+    private static boolean overButton(int left, int top, double mouseX, double mouseY) {
+        return mouseX >= left && mouseX < left + SIDEBAR_WIDTH
+                && mouseY >= top && mouseY < top + SIDEBAR_HEIGHT;
+    }
+
+    private static void drawSidebar(CreativeModeInventoryScreen screen, CreativeTabScreenState.Access access,
+                                    GuiGraphics graphics, Font font, int mouseX, int mouseY) {
+        var state = access.ringInGoodFortune$creativeState();
+        int left = sidebarLeft(screen);
+        int top = screen.getGuiTop() + 18;
+        int hovered = controlAt(screen, state, mouseX, mouseY);
+        drawButton(graphics, font, left, top, Component.literal("*"), hovered == 0,
+                state.selectedFilter() == -1, Component.translatable(CreativeTabLayout.ALL_TITLE_KEY), mouseX, mouseY);
+        int start = state.filterPage() * CreativeTabScreenState.FILTERS_PER_PAGE;
+        var filters = state.visibleFilters();
+        for (int index = 0; index < filters.size(); index++) {
+            var filter = filters.get(index);
+            drawButton(graphics, font, left, top + (index + 1) * (SIDEBAR_HEIGHT + 1),
+                    filter.label(), hovered == index + 1, state.selectedFilter() == start + index,
+                    filter.title(), mouseX, mouseY);
         }
-
-        int row = CreativeTabBannerUtil.visibleRow(slot);
-        return view.banner(CreativeTabBannerUtil.logicalRow(access.ringInGoodFortune$firstRow(), row));
-    }
-
-    public static boolean paddingAt(CreativeModeInventoryScreen screen, CreativeTabScreenState.Access access,
-                                    double mouseX, double mouseY) {
-        int slot = CreativeTabBannerUtil.visibleSlotAt(screen, mouseX, mouseY);
-        if (slot < 0 || !access.ringInGoodFortune$creativeState().isPadding(access.ringInGoodFortune$firstRow(), slot)) {
-            return false;
+        if (state.sidebarButtonVisible(6)) {
+            drawButton(graphics, font, left, top + 6 * (SIDEBAR_HEIGHT + 1), Component.literal("▲"), hovered == 6,
+                    false, Component.translatable("creative.ring_in_good_fortune.filter.previous_page"), mouseX, mouseY);
         }
-
-        return !screen.getMenu().getSlot(slot).hasItem();
-    }
-
-    public static boolean overCategory(CreativeModeInventoryScreen screen, CreativeTabScreenState.Access access,
-                                       double mouseX, double mouseY) {
-        int left = filterLeft(screen, access);
-        int top = screen.getGuiTop() + FILTER_TOP;
-        return access.ringInGoodFortune$creativeState().categoryTitle() != null
-                && mouseX >= left && mouseX < left + filterWidth(screen, access)
-                && mouseY >= top && mouseY < top + FILTER_HEIGHT;
-    }
-
-    private static void drawBanner(GuiGraphics graphics, Font font, CreativeTabView.Banner banner, int left, int top) {
-        int right = left + CreativeTabBannerUtil.WIDTH;
-        int bottom = top + CreativeTabBannerUtil.ROW_HEIGHT;
-        graphics.fill(left, top, right, bottom, 0xFF342630);
-        if (banner.sprite() != null) {
-            graphics.blitSprite(banner.sprite(), left, top, CreativeTabBannerUtil.WIDTH, CreativeTabBannerUtil.ROW_HEIGHT);
-            graphics.fill(left, top, right, bottom, 0xA0251820);
+        if (state.sidebarButtonVisible(7)) {
+            drawButton(graphics, font, left, top + 7 * (SIDEBAR_HEIGHT + 1), Component.literal("▼"), hovered == 7,
+                    false, Component.translatable("creative.ring_in_good_fortune.filter.next_page"), mouseX, mouseY);
         }
-        graphics.fill(left, bottom - 2, right, bottom, 0xFFB78246);
-        graphics.drawString(font, banner.collapsed() ? "+" : "−", left + 5, top + 4, 0xFFFFD998, false);
-        drawClipped(graphics, font, banner.title(), left + 17, top + 4, right - 4);
+        int pageLeft = screen.getGuiLeft() + 185;
+        int pageTop = screen.getGuiTop() + 110;
+        if (state.itemPageCount() > 1) {
+            if (state.itemPage() > 0) {
+                drawButton(graphics, font, pageLeft, pageTop, Component.literal("‹"), hovered == PREVIOUS_ITEMS, false,
+                        Component.translatable("creative.ring_in_good_fortune.filter.previous_items"), mouseX, mouseY);
+            }
+            if (state.itemPage() + 1 < state.itemPageCount()) {
+                drawButton(graphics, font, pageLeft + SIDEBAR_WIDTH + 2, pageTop, Component.literal("›"),
+                        hovered == NEXT_ITEMS, false,
+                        Component.translatable("creative.ring_in_good_fortune.filter.next_items"), mouseX, mouseY);
+            }
+            graphics.drawString(font, (state.itemPage() + 1) + "/" + state.itemPageCount(), pageLeft + 8,
+                    pageTop + SIDEBAR_HEIGHT + 2, 0xFFFFFFFF, false);
+        }
     }
 
-    private static void drawCategory(CreativeModeInventoryScreen screen, CreativeTabScreenState.Access access,
-                                     GuiGraphics graphics, Font font, Component title, int mouseX, int mouseY) {
-        int left = filterLeft(screen, access);
-        int top = screen.getGuiTop() + FILTER_TOP;
-        int right = left + filterWidth(screen, access);
-        boolean hovered = overCategory(screen, access, mouseX, mouseY);
-        graphics.fill(left, top, right, top + FILTER_HEIGHT, hovered ? 0xFF684654 : 0xFF49313C);
-        graphics.drawString(font, ">", right - 8, top + 2, 0xFFFFD998, false);
-        drawClipped(graphics, font, title, left + 3, top + 2, right - 10);
+    private static void drawButton(GuiGraphics graphics, Font font, int left, int top, Component label,
+                                   boolean hovered, boolean selected, Component tooltip, int mouseX, int mouseY) {
+        graphics.fill(left, top, left + SIDEBAR_WIDTH, top + SIDEBAR_HEIGHT,
+                selected ? 0xFF83505B : hovered ? 0xFF684654 : 0xFF49313C);
+        graphics.fill(left, top + SIDEBAR_HEIGHT - 2, left + SIDEBAR_WIDTH, top + SIDEBAR_HEIGHT,
+                selected ? 0xFFFFD998 : 0xFFB78246);
+        int textWidth = font.width(label);
+        graphics.drawString(font, label, left + (SIDEBAR_WIDTH - textWidth) / 2, top + 4, 0xFFFFF4E1, true);
         if (hovered) {
-            graphics.renderTooltip(font, title, mouseX, mouseY);
+            graphics.renderTooltip(font, tooltip, mouseX, mouseY);
         }
     }
 
-    private static void drawClipped(GuiGraphics graphics, Font font, Component title, int left, int top, int right) {
-        graphics.enableScissor(left, top, right, top + font.lineHeight);
-        graphics.drawString(font, title, left, top, 0xFFFFF4E1, true);
-        graphics.disableScissor();
-    }
-
-    private static int filterLeft(CreativeModeInventoryScreen screen, CreativeTabScreenState.Access access) {
-        int left = CreativeTabBannerUtil.left(screen);
-        return access.ringInGoodFortune$searchLeft() - left - 3 >= MIN_FILTER_WIDTH
-                ? left : screen.getGuiLeft() + COMPACT_FILTER_LEFT;
-    }
-
-    private static int filterWidth(CreativeModeInventoryScreen screen, CreativeTabScreenState.Access access) {
-        int left = filterLeft(screen, access);
-        return left == screen.getGuiLeft() + COMPACT_FILTER_LEFT ? 18 : access.ringInGoodFortune$searchLeft() - left - 3;
-    }
 }

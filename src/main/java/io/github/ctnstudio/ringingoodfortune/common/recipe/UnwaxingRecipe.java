@@ -1,6 +1,7 @@
 package io.github.ctnstudio.ringingoodfortune.common.recipe;
 
 import io.github.ctnstudio.ringingoodfortune.registry.ModRecipeSerializers;
+import io.github.ctnstudio.ringingoodfortune.registry.ModItemTags;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -35,7 +36,7 @@ public final class UnwaxingRecipe extends CustomRecipe {
         boolean hasTool = false;
         for (int slot = 0; slot < input.size(); slot++) {
             ItemStack stack = input.getItem(slot);
-            if (FirecrackerWaterproof.canCoat(stack) && FirecrackerWaterproof.hasCoating(stack)) {
+            if (stack.is(ModItemTags.UNWAXABLE) && FirecrackerWaterproof.hasCoating(stack)) {
                 target = stack;
             } else if (FirecrackerWaterproof.isUnwaxTool(stack)) {
                 hasTool = true;
@@ -49,7 +50,7 @@ public final class UnwaxingRecipe extends CustomRecipe {
         NonNullList<ItemStack> remaining = NonNullList.withSize(input.size(), ItemStack.EMPTY);
         for (int slot = 0; slot < input.size(); slot++) {
             ItemStack stack = input.getItem(slot);
-            if (!(FirecrackerWaterproof.canCoat(stack) && FirecrackerWaterproof.hasCoating(stack))
+            if (!(stack.is(ModItemTags.UNWAXABLE) && FirecrackerWaterproof.hasCoating(stack))
                     && FirecrackerWaterproof.isUnwaxTool(stack)) {
                 ItemStack tool = stack.copyWithCount(1);
                 if (!tool.isDamageableItem()) {
