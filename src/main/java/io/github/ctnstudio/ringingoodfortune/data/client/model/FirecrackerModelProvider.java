@@ -24,12 +24,11 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
 
     @Override
     protected void registerStatesAndModels() {
-        registerExistingBlockOnly(ModBlocks.FIRECRACKER);
-        registerExistingBlockOnly(ModBlocks.WATER_FIRECRACKER);
-        registerExistingBlockOnly(ModBlocks.FESTIVAL_FIREWORK);
-        registerExistingBlockOnly(ModBlocks.TWO_STAGE_FIRECRACKER);
-        registerExistingBlockOnly(ModBlocks.BIG_FIREWORK);
-
+        registerGeoPropBlock(ModBlocks.FIRECRACKER);
+        registerGeoPropBlock(ModBlocks.WATER_FIRECRACKER);
+        registerGeoPropBlock(ModBlocks.FESTIVAL_FIREWORK);
+        registerGeoPropBlock(ModBlocks.TWO_STAGE_FIRECRACKER);
+        registerGeoPropBlock(ModBlocks.BIG_FIREWORK);
         registerGeoPropBlock(ModBlocks.MATCH_CRACKER);
         registerGeoPropBlock(ModBlocks.LIGHTER);
         registerGeoPropBlock(ModBlocks.FIRECRACKER_STRING);
@@ -56,11 +55,6 @@ public final class FirecrackerModelProvider extends BlockStateProvider {
                 itemModels().getBuilder(BuiltInRegistries.ITEM.getKey(planned.item()).getPath());
             }
         }
-    }
-
-    private void registerExistingBlockOnly(DeferredBlock<? extends Block> block) {
-        var model = models().getExistingFile(modLoc("block/" + block.getId().getPath()));
-        simpleBlock(block.get(), model);
     }
 
     private void registerGeoPropBlock(DeferredBlock<? extends Block> block) {
