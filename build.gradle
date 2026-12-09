@@ -127,6 +127,7 @@ dependencies {
     implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
     compileOnly "curse.maven:curios-309927:${curios_compile_file_id}"
     localRuntime "curse.maven:curios-309927:${curios_runtime_file_id}"
+    compileOnly "curse.maven:jei-238222:${jei_file_id}"
     localRuntime "curse.maven:jei-238222:${jei_file_id}"
     localRuntime "curse.maven:jade-324717:${jade_file_id}"
     localRuntime "maven.modrinth:kaleidoscope-cookery:${kaleidoscope_cookery_version}"

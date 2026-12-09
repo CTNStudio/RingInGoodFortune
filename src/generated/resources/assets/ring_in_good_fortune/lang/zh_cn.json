@@ -46,6 +46,9 @@
   "item.ring_in_good_fortune.snap_cracker": "摔炮",
   "item.ring_in_good_fortune.sparkler": "仙女棒",
   "itemGroup.ring_in_good_fortune.main": "年声送福",
+  "jei.ring_in_good_fortune.world_waxing": "世界交互：上蜡 / 去蜡",
+  "jei.ring_in_good_fortune.world_waxing.unwax_hint": "手持任意斧头右键已放置的实体",
+  "jei.ring_in_good_fortune.world_waxing.wax_hint": "手持蜜脾右键已放置的实体",
   "tooltip.ring_in_good_fortune.firecracker.coating_hint": "可上蜡",
   "tooltip.ring_in_good_fortune.firecracker.floating": "可浮在水面",
   "tooltip.ring_in_good_fortune.firecracker.honeycomb_waterproof": "已上蜡"

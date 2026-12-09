@@ -9,6 +9,7 @@ import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import io.github.ctnstudio.ringingoodfortune.util.entity.BasinHeadLandingUtil;
+import io.github.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FireworkFlightUtil;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -18,12 +19,18 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import io.github.ctnstudio.ringingoodfortune.server.firecracker.FuseExposure;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.PrimedTnt;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.item.component.Fireworks;
@@ -40,7 +47,8 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     private static final double MOUTH_CONTACT_DEPTH = 0.04;
     private static final String FUSE_EXPOSED_TAG = "FuseEnvironmentExposed";
     private static final String FIREWORKS_TAG = "InheritedFireworks";
-    private boolean honeycombWaterproof;
+    private static final EntityDataAccessor<Boolean> WATERPROOF =
+            SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.BOOLEAN);
     private boolean fuseEnvironmentExposed;
     private @Nullable Fireworks inheritedFireworks;
     private @Nullable FlyingBasinEntity supportedBasin;
@@ -51,16 +59,29 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         super(type, level);
     }
 
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(WATERPROOF, false);
+    }
+
     public abstract boolean isIgnited();
 
     public abstract int getFuseTicks();
 
     public final boolean isWaterproof() {
-        return honeycombWaterproof;
+        return entityData.get(WATERPROOF);
     }
 
     public final void setWaterproof(boolean waterproof) {
-        honeycombWaterproof = waterproof;
+        entityData.set(WATERPROOF, waterproof);
+    }
+
+    protected final InteractionResult tryInteractWaxing(Player player, InteractionHand hand) {
+        if (isIgnited()) {
+            return InteractionResult.PASS;
+        }
+        return PropInteractionUtil.tryWaxOrUnwax(this, player, hand, isWaterproof(), this::setWaterproof);
     }
 
     public final @Nullable Fireworks getFireworks() {
@@ -83,7 +104,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     }
 
     protected final ItemStack recoverCoating(ItemStack stack) {
-        if (honeycombWaterproof) {
+        if (isWaterproof()) {
             stack.set(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true);
         }
         if (inheritedFireworks != null) {
@@ -144,7 +165,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        honeycombWaterproof = tag.getBoolean("HoneycombWaterproof");
+        setWaterproof(tag.getBoolean("HoneycombWaterproof"));
         fuseEnvironmentExposed = tag.getBoolean(FUSE_EXPOSED_TAG);
         inheritedFireworks = tag.contains(FIREWORKS_TAG)
                 ? Fireworks.CODEC.parse(NbtOps.INSTANCE, tag.get(FIREWORKS_TAG)).result().orElse(null)
@@ -154,7 +175,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        if (honeycombWaterproof) {
+        if (isWaterproof()) {
             tag.putBoolean("HoneycombWaterproof", true);
         }
         tag.putBoolean(FUSE_EXPOSED_TAG, fuseEnvironmentExposed);

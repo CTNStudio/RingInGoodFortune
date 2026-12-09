@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.registry;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import io.github.ctnstudio.ringingoodfortune.common.recipe.FireworkInheritanceRecipe;
+import io.github.ctnstudio.ringingoodfortune.common.recipe.UnwaxingRecipe;
 import io.github.ctnstudio.ringingoodfortune.common.recipe.WaxingRecipe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -16,6 +17,8 @@ public final class ModRecipeSerializers {
 
     public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<WaxingRecipe>> WAXING =
             SERIALIZERS.register("waxing", () -> new SimpleCraftingRecipeSerializer<>(WaxingRecipe::new));
+    public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<UnwaxingRecipe>> UNWAXING =
+            SERIALIZERS.register("unwaxing", () -> new SimpleCraftingRecipeSerializer<>(UnwaxingRecipe::new));
     public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<FireworkInheritanceRecipe>> FIREWORK_INHERITANCE =
             SERIALIZERS.register("firework_inheritance", () -> new SimpleCraftingRecipeSerializer<>(FireworkInheritanceRecipe::new));
 

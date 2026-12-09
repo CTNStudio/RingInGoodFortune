@@ -34,6 +34,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.Explosion;
@@ -216,6 +217,11 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (!isLit() && (held.is(Items.HONEYCOMB) || FirecrackerWaterproof.isUnwaxTool(held))) {
+            return PropInteractionUtil.tryWaxOrUnwax(this, player, hand, FirecrackerWaterproof.hasCoating(getItem()),
+                    coated -> setItem(coated
+                            ? FirecrackerWaterproof.applyCoating(getItem()) : FirecrackerWaterproof.removeCoating(getItem())));
+        }
         if (!isLit() && isMatchCracker() && !player.isShiftKeyDown()) {
             if (level() instanceof ServerLevel server) {
                 ItemStack lit = getItem().copyWithCount(1);

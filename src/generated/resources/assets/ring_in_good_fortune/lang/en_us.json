@@ -46,6 +46,9 @@
   "item.ring_in_good_fortune.snap_cracker": "Snap Cracker",
   "item.ring_in_good_fortune.sparkler": "Sparkler",
   "itemGroup.ring_in_good_fortune.main": "Ring in Good Fortune",
+  "jei.ring_in_good_fortune.world_waxing": "World Waxing & Unwaxing",
+  "jei.ring_in_good_fortune.world_waxing.unwax_hint": "Right-click placed entity with any Axe",
+  "jei.ring_in_good_fortune.world_waxing.wax_hint": "Right-click placed entity with Honeycomb",
   "tooltip.ring_in_good_fortune.firecracker.coating_hint": "Waxable",
   "tooltip.ring_in_good_fortune.firecracker.floating": "Floats on water",
   "tooltip.ring_in_good_fortune.firecracker.honeycomb_waterproof": "Waxed"

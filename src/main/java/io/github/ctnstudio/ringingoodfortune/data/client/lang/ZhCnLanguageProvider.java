@@ -26,6 +26,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
         add(FirecrackerWaterproof.COATED_TOOLTIP, "已上蜡");
         add(FirecrackerWaterproof.FLOATING_TOOLTIP, "可浮在水面");
         add(FirecrackerWaterproof.COATING_HINT, "可上蜡");
+        add("jei.ring_in_good_fortune.world_waxing", "世界交互：上蜡 / 去蜡");
+        add("jei.ring_in_good_fortune.world_waxing.wax_hint", "手持蜜脾右键已放置的实体");
+        add("jei.ring_in_good_fortune.world_waxing.unwax_hint", "手持任意斧头右键已放置的实体");
         add(ModBlocks.FESTIVAL_FIREWORK.get(), "春节烟花");
         add(ModBlocks.BIG_FIREWORK.get(), "大烟花");
         add(ModItems.IRON_BASIN.get(), "铁盆");

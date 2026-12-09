@@ -172,6 +172,10 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
         if (isIgnited()) {
             return InteractionResult.PASS;
         }
+        InteractionResult waxing = tryInteractWaxing(player, hand);
+        if (waxing.consumesAction()) {
+            return waxing;
+        }
         ItemStack stack = player.getItemInHand(hand);
         if (FuseIgnitionUtil.isIgniter(stack)) {
             if (level() instanceof ServerLevel server) {

@@ -26,6 +26,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
         add(FirecrackerWaterproof.COATED_TOOLTIP, "Waxed");
         add(FirecrackerWaterproof.FLOATING_TOOLTIP, "Floats on water");
         add(FirecrackerWaterproof.COATING_HINT, "Waxable");
+        add("jei.ring_in_good_fortune.world_waxing", "World Waxing & Unwaxing");
+        add("jei.ring_in_good_fortune.world_waxing.wax_hint", "Right-click placed entity with Honeycomb");
+        add("jei.ring_in_good_fortune.world_waxing.unwax_hint", "Right-click placed entity with any Axe");
         add(ModBlocks.FESTIVAL_FIREWORK.get(), "Festival Firework");
         add(ModBlocks.BIG_FIREWORK.get(), "Big Firework");
         add(ModItems.IRON_BASIN.get(), "Iron Basin");

@@ -156,6 +156,10 @@ public class RideableFireworkEntity extends FireworkCarrierEntity implements Geo
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        InteractionResult waxing = tryInteractWaxing(player, hand);
+        if (waxing.consumesAction()) {
+            return waxing;
+        }
         ItemStack stack = player.getItemInHand(hand);
         if (FuseIgnitionUtil.isIgniter(stack)) {
             if (isIgnited()) {
