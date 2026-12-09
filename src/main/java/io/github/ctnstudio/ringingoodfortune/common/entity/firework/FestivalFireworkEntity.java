@@ -83,6 +83,23 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
         claimBasin();
     }
 
+    public void igniteForChainDetonation(ServerLevel server, @Nullable UUID owner) {
+        if (isRemoved()) {
+            return;
+        }
+        if (!isIgnited()) {
+            ignite(owner);
+        } else {
+            if (owner != null && ownerUuid == null) {
+                ownerUuid = owner;
+            }
+            if (getFuseTicks() == 1) {
+                setFuseTicks(2);
+            }
+        }
+        armChainDetonation(server);
+    }
+
     public int getFuseTicks() {
         return entityData.get(FUSE_TICKS);
     }
@@ -184,6 +201,14 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
         if (level() instanceof ServerLevel server) {
             if (FuseIgnitionUtil.isInLavaHazard(server, this)) {
                 explode(server);
+                return;
+            }
+            if (isChainDetonationDue(server)) {
+                clearChainDetonation();
+                detonateNow(server, ownerUuid);
+                return;
+            }
+            if (isChainDetonationScheduled()) {
                 return;
             }
             if (!isIgnited() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {

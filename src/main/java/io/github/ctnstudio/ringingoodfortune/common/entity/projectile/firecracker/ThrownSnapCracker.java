@@ -1,5 +1,6 @@
 package io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker;
 
+import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.events.SnapCrackerTickEvents;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
 import io.github.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
@@ -8,6 +9,7 @@ import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplo
 import io.github.ctnstudio.ringingoodfortune.util.collision.SnapCrackerHitSelection.SurfaceHit;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -36,6 +38,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
 public class ThrownSnapCracker extends ThrowableItemProjectile {
@@ -44,8 +47,11 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
     private static final int TICKS_PER_ROLL = 10;
     private static final long UNSET_ROLL_START = Long.MIN_VALUE;
     private static final String ROLL_START_TAG = "RollStartGameTime";
+    private static final long UNSET_CHAIN_DETONATE_TICK = Long.MIN_VALUE;
+    private static final String CHAIN_DETONATE_TICK_TAG = "ChainDetonateTick";
     private static final EntityDataAccessor<Long> ROLL_START = SynchedEntityData.defineId(
             ThrownSnapCracker.class, EntityDataSerializers.LONG);
+    private long chainDetonateTick = UNSET_CHAIN_DETONATE_TICK;
 
     public ThrownSnapCracker(EntityType<? extends ThrownSnapCracker> type, Level level) {
         super(type, level);
@@ -72,6 +78,9 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
         if (start != UNSET_ROLL_START) {
             tag.putLong(ROLL_START_TAG, start);
         }
+        if (chainDetonateTick != UNSET_CHAIN_DETONATE_TICK) {
+            tag.putLong(CHAIN_DETONATE_TICK_TAG, chainDetonateTick);
+        }
     }
 
     @Override
@@ -80,11 +89,32 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
         if (tag.contains(ROLL_START_TAG, Tag.TAG_LONG)) {
             entityData.set(ROLL_START, tag.getLong(ROLL_START_TAG));
         }
+        chainDetonateTick = tag.contains(CHAIN_DETONATE_TICK_TAG, Tag.TAG_LONG)
+                ? tag.getLong(CHAIN_DETONATE_TICK_TAG) : UNSET_CHAIN_DETONATE_TICK;
+    }
+
+    public void armChainDetonation(ServerLevel server, @Nullable UUID owner) {
+        if (getOwner() == null && owner != null) {
+            setOwner(server.getEntity(owner));
+        }
+        long targetTick = FuseState.now(server) + 1L;
+        if (chainDetonateTick == UNSET_CHAIN_DETONATE_TICK || targetTick < chainDetonateTick) {
+            chainDetonateTick = targetTick;
+        }
     }
 
     @Override
     public void tick() {
         if (level() instanceof ServerLevel server && !isPassenger() && SnapCrackerTickEvents.defer(server, this)) {
+            return;
+        }
+        if (!isRemoved() && level() instanceof ServerLevel server && chainDetonateTick != UNSET_CHAIN_DETONATE_TICK) {
+            if (FuseState.now(server) >= chainDetonateTick) {
+                chainDetonateTick = UNSET_CHAIN_DETONATE_TICK;
+                Vec3 impact = position();
+                detonate(server, impact, impact);
+                discard();
+            }
             return;
         }
         super.tick();

@@ -107,6 +107,7 @@ public class FirecrackerContainerIndex {
         BlockPos pos = container.getBlockPos();
         Vec3 center = Vec3.atCenterOf(pos);
         long next = Long.MAX_VALUE;
+        boolean[] scrambled = {false};
 
         for (int slot = 0; slot < container.getContainerSize(); slot++) {
             int index = slot;
@@ -117,19 +118,21 @@ public class FirecrackerContainerIndex {
                 FuseExposure.clearEnvironmentExposure(stack);
                 setContainerItem(container, index, stack);
             }
-            FuseState fuse = FuseStackUtil.firecrackerFuse(stack);
+            FuseState fuse = FuseStackUtil.explosiveFuse(stack);
             if (fuse == null) {
                 continue;
             }
 
-            int stackCount = stack.getCount();
-            boolean matchCracker = FirecrackerItem.isMatchCracker(stack);
-            boolean waterCracker = FirecrackerWaterproof.isFloating(stack);
+            ItemStack triggeredStack = stack.copy();
+            int stackCount = triggeredStack.getCount();
             if (!FuseStackUtil.consume(stack, fuse, now, consumed,
-                    replacement -> setContainerItem(container, index, stackCount > 1 ? ItemStack.EMPTY : replacement),
+                    replacement -> setContainerItem(container, index, replacement),
                     triggered -> bursts.add(() -> {
-                        detonateStackBurst(level, center, stackCount, matchCracker, waterCracker, triggered.owner());
-                        scrambleAndEject(level, container, pos, triggered.owner());
+                        detonateContainerExplosiveStack(level, center, triggeredStack, stackCount, triggered.owner());
+                        if (!scrambled[0]) {
+                            scrambled[0] = true;
+                            scrambleAndEject(level, container, pos, triggered.owner());
+                        }
                     }))) {
                 next = Math.min(next, fuse.deadline());
             }
@@ -146,31 +149,18 @@ public class FirecrackerContainerIndex {
             return false;
         }
         BlockPos pos = container.getBlockPos();
-        Vec3 center = Vec3.atCenterOf(pos);
-        RandomSource random = level.getRandom();
         boolean triggeredAny = false;
-        boolean[] scrambled = {false};
 
         for (int slot = 0; slot < container.getContainerSize(); slot++) {
             ItemStack stack = container.getItem(slot);
             if (stack.isEmpty() || !isExplosiveStack(stack)) {
                 continue;
             }
-            ItemStack triggered = stack.copy();
-            int count = triggered.getCount();
-            setContainerItem(container, slot, ItemStack.EMPTY);
-            triggeredAny = true;
-
-            int delay = FirecrackerScheduler.randomChainDelay(random);
-            FirecrackerScheduler.scheduleChainAction(level, pos, delay, () -> {
-                detonateContainerExplosiveStack(level, center, triggered, count, owner);
-                if (!scrambled[0]) {
-                    scrambled[0] = true;
-                    if (level.hasChunkAt(pos) && !container.isRemoved() && level.getBlockEntity(pos) == container) {
-                        scrambleAndEject(level, container, pos, owner);
-                    }
-                }
-            });
+            ItemStack lit = FuseStackUtil.igniteForChain(level, stack, owner);
+            if (lit != stack) {
+                setContainerItem(container, slot, lit);
+                triggeredAny = true;
+            }
         }
 
         if (triggeredAny) {
@@ -209,8 +199,8 @@ public class FirecrackerContainerIndex {
         }
     }
 
-    private static void detonateContainerExplosiveStack(ServerLevel level, Vec3 center, ItemStack stack,
-                                                        int count, @Nullable UUID owner) {
+    public static void detonateContainerExplosiveStack(ServerLevel level, Vec3 center, ItemStack stack,
+                                                       int count, @Nullable UUID owner) {
         if (stack.getItem() instanceof FirecrackerItem) {
             detonateStackBurst(level, center, count, FirecrackerItem.isMatchCracker(stack),
                     FirecrackerWaterproof.isFloating(stack), owner);

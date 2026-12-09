@@ -3,6 +3,7 @@ package io.github.ctnstudio.ringingoodfortune.common.entity.firework;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock.Kind;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
+import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
 import io.github.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
@@ -13,6 +14,7 @@ import io.github.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
 import io.github.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -46,6 +48,8 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
     private static final String POPPED_COUNT_TAG = "PoppedCount";
     private static final String NEXT_POP_DELAY_TAG = "NextPopDelay";
     private static final String OWNER_TAG = "Owner";
+    private static final long UNSET_CHAIN_TRIGGER_TICK = Long.MIN_VALUE;
+    private static final String CHAIN_TRIGGER_TICK_TAG = "ChainTriggerTick";
 
     public static final AABB FIRECRACKER_STRING_BOUNDS = modelBounds(-1.0, -1.0, 1.0, 16.0, 1.0);
     public static final AABB EXPLOSIVE_BAMBOO_BOUNDS = modelBounds(-3.35, -3.35, 3.35, 12.0, 3.35);
@@ -57,6 +61,7 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 
     private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
     private int nextPopDelay;
+    private long chainTriggerTick = UNSET_CHAIN_TRIGGER_TICK;
     @Nullable
     private UUID burnOwner;
 
@@ -123,6 +128,25 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
         this.nextPopDelay = 0;
     }
 
+    public void igniteForChain(ServerLevel server, @Nullable UUID owner) {
+        boolean string = kind() == Kind.FIRECRACKER_STRING;
+        if (isRemoved() || (string && isBurning())) {
+            return;
+        }
+        if (owner != null) {
+            burnOwner = owner;
+        }
+        entityData.set(BURNING, true);
+        if (string) {
+            entityData.set(POPPED_COUNT, 0);
+            nextPopDelay = 0;
+        }
+        long targetTick = FuseState.now(server) + 1L;
+        if (chainTriggerTick == UNSET_CHAIN_TRIGGER_TICK || targetTick < chainTriggerTick) {
+            chainTriggerTick = targetTick;
+        }
+    }
+
     public void detonateNow(ServerLevel server, @Nullable UUID owner) {
         if (isRemoved()) {
             return;
@@ -145,6 +169,16 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
         if (FuseIgnitionUtil.isInLavaHazard(server, this)) {
             detonateNow(server, burnOwner);
             return;
+        }
+        if (chainTriggerTick != UNSET_CHAIN_TRIGGER_TICK) {
+            if (FuseState.now(server) < chainTriggerTick) {
+                return;
+            }
+            chainTriggerTick = UNSET_CHAIN_TRIGGER_TICK;
+            if (kind() == Kind.EXPLOSIVE_BAMBOO) {
+                detonateNow(server, burnOwner);
+                return;
+            }
         }
         if (!isBurning() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
             ignite(server, burnOwner);
@@ -221,6 +255,8 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
         entityData.set(POPPED_COUNT, tag.getInt(POPPED_COUNT_TAG));
         nextPopDelay = tag.getInt(NEXT_POP_DELAY_TAG);
         burnOwner = tag.hasUUID(OWNER_TAG) ? tag.getUUID(OWNER_TAG) : null;
+        chainTriggerTick = tag.contains(CHAIN_TRIGGER_TICK_TAG, Tag.TAG_LONG)
+                ? tag.getLong(CHAIN_TRIGGER_TICK_TAG) : UNSET_CHAIN_TRIGGER_TICK;
     }
 
     @Override
@@ -229,6 +265,9 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
         tag.putBoolean(BURNING_TAG, isBurning());
         tag.putInt(POPPED_COUNT_TAG, getPoppedCount());
         tag.putInt(NEXT_POP_DELAY_TAG, nextPopDelay);
+        if (chainTriggerTick != UNSET_CHAIN_TRIGGER_TICK) {
+            tag.putLong(CHAIN_TRIGGER_TICK_TAG, chainTriggerTick);
+        }
         if (burnOwner != null) {
             tag.putUUID(OWNER_TAG, burnOwner);
         }

@@ -2,6 +2,7 @@ package io.github.ctnstudio.ringingoodfortune.common.entity.firework;
 
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
+import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import io.github.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
 import io.github.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
 import io.github.ctnstudio.ringingoodfortune.network.clientbound.FireworkBurstPayload;
@@ -19,6 +20,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -47,9 +49,12 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     private static final double MOUTH_CONTACT_DEPTH = 0.04;
     private static final String FUSE_EXPOSED_TAG = "FuseEnvironmentExposed";
     private static final String FIREWORKS_TAG = "InheritedFireworks";
+    private static final long UNSET_CHAIN_DETONATE_TICK = Long.MIN_VALUE;
+    private static final String CHAIN_DETONATE_TICK_TAG = "ChainDetonateTick";
     private static final EntityDataAccessor<Boolean> WATERPROOF =
             SynchedEntityData.defineId(FireworkCarrierEntity.class, EntityDataSerializers.BOOLEAN);
     private boolean fuseEnvironmentExposed;
+    private long chainDetonateTick = UNSET_CHAIN_DETONATE_TICK;
     private @Nullable Fireworks inheritedFireworks;
     private @Nullable FlyingBasinEntity supportedBasin;
     private int customTntSourceId;
@@ -119,12 +124,33 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         fuseEnvironmentExposed = false;
     }
 
+    protected final void armChainDetonation(ServerLevel server) {
+        long targetTick = FuseState.now(server) + 1L;
+        if (!isChainDetonationScheduled() || targetTick < chainDetonateTick) {
+            chainDetonateTick = targetTick;
+        }
+        fuseEnvironmentExposed = true;
+    }
+
+    protected final boolean isChainDetonationScheduled() {
+        return chainDetonateTick != UNSET_CHAIN_DETONATE_TICK;
+    }
+
+    protected final boolean isChainDetonationDue(ServerLevel server) {
+        return isChainDetonationScheduled() && FuseState.now(server) >= chainDetonateTick;
+    }
+
+    protected final void clearChainDetonation() {
+        chainDetonateTick = UNSET_CHAIN_DETONATE_TICK;
+    }
+
     public final boolean splashFuse(ServerLevel server, float chance) {
         if (!isIgnited() || getFuseTicks() <= 0 || isWaterproof() || !FuseExposure.roll(server, chance, position())) {
             return false;
         }
         resetFuseExposure();
         clearBurningFuse();
+        clearChainDetonation();
         return true;
     }
 
@@ -142,7 +168,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         }
         super.tick();
         if (level() instanceof ServerLevel server && !isRemoved() && isIgnited() && getFuseTicks() > 0
-                && !isWaterproof()) {
+                && !isWaterproof() && !isChainDetonationScheduled()) {
             float chance = FuseExposure.exposure(server, position(), getBoundingBox());
             if (chance > 0.0F && !fuseEnvironmentExposed) {
                 fuseEnvironmentExposed = true;
@@ -167,6 +193,8 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         super.readAdditionalSaveData(tag);
         setWaterproof(tag.getBoolean("HoneycombWaterproof"));
         fuseEnvironmentExposed = tag.getBoolean(FUSE_EXPOSED_TAG);
+        chainDetonateTick = tag.contains(CHAIN_DETONATE_TICK_TAG, Tag.TAG_LONG)
+                ? tag.getLong(CHAIN_DETONATE_TICK_TAG) : UNSET_CHAIN_DETONATE_TICK;
         inheritedFireworks = tag.contains(FIREWORKS_TAG)
                 ? Fireworks.CODEC.parse(NbtOps.INSTANCE, tag.get(FIREWORKS_TAG)).result().orElse(null)
                 : null;
@@ -179,6 +207,9 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
             tag.putBoolean("HoneycombWaterproof", true);
         }
         tag.putBoolean(FUSE_EXPOSED_TAG, fuseEnvironmentExposed);
+        if (isChainDetonationScheduled()) {
+            tag.putLong(CHAIN_DETONATE_TICK_TAG, chainDetonateTick);
+        }
         if (inheritedFireworks != null) {
             Fireworks.CODEC.encodeStart(NbtOps.INSTANCE, inheritedFireworks).result()
                     .ifPresent(encoded -> tag.put(FIREWORKS_TAG, encoded));
