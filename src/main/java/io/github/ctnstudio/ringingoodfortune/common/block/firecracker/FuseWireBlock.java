@@ -332,24 +332,30 @@ public final class FuseWireBlock extends BaseEntityBlock {
     }
 
     public enum Tier implements StringRepresentable {
-        STANDARD("fuse", 20, 0x45B36B),
-        FAST("fast_fuse", 10, 0xF2C94C),
-        STRONG("strong_fuse", 4, 0xE63946);
+        STANDARD("fuse", 20, 5, 0x45B36B),
+        FAST("fast_fuse", 10, 5, 0xF2C94C),
+        STRONG("strong_fuse", 4, 5, 0xE63946);
 
         public static final Codec<Tier> CODEC = StringRepresentable.fromEnum(Tier::values);
 
         private final String serializedName;
         private final int burnTicks;
+        private final int blastFuseTicks;
         private final int colorRgb;
 
-        Tier(String serializedName, int burnTicks, int colorRgb) {
+        Tier(String serializedName, int burnTicks, int blastFuseTicks, int colorRgb) {
             this.serializedName = serializedName;
             this.burnTicks = burnTicks;
+            this.blastFuseTicks = blastFuseTicks;
             this.colorRgb = colorRgb;
         }
 
         public int burnTicks() {
             return burnTicks;
+        }
+
+        public int blastFuseTicks() {
+            return blastFuseTicks;
         }
 
         public int colorRgb() {

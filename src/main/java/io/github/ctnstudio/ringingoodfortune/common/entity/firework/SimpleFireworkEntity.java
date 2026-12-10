@@ -139,7 +139,7 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
             entityData.set(POPPED_COUNT, 0);
             nextPopDelay = 0;
         }
-        long targetTick = FuseState.now(server) + 1L;
+        long targetTick = FuseState.now(server) + FuseState.DEFAULT_BLAST_DURATION;
         if (chainTriggerTick == UNSET_CHAIN_TRIGGER_TICK || targetTick < chainTriggerTick) {
             chainTriggerTick = targetTick;
         }

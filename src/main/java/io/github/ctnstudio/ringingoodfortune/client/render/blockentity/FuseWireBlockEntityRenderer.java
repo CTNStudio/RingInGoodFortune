@@ -65,7 +65,6 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
         }
 
         float elapsed = wire.clientElapsedTicks(level.getGameTime(), partialTick);
-        float tierTicks = Math.max(1, wire.getTierBurnTicks());
         float centerTicks = wire.centerArriveTicks();
         float totalTicks = wire.totalBurnTicks();
         boolean emitParticles = shouldEmitSpark(wire, level.getGameTime());
@@ -93,6 +92,7 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
                 continue;
             }
             float len = FuseWireBlockEntity.armLength(side);
+            float tierTicks = wire.armTravelTicks(len) / len;
             int entryTick = wire.getArmEntryTick(dir);
 
             if (entryTick >= 0) {

@@ -27,21 +27,22 @@ public final class FuseStackUtil {
 
     public static ItemStack igniteForChain(ServerLevel level, ItemStack stack, @Nullable UUID owner) {
         long now = FuseState.now(level);
+        int blastDuration = FuseState.DEFAULT_BLAST_DURATION;
         FuseState existing = stack.get(ModDataComponents.FUSE.get());
         FuseState next;
-        if (existing != null && existing.deadline() <= now + 1L) {
+        if (existing != null && existing.deadline() <= now + blastDuration) {
             if (existing.wasEnvironmentExposed()) {
                 return stack;
             }
             next = existing;
         } else if (existing != null) {
             next = existing.owner() == null && owner != null
-                    ? new FuseState(existing.id(), existing.duration(), now + 1L, owner)
-                    : existing.withRemaining(now, 1);
+                    ? new FuseState(existing.id(), existing.duration(), now + blastDuration, owner)
+                    : existing.withRemaining(now, blastDuration);
         } else {
             int duration = FirecrackerItem.isMatchCracker(stack)
                     ? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
-            next = FuseState.ignite(level, owner, duration).withRemaining(now, 1);
+            next = FuseState.ignite(level, owner, duration).withRemaining(now, blastDuration);
         }
         ItemStack lit = stack.copy();
         lit.set(ModDataComponents.FUSE.get(), next.withEnvironmentExposed(true));

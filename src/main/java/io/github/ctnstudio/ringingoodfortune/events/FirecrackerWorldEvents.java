@@ -10,6 +10,7 @@ import io.github.ctnstudio.ringingoodfortune.common.block.firework.SimpleFirewor
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock.Kind;
 import io.github.ctnstudio.ringingoodfortune.common.block.firework.TwoStageFirecrackerBlock;
 import io.github.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
+import io.github.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FuseWireBlockEntity;
 import io.github.ctnstudio.ringingoodfortune.common.blockentity.geo.GeoPropBlockEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
@@ -270,7 +271,7 @@ public class FirecrackerWorldEvents {
                     if (dx * dx + dy * dy + dz * dz > chainRadiusSqr || !server.hasChunkAt(cursor)) {
                         continue;
                     }
-                    if (isChainCandidateBlock(server.getBlockState(cursor))) {
+                    if (isChainCandidateBlock(server, cursor, server.getBlockState(cursor))) {
                         candidateBlocks.add(cursor.immutable());
                     } else {
                         BlockEntity blockEntity = server.getBlockEntity(cursor);
@@ -293,7 +294,7 @@ public class FirecrackerWorldEvents {
                 continue;
             }
             BlockState state = server.getBlockState(pos);
-            if (isChainCandidateBlock(state)) {
+            if (isChainCandidateBlock(server, pos, state)) {
                 igniteChainBlock(server, pos, state, ownerUuid);
             }
         }
@@ -316,13 +317,14 @@ public class FirecrackerWorldEvents {
         }
     }
 
-    private static boolean isChainCandidateBlock(BlockState state) {
+    private static boolean isChainCandidateBlock(ServerLevel server, BlockPos pos, BlockState state) {
         Block block = state.getBlock();
         if (block instanceof FirecrackerBlock) {
             return true;
         }
         if (block instanceof FuseWireBlock) {
-            return !state.getValue(FuseWireBlock.LIT);
+            return !state.getValue(FuseWireBlock.LIT)
+                    || (server.getBlockEntity(pos) instanceof FuseWireBlockEntity wire && wire.isBlastIgnited());
         }
         return block instanceof FestivalFireworkBlock
                 || block instanceof BigFireworkBlock
@@ -351,20 +353,23 @@ public class FirecrackerWorldEvents {
             if (server.getBlockEntity(pos) instanceof FirecrackerBlockEntity blockEntity) {
                 long now = FuseState.now(server);
                 FuseState existing = blockEntity.itemFuse(server);
-                if (existing != null && existing.deadline() <= now + 1L) {
+                if (existing != null && existing.deadline() <= now + FuseState.DEFAULT_BLAST_DURATION) {
                     if (!existing.wasEnvironmentExposed()) {
                         blockEntity.startFuse(server, existing.withEnvironmentExposed(true));
                     }
                 } else {
                     FuseState next = existing != null
                             ? existing : FuseState.ignite(server, owner, firecracker.fuseDuration());
-                    blockEntity.startFuse(server, next.withRemaining(now, 1).withEnvironmentExposed(true));
+                    blockEntity.startFuse(server,
+                            next.withRemaining(now, FuseState.DEFAULT_BLAST_DURATION).withEnvironmentExposed(true));
                 }
             }
             return;
         }
-        if (block instanceof FuseWireBlock) {
-            FuseWireBlock.ignite(server, pos, null, owner);
+        if (block instanceof FuseWireBlock fuseWire) {
+            if (server.getBlockEntity(pos) instanceof FuseWireBlockEntity wire) {
+                wire.igniteFromBlast(server, owner, fuseWire.tier().blastFuseTicks());
+            }
             return;
         }
         if (block instanceof SimpleFireworkBlock simple) {

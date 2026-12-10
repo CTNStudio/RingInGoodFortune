@@ -97,7 +97,7 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
         if (getOwner() == null && owner != null) {
             setOwner(server.getEntity(owner));
         }
-        long targetTick = FuseState.now(server) + 1L;
+        long targetTick = FuseState.now(server) + FuseState.DEFAULT_BLAST_DURATION;
         if (chainDetonateTick == UNSET_CHAIN_DETONATE_TICK || targetTick < chainDetonateTick) {
             chainDetonateTick = targetTick;
         }

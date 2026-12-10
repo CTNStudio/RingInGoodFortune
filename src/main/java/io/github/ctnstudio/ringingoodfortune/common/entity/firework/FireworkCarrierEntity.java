@@ -125,7 +125,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
     }
 
     protected final void armChainDetonation(ServerLevel server) {
-        long targetTick = FuseState.now(server) + 1L;
+        long targetTick = FuseState.now(server) + FuseState.DEFAULT_BLAST_DURATION;
         if (!isChainDetonationScheduled() || targetTick < chainDetonateTick) {
             chainDetonateTick = targetTick;
         }
