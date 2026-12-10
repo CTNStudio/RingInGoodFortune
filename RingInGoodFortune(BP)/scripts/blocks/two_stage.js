@@ -6,8 +6,9 @@ const PRIMED_TWO_STAGE = "ring_in_good_fortune:primed_two_stage";
 const TRAIL_PARTICLE = "ring_in_good_fortune:sparkler_star";
 const BLAST_PARTICLE = "ring_in_good_fortune:firecracker_burst";
 
-// 二踢脚：点燃后 1 秒地面第一响，随即弹射升空，30 tick 后在空中第二响
-const GROUND_POP_TICKS = 20;
+// 二踢脚：引信 5 秒，然后地面第一响、弹射升空、30 tick 后空中第二响
+const FUSE_TICKS = 100;
+const FUSE_SPARK_INTERVAL = 10;
 const FLIGHT_TICKS = 30;
 const LAUNCH_IMPULSE = 0.9;
 const GROUND_POWER = 0.8;
@@ -45,19 +46,32 @@ export function igniteAt(dimension, location) {
   block.setType("minecraft:air");
   const primed = dimension.spawnEntity(PRIMED_TWO_STAGE, center);
   dimension.spawnParticle(BLAST_PARTICLE, center);
-  dimension.playSound("fire.ignite", center);
+  // JE: TNT_PRIMED 0.9 / 1.2
+  dimension.playSound("random.fuse", center, { volume: 0.9, pitch: 1.2 });
+
+  // 引信等待段：筒口每 10 tick 冒一点火星，提示"已经点着了"
+  const fuseSparks = system.runInterval(() => {
+    if (!primed.isValid) {
+      system.clearRun(fuseSparks);
+      return;
+    }
+    dimension.spawnParticle(TRAIL_PARTICLE, primed.location);
+  }, FUSE_SPARK_INTERVAL);
 
   system.runTimeout(() => {
+    system.clearRun(fuseSparks);
     if (!primed.isValid) return;
     groundPop(dimension, primed);
-  }, GROUND_POP_TICKS);
+  }, FUSE_TICKS);
 }
 
 // 第一响：原地小爆，然后给实体一个向上的冲量
 function groundPop(dimension, primed) {
   const center = primed.location;
-  dimension.playSound("firework.blast", center, { volume: 0.8, pitch: 1.4 });
-  dimension.createExplosion(center, GROUND_POWER, { breaksBlocks: false, causesFire: false });
+  // JE: FIREWORK_ROCKET_BLAST(0.78) + FIREWORK_ROCKET_LAUNCH(1.15)
+  dimension.playSound("firework.blast", center, { volume: 1, pitch: 0.8 });
+  dimension.playSound("firework.launch", center, { volume: 1, pitch: 1.15 });
+  explode(dimension, center, GROUND_POWER);
   notifyExplosion(dimension, center);
 
   primed.applyImpulse({ x: 0, y: LAUNCH_IMPULSE, z: 0 });
@@ -82,9 +96,23 @@ function airBurst(dimension, primed) {
   primed.remove();
 
   dimension.spawnParticle(BLAST_PARTICLE, center);
-  dimension.playSound("firework.blast", center, { volume: 1, pitch: 1.8 });
-  dimension.createExplosion(center, AIR_POWER, { breaksBlocks: false, causesFire: false });
+  // JE: FIREWORK_ROCKET_LARGE_BLAST(1.15) + FIREWORK_ROCKET_TWINKLE(1.25)
+  dimension.playSound("firework.large_blast", center, { volume: 1, pitch: 1.2 });
+  dimension.playSound("firework.twinkle", center, { volume: 1, pitch: 1.25 });
+  explode(dimension, center, AIR_POWER);
   notifyExplosion(dimension, center);
+}
+
+// 贴世界上下限时 createExplosion 会抛 LocationOutOfWorldBoundariesError，
+// 爆点纵向夹回世界高度范围内再炸，横向不考虑（世界边界远到碰不到）
+function explode(dimension, center, power) {
+  const heightRange = dimension.heightRange;
+  const y = Math.min(Math.max(center.y, heightRange.min), heightRange.max);
+
+  dimension.createExplosion({ x: center.x, y, z: center.z }, power, {
+    breaksBlocks: false,
+    causesFire: false,
+  });
 }
 
 registerChainTarget(TWO_STAGE, { ignite: igniteAt, igniteChance: 0.5 });

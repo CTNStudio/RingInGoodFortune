@@ -9,6 +9,7 @@
       "runtime_identifier": "minecraft:snowball"
     },
     "components": {
+      "minecraft:fire_immune": {},
       "minecraft:collision_box": {
         "width": 0.25,
         "height": 0.25
