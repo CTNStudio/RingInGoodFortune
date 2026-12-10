@@ -4,6 +4,8 @@ import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import net.minecraft.resources.ResourceLocation;
 
 public final class ModParticleEffects {
+    public static final ResourceLocation COMMON_FLASH =
+            ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "common_flash");
     public static final ResourceLocation FIRECRACKER_BURST =
             ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "firecracker_burst");
     public static final ResourceLocation FIRECRACKER_STRING_BURST =

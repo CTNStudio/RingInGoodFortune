@@ -107,7 +107,7 @@ public final class FireworkEffects {
         if (!level.isClientSide()) {
             return;
         }
-        level.addParticle(ParticleTypes.FLASH, center.x, center.y, center.z, 0.0, 0.0, 0.0);
+        MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, center, ModParticleEffects.COMMON_FLASH));
         if (large) {
             radial(level, center, ParticleTypes.EXPLOSION, 4, 0.6, 0.05, false);
         }

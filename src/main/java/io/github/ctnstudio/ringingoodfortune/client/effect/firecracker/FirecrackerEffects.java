@@ -55,7 +55,7 @@ public class FirecrackerEffects {
     private static void burstStandard(Level level, Vec3 pos) {
         level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
                 SoundSource.BLOCKS, 1.25F, 1.55F, false);
-        level.addParticle(ParticleTypes.FLASH, pos.x, pos.y + 0.08, pos.z, 0.0, 0.0, 0.0);
+        flash(level, pos.add(0.0, 0.08, 0.0));
         MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_BURST));
         MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SPARK));
         scatter(level, pos, ParticleTypes.SMOKE, 7, 0.14, 0.05, 0.04);
@@ -65,7 +65,7 @@ public class FirecrackerEffects {
         boolean inWater = level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER);
         level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
                 SoundSource.BLOCKS, 1.25F, inWater ? 1.15F : 1.45F, false);
-        level.addParticle(ParticleTypes.FLASH, pos.x, pos.y + 0.1, pos.z, 0.0, 0.0, 0.0);
+        flash(level, pos.add(0.0, 0.1, 0.0));
         MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.WATER_FIRECRACKER_BURST));
         if (inWater) {
             level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.GENERIC_SPLASH,
@@ -82,13 +82,14 @@ public class FirecrackerEffects {
     private static void burstMatch(Level level, Vec3 pos) {
         level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
                 SoundSource.BLOCKS, 1.05F, 1.9F, false);
-        level.addParticle(ParticleTypes.FLASH, pos.x, pos.y + 0.06, pos.z, 0.0, 0.0, 0.0);
+        flash(level, pos.add(0.0, 0.06, 0.0));
         MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.MATCH_CRACKER_BURST));
         scatter(level, pos, ParticleTypes.CRIT, 8, 0.12, 0.14, 0.08);
         scatter(level, pos, ParticleTypes.SMOKE, 5, 0.10, 0.04, 0.04);
     }
 
     private static void burstSnap(Level level, Vec3 pos) {
+        flash(level, pos);
         MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.SNAP_CRACKER_BURST));
         scatter(level, pos, ParticleTypes.CRIT, 5, 0.08, 0.10, 0.06);
         scatter(level, pos, ParticleTypes.WHITE_SMOKE, 4, 0.08, 0.03, 0.03);
@@ -102,10 +103,10 @@ public class FirecrackerEffects {
         if (finale) {
             level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_TWINKLE,
                     SoundSource.BLOCKS, 0.9F, 1.35F, false);
-            level.addParticle(ParticleTypes.FLASH, pos.x, pos.y + 0.12, pos.z, 0.0, 0.0, 0.0);
+            flash(level, pos.add(0.0, 0.12, 0.0));
             MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_STRING_BURST));
         } else if (random.nextFloat() < 0.65F) {
-            level.addParticle(ParticleTypes.FLASH, pos.x, pos.y + 0.08, pos.z, 0.0, 0.0, 0.0);
+            flash(level, pos.add(0.0, 0.08, 0.0));
         }
         MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_STRING_BURST));
         MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SPARK));
@@ -117,12 +118,16 @@ public class FirecrackerEffects {
     }
 
     private static void burstBamboo(Level level, Vec3 pos) {
-        level.addParticle(ParticleTypes.FLASH, pos.x, pos.y + 0.1, pos.z, 0.0, 0.0, 0.0);
+        flash(level, pos.add(0.0, 0.1, 0.0));
         MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.BAMBOO_CRACKER_BURST));
         MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SPARK));
         scatter(level, pos, ParticleTypes.FLAME, 8, 0.16, 0.10, 0.08);
         scatter(level, pos, ParticleTypes.LAVA, 4, 0.12, 0.08, 0.06);
         scatter(level, pos, ParticleTypes.SMOKE, 8, 0.16, 0.05, 0.05);
+    }
+
+    private static void flash(Level level, Vec3 position) {
+        MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, position, ModParticleEffects.COMMON_FLASH));
     }
 
     private static void scatter(Level level, Vec3 pos, ParticleOptions particle, int count,
