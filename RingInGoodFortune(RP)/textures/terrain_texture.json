@@ -27,6 +27,9 @@
     },
     "ring_in_good_fortune:strong_fuse": {
       "textures": "textures/blocks/strong_fuse"
+    },
+    "two_stage_firecracker": {
+      "textures": "textures/blocks/two_stage_firecracker"
     }
   }
 }

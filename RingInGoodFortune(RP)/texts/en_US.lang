@@ -12,3 +12,5 @@ tile.ring_in_good_fortune:fast_fuse.name=Fast Fuse
 item.ring_in_good_fortune:fast_fuse=Fast Fuse
 tile.ring_in_good_fortune:strong_fuse.name=Strong Fuse
 item.ring_in_good_fortune:strong_fuse=Strong Fuse
+tile.ring_in_good_fortune:two_stage_firecracker.name=Two-Stage Firecracker
+entity.ring_in_good_fortune.primed_two_stage=Two-Stage Firecracker

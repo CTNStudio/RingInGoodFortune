@@ -12,3 +12,5 @@ tile.ring_in_good_fortune:fast_fuse.name=快速引线
 item.ring_in_good_fortune:fast_fuse=快速引线
 tile.ring_in_good_fortune:strong_fuse.name=强力引线
 item.ring_in_good_fortune:strong_fuse=强力引线
+tile.ring_in_good_fortune:two_stage_firecracker.name=二踢脚
+entity.ring_in_good_fortune.primed_two_stage=二踢脚

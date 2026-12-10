@@ -1,0 +1,18 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "ring_in_good_fortune:primed_two_stage",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/two_stage_firecracker"
+      },
+      "geometry": {
+        "default": "geometry.two_stage_firecracker"
+      },
+      "render_controllers": ["controller.render.ring_in_good_fortune.firecracker"]
+    }
+  }
+}

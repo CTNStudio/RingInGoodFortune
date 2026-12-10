@@ -1,4 +1,5 @@
 import { igniteAt } from "./firecracker.js";
+import { registerChainTarget } from "./chain.js";
 import { LocationInUnloadedChunkError, LocationOutOfWorldBoundariesError, system, world } from "@minecraft/server";
 
 const FUSES = new Set([
@@ -240,7 +241,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
     system.run(() => igniteFuse(dimension, location));
 });
 
-function igniteFuse(dimension, location) {
+export function igniteFuse(dimension, location) {
     const block = getBlockAt(dimension, location);
     if (!block || !isFuse(block.typeId)) return;
     if (block.permutation.getState("ring_in_good_fortune:fuse") !== "initial") return;
@@ -330,3 +331,8 @@ system.runInterval(() => {
         remainingFuses.length === 0 ? undefined : JSON.stringify(remainingFuses),
     );
 }, 1);
+
+// 引线只参与"被引燃"，没有直爆形态
+for (const typeId of FUSES) {
+    registerChainTarget(typeId, { ignite: igniteFuse, igniteChance: 0.5 });
+}

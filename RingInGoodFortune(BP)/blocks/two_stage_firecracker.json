@@ -1,0 +1,35 @@
+{
+  "format_version": "1.21.60",
+  "minecraft:block": {
+    "description": {
+      "identifier": "ring_in_good_fortune:two_stage_firecracker",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:geometry": "geometry.two_stage_firecracker",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "two_stage_firecracker",
+          "render_method": "alpha_test"
+        }
+      },
+      "minecraft:collision_box": {
+        "origin": [-2.5, 0, -2.5],
+        "size": [5, 11.5, 5]
+      },
+      "minecraft:selection_box": {
+        "origin": [-2.5, 0, -2.5],
+        "size": [5, 11.5, 5]
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 0.3
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 0
+      },
+      "minecraft:map_color": "#B3261E"
+    }
+  }
+}
