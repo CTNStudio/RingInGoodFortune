@@ -12,7 +12,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModRecipeSerializers {
-    private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
+	public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, RingInGoodFortune.MOD_ID);
 
     public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<WaxingRecipe>> WAXING =
@@ -21,10 +21,4 @@ public final class ModRecipeSerializers {
             SERIALIZERS.register("unwaxing", () -> new SimpleCraftingRecipeSerializer<>(UnwaxingRecipe::new));
     public static final DeferredHolder<RecipeSerializer<?>, SimpleCraftingRecipeSerializer<FireworkInheritanceRecipe>> FIREWORK_INHERITANCE =
             SERIALIZERS.register("firework_inheritance", () -> new SimpleCraftingRecipeSerializer<>(FireworkInheritanceRecipe::new));
-
-    private ModRecipeSerializers() {}
-
-    public static void register(IEventBus bus) {
-        SERIALIZERS.register(bus);
-    }
 }

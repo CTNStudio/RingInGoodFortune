@@ -94,9 +94,6 @@ public final class ModCreativeModeTabs {
 					})
 					.build());
 
-	private ModCreativeModeTabs() {
-	}
-
 	public static void register(IEventBus bus) {
 		TABS.register(bus);
 		CreativeTabLayout.register(MAIN.getKey(), CreativeTabLayout.builder()

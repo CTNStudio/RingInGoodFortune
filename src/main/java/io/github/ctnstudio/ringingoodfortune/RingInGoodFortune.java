@@ -16,13 +16,13 @@ public final class RingInGoodFortune {
     public static final String MOD_ID = "ring_in_good_fortune";
 
     public RingInGoodFortune(IEventBus modBus) {
-        ModDataComponents.register(modBus);
+        ModDataComponents.COMPONENTS.register(modBus);
         ModBlocks.BLOCKS.register(modBus);
-        ModItems.register(modBus);
+        ModItems.ITEMS.register(modBus);
         ModBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
-        ModEntityTypes.register(modBus);
-        ModCriteriaTriggers.register(modBus);
-        ModRecipeSerializers.register(modBus);
+        ModEntityTypes.ENTITIES.register(modBus);
+        ModCriteriaTriggers.TRIGGERS.register(modBus);
+        ModRecipeSerializers.SERIALIZERS.register(modBus);
         ModCreativeModeTabs.register(modBus);
     }
 }

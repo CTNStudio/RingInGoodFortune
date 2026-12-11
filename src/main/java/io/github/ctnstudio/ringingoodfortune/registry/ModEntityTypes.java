@@ -34,7 +34,7 @@ public final class ModEntityTypes {
     public static final float BUCKET_SCALE = 0.85F;
     public static final double BUCKET_OFFSET_Z = 2.0 / 16.0;
 
-    private static final DeferredRegister<EntityType<?>> ENTITIES =
+	public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(Registries.ENTITY_TYPE, RingInGoodFortune.MOD_ID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<ThrownFirecracker>> THROWN_FIRECRACKER =
@@ -77,8 +77,6 @@ public final class ModEntityTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<PlannedEntity>> FESTIVAL_CHILD =
             registerPlanned("festival_child", 0.4F, 0.95F);
 
-    private ModEntityTypes() {}
-
     private static AABB body(double width, double height, double depth) {
         double halfWidth = width / 32.0;
         double halfDepth = depth / 32.0;
@@ -96,9 +94,5 @@ public final class ModEntityTypes {
                 .sized((float) Math.max(bounds.getXsize(), bounds.getZsize()), (float) bounds.getYsize())
                 .clientTrackingRange(8).updateInterval(1)
                 .build(id.toString()));
-    }
-
-    public static void register(IEventBus bus) {
-        ENTITIES.register(bus);
     }
 }

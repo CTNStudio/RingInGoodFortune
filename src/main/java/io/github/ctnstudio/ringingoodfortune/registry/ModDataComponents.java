@@ -10,9 +10,11 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.Objects;
+
 public final class ModDataComponents {
-    private static final DeferredRegister.DataComponents COMPONENTS =
-            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, RingInGoodFortune.MOD_ID);
+	public static final DeferredRegister.DataComponents COMPONENTS =
+            DeferredRegister.createDataComponents(Objects.requireNonNull(Registries.DATA_COMPONENT_TYPE), RingInGoodFortune.MOD_ID);
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<FuseState>> FUSE =
             COMPONENTS.registerComponentType("fuse", builder -> builder
@@ -23,10 +25,4 @@ public final class ModDataComponents {
             COMPONENTS.registerComponentType("honeycomb_waterproof", builder -> builder
                     .persistent(Codec.BOOL)
                     .networkSynchronized(ByteBufCodecs.BOOL));
-
-    private ModDataComponents() {}
-
-    public static void register(IEventBus bus) {
-        COMPONENTS.register(bus);
-    }
 }

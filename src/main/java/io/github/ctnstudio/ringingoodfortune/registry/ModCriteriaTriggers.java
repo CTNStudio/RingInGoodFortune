@@ -9,7 +9,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModCriteriaTriggers {
-    private static final DeferredRegister<CriterionTrigger<?>> TRIGGERS =
+	public static final DeferredRegister<CriterionTrigger<?>> TRIGGERS =
             DeferredRegister.create(Registries.TRIGGER_TYPE, RingInGoodFortune.MOD_ID);
 
     public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> SNAP_POP =
@@ -28,10 +28,4 @@ public final class ModCriteriaTriggers {
             TRIGGERS.register("basin_head", SimpleEventTrigger::new);
     public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> KITCHEN_GOD_OFFERING =
             TRIGGERS.register("kitchen_god_offering", SimpleEventTrigger::new);
-
-    private ModCriteriaTriggers() {}
-
-    public static void register(IEventBus bus) {
-        TRIGGERS.register(bus);
-    }
 }

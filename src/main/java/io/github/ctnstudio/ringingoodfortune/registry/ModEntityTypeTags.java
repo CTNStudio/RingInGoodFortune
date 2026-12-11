@@ -9,6 +9,4 @@ import net.minecraft.world.entity.EntityType;
 public final class ModEntityTypeTags {
     public static final TagKey<EntityType<?>> FRIGHTENED_BY_FIRECRACKERS = TagKey.create(
             Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, "frightened_by_firecrackers"));
-
-    private ModEntityTypeTags() {}
 }

@@ -12,8 +12,6 @@ public final class ModItemTags {
     public static final TagKey<Item> WAXABLE = create("waxable");
     public static final TagKey<Item> UNWAXABLE = create("unwaxable");
 
-    private ModItemTags() {}
-
     private static TagKey<Item> create(String name) {
         return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(RingInGoodFortune.MOD_ID, name));
     }
