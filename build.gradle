@@ -81,9 +81,8 @@ configurations {
 dependencies {
 	implementation "org.mesdag:ParticleStorm-neoforge-${minecraft_version}:${particlestorm_version}"
 	implementation "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
-	compileOnly "curse.maven:curios-309927:${curios_file_id}"
-	localRuntime "curse.maven:curios-309927:${curios_file_id}"
-	localRuntime "curse.maven:jei-238222:${jei_file_id}"
+	implementation "curse.maven:curios-309927:${curios_file_id}"
+	implementation "curse.maven:jei-238222:${jei_file_id}"
 	localRuntime "curse.maven:mezzconfig-1689768:${mezzconfig_file_id}"
 	localRuntime "curse.maven:jade-324717:${jade_file_id}"
 	localRuntime "maven.modrinth:sodium:${sodium_version}"
