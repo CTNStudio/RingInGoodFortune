@@ -8,10 +8,8 @@ import net.neoforged.neoforge.data.event.GatherDataEvent;
 
 @EventBusSubscriber(modid = RingInGoodFortune.MOD_ID)
 public final class ModDataEvents {
-    private ModDataEvents() {}
-
-    @SubscribeEvent
-    public static void gatherData(GatherDataEvent event) {
-        ModDataGenerators.gather(event);
-    }
+	@SubscribeEvent
+	public static void gatherData(GatherDataEvent event) {
+		ModDataGenerators.gather(event);
+	}
 }

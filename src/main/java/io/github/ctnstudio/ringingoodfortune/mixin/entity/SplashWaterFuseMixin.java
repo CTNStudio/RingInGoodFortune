@@ -13,17 +13,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ThrownPotion.class)
 public abstract class SplashWaterFuseMixin {
-    @Unique
-    private boolean ringInGoodFortune$fusesSplashed;
+	@Unique
+	private boolean ringInGoodFortune$fusesSplashed;
 
-    @Inject(method = "onHit", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/projectile/ThrownPotion;applyWater()V"))
-    private void ringInGoodFortune$splashFuses(HitResult hit, CallbackInfo callback) {
-        ThrownPotion bottle = (ThrownPotion) (Object) this;
-        if (!ringInGoodFortune$fusesSplashed && bottle.level() instanceof ServerLevel level
-                && bottle.getItem().is(Items.SPLASH_POTION)) {
-            ringInGoodFortune$fusesSplashed = true;
-            FuseExposure.splash(level, bottle, hit.getLocation());
-        }
-    }
+	@Inject(
+			method = "onHit",
+			at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/world/entity/projectile/ThrownPotion;applyWater()V"))
+	private void ringInGoodFortune$splashFuses(HitResult hit, CallbackInfo callback) {
+		ThrownPotion bottle = (ThrownPotion) (Object) this;
+		if (!ringInGoodFortune$fusesSplashed && bottle.level() instanceof ServerLevel level
+				&& bottle.getItem().is(Items.SPLASH_POTION)) {
+			ringInGoodFortune$fusesSplashed = true;
+			FuseExposure.splash(level, bottle, hit.getLocation());
+		}
+	}
 }

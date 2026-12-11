@@ -290,7 +290,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
         OrientedBox newTop = mouthZone(EntityContactBoxes.at(this));
         Vec3 axis = oldTop.axisY();
         if (movement.dot(axis) <= 0.0 || newTop.center().subtract(oldTop.center()).dot(axis) < 0.0 || carriedBasin() != null
-                || level() != server || !BasinHeadLandingEvents.isContinuous(this, oldPosition)) {
+                || level() != server || BasinHeadLandingEvents.isContinuous(this, oldPosition)) {
             return false;
         }
 

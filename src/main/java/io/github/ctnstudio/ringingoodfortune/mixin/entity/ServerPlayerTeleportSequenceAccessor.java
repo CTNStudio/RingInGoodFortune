@@ -6,6 +6,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(ServerGamePacketListenerImpl.class)
 public interface ServerPlayerTeleportSequenceAccessor {
-    @Accessor("awaitingTeleport")
-    int ringInGoodFortune$getTeleportSequence();
+	@Accessor("awaitingTeleport")
+	int ringInGoodFortune$getTeleportSequence();
 }

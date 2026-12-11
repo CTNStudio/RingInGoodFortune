@@ -1,5 +1,6 @@
 package io.github.ctnstudio.ringingoodfortune.mixin.container;
 
+import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -14,27 +15,29 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import io.github.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 
 @Mixin(BlockEntity.class)
 public abstract class FirecrackerContainerMixin {
-    @Inject(method = "setChanged(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V",
-            at = @At("HEAD"))
-    private static void ringInGoodFortune$trackContainer(Level level, BlockPos pos, BlockState blockState,
-                                                         CallbackInfo callback) {
-        Block block = blockState.getBlock();
-        if (!(block instanceof ChestBlock || block instanceof BarrelBlock || block instanceof HopperBlock)) {
-            return;
-        }
+	@Inject(method = "setChanged(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V",
+			at = @At("HEAD"))
+	private static void ringInGoodFortune$trackContainer(
+			Level level,
+			BlockPos pos,
+			BlockState blockState,
+			CallbackInfo callback) {
+		Block block = blockState.getBlock();
+		if (!(block instanceof ChestBlock || block instanceof BarrelBlock || block instanceof HopperBlock)) {
+			return;
+		}
 
-        if (!(level instanceof ServerLevel serverLevel) || !serverLevel.getServer().isSameThread()) {
-            return;
-        }
+		if (!(level instanceof ServerLevel serverLevel) || !serverLevel.getServer().isSameThread()) {
+			return;
+		}
 
-        LevelChunk chunk = serverLevel.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-        if (chunk != null) {
-            BlockEntity blockEntity = chunk.getBlockEntities().get(pos);
-            FirecrackerScheduler.containerChanged(serverLevel, pos, blockEntity);
-        }
-    }
+		LevelChunk chunk = serverLevel.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+		if (chunk != null) {
+			BlockEntity blockEntity = chunk.getBlockEntities().get(pos);
+			FirecrackerScheduler.containerChanged(serverLevel, pos, blockEntity);
+		}
+	}
 }

@@ -528,7 +528,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
             soundedWallContact = false;
         }
         if (!(level() instanceof ServerLevel server) || startLevel != server || start == null || isRemoved()
-                || skipsFreePropPhysics() || !BasinHeadLandingEvents.isContinuous(this, startPosition)) {
+                || skipsFreePropPhysics() || BasinHeadLandingEvents.isContinuous(this, startPosition)) {
             return;
         }
 
