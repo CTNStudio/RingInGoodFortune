@@ -100,10 +100,10 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .save(recipeOutput);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.IRON_BASIN.get())
-                .pattern("I I")
-                .pattern("III")
-                .define('I', Items.IRON_INGOT)
-                .unlockedBy("has_iron_ingot", has(Items.IRON_INGOT))
+                .pattern("P P")
+                .pattern("PPP")
+                .define('P', Items.HEAVY_WEIGHTED_PRESSURE_PLATE)
+                .unlockedBy("has_heavy_weighted_pressure_plate", has(Items.HEAVY_WEIGHTED_PRESSURE_PLATE))
                 .save(recipeOutput);
 
         ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ModItems.LIGHTER.get())
