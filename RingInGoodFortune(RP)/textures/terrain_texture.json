@@ -30,6 +30,9 @@
     },
     "two_stage_firecracker": {
       "textures": "textures/blocks/two_stage_firecracker"
+    },
+    "ring_in_good_fortune:water_firecracker": {
+      "textures": "textures/blocks/water_firecracker"
     }
   }
 }

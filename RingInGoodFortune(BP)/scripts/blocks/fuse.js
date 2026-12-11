@@ -1,4 +1,5 @@
 import { igniteAt } from "./firecracker.js";
+import { igniteAt as igniteWaterFirecracker } from "./water_firecracker.js";
 import { registerChainTarget } from "./chain.js";
 import { LocationInUnloadedChunkError, LocationOutOfWorldBoundariesError, system, world } from "@minecraft/server";
 
@@ -8,6 +9,7 @@ const FUSES = new Set([
     "ring_in_good_fortune:strong_fuse",
 ]);
 const FIRECRACKER = "ring_in_good_fortune:firecracker";
+const WATER_FIRECRACKER = "ring_in_good_fortune:water_firecracker";
 const TNT = "minecraft:tnt";
 const IGNITING_FUSE_PROPERTY = "ignitingfuse";
 const BURN_TICKS_BY_TYPE = new Map();
@@ -61,7 +63,7 @@ function neighborAt(block, direction, heightOffset) {
 }
 
 function connectionFor(type) {
-    if (type === FIRECRACKER) return "firecracker";
+    if (type === FIRECRACKER || type === WATER_FIRECRACKER) return "firecracker";
     if (isFuse(type) || type === TNT) return "wire";
     return "none";
 }
@@ -281,6 +283,11 @@ function igniteConnectedNeighbor(dimension, block, direction, heightOffset) {
 
     if (neighbor.typeId === FIRECRACKER) {
         igniteAt(dimension, { x, y, z });
+        return;
+    }
+
+    if (neighbor.typeId === WATER_FIRECRACKER) {
+        igniteWaterFirecracker(dimension, { x, y, z });
         return;
     }
 

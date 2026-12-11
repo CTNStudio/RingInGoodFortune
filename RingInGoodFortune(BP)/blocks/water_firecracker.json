@@ -1,0 +1,112 @@
+{
+  "format_version": "1.26.20",
+  "minecraft:block": {
+    "description": {
+      "identifier": "ring_in_good_fortune:water_firecracker",
+      "states": {
+        "ring_in_good_fortune:honeycomb_waterproof": [
+          false,
+          true
+        ],
+        "ring_in_good_fortune:lit": [
+          false,
+          true
+        ]
+      }
+    },
+    "components": {
+      "minecraft:geometry": "geometry.water_firecracker",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "ring_in_good_fortune:water_firecracker",
+          "render_method": "alpha_test"
+        }
+      },
+      "minecraft:collision_box": {
+        "origin": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          6,
+          2
+        ]
+      },
+      "minecraft:selection_box": {
+        "origin": [
+          -1,
+          0,
+          -1
+        ],
+        "size": [
+          2,
+          6,
+          2
+        ]
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 0.3
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 0
+      },
+      "minecraft:loot": "loot_tables/blocks/water_firecracker.json",
+      "minecraft:light_dampening": 0,
+      "minecraft:placement_filter": {
+        "conditions": [
+          {
+            "allowed_faces": [
+              "up"
+            ],
+            "block_filter": [
+              {
+                "name": "minecraft:water",
+                "states": {
+                  "liquid_depth": 0
+                }
+              },
+              {
+                "name": "minecraft:flowing_water",
+                "states": {
+                  "liquid_depth": 0
+                }
+              }
+            ]
+          },
+          {
+            "allowed_faces": [
+              "up"
+            ]
+          }
+        ]
+      },
+      "minecraft:liquid_detection": {
+        "detection_rules": [
+          {
+            "liquid_type": "water",
+            "can_contain_liquid": true,
+            "on_liquid_touches": "no_reaction"
+          }
+        ]
+      },
+      "minecraft:tick": {
+        "interval_range": [
+          1,
+          1
+        ],
+        "looping": true
+      },
+      "ring_in_good_fortune:water_firecracker_behavior": {}
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('ring_in_good_fortune:lit')",
+        "components": {
+          "minecraft:light_emission": 4
+        }
+      }
+    ]
+  }
+}

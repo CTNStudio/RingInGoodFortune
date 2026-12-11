@@ -19,6 +19,9 @@
     },
     "ring_in_good_fortune:strong_fuse": {
       "textures": "textures/items/strong_fuse"
+    },
+    "ring_in_good_fortune:water_firecracker": {
+      "textures": "textures/items/water_firecracker"
     }
   }
 }

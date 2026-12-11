@@ -2,3 +2,5 @@ pack.name=年声送福
 pack.description=dev 0.1
 item.ring_in_good_fortune:fast_fuse=快速引线
 item.ring_in_good_fortune:strong_fuse=强力引线
+item.ring_in_good_fortune:water_firecracker=水雷鞭炮
+tile.ring_in_good_fortune:water_firecracker.name=水雷鞭炮
