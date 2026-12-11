@@ -10,4 +10,4 @@ CTNStudio 的 Minecraft 春节模组。`forge/1.20.1_dev` 是 Java 版 1.20.1 �
 
 ## 许可
 
-项目原创代码采用 MIT 许可，原创美术与音频资源保留所有权利（详见 [LICENSE](LICENSE)）。Forge 和 MDK 的许可与署名分别见 [Forge 许可](LICENSE.txt) 和[贡献者声明](CREDITS.txt)。
+项目原创代码采用 MIT 许可，原创美术与音频资源保留所有权利（详见 [LICENSE](LICENSE)）。

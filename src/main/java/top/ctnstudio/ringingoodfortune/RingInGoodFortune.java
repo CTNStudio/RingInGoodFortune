@@ -1,4 +1,4 @@
-package io.github.ctnstudio.ringingoodfortune;
+package top.ctnstudio.ringingoodfortune;
 
 import net.minecraftforge.fml.common.Mod;
 
