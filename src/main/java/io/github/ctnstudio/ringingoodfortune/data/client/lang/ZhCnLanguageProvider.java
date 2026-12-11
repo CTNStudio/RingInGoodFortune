@@ -84,15 +84,12 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(ModItems.WRITING_BRUSH.get(), "毛笔");
 		add(ModItems.YUANXIAO.get(), "元宵");
 
-		add(ModEntityTypes.CAISHEN.get(), "财神");
 		add(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), "爆竹");
-		add(ModEntityTypes.FESTIVAL_CHILD.get(), "节日小孩");
 		add(ModEntityTypes.FESTIVAL_FIREWORK.get(), "春节烟花");
 		add(ModEntityTypes.THROWN_FIRECRACKER.get(), "小鞭炮");
 		add(ModEntityTypes.FIRECRACKER_STRING.get(), "挂鞭");
 		add(ModEntityTypes.FLYING_BASIN.get(), "铁盆");
 		add(FlyingBasinEntity.BUCKET_NAME_KEY, "铁桶");
-		add(ModEntityTypes.NIAN_BEAST.get(), "狮龙·惊年醒春");
 		add(ModEntityTypes.PHYSICS_ITEM.get(), "物理物品");
 		add(ModEntityTypes.RIDEABLE_FIREWORK.get(), "大烟花");
 		add(ModEntityTypes.THROWN_SNAP_CRACKER.get(), "摔炮");

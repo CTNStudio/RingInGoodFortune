@@ -84,15 +84,12 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(ModItems.WRITING_BRUSH.get(), "Writing Brush");
 		add(ModItems.YUANXIAO.get(), "Yuanxiao");
 
-		add(ModEntityTypes.CAISHEN.get(), "Caishen");
 		add(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), "Bamboo Firecracker");
-		add(ModEntityTypes.FESTIVAL_CHILD.get(), "Festival Child");
 		add(ModEntityTypes.FESTIVAL_FIREWORK.get(), "Festival Firework");
 		add(ModEntityTypes.THROWN_FIRECRACKER.get(), "Small Firecracker");
 		add(ModEntityTypes.FIRECRACKER_STRING.get(), "Hanging Firecrackers");
 		add(ModEntityTypes.FLYING_BASIN.get(), "Iron Basin");
 		add(FlyingBasinEntity.BUCKET_NAME_KEY, "Iron Bucket");
-		add(ModEntityTypes.NIAN_BEAST.get(), "Nian Beast");
 		add(ModEntityTypes.PHYSICS_ITEM.get(), "Physics Item");
 		add(ModEntityTypes.RIDEABLE_FIREWORK.get(), "Big Firework");
 		add(ModEntityTypes.THROWN_SNAP_CRACKER.get(), "Snap Cracker");
