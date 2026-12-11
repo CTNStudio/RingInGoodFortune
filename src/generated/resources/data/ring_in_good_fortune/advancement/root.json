@@ -30,6 +30,26 @@
       },
       "trigger": "minecraft:inventory_changed"
     },
+    "has_laba_garlic": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ring_in_good_fortune:laba_garlic"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_laba_porridge": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ring_in_good_fortune:laba_porridge"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
     "has_snap_cracker": {
       "conditions": {
         "items": [
@@ -70,7 +90,9 @@
       "has_snap_cracker",
       "has_sparkler",
       "has_festival_firework",
-      "has_big_firework"
+      "has_big_firework",
+      "has_laba_porridge",
+      "has_laba_garlic"
     ]
   ],
   "sends_telemetry_event": true

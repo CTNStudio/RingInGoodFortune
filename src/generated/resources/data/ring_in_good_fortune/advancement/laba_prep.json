@@ -1,0 +1,64 @@
+{
+  "parent": "ring_in_good_fortune:root",
+  "criteria": {
+    "ate_garlic": {
+      "conditions": {
+        "item": {
+          "items": "ring_in_good_fortune:laba_garlic"
+        }
+      },
+      "trigger": "minecraft:consume_item"
+    },
+    "ate_porridge": {
+      "conditions": {
+        "item": {
+          "items": "ring_in_good_fortune:laba_porridge"
+        }
+      },
+      "trigger": "minecraft:consume_item"
+    },
+    "crafted_garlic": {
+      "conditions": {
+        "recipe_id": "ring_in_good_fortune:laba_garlic"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "crafted_porridge": {
+      "conditions": {
+        "recipe_id": "ring_in_good_fortune:laba_porridge"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.ring_in_good_fortune.laba_prep.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "ring_in_good_fortune:laba_porridge"
+    },
+    "title": {
+      "translate": "advancements.ring_in_good_fortune.laba_prep.title"
+    }
+  },
+  "requirements": [
+    [
+      "crafted_porridge",
+      "crafted_garlic"
+    ],
+    [
+      "crafted_porridge",
+      "ate_garlic"
+    ],
+    [
+      "ate_porridge",
+      "crafted_garlic"
+    ],
+    [
+      "ate_porridge",
+      "ate_garlic"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
