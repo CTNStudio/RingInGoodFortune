@@ -24,4 +24,4 @@ CreativeTabLayout.register(FESTIVAL_TAB.getKey(), CreativeTabLayout.builder()
 - 分类和折叠只影响显示。搜索使用原版结果，命中项以真实物品平铺。组头和占位属于视图，`displayItems` 只提供可获取的物品。
 - `sprite` 可传 `null` 使用默认组头。传入 `example:creative/lanterns` 时，资源路径为 `assets/example/textures/gui/sprites/creative/lanterns.png`。组的 `defaultExpanded` 指定首次显示的展开状态。
 
-维护横幅尺寸、滚动行或鼠标命中时，统一使用 `io.github.ctnstudio.ringingoodfortune.util.client.creative.CreativeTabBannerUtil` 的坐标换算。
+维护横幅尺寸、滚动行或鼠标命中时，统一使用 `top.ctnstudio` 的坐标换算。

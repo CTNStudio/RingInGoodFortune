@@ -101,7 +101,7 @@
 
 ## 8. 首版实现与历史验证
 
-- **计时与移交**：持久化引信见 [FuseState](../../src/main/java/io/github/ctnstudio/ringingoodfortune/common/gameplay/firecracker/fuse/FuseState.java)。主副手、光标、地面掉落物和原版箱子、木桶、漏斗由[服务端调度器](../../src/main/java/io/github/ctnstudio/ringingoodfortune/server/firecracker/FirecrackerScheduler.java)在 tick 末复核。放置态按位置和绝对截止刻登记；这样在同一位置换放截止时间更早的一枚时，旧预约不会延迟新引信。回调型和随机刻加速型有放置态入口，本次只注册普通品种。
+- **计时与移交**：持久化引信见 [FuseState](../../src/main/java/top/github/ctnstudio/ringingoodfortune/common/gameplay/firecracker/fuse/FuseState.java)。主副手、光标、地面掉落物和原版箱子、木桶、漏斗由[服务端调度器](../../src/main/java/top/github/ctnstudio/ringingoodfortune/server/firecracker/FirecrackerScheduler.java)在 tick 末复核。放置态按位置和绝对截止刻登记；这样在同一位置换放截止时间更早的一枚时，旧预约不会延迟新引信。回调型和随机刻加速型有放置态入口，本次只注册普通品种。
 - **容器兼容**：NeoForge 的实体、区块及服务器 tick 事件承接生命周期。已加载的关闭容器首次写入、锁定漏斗的直接槽位写入缺少统一的公开变更通知。两个限定用途的 Mixin 分别观察 `BlockEntity.setChanged` 和 `HopperBlockEntity.setItem`；只登记位置，消费仍在服务端 tick 末进行。恢复索引时跳过未展开的战利品容器。第三方容器、嵌套物品栏和末影箱仍在首版支持范围之外。
 - **生成与表现**：DataGen 生成模型、方块状态、配方及解锁进度、中英文名称、复制引信的掉落表、受惊实体标签和 `particle_definitions/firecracker_burst.json`。模型引用原版红色混凝土、竹块端面和棕色陶瓦。物品条与轨迹预览由客户端计算；已点燃时渲染火星。服务端只向追踪爆点区块的客户端发送爆点，客户端用 Particle Storm 播放基岩格式的红纸屑效果并播放声音。
 - **已做逻辑验证**：用实际编译后的引信组件检查 100 刻量程、到期边界、剩余 40 刻改为 37 刻后的新截止刻，以及带／不带点燃者的编解码往返。两次移交仍需通过上表的真实物品路径验收。

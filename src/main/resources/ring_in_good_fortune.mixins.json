@@ -1,26 +1,26 @@
 {
-  "required": true,
-  "package": "io.github.ctnstudio.ringingoodfortune.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": [
-    "container.FirecrackerContainerMixin",
-    "container.FirecrackerHopperMixin",
-    "item.BucketEquipmentMixin",
-    "entity.ServerPlayerTeleportSequenceAccessor",
-    "entity.PhysicsPropTrackingMixin",
-    "entity.EntityMovementCollisionMixin",
-    "entity.ServerPlayerCollisionValidationMixin",
-    "entity.ThrowableProjectileCollisionMixin",
-    "entity.ProjectileUtilBasinCollisionMixin",
-    "entity.SplashWaterFuseMixin"
-  ],
-  "client": [
-    "client.EntityRenderDispatcherMixin",
-    "client.FuseWireSectionCompilerMixin",
-    "client.SodiumFuseWireMeshingMixin",
-    "client.creative.CreativeInventoryScreenMixin"
-  ],
-  "injectors": {
-    "defaultRequire": 1
-  }
+	"required": true,
+	"package": "top.ctnstudio.ringingoodfortune.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"container.FirecrackerContainerMixin",
+		"container.FirecrackerHopperMixin",
+		"entity.EntityMovementCollisionMixin",
+		"entity.PhysicsPropTrackingMixin",
+		"entity.ProjectileUtilBasinCollisionMixin",
+		"entity.ServerPlayerCollisionValidationMixin",
+		"entity.ServerPlayerTeleportSequenceAccessor",
+		"entity.SplashWaterFuseMixin",
+		"entity.ThrowableProjectileCollisionMixin",
+		"item.BucketEquipmentMixin"
+	],
+	"client": [
+		"client.EntityRenderDispatcherMixin",
+		"client.FuseWireSectionCompilerMixin",
+		"client.SodiumFuseWireMeshingMixin",
+		"client.creative.CreativeInventoryScreenMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
 }
