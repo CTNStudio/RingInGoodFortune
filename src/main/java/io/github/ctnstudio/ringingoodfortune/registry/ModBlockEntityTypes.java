@@ -10,8 +10,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+@SuppressWarnings("DataFlowIssue")
 public final class ModBlockEntityTypes {
-    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, RingInGoodFortune.MOD_ID);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FirecrackerBlockEntity>> FIRECRACKER =
@@ -37,10 +38,4 @@ public final class ModBlockEntityTypes {
                             ModBlocks.FUSE.get(),
                             ModBlocks.FAST_FUSE.get(),
                             ModBlocks.STRONG_FUSE.get()).build(null));
-
-    private ModBlockEntityTypes() {}
-
-    public static void register(IEventBus bus) {
-        BLOCK_ENTITIES.register(bus);
-    }
 }

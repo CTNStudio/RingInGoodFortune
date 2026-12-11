@@ -39,7 +39,25 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 		dropSelf(ModBlocks.FUSE.get());
 		dropSelf(ModBlocks.FAST_FUSE.get());
 		dropSelf(ModBlocks.STRONG_FUSE.get());
-		ModBlocks.PLANNED_BLOCKS.forEach(block -> dropSelf(block.get()));
+		dropSelf(ModBlocks.BIG_RED_CRACKER.get());
+		dropSelf(ModBlocks.RED_LANTERN.get());
+		dropSelf(ModBlocks.PAPER_CUT.get());
+		dropSelf(ModBlocks.COUPLET_UPPER.get());
+		dropSelf(ModBlocks.COUPLET_LOWER.get());
+		dropSelf(ModBlocks.COUPLET_BANNER.get());
+		dropSelf(ModBlocks.FU.get());
+		dropSelf(ModBlocks.INVERTED_FU.get());
+		dropSelf(ModBlocks.QIN_QIONG_PRINT.get());
+		dropSelf(ModBlocks.YUCHI_GONG_PRINT.get());
+		dropSelf(ModBlocks.ZHONG_KUI_PRINT.get());
+		dropSelf(ModBlocks.CAISHEN_PRINT.get());
+		dropSelf(ModBlocks.WHOLE_FISH.get());
+		dropSelf(ModBlocks.POON_CHOI.get());
+		dropSelf(ModBlocks.RICE_CAKE.get());
+		dropSelf(ModBlocks.KITCHEN_GOD_ALTAR.get());
+		dropSelf(ModBlocks.CAISHEN_STATUE.get());
+		dropSelf(ModBlocks.GUZHENG_STAND.get());
+		dropSelf(ModBlocks.FESTIVAL_LANTERN.get());
 	}
 
 	private void dropFirecracker(Block block, Item item) {

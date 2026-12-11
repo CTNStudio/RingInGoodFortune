@@ -55,14 +55,25 @@ public final class ModModelProvider extends BlockStateProvider {
 	}
 
 	private void registerPlannedModels() {
-		for (var block : ModBlocks.PLANNED_BLOCKS) {
-			String path = block.getId().getPath();
-			var model = block == ModBlocks.RED_LANTERN
-					? models().withExistingParent("block/" + path, mcLoc("block/template_lantern"))
-					.texture("lantern", modLoc("block/" + path))
-					: models().getBuilder("block/" + path);
-			simpleBlock(block.get(), model);
-		}
+		registerPlannedBlock(ModBlocks.BIG_RED_CRACKER);
+		registerPlannedBlock(ModBlocks.RED_LANTERN);
+		registerPlannedBlock(ModBlocks.PAPER_CUT);
+		registerPlannedBlock(ModBlocks.COUPLET_UPPER);
+		registerPlannedBlock(ModBlocks.COUPLET_LOWER);
+		registerPlannedBlock(ModBlocks.COUPLET_BANNER);
+		registerPlannedBlock(ModBlocks.FU);
+		registerPlannedBlock(ModBlocks.INVERTED_FU);
+		registerPlannedBlock(ModBlocks.QIN_QIONG_PRINT);
+		registerPlannedBlock(ModBlocks.YUCHI_GONG_PRINT);
+		registerPlannedBlock(ModBlocks.ZHONG_KUI_PRINT);
+		registerPlannedBlock(ModBlocks.CAISHEN_PRINT);
+		registerPlannedBlock(ModBlocks.WHOLE_FISH);
+		registerPlannedBlock(ModBlocks.POON_CHOI);
+		registerPlannedBlock(ModBlocks.RICE_CAKE);
+		registerPlannedBlock(ModBlocks.KITCHEN_GOD_ALTAR);
+		registerPlannedBlock(ModBlocks.CAISHEN_STATUE);
+		registerPlannedBlock(ModBlocks.GUZHENG_STAND);
+		registerPlannedBlock(ModBlocks.FESTIVAL_LANTERN);
 		itemModels().basicItem(ModItems.RED_PAPER.get());
 		itemModels().basicItem(ModItems.WRITING_BRUSH.get());
 		itemModels().getBuilder(ModItems.GUZHENG.getId().getPath());
@@ -107,6 +118,15 @@ public final class ModModelProvider extends BlockStateProvider {
 		itemModels().getBuilder(ModItems.CAISHEN_STATUE.getId().getPath());
 		itemModels().getBuilder(ModItems.GUZHENG_STAND.getId().getPath());
 		itemModels().getBuilder(ModItems.FESTIVAL_LANTERN.getId().getPath());
+	}
+
+	private void registerPlannedBlock(DeferredBlock<? extends Block> block) {
+		String path = block.getId().getPath();
+		var model = block == ModBlocks.RED_LANTERN
+				? models().withExistingParent("block/" + path, mcLoc("block/template_lantern"))
+						.texture("lantern", modLoc("block/" + path))
+				: models().getBuilder("block/" + path);
+		simpleBlock(block.get(), model);
 	}
 
 	private void registerGeoPropBlock(DeferredBlock<? extends Block> block) {
