@@ -1,0 +1,15 @@
+{
+  "base": {
+    "parent": "ring_in_good_fortune:festival/incense"
+  },
+  "gui_light": "front",
+  "loader": "forge:separate_transforms",
+  "perspectives": {
+    "gui": {
+      "parent": "ring_in_good_fortune:festival/gui/incense"
+    }
+  },
+  "textures": {
+    "particle": "ring_in_good_fortune:item/incense"
+  }
+}

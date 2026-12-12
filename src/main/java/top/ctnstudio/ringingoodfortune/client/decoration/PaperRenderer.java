@@ -1,0 +1,137 @@
+package top.ctnstudio.ringingoodfortune.client.decoration;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import top.ctnstudio.ringingoodfortune.common.decoration.Ink;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperBlock;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperEntity;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperRun;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperSurface;
+import top.ctnstudio.ringingoodfortune.registry.ModItems;
+
+import java.util.List;
+
+public final class PaperRenderer implements BlockEntityRenderer<PaperEntity> {
+	private static String previewData = "";
+	private static List<String> previewTiles = List.of();
+
+	public static void open(PlayerInteractEvent.RightClickBlock event) {
+		if (!event.getLevel().isClientSide() || !event.getItemStack().is(ModItems.WRITING_BRUSH.get())
+				|| !event.getEntity().mayBuild() || event.getEntity().isSpectator()) return;
+		PaperRun run = PaperRun.find(event.getLevel(), event.getPos());
+		if (run == null) return;
+		event.setCancellationResult(InteractionResult.SUCCESS);
+		event.setCanceled(true);
+		Minecraft.getInstance().setScreen(new PaperScreen(event.getPos(), run));
+	}
+
+	@Override
+	public void render(PaperEntity paper, float partialTick, PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
+		if (paper.ink().isEmpty() && !paper.getBlockState().getValue(PaperBlock.SPECIAL)) return;
+		draw(paper.surface(), paper.ink(), poses, buffers, light, false, true);
+	}
+
+	public static void preview(RenderLevelStageEvent event) {
+		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+		Minecraft minecraft = Minecraft.getInstance();
+		var player = minecraft.player;
+		if (player == null || player.isSpectator() || minecraft.options.hideGui
+				|| !(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+		InteractionHand hand = player.getMainHandItem().getItem() instanceof PaperItem ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+		var stack = player.getItemInHand(hand);
+		if (!(stack.getItem() instanceof PaperItem item)) return;
+		String data = PaperItem.read(stack);
+		if (data.isEmpty()) return;
+		if (!data.equals(previewData)) {
+			previewTiles = Ink.tiles(data);
+			previewData = data;
+		}
+		var tiles = previewTiles;
+		if (tiles.isEmpty()) return;
+		var context = new BlockPlaceContext(player, hand, stack, hit);
+		BlockState state = item.getBlock().getStateForPlacement(context);
+		boolean valid = state != null && context.canPlace() && PaperItem.fits(context, state, tiles.size());
+		if (state == null) {
+			state = item.getBlock().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, player.getDirection().getOpposite());
+		}
+		Direction step = PaperBlock.along(state);
+		BlockPos start = context.getClickedPos();
+		Vec3 camera = event.getCamera().getPosition();
+		PoseStack poses = event.getPoseStack();
+		var buffers = minecraft.renderBuffers().bufferSource();
+		for (int index = 0; index < tiles.size(); index++) {
+			BlockPos pos = start.relative(step, index);
+			BlockState part = PaperBlock.refresh(state, player.level(), pos);
+			if (state.hasProperty(PaperBlock.PART)) {
+				boolean before = index > 0 || PaperBlock.matches(state, player.level().getBlockState(pos.relative(step.getOpposite())));
+				boolean after = index + 1 < tiles.size() || PaperBlock.matches(state, player.level().getBlockState(pos.relative(step)));
+				part = part.setValue(PaperBlock.PART, PaperBlock.part(before, after));
+			}
+			poses.pushPose();
+			poses.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
+			draw(PaperSurface.resolve(player.level(), pos, part), tiles.get(index), poses, buffers, 0xF000F0, true, valid);
+			poses.popPose();
+		}
+	}
+
+	private static void draw(PaperSurface surface, String ink, PoseStack poses, MultiBufferSource buffers,
+	                         int light, boolean preview, boolean valid) {
+		poses.pushPose();
+		poses.translate(surface.center.x, surface.center.y, surface.center.z);
+		switch (surface.normal) {
+			case NORTH -> poses.mulPose(Axis.YP.rotationDegrees(180));
+			case WEST -> poses.mulPose(Axis.YP.rotationDegrees(-90));
+			case EAST -> poses.mulPose(Axis.YP.rotationDegrees(90));
+			case UP -> poses.mulPose(Axis.XP.rotationDegrees(-90));
+			case DOWN -> poses.mulPose(Axis.XP.rotationDegrees(90));
+			case SOUTH -> {}
+		}
+		if (surface.turn != 0) poses.mulPose(Axis.ZP.rotationDegrees(-90 * surface.turn));
+		int color = preview ? valid ? 0x94FFFFFF : 0xBEFF3030 : 0xFFFFFFFF;
+		if (preview || surface.state.getValue(PaperBlock.SPECIAL)) {
+			ResourceLocation paper = InkTextures.paper(PaperSurface.texture(surface.state));
+			layer(poses, buffers, paper, light, color);
+		}
+		if (!ink.isEmpty()) {
+			poses.translate(0, 0, 0.0015);
+			layer(poses, buffers, InkTextures.ink(ink), light, color);
+		}
+		poses.popPose();
+	}
+
+	private static void layer(PoseStack poses, MultiBufferSource buffers, ResourceLocation image, int light, int color) {
+		quad(poses.last(), buffers.getBuffer(RenderType.entityTranslucent(image)), light, color);
+	}
+
+	private static void quad(PoseStack.Pose pose, VertexConsumer vertices, int light, int color) {
+		vertex(pose, vertices, light, color, 0, 0);
+		vertex(pose, vertices, light, color, 0, 1);
+		vertex(pose, vertices, light, color, 1, 1);
+		vertex(pose, vertices, light, color, 1, 0);
+	}
+
+	private static void vertex(PoseStack.Pose pose, VertexConsumer vertices, int light, int color, float column, float row) {
+		vertices.vertex(pose.pose(), column - 0.5F, 0.5F - row, 0).color(color).uv(column, row)
+				.overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(pose.normal(), 0, 0, 1).endVertex();
+	}
+}

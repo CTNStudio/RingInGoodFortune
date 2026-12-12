@@ -72,6 +72,7 @@ public class FirecrackerContainerIndex {
 
 	public static boolean isExplosiveStack(ItemStack stack) {
 		return stack.getItem() instanceof FirecrackerItem
+				|| stack.is(ModItems.BIG_FIRECRACKERS.get())
 				|| stack.getItem() instanceof SnapCrackerItem
 				|| stack.is(ModItems.FESTIVAL_FIREWORK.get())
 				|| stack.is(ModItems.BIG_FIREWORK.get())
@@ -109,7 +110,9 @@ public class FirecrackerContainerIndex {
 			Vec3 center,
 			ItemStack stack,
 			int count, @Nullable UUID owner) {
-		if (stack.getItem() instanceof FirecrackerItem) {
+		if (stack.is(ModItems.BIG_FIRECRACKERS.get())) {
+			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_LARGE_CRACKER);
+		} else if (stack.getItem() instanceof FirecrackerItem) {
 			detonateStackBurst(level, center, count, FirecrackerItem.isMatchCracker(stack),
 					FirecrackerWaterproof.isFloating(stack), owner);
 		} else if (stack.getItem() instanceof SnapCrackerItem) {

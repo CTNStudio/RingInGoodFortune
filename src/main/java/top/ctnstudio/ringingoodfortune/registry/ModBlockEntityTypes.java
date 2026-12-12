@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.FestivalFixture;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.registries.DeferredRegister;
@@ -27,7 +29,6 @@ public final class ModBlockEntityTypes {
 							ModBlocks.TWO_STAGE_FIRECRACKER.get(),
 							ModBlocks.FESTIVAL_FIREWORK.get(),
 							ModBlocks.BIG_FIREWORK.get(),
-							ModBlocks.LIGHTER.get(),
 							ModBlocks.FIRECRACKER_STRING.get(),
 							ModBlocks.EXPLOSIVE_BAMBOO.get()).build(null));
 
@@ -37,4 +38,18 @@ public final class ModBlockEntityTypes {
 							ModBlocks.FUSE.get(),
 							ModBlocks.FAST_FUSE.get(),
 							ModBlocks.STRONG_FUSE.get()).build(null));
+
+	public static final RegistryObject<BlockEntityType<PaperEntity>> PAPER =
+			BLOCK_ENTITIES.register("paper", () ->
+					BlockEntityType.Builder.of(PaperEntity::new,
+							ModBlocks.FU.get(), ModBlocks.DIAMOND_PAINTING.get(),
+							ModBlocks.VERTICAL_COUPLET.get(),
+							ModBlocks.COUPLET_BANNER.get()).build(null));
+
+	public static final RegistryObject<BlockEntityType<FestivalFixture.Display>> FESTIVAL_FIXTURE =
+			BLOCK_ENTITIES.register("festival_fixture", () ->
+					BlockEntityType.Builder.of(FestivalFixture.Display::new,
+							ModBlocks.RED_LANTERN.get(), ModBlocks.FESTIVAL_LANTERN.get(),
+							ModBlocks.INCENSE_BURNER.get(),
+							ModBlocks.INCENSE.get()).build(null));
 }

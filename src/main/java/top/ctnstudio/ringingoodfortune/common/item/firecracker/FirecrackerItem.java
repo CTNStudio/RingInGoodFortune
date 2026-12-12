@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.item.firecracker;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -46,30 +47,29 @@ public class FirecrackerItem extends FirecrackerPropItem {
 		return stack.is(ModItems.MATCH_CRACKER.get());
 	}
 
-	private static boolean igniteStackInGui(
-			ItemStack firecrackerStack,
-			ItemStack igniterStack,
-			Slot slot, Player player) {
-		int duration = isMatchCracker(firecrackerStack)
-				? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
-		if (!(player.level() instanceof ServerLevel server)) {
-			if (player.getAbilities().instabuild) {
-				ModDataComponents.FUSE.set(firecrackerStack,
-						FuseState.igniteAt(player.level().getGameTime(), player.getUUID(), duration));
-				slot.setChanged();
-				player.playSound(SoundEvents.FLINTANDSTEEL_USE, 0.85F,
-						isMatchCracker(firecrackerStack) ? 1.35F : 1.2F);
-			}
-			return true;
+	public static boolean igniteStack(ItemStack stack, Player player) {
+		if (!(stack.getItem() instanceof FirecrackerItem) || ModDataComponents.FUSE.has(stack)) return false;
+		int duration = isMatchCracker(stack) ? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
+		float pitch = isMatchCracker(stack) ? 1.35F : 1.2F;
+		if (player.level() instanceof ServerLevel server) {
+			ModDataComponents.FUSE.set(stack, FuseState.ignite(server, player.getUUID(), duration));
+			server.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FLINTANDSTEEL_USE,
+					SoundSource.PLAYERS, 0.85F, pitch);
+		} else if (player.getAbilities().instabuild) {
+			ModDataComponents.FUSE.set(stack, FuseState.igniteAt(player.level().getGameTime(), player.getUUID(), duration));
+			player.playSound(SoundEvents.FLINTANDSTEEL_USE, 0.85F, pitch);
 		}
-		ModDataComponents.FUSE.set(firecrackerStack, FuseState.ignite(server, player.getUUID(), duration));
-		consumeGuiIgniter(player, igniterStack);
+		return true;
+	}
+
+	private static boolean igniteStackInGui(ItemStack stack, ItemStack source, Slot slot, Player player) {
+		if (!FuseIgnitionUtil.canIgnite(stack, source) || !igniteStack(stack, player)) return false;
+		if (player.level() instanceof ServerLevel server) {
+			consumeGuiIgniter(player, source);
+			notifyGuiContainer(server, slot.container, player);
+			player.containerMenu.broadcastChanges();
+		}
 		slot.setChanged();
-		notifyGuiContainer(server, slot.container, player);
-		player.containerMenu.broadcastChanges();
-		server.playSound(null, player.getX(), player.getY(), player.getZ(),
-				SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 0.85F,
-				isMatchCracker(firecrackerStack) ? 1.35F : 1.2F);
 		return true;
 	}
 
@@ -98,7 +98,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 		}
 		if (igniter.is(Items.FIRE_CHARGE)) {
 			igniter.shrink(1);
-		} else if (igniter.isDamageableItem()) {
+		} else if (!IncenseItem.isLit(igniter) && igniter.isDamageableItem()) {
 			int nextDamage = igniter.getDamageValue() + 1;
 			if (nextDamage >= igniter.getMaxDamage()) {
 				igniter.shrink(1);
@@ -131,10 +131,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 			@NotNull ClickAction action,
 			@NotNull Player player,
 			@NotNull SlotAccess access) {
-		if (action != ClickAction.SECONDARY
-				|| stack.isEmpty()
-				|| ModDataComponents.FUSE.has(stack)
-				|| !FuseIgnitionUtil.isIgniter(other)) {
+		if (action != ClickAction.SECONDARY || stack.isEmpty()) {
 			return false;
 		}
 		return igniteStackInGui(stack, other, slot, player);
@@ -147,10 +144,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 			@NotNull ClickAction action,
 			@NotNull Player player) {
 		ItemStack target = slot.getItem();
-		if (action != ClickAction.SECONDARY
-				|| stack.isEmpty()
-				|| ModDataComponents.FUSE.has(stack)
-				|| !FuseIgnitionUtil.isIgniter(target)) {
+		if (action != ClickAction.SECONDARY || stack.isEmpty()) {
 			return false;
 		}
 		return igniteStackInGui(stack, target, slot, player);
@@ -172,6 +166,12 @@ public class FirecrackerItem extends FirecrackerPropItem {
 		if (ModDataComponents.FUSE.has(stack)) {
 			player.startUsingItem(hand);
 			return InteractionResultHolder.consume(stack);
+		}
+
+		InteractionHand opposite = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+		if (IncenseItem.isLit(player.getItemInHand(opposite)) && igniteStack(stack, player)) {
+			player.containerMenu.broadcastChanges();
+			return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
 		}
 
 		if (isMatchCracker(stack)) {

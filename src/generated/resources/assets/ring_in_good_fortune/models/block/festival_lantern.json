@@ -1,6 +1,5 @@
 {
-  "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "ring_in_good_fortune:block/unfinished"
+    "particle": "ring_in_good_fortune:block/festival_lantern"
   }
 }

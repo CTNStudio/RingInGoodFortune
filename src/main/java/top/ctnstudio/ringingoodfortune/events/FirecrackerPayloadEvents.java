@@ -1,5 +1,8 @@
 package top.ctnstudio.ringingoodfortune.events;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.Ink;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperRun;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperPayload;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -16,10 +19,21 @@ import top.ctnstudio.ringingoodfortune.network.clientbound.TwoStageBurstPayload;
 
 public final class FirecrackerPayloadEvents {
 	private static final String PROTOCOL = "1";
-	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+	public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
 			RingInGoodFortune.identifier("effects"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
 	public static void register() {
+		CHANNEL.messageBuilder(PaperPayload.class, 3, NetworkDirection.PLAY_TO_SERVER)
+				.encoder((packet, buffer) -> {
+					buffer.writeBlockPos(packet.pos());
+					buffer.writeInt(packet.revision());
+					buffer.writeUtf(packet.data(), Ink.MAX_DATA);
+				})
+				.decoder(buffer -> new PaperPayload(buffer.readBlockPos(), buffer.readInt(), buffer.readUtf(Ink.MAX_DATA)))
+				.consumerMainThread((packet, context) -> {
+					var player = context.get().getSender();
+					if (player != null) PaperRun.save(player, packet.pos(), packet.revision(), packet.data());
+				}).add();
 		CHANNEL.messageBuilder(FirecrackerBurstPayload.class, 0, NetworkDirection.PLAY_TO_CLIENT)
 				.encoder((packet, buffer) -> writePosition(buffer, packet.position()).writeEnum(packet.style()))
 				.decoder(buffer -> new FirecrackerBurstPayload(readPosition(buffer), buffer.readEnum(FirecrackerBurstPayload.Style.class)))

@@ -2,7 +2,6 @@ package top.ctnstudio.ringingoodfortune.registry;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -11,13 +10,11 @@ import net.minecraftforge.registries.RegistryObject;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.api.creative.CreativeTabLayout;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 public final class ModCreativeModeTabs {
 	public static final String TITLE_KEY = "itemGroup.ring_in_good_fortune.main";
-	public static final String FESTIVITIES_TITLE_KEY = "creative.ring_in_good_fortune.category.festivities";
-	public static final String FIRECRACKERS_TITLE_KEY = "creative.ring_in_good_fortune.group.firecrackers";
-
-	private static final ResourceKey<Item> SNAP_CRACKER_KEY = ResourceKey.create(Registries.ITEM,
-			RingInGoodFortune.identifier("snap_cracker"));
 
 	private static final DeferredRegister<CreativeModeTab> TABS =
 			DeferredRegister.create(Registries.CREATIVE_MODE_TAB, RingInGoodFortune.MOD_ID);
@@ -26,97 +23,72 @@ public final class ModCreativeModeTabs {
 			CreativeModeTab.builder()
 					.title(Component.translatable(TITLE_KEY))
 					.icon(() -> ModItems.FIRECRACKER.get().getDefaultInstance())
-					.displayItems((parameters, output) -> {
-						output.accept(ModItems.FIRECRACKER.get());
-						output.accept(ModItems.WATER_FIRECRACKER.get());
-						output.accept(ModItems.MATCH_CRACKER.get());
-						output.accept(ModItems.TWO_STAGE_FIRECRACKER.get());
-						output.accept(ModItems.SNAP_CRACKER.get());
-						output.accept(ModItems.SPARKLER.get());
-						output.accept(ModItems.FESTIVAL_FIREWORK.get());
-						output.accept(ModItems.BIG_FIREWORK.get());
-						output.accept(ModItems.IRON_BASIN.get());
-						output.accept(ModItems.LIGHTER.get());
-						output.accept(ModItems.FIRECRACKER_STRING.get());
-						output.accept(ModItems.EXPLOSIVE_BAMBOO.get());
-						output.accept(ModItems.FUSE.get());
-						output.accept(ModItems.FAST_FUSE.get());
-						output.accept(ModItems.STRONG_FUSE.get());
-						output.accept(ModItems.FESTIVAL_GUIDE.get());
-						output.accept(ModItems.LABA_PORRIDGE.get());
-						output.accept(ModItems.LABA_GARLIC.get());
-						output.accept(ModItems.KITCHEN_GOD_CANDY.get());
-						output.accept(ModItems.RED_PAPER.get());
-						output.accept(ModItems.WRITING_BRUSH.get());
-						output.accept(ModItems.GUZHENG.get());
-						output.accept(ModItems.SHEET_MUSIC.get());
-						output.accept(ModItems.DUMPLING.get());
-						output.accept(ModItems.CANDY.get());
-						output.accept(ModItems.RED_DATE.get());
-						output.accept(ModItems.TANGYUAN.get());
-						output.accept(ModItems.YUANXIAO.get());
-						output.accept(ModItems.RED_ENVELOPE.get());
-						output.accept(ModItems.COPPER_COIN.get());
-						output.accept(ModItems.GOLD_INGOT_SYCEE.get());
-						output.accept(ModItems.LUCKY_MONEY.get());
-						output.accept(ModItems.LION_DANCE_TOKEN.get());
-						output.accept(ModItems.GRANDMAS_PICKLED_GREENS.get());
-						output.accept(ModItems.BEIJING_SAUCE_PORK.get());
-						output.accept(ModItems.PINE_NUT_CORN.get());
-						output.accept(ModItems.GINGER_COLA.get());
-						output.accept(ModItems.BRAISED_LIONS_HEAD.get());
-						output.accept(ModItems.CANDIED_SWEET_POTATO.get());
-						output.accept(ModItems.LANGFANG_PORK_GARLIC_SCAPES.get());
-						output.accept(ModItems.BAODING_BRAISED_CHICKEN.get());
-						output.accept(ModItems.CRISPY_PORK.get());
-						output.accept(ModItems.JIANFU_PORK.get());
-						output.accept(ModItems.ROAST_CHICKEN.get());
-						output.accept(ModItems.BIG_RED_CRACKER.get());
-						output.accept(ModItems.RED_LANTERN.get());
-						output.accept(ModItems.PAPER_CUT.get());
-						output.accept(ModItems.COUPLET_UPPER.get());
-						output.accept(ModItems.COUPLET_LOWER.get());
-						output.accept(ModItems.COUPLET_BANNER.get());
-						output.accept(ModItems.FU.get());
-						output.accept(ModItems.INVERTED_FU.get());
-						output.accept(ModItems.QIN_QIONG_PRINT.get());
-						output.accept(ModItems.YUCHI_GONG_PRINT.get());
-						output.accept(ModItems.ZHONG_KUI_PRINT.get());
-						output.accept(ModItems.CAISHEN_PRINT.get());
-						output.accept(ModItems.WHOLE_FISH.get());
-						output.accept(ModItems.POON_CHOI.get());
-						output.accept(ModItems.RICE_CAKE.get());
-						output.accept(ModItems.KITCHEN_GOD_ALTAR.get());
-						output.accept(ModItems.CAISHEN_STATUE.get());
-						output.accept(ModItems.GUZHENG_STAND.get());
-						output.accept(ModItems.FESTIVAL_LANTERN.get());
-					})
+					.displayItems((parameters, output) -> Entries.BY_ITEM.keySet().forEach(output::accept))
 					.build());
 
 	public static void register(IEventBus bus) {
 		TABS.register(bus);
-		CreativeTabLayout.register(MAIN.getKey(), CreativeTabLayout.builder()
-				.category(RingInGoodFortune.identifier("festivities"),
-						Component.translatable(FESTIVITIES_TITLE_KEY), stack -> stack.getItemHolder().unwrapKey()
-								.map(key -> RingInGoodFortune.MOD_ID.equals(key.location().getNamespace())).orElse(false))
-				.filter(Component.translatable("creative.ring_in_good_fortune.filter.firecrackers.short"),
-						Component.translatable("creative.ring_in_good_fortune.filter.firecrackers"),
-						CreativeTabLayout.tag(ModItemTags.FIRECRACKERS))
-				.filter(Component.translatable("creative.ring_in_good_fortune.filter.fireworks.short"),
-						Component.translatable("creative.ring_in_good_fortune.filter.fireworks"),
-						CreativeTabLayout.tag(ModItemTags.FIREWORKS))
-				.filter(Component.translatable("creative.ring_in_good_fortune.filter.waxable.short"),
-						Component.translatable("creative.ring_in_good_fortune.filter.waxable"),
-						CreativeTabLayout.tag(ModItemTags.WAXABLE))
-				.filter(Component.translatable("creative.ring_in_good_fortune.filter.unwaxable.short"),
-						Component.translatable("creative.ring_in_good_fortune.filter.unwaxable"),
-						CreativeTabLayout.tag(ModItemTags.UNWAXABLE))
-				.group(RingInGoodFortune.identifier("firecrackers"),
-						Component.translatable(FIRECRACKERS_TITLE_KEY), 0, null, true,
-						CreativeTabLayout.item(ModItems.FIRECRACKER), CreativeTabLayout.item(ModItems.WATER_FIRECRACKER),
-						CreativeTabLayout.item(ModItems.MATCH_CRACKER),
-						CreativeTabLayout.item(ModItems.TWO_STAGE_FIRECRACKER),
-						stack -> stack.getItemHolder().is(SNAP_CRACKER_KEY))
-				.build());
+		var layout = CreativeTabLayout.builder().toggleFilters();
+		for (Section section : Section.values()) {
+			var label = Component.translatable(section.titleKey);
+			layout.filter(label, label, stack -> Entries.BY_ITEM.getOrDefault(stack.getItem(), Section.OTHER) == section);
+		}
+		CreativeTabLayout.register(MAIN.getKey(), layout.build());
+	}
+
+	private enum Section {
+		FIREWORKS("creative.ring_in_good_fortune.filter.fireworks"),
+		FOOD("creative.ring_in_good_fortune.filter.food"),
+		DECORATION("creative.ring_in_good_fortune.filter.decoration"),
+		OTHER(CreativeTabLayout.OTHER_TITLE_KEY);
+
+		private final String titleKey;
+
+		Section(String titleKey) {
+			this.titleKey = titleKey;
+		}
+	}
+
+	private static final class Entries {
+		private static final Map<Item, Section> BY_ITEM = new LinkedHashMap<>();
+
+		static {
+			add(Section.FIREWORKS,
+					ModItems.FIRECRACKER.get(), ModItems.BIG_FIRECRACKERS.get(),
+					ModItems.WATER_FIRECRACKER.get(), ModItems.MATCH_CRACKER.get(),
+					ModItems.TWO_STAGE_FIRECRACKER.get(), ModItems.SNAP_CRACKER.get(), ModItems.SPARKLER.get(),
+					ModItems.FESTIVAL_FIREWORK.get(), ModItems.BIG_FIREWORK.get(), ModItems.FIRECRACKER_STRING.get(),
+					ModItems.EXPLOSIVE_BAMBOO.get(), ModItems.BIG_RED_CRACKER.get(), ModItems.FUSE.get(),
+					ModItems.FAST_FUSE.get(), ModItems.STRONG_FUSE.get(), ModItems.LIGHTER.get());
+			add(Section.FOOD,
+					ModItems.LABA_PORRIDGE.get(), ModItems.LABA_GARLIC.get(), ModItems.KITCHEN_GOD_CANDY.get(),
+					ModItems.DUMPLING.get(), ModItems.CANDY.get(), ModItems.RED_DATE.get(), ModItems.TANGYUAN.get(),
+					ModItems.YUANXIAO.get(), ModItems.GRANDMAS_PICKLED_GREENS.get(),
+					ModItems.BEIJING_SAUCE_PORK.get(), ModItems.PINE_NUT_CORN.get(), ModItems.GINGER_COLA.get(),
+					ModItems.BRAISED_LIONS_HEAD.get(), ModItems.CANDIED_SWEET_POTATO.get(),
+					ModItems.LANGFANG_PORK_GARLIC_SCAPES.get(), ModItems.BAODING_BRAISED_CHICKEN.get(),
+					ModItems.CRISPY_PORK.get(), ModItems.JIANFU_PORK.get(), ModItems.ROAST_CHICKEN.get(),
+					ModItems.WHOLE_FISH.get(), ModItems.POON_CHOI.get(), ModItems.RICE_CAKE.get());
+			add(Section.DECORATION,
+					ModItems.INCENSE_BURNER.get(), ModItems.INCENSE.get(),
+					ModItems.RED_LANTERN.get(), ModItems.FESTIVAL_LANTERN.get(), ModItems.PAPER_CUT.get(),
+					ModItems.VERTICAL_COUPLET.get(), ModItems.COUPLET_BANNER.get(),
+					ModItems.FU.get(), ModItems.DIAMOND_PAINTING.get(), ModItems.QIN_QIONG_PRINT.get(),
+					ModItems.YUCHI_GONG_PRINT.get(), ModItems.ZHONG_KUI_PRINT.get(), ModItems.CAISHEN_PRINT.get(),
+					ModItems.KITCHEN_GOD_ALTAR.get(), ModItems.CAISHEN_STATUE.get(), ModItems.GUZHENG_STAND.get());
+			add(Section.OTHER,
+					ModItems.IRON_BASIN.get(), ModItems.FESTIVAL_GUIDE.get(), ModItems.RED_PAPER.get(),
+					ModItems.WRITING_BRUSH.get(), ModItems.GUZHENG.get(), ModItems.SHEET_MUSIC.get(),
+					ModItems.RED_ENVELOPE.get(), ModItems.COPPER_COIN.get(), ModItems.GOLD_INGOT_SYCEE.get(),
+					ModItems.LUCKY_MONEY.get(), ModItems.LION_DANCE_TOKEN.get());
+		}
+
+		private static void add(Section section, Item... items) {
+			for (Item item : items) {
+				if (BY_ITEM.putIfAbsent(item, section) != null) {
+					throw new IllegalStateException("Duplicate creative item: " + item);
+				}
+			}
+		}
 	}
 }

@@ -8,6 +8,7 @@ import java.util.List;
 
 final class CreativeSidebar {
 	static final int WIDTH = 24;
+	static final int LABEL_WIDTH = 54;
 	static final int HEIGHT = 17;
 	static final int FILTERS_PER_PAGE = 5;
 	private static final int ROW_STEP = HEIGHT + 1;
@@ -32,10 +33,13 @@ final class CreativeSidebar {
 		}
 	}
 
-	static List<Button> build(List<CreativeTabLayout.Filter> filters, int filterPage, int selectedFilter) {
+	static List<Button> build(CreativeTabLayout layout, int filterPage, int selectedFilter) {
+		var filters = layout.filters();
 		List<Button> buttons = new ArrayList<>();
-		buttons.add(new Button(Action.FILTER, -1, Component.literal("*"),
-				Component.translatable(CreativeTabLayout.ALL_TITLE_KEY), selectedFilter == -1));
+		if (!layout.usesToggleFilters()) {
+			buttons.add(new Button(Action.FILTER, -1, Component.literal("*"),
+					Component.translatable(CreativeTabLayout.ALL_TITLE_KEY), selectedFilter == -1));
+		}
 		int first = filterPage * FILTERS_PER_PAGE;
 		int end = Math.min(first + FILTERS_PER_PAGE, filters.size());
 		for (int index = first; index < end; index++) {
@@ -53,8 +57,8 @@ final class CreativeSidebar {
 		return List.copyOf(buttons);
 	}
 
-	static int left(int guiLeft) {
-		return Math.max(0, guiLeft - WIDTH - 3);
+	static int left(int guiLeft, int width) {
+		return Math.max(0, guiLeft - width - 3);
 	}
 
 	static int top(int guiTop, int count, int row) {
@@ -62,10 +66,10 @@ final class CreativeSidebar {
 		return guiTop + offset + row * ROW_STEP;
 	}
 
-	static int hitTest(int guiLeft, int guiTop, int count, double mouseX, double mouseY) {
-		double horizontal = mouseX - left(guiLeft);
+	static int hitTest(int guiLeft, int guiTop, int count, int width, double mouseX, double mouseY) {
+		double horizontal = mouseX - left(guiLeft, width);
 		double vertical = mouseY - top(guiTop, count, 0);
-		if (horizontal < 0 || horizontal >= WIDTH || vertical < 0 || vertical >= count * ROW_STEP
+		if (horizontal < 0 || horizontal >= width || vertical < 0 || vertical >= count * ROW_STEP
 				|| vertical % ROW_STEP >= HEIGHT) {
 			return -1;
 		}

@@ -194,14 +194,14 @@ public final class EntityContactBoxes {
 
 	private static AABB bodyBounds(PhysicsPropEntity prop) {
 		if (prop instanceof ThrownFirecracker thrown) {
-			return thrown.isMatchCracker()
+			return thrown.isLarge() ? ModEntityTypes.BIG_FIRECRACKER_BOUNDS : thrown.isMatchCracker()
 					? ModEntityTypes.MATCH_CRACKER_BOUNDS : ModEntityTypes.FIRECRACKER_BOUNDS;
 		}
 		if (prop instanceof SimpleFireworkEntity firework) {
 			return firework.localContactBounds();
 		}
-		if (prop instanceof FestivalFireworkEntity) {
-			return ModEntityTypes.FESTIVAL_FIREWORK_BOUNDS;
+		if (prop instanceof FestivalFireworkEntity carrier) {
+			return carrier.isRocket() ? ModEntityTypes.FIREWORK_ROCKET_BOUNDS : ModEntityTypes.FESTIVAL_FIREWORK_BOUNDS;
 		}
 		if (prop instanceof TwoStageFirecrackerEntity) {
 			return ModEntityTypes.TWO_STAGE_FIRECRACKER_BOUNDS;

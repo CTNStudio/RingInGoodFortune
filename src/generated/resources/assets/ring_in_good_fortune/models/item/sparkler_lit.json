@@ -1,6 +1,15 @@
 {
-  "parent": "minecraft:item/generated",
+  "base": {
+    "parent": "ring_in_good_fortune:festival/sparkler_lit"
+  },
+  "gui_light": "front",
+  "loader": "forge:separate_transforms",
+  "perspectives": {
+    "gui": {
+      "parent": "ring_in_good_fortune:festival/gui/sparkler_lit"
+    }
+  },
   "textures": {
-    "layer0": "ring_in_good_fortune:item/sparkler_lit"
+    "particle": "ring_in_good_fortune:item/sparkler_lit"
   }
 }

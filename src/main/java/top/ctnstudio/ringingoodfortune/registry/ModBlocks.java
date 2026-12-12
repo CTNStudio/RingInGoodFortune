@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.FestivalFixture;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -33,9 +35,6 @@ public final class ModBlocks {
 
 	public static final RegistryObject<BigFireworkBlock> BIG_FIREWORK = BLOCKS.register(
 			"big_firework", () -> new BigFireworkBlock(bambooProperties(0.5F)));
-	public static final RegistryObject<GeoPropBlock> LIGHTER = BLOCKS.register(
-			"lighter", () -> new GeoPropBlock(blockProperties(0.5F, SoundType.METAL),
-					Block.box(6.0, 0.0, 6.0, 10.0, 6.0, 10.0)));
 
 	public static final RegistryObject<SimpleFireworkBlock> FIRECRACKER_STRING = BLOCKS.register(
 			"firecracker_string", () -> new SimpleFireworkBlock(
@@ -52,14 +51,29 @@ public final class ModBlocks {
 	public static final RegistryObject<FuseWireBlock> STRONG_FUSE = BLOCKS.register(
 			"strong_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.STRONG));
 
+	public static final RegistryObject<FestivalFixture.Lantern> RED_LANTERN = BLOCKS.register(
+			"red_lantern", () -> new FestivalFixture.Lantern(fuseProperties()
+					.lightLevel(FestivalFixture::light)));
+	public static final RegistryObject<FestivalFixture.Lantern> FESTIVAL_LANTERN = BLOCKS.register(
+			"festival_lantern", () -> new FestivalFixture.Lantern(fuseProperties()
+					.lightLevel(FestivalFixture::light)));
+	public static final RegistryObject<FestivalFixture.Burner> INCENSE_BURNER = BLOCKS.register(
+			"incense_burner", () -> new FestivalFixture.Burner(blockProperties(0.5F, SoundType.STONE)
+					.lightLevel(FestivalFixture::light)));
+	public static final RegistryObject<FestivalFixture.Stick> INCENSE = BLOCKS.register(
+			"incense", () -> new FestivalFixture.Stick(fuseProperties()
+					.lightLevel(FestivalFixture::light)));
+
 	public static final RegistryObject<Block> BIG_RED_CRACKER = planned("big_red_cracker");
-	public static final RegistryObject<Block> RED_LANTERN = planned("red_lantern");
 	public static final RegistryObject<Block> PAPER_CUT = planned("paper_cut");
-	public static final RegistryObject<Block> COUPLET_UPPER = planned("couplet_upper");
-	public static final RegistryObject<Block> COUPLET_LOWER = planned("couplet_lower");
-	public static final RegistryObject<Block> COUPLET_BANNER = planned("couplet_banner");
-	public static final RegistryObject<Block> FU = planned("fu");
-	public static final RegistryObject<Block> INVERTED_FU = planned("inverted_fu");
+	public static final RegistryObject<PaperBlock> VERTICAL_COUPLET = BLOCKS.register(
+			"vertical_couplet", () -> new PaperBlock.Strip(fuseProperties().dynamicShape()));
+	public static final RegistryObject<PaperBlock> COUPLET_BANNER = BLOCKS.register(
+			"couplet_banner", () -> new PaperBlock.Strip(fuseProperties().dynamicShape()));
+	public static final RegistryObject<PaperBlock> FU = BLOCKS.register(
+			"fu", () -> new PaperBlock(fuseProperties().dynamicShape()));
+	public static final RegistryObject<PaperBlock> DIAMOND_PAINTING = BLOCKS.register(
+			"diamond_painting", () -> new PaperBlock(fuseProperties().dynamicShape()));
 	public static final RegistryObject<Block> QIN_QIONG_PRINT = planned("qin_qiong_print");
 	public static final RegistryObject<Block> YUCHI_GONG_PRINT = planned("yuchi_gong_print");
 	public static final RegistryObject<Block> ZHONG_KUI_PRINT = planned("zhong_kui_print");
@@ -70,7 +84,6 @@ public final class ModBlocks {
 	public static final RegistryObject<Block> KITCHEN_GOD_ALTAR = planned("kitchen_god_altar");
 	public static final RegistryObject<Block> CAISHEN_STATUE = planned("caishen_statue");
 	public static final RegistryObject<Block> GUZHENG_STAND = planned("guzheng_stand");
-	public static final RegistryObject<Block> FESTIVAL_LANTERN = planned("festival_lantern");
 
 	private static BlockBehaviour.Properties blockProperties(float strength, SoundType sound) {
 		return BlockBehaviour.Properties.of()

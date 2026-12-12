@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
@@ -30,8 +32,8 @@ public final class ModItems {
 	public static final RegistryObject<IronBasinItem> IRON_BASIN = ITEMS.register(
 			"iron_basin", () -> new IronBasinItem(new Item.Properties()));
 	public static final RegistryObject<LighterItem> LIGHTER = ITEMS.register(
-			ModBlocks.LIGHTER.getId().getPath(),
-			() -> new LighterItem(ModBlocks.LIGHTER.get(), new Item.Properties()));
+			"lighter",
+			() -> new LighterItem(new Item.Properties()));
 	public static final RegistryObject<BlockItem> FIRECRACKER_STRING = registerFirecrackerPropItem(ModBlocks.FIRECRACKER_STRING);
 	public static final RegistryObject<BlockItem> EXPLOSIVE_BAMBOO = registerFirecrackerPropItem(ModBlocks.EXPLOSIVE_BAMBOO);
 	public static final RegistryObject<BlockItem> FUSE = blockItem(ModBlocks.FUSE);
@@ -49,6 +51,7 @@ public final class ModItems {
 	public static final RegistryObject<Item> KITCHEN_GOD_CANDY =
 			ITEMS.register("kitchen_god_candy", () -> new Item(new Item.Properties()));
 
+	public static final RegistryObject<Item> BIG_FIRECRACKERS = ITEMS.register("big_firecrackers", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> RED_PAPER = ITEMS.register("red_paper", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> WRITING_BRUSH = ITEMS.register("writing_brush", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> GUZHENG = ITEMS.register("guzheng", () -> new Item(new Item.Properties()));
@@ -78,12 +81,15 @@ public final class ModItems {
 
 	public static final RegistryObject<BlockItem> BIG_RED_CRACKER = blockItem(ModBlocks.BIG_RED_CRACKER);
 	public static final RegistryObject<BlockItem> RED_LANTERN = blockItem(ModBlocks.RED_LANTERN);
+	public static final RegistryObject<BlockItem> INCENSE_BURNER = blockItem(ModBlocks.INCENSE_BURNER);
+	public static final RegistryObject<IncenseItem> INCENSE = ITEMS.register(
+			ModBlocks.INCENSE.getId().getPath(), () -> new IncenseItem(ModBlocks.INCENSE.get(),
+					new Item.Properties()));
 	public static final RegistryObject<BlockItem> PAPER_CUT = blockItem(ModBlocks.PAPER_CUT);
-	public static final RegistryObject<BlockItem> COUPLET_UPPER = blockItem(ModBlocks.COUPLET_UPPER);
-	public static final RegistryObject<BlockItem> COUPLET_LOWER = blockItem(ModBlocks.COUPLET_LOWER);
-	public static final RegistryObject<BlockItem> COUPLET_BANNER = blockItem(ModBlocks.COUPLET_BANNER);
-	public static final RegistryObject<BlockItem> FU = blockItem(ModBlocks.FU);
-	public static final RegistryObject<BlockItem> INVERTED_FU = blockItem(ModBlocks.INVERTED_FU);
+	public static final RegistryObject<BlockItem> VERTICAL_COUPLET = paperItem(ModBlocks.VERTICAL_COUPLET);
+	public static final RegistryObject<BlockItem> COUPLET_BANNER = paperItem(ModBlocks.COUPLET_BANNER);
+	public static final RegistryObject<BlockItem> FU = paperItem(ModBlocks.FU);
+	public static final RegistryObject<BlockItem> DIAMOND_PAINTING = paperItem(ModBlocks.DIAMOND_PAINTING);
 	public static final RegistryObject<BlockItem> QIN_QIONG_PRINT = blockItem(ModBlocks.QIN_QIONG_PRINT);
 	public static final RegistryObject<BlockItem> YUCHI_GONG_PRINT = blockItem(ModBlocks.YUCHI_GONG_PRINT);
 	public static final RegistryObject<BlockItem> ZHONG_KUI_PRINT = blockItem(ModBlocks.ZHONG_KUI_PRINT);
@@ -98,6 +104,10 @@ public final class ModItems {
 
 	private static RegistryObject<BlockItem> blockItem(RegistryObject<? extends Block> block) {
 		return ITEMS.register(block.getId().getPath(), () -> new BlockItem(block.get(), new Item.Properties()));
+	}
+
+	private static RegistryObject<BlockItem> paperItem(RegistryObject<? extends Block> block) {
+		return ITEMS.register(block.getId().getPath(), () -> new PaperItem(block.get(), new Item.Properties()));
 	}
 
 	private static RegistryObject<FirecrackerItem> registerFirecrackerBlockItem(RegistryObject<FirecrackerBlock> block) {

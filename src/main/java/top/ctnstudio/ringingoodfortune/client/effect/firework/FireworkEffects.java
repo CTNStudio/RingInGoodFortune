@@ -66,18 +66,6 @@ public final class FireworkEffects {
 				velocity.x, velocity.y, velocity.z);
 	}
 
-	public static void tickTwoStageSparks(Entity entity) {
-		if (!entity.level().isClientSide()
-				|| !(entity instanceof TwoStageFirecrackerEntity twoStage)
-				|| !twoStage.isIgnited()
-				|| twoStage.getFuseTicks() <= 0
-				|| (twoStage.tickCount + twoStage.getId()) % 2 != 0) {
-			return;
-		}
-		Vec3 tip = twoStage.fuseTipWorldPosition(1.0F);
-		FestivalParticles.emit(twoStage.level(), tip, ModParticleEffects.TWO_STAGE_SPARK);
-	}
-
 	public static void twoStageBurst(Level level, Vec3 center, boolean aerial) {
 		twoStageBurst(level, center, aerial, List.of());
 	}

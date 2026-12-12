@@ -7,7 +7,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -18,19 +17,16 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.GameEvent;
 import org.jetbrains.annotations.NotNull;
 
-public class LighterItem extends BlockItem {
+public class LighterItem extends Item {
 	public static final int MAX_DURABILITY = 64;
 
-	public LighterItem(Block block, Item.Properties properties) {
-		super(block, properties.durability(MAX_DURABILITY));
+	public LighterItem(Item.Properties properties) {
+		super(properties.durability(MAX_DURABILITY));
 	}
 
 	@Override
 	public @NotNull InteractionResult useOn(UseOnContext context) {
 		Player player = context.getPlayer();
-		if (player != null && player.isSecondaryUseActive()) {
-			return super.useOn(context);
-		}
 
 		Level level = context.getLevel();
 		BlockPos clickedPos = context.getClickedPos();

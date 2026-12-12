@@ -56,7 +56,7 @@ public final class FuseExposure {
 		}
 		ItemStack updated = copyOnChange ? stack.copy() : stack;
 		if (exposed && roll(level, chance, point)) {
-			ModDataComponents.FUSE.remove(updated);
+			SparklerItem.extinguish(updated, FuseState.now(level));
 		} else {
 			ModDataComponents.FUSE.set(updated, fuse.withEnvironmentExposed(exposed));
 		}
@@ -184,7 +184,7 @@ public final class FuseExposure {
 		if (vulnerableFuse(stack) == null || !roll(level, WATER_CHANCE, point)) {
 			return false;
 		}
-		ModDataComponents.FUSE.remove(stack);
+		SparklerItem.extinguish(stack, FuseState.now(level));
 		return true;
 	}
 
