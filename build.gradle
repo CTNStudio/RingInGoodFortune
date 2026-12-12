@@ -11,6 +11,25 @@ version = '1.0'
 group = mod_group_id
 base.archivesName = mod_id
 
+sourceSets.main.resources {
+	srcDir('src/generated/resources')
+	exclude('**/.cache/**', '**/*.bbmodel')
+}
+
+sourceSets.create('verification') {
+	compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+	runtimeClasspath += compileClasspath
+}
+
+def verifySimulation = tasks.register('verifySimulation', JavaExec) {
+	group = 'verification'
+	workingDir = layout.buildDirectory.get().asFile
+	classpath = sourceSets.verification.runtimeClasspath
+	mainClass = 'top.ctnstudio.ringingoodfortune.server.firecracker.SimulationChecks'
+}
+
+tasks.named('check') { dependsOn verifySimulation }
+
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 println "Java: ${providers.systemProperty('java.version').get()}, " +
@@ -23,6 +42,7 @@ minecraft {
 	runs {
 		configureEach {
 			workingDir.convention layout.projectDirectory.dir('run')
+			args '-mixin.config=' + mod_id + '.mixins.json'
 		}
 
 		register('client') {
@@ -35,7 +55,7 @@ minecraft {
 		}
 
 		register('gameTestServer') {
-			systemProperty 'forge.enabledGameTestNamespaces', mod_id
+			systemProperty 'forge.enabledGameTestNamespaces', "${mod_id},minecraft"
 		}
 
 		register('data') {
@@ -68,6 +88,7 @@ dependencies {
 	implementation renamer.dependency("org.mesdag:ParticleStorm-forge-${minecraft_version}:${particlestorm_version}")
 	implementation renamer.dependency("curse.maven:geckolib-388172:${geckolib_file_id}")
 	compileOnly renamer.dependency("curse.maven:curios-309927:${curios_compile_file_id}")
+	compileOnly renamer.dependency("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
 	localRuntime renamer.dependency("curse.maven:curios-309927:${curios_runtime_file_id}")
 	localRuntime renamer.dependency("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
 	localRuntime renamer.dependency("curse.maven:jade-324717:${jade_file_id}")
@@ -93,6 +114,7 @@ tasks.named('processResources', ProcessResources) {
 tasks.named('jar', Jar) {
 	manifest {
 		attributes([
+				'MixinConfigs'          : "${mod_id}.mixins.json",
 				'Specification-Title'   : mod_id,
 				'Specification-Vendor'  : mod_authors,
 				'Specification-Version' : '1',

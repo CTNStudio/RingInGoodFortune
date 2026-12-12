@@ -1,0 +1,26 @@
+{
+  "parent": "ring_in_good_fortune:root",
+  "criteria": {
+    "basin_head": {
+      "trigger": "ring_in_good_fortune:basin_head"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.ring_in_good_fortune.basin_head.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "item": "ring_in_good_fortune:iron_basin"
+    },
+    "title": {
+      "translate": "advancements.ring_in_good_fortune.basin_head.title"
+    }
+  },
+  "requirements": [
+    [
+      "basin_head"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

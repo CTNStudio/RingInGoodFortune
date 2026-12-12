@@ -1,0 +1,40 @@
+package top.ctnstudio.ringingoodfortune.registry;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
+import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FuseWireBlockEntity;
+import top.ctnstudio.ringingoodfortune.common.blockentity.geo.GeoPropBlockEntity;
+
+@SuppressWarnings("DataFlowIssue")
+public final class ModBlockEntityTypes {
+	public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+			DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, RingInGoodFortune.MOD_ID);
+
+	public static final RegistryObject<BlockEntityType<FirecrackerBlockEntity>> FIRECRACKER =
+			BLOCK_ENTITIES.register("firecracker", () ->
+					BlockEntityType.Builder.of(FirecrackerBlockEntity::new,
+							ModBlocks.FIRECRACKER.get(),
+							ModBlocks.WATER_FIRECRACKER.get(),
+							ModBlocks.MATCH_CRACKER.get()).build(null));
+
+	public static final RegistryObject<BlockEntityType<GeoPropBlockEntity>> GEO_PROP =
+			BLOCK_ENTITIES.register("geo_prop", () ->
+					BlockEntityType.Builder.of(GeoPropBlockEntity::new,
+							ModBlocks.TWO_STAGE_FIRECRACKER.get(),
+							ModBlocks.FESTIVAL_FIREWORK.get(),
+							ModBlocks.BIG_FIREWORK.get(),
+							ModBlocks.LIGHTER.get(),
+							ModBlocks.FIRECRACKER_STRING.get(),
+							ModBlocks.EXPLOSIVE_BAMBOO.get()).build(null));
+
+	public static final RegistryObject<BlockEntityType<FuseWireBlockEntity>> FUSE_WIRE =
+			BLOCK_ENTITIES.register("fuse_wire", () ->
+					BlockEntityType.Builder.of(FuseWireBlockEntity::new,
+							ModBlocks.FUSE.get(),
+							ModBlocks.FAST_FUSE.get(),
+							ModBlocks.STRONG_FUSE.get()).build(null));
+}

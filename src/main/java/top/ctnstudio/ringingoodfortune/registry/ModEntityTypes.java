@@ -1,0 +1,78 @@
+package top.ctnstudio.ringingoodfortune.registry;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
+import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
+
+public final class ModEntityTypes {
+	public static final AABB FIRECRACKER_BOUNDS = body(2.0, 6.0, 2.0);
+	public static final AABB MATCH_CRACKER_BOUNDS = body(4.0, 4.0, 10.0);
+	public static final AABB FESTIVAL_FIREWORK_BOUNDS = body(6.0, 10.0, 6.0);
+	public static final AABB TWO_STAGE_FIRECRACKER_BOUNDS = body(5.0, 11.5, 5.0);
+	public static final AABB RIDEABLE_FIREWORK_BOUNDS = body(10.0, 15.0, 10.0);
+	public static final AABB FIRECRACKER_STRING_BOUNDS = body(2.0, 16.0, 2.0);
+	public static final AABB EXPLOSIVE_BAMBOO_BOUNDS = body(6.7, 12.0, 6.7);
+	public static final AABB PHYSICS_ITEM_BOUNDS = body(5.0, 5.0, 5.0);
+	public static final double BASIN_WIDTH = 12.0;
+	public static final double BASIN_HEIGHT = 6.0;
+	public static final double BUCKET_WIDTH = 10.0;
+	public static final double BUCKET_HEIGHT = 11.0;
+	public static final float BUCKET_SCALE = 0.85F;
+	public static final double BUCKET_OFFSET_Z = 2.0 / 16.0;
+
+	public static final DeferredRegister<EntityType<?>> ENTITIES =
+			DeferredRegister.create(Registries.ENTITY_TYPE, RingInGoodFortune.MOD_ID);
+
+	public static final RegistryObject<EntityType<ThrownFirecracker>> THROWN_FIRECRACKER = registerMiscEntity(
+			"firecracker", ThrownFirecracker::new, 0.25F, 0.25F, 4, 3);
+	public static final RegistryObject<EntityType<ThrownSnapCracker>> THROWN_SNAP_CRACKER = registerMiscEntity(
+			"thrown_snap_cracker", ThrownSnapCracker::new, 0.25F, 0.25F, 4, 10);
+	public static final RegistryObject<EntityType<FestivalFireworkEntity>> FESTIVAL_FIREWORK = registerMiscEntity(
+			"festival_firework", FestivalFireworkEntity::new, 0.4F, 0.65F, 8, 1);
+	public static final RegistryObject<EntityType<TwoStageFirecrackerEntity>> TWO_STAGE_FIRECRACKER = registerMiscEntity(
+			"two_stage_firecracker", TwoStageFirecrackerEntity::new, 0.35F, 0.72F, 8, 1);
+	public static final RegistryObject<EntityType<RideableFireworkEntity>> RIDEABLE_FIREWORK = registerMiscEntity(
+			"rideable_firework", RideableFireworkEntity::new, 0.65F, 0.95F, 10, 1);
+	public static final RegistryObject<EntityType<FlyingBasinEntity>> FLYING_BASIN = registerMiscEntity(
+			"flying_basin", FlyingBasinEntity::new, 0.75F, 0.4F, 8, 1);
+
+	public static final RegistryObject<EntityType<SimpleFireworkEntity>> FIRECRACKER_STRING = registerSimpleFirework(
+			"firecracker_string", FIRECRACKER_STRING_BOUNDS);
+	public static final RegistryObject<EntityType<SimpleFireworkEntity>> EXPLOSIVE_BAMBOO = registerSimpleFirework(
+			"explosive_bamboo", EXPLOSIVE_BAMBOO_BOUNDS);
+	public static final RegistryObject<EntityType<PhysicsItemEntity>> PHYSICS_ITEM = registerMiscEntity(
+			"physics_item", PhysicsItemEntity::new, 0.32F, 0.32F, 6, 1);
+
+	private static AABB body(double width, double height, double depth) {
+		double halfWidth = width / 32.0;
+		double halfDepth = depth / 32.0;
+		return new AABB(-halfWidth, 0.0, -halfDepth, halfWidth, height / 16.0, halfDepth);
+	}
+
+	private static <T extends Entity> RegistryObject<EntityType<T>> registerMiscEntity(
+			String name, EntityType.EntityFactory<T> factory, float width, float height,
+			int trackingRange, int updateInterval) {
+		return ENTITIES.register(name, () -> EntityType.Builder.of(factory, MobCategory.MISC)
+				.sized(width, height).clientTrackingRange(trackingRange).updateInterval(updateInterval)
+				.build(RingInGoodFortune.identifier(name).toString()));
+	}
+
+	private static RegistryObject<EntityType<SimpleFireworkEntity>> registerSimpleFirework(
+			String name, AABB bounds) {
+		return registerMiscEntity(name, SimpleFireworkEntity::new,
+				(float) Math.max(bounds.getXsize(), bounds.getZsize()), (float) bounds.getYsize(), 8, 1);
+	}
+}

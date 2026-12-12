@@ -1,0 +1,29 @@
+{
+  "required": true,
+  "package": "top.ctnstudio.ringingoodfortune.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "container.FirecrackerContainerMixin",
+    "container.FirecrackerHopperMixin",
+    "container.LootTableAccess",
+    "entity.EntityMovementCollisionMixin",
+    "entity.EntityTickMixin",
+    "entity.ExplosionAccess",
+    "entity.PhysicsPropTrackingMixin",
+    "entity.ProjectileUtilBasinCollisionMixin",
+    "entity.ServerPlayerCollisionValidationMixin",
+    "entity.ServerPlayerTeleportSequenceAccessor",
+    "entity.SplashWaterFuseMixin",
+    "entity.ThrowableProjectileCollisionMixin",
+    "item.BucketEquipmentMixin"
+  ],
+  "client": [
+    "client.creative.CreativeInventoryScreenMixin",
+    "client.EntityRenderDispatcherMixin",
+    "client.FuseWireSectionCompilerMixin",
+    "client.SodiumFuseWireMeshingMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "parent": "ring_in_good_fortune:root",
+  "criteria": {
+    "bow_shot": {
+      "trigger": "ring_in_good_fortune:bow_shot"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.ring_in_good_fortune.bow_shot.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "item": "minecraft:bow"
+    },
+    "title": {
+      "translate": "advancements.ring_in_good_fortune.bow_shot.title"
+    }
+  },
+  "requirements": [
+    [
+      "bow_shot"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
