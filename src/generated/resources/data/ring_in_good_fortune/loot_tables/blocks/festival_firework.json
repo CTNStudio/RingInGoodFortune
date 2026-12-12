@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ring_in_good_fortune:festival_firework"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "functions": [
+    {
+      "function": "minecraft:copy_nbt",
+      "source": "block_entity",
+      "ops": [
+        {
+          "source": "Fireworks",
+          "target": "Fireworks",
+          "op": "replace"
+        }
+      ]
+    },
+    {
+      "function": "minecraft:set_nbt",
+      "tag": "{\"ring_in_good_fortune:honeycomb_waterproof\":1b}",
+      "conditions": [
+        {
+          "block": "ring_in_good_fortune:festival_firework",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "honeycomb_waterproof": "true"
+          }
+        }
+      ]
+    }
+  ]
+}

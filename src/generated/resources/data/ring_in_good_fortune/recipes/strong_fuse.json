@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "ring_in_good_fortune:fast_fuse"
+    },
+    {
+      "item": "ring_in_good_fortune:fast_fuse"
+    },
+    {
+      "item": "ring_in_good_fortune:fast_fuse"
+    },
+    {
+      "item": "ring_in_good_fortune:fast_fuse"
+    },
+    {
+      "item": "minecraft:blaze_powder"
+    },
+    {
+      "item": "minecraft:gunpowder"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "item": "ring_in_good_fortune:strong_fuse"
+  }
+}

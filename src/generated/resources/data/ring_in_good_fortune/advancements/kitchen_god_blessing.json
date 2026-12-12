@@ -1,0 +1,26 @@
+{
+  "parent": "ring_in_good_fortune:laba_prep",
+  "criteria": {
+    "offered_candy": {
+      "trigger": "ring_in_good_fortune:kitchen_god_offering"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.ring_in_good_fortune.kitchen_god_blessing.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "item": "ring_in_good_fortune:kitchen_god_candy"
+    },
+    "title": {
+      "translate": "advancements.ring_in_good_fortune.kitchen_god_blessing.title"
+    }
+  },
+  "requirements": [
+    [
+      "offered_candy"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

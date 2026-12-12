@@ -1,0 +1,25 @@
+{
+  "parent": "ring_in_good_fortune:root",
+  "criteria": {
+    "snap_pop": {
+      "trigger": "ring_in_good_fortune:snap_pop"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.ring_in_good_fortune.snap_pop.description"
+    },
+    "icon": {
+      "item": "ring_in_good_fortune:snap_cracker"
+    },
+    "title": {
+      "translate": "advancements.ring_in_good_fortune.snap_pop.title"
+    }
+  },
+  "requirements": [
+    [
+      "snap_pop"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

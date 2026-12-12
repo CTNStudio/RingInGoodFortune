@@ -1,0 +1,56 @@
+package top.ctnstudio.ringingoodfortune.events;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import top.ctnstudio.ringingoodfortune.events.client.FirecrackerClientEvents;
+import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
+import top.ctnstudio.ringingoodfortune.network.clientbound.FireworkBurstPayload;
+import top.ctnstudio.ringingoodfortune.network.clientbound.TwoStageBurstPayload;
+
+public final class FirecrackerPayloadEvents {
+	private static final String PROTOCOL = "1";
+	private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+			RingInGoodFortune.identifier("effects"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
+
+	public static void register() {
+		CHANNEL.messageBuilder(FirecrackerBurstPayload.class, 0, NetworkDirection.PLAY_TO_CLIENT)
+				.encoder((packet, buffer) -> writePosition(buffer, packet.position()).writeEnum(packet.style()))
+				.decoder(buffer -> new FirecrackerBurstPayload(readPosition(buffer), buffer.readEnum(FirecrackerBurstPayload.Style.class)))
+				.consumerMainThread((packet, context) -> FirecrackerClientEvents.playEffect(packet)).add();
+		CHANNEL.messageBuilder(FireworkBurstPayload.class, 1, NetworkDirection.PLAY_TO_CLIENT)
+				.encoder((packet, buffer) -> {
+					writePosition(buffer, packet.position()).writeBoolean(packet.large());
+					buffer.writeCollection(packet.explosions(), FriendlyByteBuf::writeNbt);
+				})
+				.decoder(buffer -> new FireworkBurstPayload(readPosition(buffer), buffer.readBoolean(), buffer.readList(FriendlyByteBuf::readNbt)))
+				.consumerMainThread((packet, context) -> FirecrackerClientEvents.playEffect(packet)).add();
+		CHANNEL.messageBuilder(TwoStageBurstPayload.class, 2, NetworkDirection.PLAY_TO_CLIENT)
+				.encoder((packet, buffer) -> {
+					writePosition(buffer, packet.position()).writeBoolean(packet.aerial());
+					buffer.writeCollection(packet.explosions(), FriendlyByteBuf::writeNbt);
+				})
+				.decoder(buffer -> new TwoStageBurstPayload(readPosition(buffer), buffer.readBoolean(), buffer.readList(FriendlyByteBuf::readNbt)))
+				.consumerMainThread((packet, context) -> FirecrackerClientEvents.playEffect(packet)).add();
+	}
+
+	private static FriendlyByteBuf writePosition(FriendlyByteBuf buffer, Vec3 position) {
+		buffer.writeDouble(position.x).writeDouble(position.y).writeDouble(position.z);
+		return buffer;
+	}
+
+	private static Vec3 readPosition(FriendlyByteBuf buffer) {
+		return new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
+	}
+
+	public static void send(ServerLevel level, ChunkPos chunk, Object packet) {
+		var loaded = level.getChunkSource().getChunkNow(chunk.x, chunk.z);
+		if (loaded != null) CHANNEL.send(PacketDistributor.TRACKING_CHUNK.with(() -> loaded), packet);
+	}
+}

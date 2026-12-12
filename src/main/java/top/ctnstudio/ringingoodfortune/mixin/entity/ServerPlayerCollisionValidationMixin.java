@@ -1,0 +1,81 @@
+package top.ctnstudio.ringingoodfortune.mixin.entity;
+
+import com.google.common.collect.Iterables;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import top.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
+import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
+import top.ctnstudio.ringingoodfortune.util.collision.EntityMovementContacts;
+import top.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
+
+@Mixin(ServerGamePacketListenerImpl.class)
+public abstract class ServerPlayerCollisionValidationMixin {
+	@Shadow
+	public ServerPlayer player;
+
+	@Redirect(method = "handleMovePlayer", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/server/level/ServerLevel;noCollision(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Z"))
+	private boolean ringInGoodFortune$validateOldPlayerBox(
+			ServerLevel level,
+			Entity mover,
+			AABB box) {
+		if (!BasinHeadLandingEvents.hasProps(level)) {
+			return level.noCollision(mover, box);
+		}
+		if (level.getBlockCollisions(mover, box).iterator().hasNext()
+				|| !EntityMovementContacts.ordinaryShapes(level, mover, box).isEmpty()) {
+			return false;
+		}
+		OrientedBox playerBox = OrientedBox.fromAabb(box);
+		for (var target : BasinHeadLandingEvents.nearby(level, box)) {
+			if (EntityMovementContacts.canCollide(mover, target)
+					&& playerBox.intersects(EntityContactBoxes.at(target))) {
+				return false;
+			}
+		}
+		WorldBorder border = level.getWorldBorder();
+		return !border.isInsideCloseToBorder(mover, box)
+				|| !Shapes.joinIsNotEmpty(border.getCollisionShape(), Shapes.create(box), BooleanOp.AND);
+	}
+
+	@Redirect(method = "isPlayerCollidingWithAnythingNew", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/world/level/LevelReader;getCollisions(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/lang/Iterable;"))
+	private Iterable<VoxelShape> ringInGoodFortune$ordinaryCollisions(
+			LevelReader level,
+			Entity mover,
+			AABB box) {
+		if (!BasinHeadLandingEvents.hasProps(mover.level())) {
+			return level.getCollisions(mover, box);
+		}
+		return Iterables.concat(EntityMovementContacts.ordinaryShapes(mover.level(), mover, box),
+				level.getBlockCollisions(mover, box));
+	}
+
+	@Inject(method = "isPlayerCollidingWithAnythingNew", at = @At("RETURN"), cancellable = true)
+	private void ringInGoodFortune$validatePropCollisions(
+			LevelReader level,
+			AABB oldBox,
+			double x, double y, double z,
+			CallbackInfoReturnable<Boolean> result) {
+		if (!result.getReturnValueZ() && BasinHeadLandingEvents.hasProps(player.level())) {
+			AABB newBox = player.getBoundingBox().move(x - player.getX(), y - player.getY(), z - player.getZ());
+			if (EntityMovementContacts.hasNewPropCollision(player, newBox, oldBox)) {
+				result.setReturnValue(true);
+			}
+		}
+	}
+}
