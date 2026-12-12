@@ -34,7 +34,7 @@ import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseStat
 import top.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
 import top.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FireworkBurstPayload;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FuseExposure;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import top.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
@@ -124,7 +124,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
 
 	protected final ItemStack recoverCoating(ItemStack stack) {
 		if (isWaterproof()) {
-			stack.set(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true);
+			stack.set(RGFDataComponents.HONEYCOMB_WATERPROOF.get(), true);
 		}
 		if (inheritedFireworks != null) {
 			stack.set(DataComponents.FIREWORKS, inheritedFireworks);

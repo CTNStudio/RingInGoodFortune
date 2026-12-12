@@ -12,8 +12,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.gameplay.festival.FestivalProgress;
-import top.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFCriteriaTriggers;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 
 @EventBusSubscriber(modid = RingInGoodFortune.MOD_ID)
 public final class FestivalOfferingEvents {
@@ -21,7 +21,7 @@ public final class FestivalOfferingEvents {
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void offerKitchenGodCandy(PlayerInteractEvent.RightClickBlock event) {
-		if (event.getEntity().isSpectator() || !event.getItemStack().is(ModItems.KITCHEN_GOD_CANDY.get())
+		if (event.getEntity().isSpectator() || !event.getItemStack().is(RGFItems.KITCHEN_GOD_CANDY.get())
 				|| !event.getLevel().getBlockState(event.getPos()).is(Blocks.SMOKER)) {
 			return;
 		}
@@ -41,7 +41,7 @@ public final class FestivalOfferingEvents {
 			return;
 		}
 
-		ModCriteriaTriggers.KITCHEN_GOD_OFFERING.get().trigger(player);
+		RGFCriteriaTriggers.KITCHEN_GOD_OFFERING.get().trigger(player);
 		if (FestivalProgress.hasCompleted(player, FestivalProgress.KITCHEN_GOD_BLESSING)) {
 			if (!player.getAbilities().instabuild) {
 				event.getItemStack().shrink(1);

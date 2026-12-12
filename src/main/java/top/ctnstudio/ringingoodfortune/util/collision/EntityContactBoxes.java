@@ -14,7 +14,7 @@ import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 
 import java.util.List;
 import java.util.Optional;
@@ -75,19 +75,19 @@ public final class EntityContactBoxes {
 	}
 
 	public static float basinScale(FlyingBasinEntity basin) {
-		return basin.isBucket() ? ModEntityTypes.BUCKET_SCALE : 1.0F;
+		return basin.isBucket() ? RGFEntityTypes.BUCKET_SCALE : 1.0F;
 	}
 
 	public static double basinOffsetZ(FlyingBasinEntity basin) {
-		return basin.isBucket() ? ModEntityTypes.BUCKET_OFFSET_Z : 0.0;
+		return basin.isBucket() ? RGFEntityTypes.BUCKET_OFFSET_Z : 0.0;
 	}
 
 	private static double basinHeight(FlyingBasinEntity basin) {
-		return basin.isBucket() ? ModEntityTypes.BUCKET_HEIGHT : ModEntityTypes.BASIN_HEIGHT;
+		return basin.isBucket() ? RGFEntityTypes.BUCKET_HEIGHT : RGFEntityTypes.BASIN_HEIGHT;
 	}
 
 	private static double basinWidth(FlyingBasinEntity basin) {
-		return basin.isBucket() ? ModEntityTypes.BUCKET_WIDTH : ModEntityTypes.BASIN_WIDTH;
+		return basin.isBucket() ? RGFEntityTypes.BUCKET_WIDTH : RGFEntityTypes.BASIN_WIDTH;
 	}
 
 	public static Vec3 localBodyCenter(FlyingBasinEntity basin) {
@@ -195,12 +195,12 @@ public final class EntityContactBoxes {
 	private static AABB bodyBounds(PhysicsPropEntity prop) {
 		return switch (prop) {
 			case ThrownFirecracker thrown -> thrown.isMatchCracker()
-					? ModEntityTypes.MATCH_CRACKER_BOUNDS : ModEntityTypes.FIRECRACKER_BOUNDS;
+					? RGFEntityTypes.MATCH_CRACKER_BOUNDS : RGFEntityTypes.FIRECRACKER_BOUNDS;
 			case SimpleFireworkEntity firework -> firework.localContactBounds();
-			case FestivalFireworkEntity ignored -> ModEntityTypes.FESTIVAL_FIREWORK_BOUNDS;
-			case TwoStageFirecrackerEntity ignored -> ModEntityTypes.TWO_STAGE_FIRECRACKER_BOUNDS;
-			case RideableFireworkEntity ignored -> ModEntityTypes.RIDEABLE_FIREWORK_BOUNDS;
-			case PhysicsItemEntity ignored -> ModEntityTypes.PHYSICS_ITEM_BOUNDS;
+			case FestivalFireworkEntity ignored -> RGFEntityTypes.FESTIVAL_FIREWORK_BOUNDS;
+			case TwoStageFirecrackerEntity ignored -> RGFEntityTypes.TWO_STAGE_FIRECRACKER_BOUNDS;
+			case RideableFireworkEntity ignored -> RGFEntityTypes.RIDEABLE_FIREWORK_BOUNDS;
+			case PhysicsItemEntity ignored -> RGFEntityTypes.PHYSICS_ITEM_BOUNDS;
 			default -> null;
 		};
 	}

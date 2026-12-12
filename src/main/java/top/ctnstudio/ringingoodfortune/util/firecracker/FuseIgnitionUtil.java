@@ -16,8 +16,8 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 
 @SuppressWarnings("deprecation")
 public final class FuseIgnitionUtil {
@@ -68,7 +68,7 @@ public final class FuseIgnitionUtil {
 				|| stack.is(Items.SOUL_TORCH)
 				|| stack.is(Items.FLINT_AND_STEEL)
 				|| stack.is(Items.FIRE_CHARGE)
-				|| stack.is(ModItems.LIGHTER.get());
+				|| stack.is(RGFItems.LIGHTER.get());
 	}
 
 	public static void consumeIgniter(Player player, InteractionHand hand, ItemStack stack) {
@@ -76,7 +76,7 @@ public final class FuseIgnitionUtil {
 			return;
 		}
 
-		if (stack.is(Items.FLINT_AND_STEEL) || stack.is(ModItems.LIGHTER.get())) {
+		if (stack.is(Items.FLINT_AND_STEEL) || stack.is(RGFItems.LIGHTER.get())) {
 			EquipmentSlot slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 			stack.hurtAndBreak(1, player, slot);
 		} else if (stack.is(Items.FIRE_CHARGE)) {
@@ -91,7 +91,7 @@ public final class FuseIgnitionUtil {
 			ItemStack stack,
 			int duration) {
 		ItemStack lit = stack.copyWithCount(1);
-		lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), duration));
+		lit.set(RGFDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), duration));
 		if (stack.getCount() > 1 && !canReturnRemainder(player.getInventory(), stack)) {
 			ItemEntity drop = new ItemEntity(server, player.getX(), player.getY(), player.getZ(), lit);
 			drop.setDefaultPickUpDelay();

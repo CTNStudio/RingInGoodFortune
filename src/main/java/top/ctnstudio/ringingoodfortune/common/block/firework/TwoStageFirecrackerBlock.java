@@ -30,7 +30,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.common.blockentity.geo.GeoPropBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 
@@ -122,7 +122,7 @@ public class TwoStageFirecrackerBlock extends Block implements EntityBlock {
 
 		if (level instanceof ServerLevel server) {
 			TwoStageFirecrackerEntity firecracker = new TwoStageFirecrackerEntity(
-					ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), server);
+					RGFEntityTypes.TWO_STAGE_FIRECRACKER.get(), server);
 			firecracker.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 			firecracker.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 			if (server.getBlockEntity(pos) instanceof GeoPropBlockEntity propBlock) {

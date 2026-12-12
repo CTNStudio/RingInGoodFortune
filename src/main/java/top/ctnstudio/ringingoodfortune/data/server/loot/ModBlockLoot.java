@@ -13,9 +13,9 @@ import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
-import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 
 import java.util.Set;
@@ -27,51 +27,51 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 
 	@Override
 	protected void generate() {
-		dropFirecracker(ModBlocks.FIRECRACKER.get(), ModItems.FIRECRACKER.get());
-		dropFirecracker(ModBlocks.WATER_FIRECRACKER.get(), ModItems.WATER_FIRECRACKER.get());
-		dropFirecracker(ModBlocks.MATCH_CRACKER.get(), ModItems.MATCH_CRACKER.get());
-		dropFirework(ModBlocks.FESTIVAL_FIREWORK.get());
-		dropFirework(ModBlocks.TWO_STAGE_FIRECRACKER.get());
-		dropFirework(ModBlocks.BIG_FIREWORK.get());
-		dropSelf(ModBlocks.LIGHTER.get());
-		dropSelf(ModBlocks.FIRECRACKER_STRING.get());
-		dropSelf(ModBlocks.EXPLOSIVE_BAMBOO.get());
-		dropSelf(ModBlocks.FUSE.get());
-		dropSelf(ModBlocks.FAST_FUSE.get());
-		dropSelf(ModBlocks.STRONG_FUSE.get());
-		dropSelf(ModBlocks.BIG_RED_CRACKER.get());
-		dropSelf(ModBlocks.RED_LANTERN.get());
-		dropSelf(ModBlocks.PAPER_CUT.get());
-		dropSelf(ModBlocks.COUPLET_UPPER.get());
-		dropSelf(ModBlocks.COUPLET_LOWER.get());
-		dropSelf(ModBlocks.COUPLET_BANNER.get());
-		dropSelf(ModBlocks.FU.get());
-		dropSelf(ModBlocks.INVERTED_FU.get());
-		dropSelf(ModBlocks.QIN_QIONG_PRINT.get());
-		dropSelf(ModBlocks.YUCHI_GONG_PRINT.get());
-		dropSelf(ModBlocks.ZHONG_KUI_PRINT.get());
-		dropSelf(ModBlocks.CAISHEN_PRINT.get());
-		dropSelf(ModBlocks.WHOLE_FISH.get());
-		dropSelf(ModBlocks.POON_CHOI.get());
-		dropSelf(ModBlocks.RICE_CAKE.get());
-		dropSelf(ModBlocks.KITCHEN_GOD_ALTAR.get());
-		dropSelf(ModBlocks.CAISHEN_STATUE.get());
-		dropSelf(ModBlocks.GUZHENG_STAND.get());
-		dropSelf(ModBlocks.FESTIVAL_LANTERN.get());
+		dropFirecracker(RGFBlocks.FIRECRACKER.get(), RGFItems.FIRECRACKER.get());
+		dropFirecracker(RGFBlocks.WATER_FIRECRACKER.get(), RGFItems.WATER_FIRECRACKER.get());
+		dropFirecracker(RGFBlocks.MATCH_CRACKER.get(), RGFItems.MATCH_CRACKER.get());
+		dropFirework(RGFBlocks.FESTIVAL_FIREWORK.get());
+		dropFirework(RGFBlocks.TWO_STAGE_FIRECRACKER.get());
+		dropFirework(RGFBlocks.BIG_FIREWORK.get());
+		dropSelf(RGFBlocks.LIGHTER.get());
+		dropSelf(RGFBlocks.FIRECRACKER_STRING.get());
+		dropSelf(RGFBlocks.EXPLOSIVE_BAMBOO.get());
+		dropSelf(RGFBlocks.FUSE.get());
+		dropSelf(RGFBlocks.FAST_FUSE.get());
+		dropSelf(RGFBlocks.STRONG_FUSE.get());
+		dropSelf(RGFBlocks.BIG_RED_CRACKER.get());
+		dropSelf(RGFBlocks.RED_LANTERN.get());
+		dropSelf(RGFBlocks.PAPER_CUT.get());
+		dropSelf(RGFBlocks.COUPLET_UPPER.get());
+		dropSelf(RGFBlocks.COUPLET_LOWER.get());
+		dropSelf(RGFBlocks.COUPLET_BANNER.get());
+		dropSelf(RGFBlocks.FU.get());
+		dropSelf(RGFBlocks.INVERTED_FU.get());
+		dropSelf(RGFBlocks.QIN_QIONG_PRINT.get());
+		dropSelf(RGFBlocks.YUCHI_GONG_PRINT.get());
+		dropSelf(RGFBlocks.ZHONG_KUI_PRINT.get());
+		dropSelf(RGFBlocks.CAISHEN_PRINT.get());
+		dropSelf(RGFBlocks.WHOLE_FISH.get());
+		dropSelf(RGFBlocks.POON_CHOI.get());
+		dropSelf(RGFBlocks.RICE_CAKE.get());
+		dropSelf(RGFBlocks.KITCHEN_GOD_ALTAR.get());
+		dropSelf(RGFBlocks.CAISHEN_STATUE.get());
+		dropSelf(RGFBlocks.GUZHENG_STAND.get());
+		dropSelf(RGFBlocks.FESTIVAL_LANTERN.get());
 	}
 
 	private void dropFirecracker(Block block, Item item) {
 		add(block, createSingleItemTable(item)
 				.apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
-						.include(ModDataComponents.FUSE.get())
-						.include(ModDataComponents.HONEYCOMB_WATERPROOF.get())));
+						.include(RGFDataComponents.FUSE.get())
+						.include(RGFDataComponents.HONEYCOMB_WATERPROOF.get())));
 	}
 
 	private void dropFirework(Block block) {
 		add(block, createSingleItemTable(block)
 				.apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
 						.include(DataComponents.FIREWORKS))
-				.apply(SetComponentsFunction.setComponent(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true)
+				.apply(SetComponentsFunction.setComponent(RGFDataComponents.HONEYCOMB_WATERPROOF.get(), true)
 						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
 								.setProperties(StatePropertiesPredicate.Builder.properties()
 										.hasProperty(FirecrackerWaterproof.COATED, true)))));

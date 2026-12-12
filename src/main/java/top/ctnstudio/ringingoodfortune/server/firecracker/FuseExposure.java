@@ -24,7 +24,7 @@ import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.Thro
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
 
@@ -48,9 +48,9 @@ public final class FuseExposure {
 			return false;
 		}
 		if (exposed && roll(level, chance, point)) {
-			stack.remove(ModDataComponents.FUSE.get());
+			stack.remove(RGFDataComponents.FUSE.get());
 		} else {
-			stack.set(ModDataComponents.FUSE.get(), fuse.withEnvironmentExposed(exposed));
+			stack.set(RGFDataComponents.FUSE.get(), fuse.withEnvironmentExposed(exposed));
 		}
 		return true;
 	}
@@ -60,7 +60,7 @@ public final class FuseExposure {
 		if (fuse == null || !fuse.wasEnvironmentExposed()) {
 			return false;
 		}
-		stack.set(ModDataComponents.FUSE.get(), fuse.withEnvironmentExposed(false));
+		stack.set(RGFDataComponents.FUSE.get(), fuse.withEnvironmentExposed(false));
 		return true;
 	}
 
@@ -182,13 +182,13 @@ public final class FuseExposure {
 		if (vulnerableFuse(stack) == null || !roll(level, WATER_CHANCE, point)) {
 			return false;
 		}
-		stack.remove(ModDataComponents.FUSE.get());
+		stack.remove(RGFDataComponents.FUSE.get());
 		return true;
 	}
 
 	private static FuseState vulnerableFuse(ItemStack stack) {
 		return (stack.getItem() instanceof FirecrackerItem || stack.getItem() instanceof SparklerItem)
 				&& !FirecrackerWaterproof.isWaterproof(stack)
-				? stack.get(ModDataComponents.FUSE.get()) : null;
+				? stack.get(RGFDataComponents.FUSE.get()) : null;
 	}
 }

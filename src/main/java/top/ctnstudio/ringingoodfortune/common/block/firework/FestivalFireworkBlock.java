@@ -30,7 +30,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.common.blockentity.geo.GeoPropBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 
@@ -121,7 +121,7 @@ public class FestivalFireworkBlock extends Block implements EntityBlock {
 		}
 
 		if (level instanceof ServerLevel server) {
-			FestivalFireworkEntity firework = new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), server);
+			FestivalFireworkEntity firework = new FestivalFireworkEntity(RGFEntityTypes.FESTIVAL_FIREWORK.get(), server);
 			firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 			firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 			if (server.getBlockEntity(pos) instanceof GeoPropBlockEntity propBlock) {

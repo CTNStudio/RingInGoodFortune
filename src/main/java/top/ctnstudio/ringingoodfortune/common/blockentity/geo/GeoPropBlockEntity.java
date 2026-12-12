@@ -20,7 +20,7 @@ import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
-import top.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlockEntityTypes;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,7 +35,7 @@ public class GeoPropBlockEntity extends BlockEntity implements GeoBlockEntity {
 	private Fireworks fireworks;
 
 	public GeoPropBlockEntity(BlockPos pos, BlockState state) {
-		this(ModBlockEntityTypes.GEO_PROP.get(), pos, state);
+		this(RGFBlockEntityTypes.GEO_PROP.get(), pos, state);
 	}
 
 	protected GeoPropBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {

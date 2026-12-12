@@ -38,10 +38,10 @@ import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseMode;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
-import top.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
-import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlockEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 
 import java.util.Locale;
@@ -58,7 +58,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 					.forGetter(block -> block.randomTickReduction)
 	).apply(instance, FirecrackerBlock::new));
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
-	private static final VoxelShape UPRIGHT_SHAPE = Shapes.create(ModEntityTypes.FIRECRACKER_BOUNDS.move(0.5, 0.0, 0.5));
+	private static final VoxelShape UPRIGHT_SHAPE = Shapes.create(RGFEntityTypes.FIRECRACKER_BOUNDS.move(0.5, 0.0, 0.5));
 	private static final VoxelShape MATCH_SHAPE = Block.box(6.0, 0.0, 3.0, 10.0, 4.0, 13.0);
 	private final FuseMode fuseMode;
 	private final int randomTickReduction;
@@ -96,7 +96,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 	}
 
 	public boolean isMatchCracker() {
-		return this == ModBlocks.MATCH_CRACKER.get();
+		return this == RGFBlocks.MATCH_CRACKER.get();
 	}
 
 	public int fuseDuration() {
@@ -134,7 +134,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 	@Override
 	@Nullable
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
-		return defaultBlockState().setValue(LIT, context.getItemInHand().has(ModDataComponents.FUSE.get()));
+		return defaultBlockState().setValue(LIT, context.getItemInHand().has(RGFDataComponents.FUSE.get()));
 	}
 
 	@Override
@@ -150,7 +150,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 			@Nullable LivingEntity placer,
 			@NotNull ItemStack stack) {
 		if (level instanceof ServerLevel server && level.getBlockEntity(position) instanceof FirecrackerBlockEntity blockEntity) {
-			FuseState fuse = stack.get(ModDataComponents.FUSE.get());
+			FuseState fuse = stack.get(RGFDataComponents.FUSE.get());
 			if (fuse != null) {
 				blockEntity.startFuse(server, fuse);
 			}
@@ -233,7 +233,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 			return null;
 		}
 
-		return createTickerHelper(type, ModBlockEntityTypes.FIRECRACKER.get(),
+		return createTickerHelper(type, RGFBlockEntityTypes.FIRECRACKER.get(),
 				(world, position, blockState, blockEntity) -> blockEntity.advance(server));
 	}
 }

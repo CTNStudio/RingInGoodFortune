@@ -18,7 +18,7 @@ public record FireworkBurstPayload(
 		Vec3 position,
 		boolean large,
 		List<FireworkExplosion> explosions) implements CustomPacketPayload {
-	private static final Type<FireworkBurstPayload> TYPE = new Type<>(RingInGoodFortune.identifier("firework_visual_burst"));
+	private static final Type<FireworkBurstPayload> TYPE = new Type<>(RingInGoodFortune.id("firework_visual_burst"));
 	private static final StreamCodec<ByteBuf, FireworkBurstPayload> STREAM_CODEC = StreamCodec.composite(
 			ModStreamCodecs.VEC3_STREAM_CODEC, FireworkBurstPayload::position,
 			ByteBufCodecs.BOOL, FireworkBurstPayload::large,

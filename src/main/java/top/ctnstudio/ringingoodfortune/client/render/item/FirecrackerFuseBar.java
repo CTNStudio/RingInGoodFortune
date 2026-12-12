@@ -5,14 +5,14 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
 
 public class FirecrackerFuseBar {
 	private static final int BAR_WIDTH = 13;
 
 	public static void draw(GuiGraphics graphics, ItemStack stack, int x, int y) {
 		var level = Minecraft.getInstance().level;
-		var fuse = stack.get(ModDataComponents.FUSE.get());
+		var fuse = stack.get(RGFDataComponents.FUSE.get());
 		if (level == null || fuse == null) {
 			return;
 		}

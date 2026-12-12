@@ -28,7 +28,7 @@ import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.ringingoodfortune.common.block.geo.GeoPropBlock;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
@@ -52,7 +52,7 @@ public class SimpleFireworkBlock extends GeoPropBlock {
 	}
 
 	public static void spawnBurningString(ServerLevel server, Vec3 bottomCenter, UUID owner) {
-		SimpleFireworkEntity entity = new SimpleFireworkEntity(ModEntityTypes.FIRECRACKER_STRING.get(), server);
+		SimpleFireworkEntity entity = new SimpleFireworkEntity(RGFEntityTypes.FIRECRACKER_STRING.get(), server);
 		entity.setPos(bottomCenter.x, bottomCenter.y, bottomCenter.z);
 		entity.setOldPosAndRot();
 		if (server.addFreshEntity(entity)) {

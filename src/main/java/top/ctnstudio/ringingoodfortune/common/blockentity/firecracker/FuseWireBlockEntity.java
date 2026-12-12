@@ -38,9 +38,9 @@ import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEnti
 import top.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
-import top.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlockEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 
 import java.util.*;
@@ -80,7 +80,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 	private int clientPropagatedMask;
 
 	public FuseWireBlockEntity(BlockPos pos, BlockState state) {
-		super(ModBlockEntityTypes.FUSE_WIRE.get(), pos, state);
+		super(RGFBlockEntityTypes.FUSE_WIRE.get(), pos, state);
 	}
 
 	public static float armLength(RedstoneSide side) {
@@ -563,7 +563,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 		GeoPropBlockEntity propBlock = server.getBlockEntity(pos) instanceof GeoPropBlockEntity geo ? geo : null;
 		switch (block) {
 			case FestivalFireworkBlock ignored -> {
-				FestivalFireworkEntity firework = new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), server);
+				FestivalFireworkEntity firework = new FestivalFireworkEntity(RGFEntityTypes.FESTIVAL_FIREWORK.get(), server);
 				firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 				firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 				if (propBlock != null) {
@@ -575,7 +575,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				}
 			}
 			case BigFireworkBlock bigFireworkBlock -> {
-				RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
+				RideableFireworkEntity firework = new RideableFireworkEntity(RGFEntityTypes.RIDEABLE_FIREWORK.get(), server);
 				firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 				firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 				if (propBlock != null) {
@@ -588,7 +588,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			}
 			case TwoStageFirecrackerBlock twoStageFirecrackerBlock -> {
 				TwoStageFirecrackerEntity firecracker = new TwoStageFirecrackerEntity(
-						ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), server);
+						RGFEntityTypes.TWO_STAGE_FIRECRACKER.get(), server);
 				firecracker.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 				firecracker.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 				if (propBlock != null) {
@@ -608,7 +608,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 		switch (entity) {
 			case ThrownFirecracker thrown when !thrown.isLit() -> {
 				ItemStack lit = thrown.getItem().copyWithCount(1);
-				lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, thrown.fuseDuration()));
+				lit.set(RGFDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, thrown.fuseDuration()));
 				thrown.setItem(lit);
 				thrown.checkFuse(server);
 				server.playSound(null, thrown.getX(), thrown.getY(), thrown.getZ(), SoundEvents.FLINTANDSTEEL_USE,

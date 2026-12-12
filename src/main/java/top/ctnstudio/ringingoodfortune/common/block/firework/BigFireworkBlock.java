@@ -31,7 +31,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.common.blockentity.geo.GeoPropBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 
@@ -122,7 +122,7 @@ public class BigFireworkBlock extends Block implements EntityBlock {
 		}
 
 		if (level instanceof ServerLevel server) {
-			RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
+			RideableFireworkEntity firework = new RideableFireworkEntity(RGFEntityTypes.RIDEABLE_FIREWORK.get(), server);
 			firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 			firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 			if (server.getBlockEntity(pos) instanceof GeoPropBlockEntity propBlock) {
@@ -152,7 +152,7 @@ public class BigFireworkBlock extends Block implements EntityBlock {
 		}
 
 		if (level instanceof ServerLevel server) {
-			RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
+			RideableFireworkEntity firework = new RideableFireworkEntity(RGFEntityTypes.RIDEABLE_FIREWORK.get(), server);
 			firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 			firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 			if (server.getBlockEntity(pos) instanceof GeoPropBlockEntity propBlock) {

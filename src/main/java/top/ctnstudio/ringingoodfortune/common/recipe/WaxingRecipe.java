@@ -9,8 +9,8 @@ import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
-import top.ctnstudio.ringingoodfortune.registry.ModItemTags;
-import top.ctnstudio.ringingoodfortune.registry.ModRecipeSerializers;
+import top.ctnstudio.ringingoodfortune.registry.RGFItemTags;
+import top.ctnstudio.ringingoodfortune.registry.RGFRecipeSerializers;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 
 public final class WaxingRecipe extends CustomRecipe {
@@ -32,7 +32,7 @@ public final class WaxingRecipe extends CustomRecipe {
 					return false;
 				}
 				hasHoneycomb = true;
-			} else if (stack.is(ModItemTags.WAXABLE) && !FirecrackerWaterproof.hasCoating(stack)) {
+			} else if (stack.is(RGFItemTags.WAXABLE) && !FirecrackerWaterproof.hasCoating(stack)) {
 				if (hasTarget) {
 					return false;
 				}
@@ -58,7 +58,7 @@ public final class WaxingRecipe extends CustomRecipe {
 					return ItemStack.EMPTY;
 				}
 				hasHoneycomb = true;
-			} else if (stack.is(ModItemTags.WAXABLE) && !FirecrackerWaterproof.hasCoating(stack)) {
+			} else if (stack.is(RGFItemTags.WAXABLE) && !FirecrackerWaterproof.hasCoating(stack)) {
 				if (!target.isEmpty()) {
 					return ItemStack.EMPTY;
 				}
@@ -80,6 +80,6 @@ public final class WaxingRecipe extends CustomRecipe {
 
 	@Override
 	public @NotNull RecipeSerializer<?> getSerializer() {
-		return ModRecipeSerializers.WAXING.get();
+		return RGFRecipeSerializers.WAXING.get();
 	}
 }

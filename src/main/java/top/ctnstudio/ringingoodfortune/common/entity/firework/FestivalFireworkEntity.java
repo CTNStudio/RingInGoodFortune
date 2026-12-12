@@ -24,8 +24,8 @@ import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
-import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FireworkFlightUtil;
@@ -146,7 +146,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 
 	@Override
 	public ItemStack getPickedResult(@NotNull HitResult target) {
-		return recoverCoating(new ItemStack(ModItems.FESTIVAL_FIREWORK.get()));
+		return recoverCoating(new ItemStack(RGFItems.FESTIVAL_FIREWORK.get()));
 	}
 
 	@Override
@@ -171,7 +171,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 		if (PropInteractionUtil.hasPendingOffhandIgnition(player, hand)) {
 			return InteractionResult.PASS;
 		}
-		return PropInteractionUtil.recover(this, player, hand, recoverCoating(new ItemStack(ModItems.FESTIVAL_FIREWORK.get())),
+		return PropInteractionUtil.recover(this, player, hand, recoverCoating(new ItemStack(RGFItems.FESTIVAL_FIREWORK.get())),
 				SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
 	}
 
@@ -186,8 +186,8 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 			return super.skipAttackInteraction(attacker);
 		}
 		if (!isIgnited() && !isAirborne()) {
-			PropInteractionUtil.breakByPlayer(this, player, recoverCoating(new ItemStack(ModItems.FESTIVAL_FIREWORK.get())),
-					ModBlocks.FESTIVAL_FIREWORK.get().defaultBlockState(), SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
+			PropInteractionUtil.breakByPlayer(this, player, recoverCoating(new ItemStack(RGFItems.FESTIVAL_FIREWORK.get())),
+					RGFBlocks.FESTIVAL_FIREWORK.get().defaultBlockState(), SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
 		}
 		return true;
 	}

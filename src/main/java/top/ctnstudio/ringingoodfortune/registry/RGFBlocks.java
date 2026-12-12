@@ -14,7 +14,7 @@ import top.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock
 import top.ctnstudio.ringingoodfortune.common.block.firework.TwoStageFirecrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.block.geo.GeoPropBlock;
 
-public final class ModBlocks {
+public final class RGFBlocks {
 	public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(RingInGoodFortune.MOD_ID);
 
 	public static final DeferredBlock<FirecrackerBlock> FIRECRACKER = BLOCKS.register(

@@ -30,8 +30,8 @@ import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.*;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import top.ctnstudio.ringingoodfortune.network.clientbound.TwoStageBurstPayload;
-import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import top.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
@@ -179,7 +179,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 
 	@Override
 	public ItemStack getPickedResult(@NotNull HitResult target) {
-		return recoverCoating(new ItemStack(ModItems.TWO_STAGE_FIRECRACKER.get()));
+		return recoverCoating(new ItemStack(RGFItems.TWO_STAGE_FIRECRACKER.get()));
 	}
 
 	@Override
@@ -205,7 +205,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 			return InteractionResult.PASS;
 		}
 		return PropInteractionUtil.recover(this, player, hand,
-				recoverCoating(new ItemStack(ModItems.TWO_STAGE_FIRECRACKER.get())),
+				recoverCoating(new ItemStack(RGFItems.TWO_STAGE_FIRECRACKER.get())),
 				SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
 	}
 
@@ -221,8 +221,8 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		}
 		if (!isIgnited() && !isAirborne()) {
 			PropInteractionUtil.breakByPlayer(this, player,
-					recoverCoating(new ItemStack(ModItems.TWO_STAGE_FIRECRACKER.get())),
-					ModBlocks.TWO_STAGE_FIRECRACKER.get().defaultBlockState(),
+					recoverCoating(new ItemStack(RGFItems.TWO_STAGE_FIRECRACKER.get())),
+					RGFBlocks.TWO_STAGE_FIRECRACKER.get().defaultBlockState(),
 					SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
 		}
 		return true;

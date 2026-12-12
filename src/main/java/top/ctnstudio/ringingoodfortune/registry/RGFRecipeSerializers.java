@@ -10,7 +10,7 @@ import top.ctnstudio.ringingoodfortune.common.recipe.FireworkInheritanceRecipe;
 import top.ctnstudio.ringingoodfortune.common.recipe.UnwaxingRecipe;
 import top.ctnstudio.ringingoodfortune.common.recipe.WaxingRecipe;
 
-public final class ModRecipeSerializers {
+public final class RGFRecipeSerializers {
 	public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
 			DeferredRegister.create(Registries.RECIPE_SERIALIZER, RingInGoodFortune.MOD_ID);
 

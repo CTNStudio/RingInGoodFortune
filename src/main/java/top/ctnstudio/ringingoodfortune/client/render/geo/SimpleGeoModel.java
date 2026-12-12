@@ -7,7 +7,7 @@ import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
 
 public class SimpleGeoModel<T extends GeoAnimatable> extends GeoModel<T> {
-	public static final ResourceLocation EMPTY_ANIMATION = RingInGoodFortune.identifier("animations/empty.animation.json");
+	public static final ResourceLocation EMPTY_ANIMATION = RingInGoodFortune.id("animations/empty.animation.json");
 
 	private final ResourceLocation modelLocation;
 	private final ResourceLocation textureLocation;

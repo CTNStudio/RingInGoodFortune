@@ -22,8 +22,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
-import top.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypeTags;
+import top.ctnstudio.ringingoodfortune.registry.RGFCriteriaTriggers;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypeTags;
 
 import java.util.List;
 import java.util.UUID;
@@ -148,12 +148,12 @@ public class FirecrackerExplosion {
 		}
 
 		if (hitAny && ownerPlayer != null) {
-			ModCriteriaTriggers.BLAST_FISHING.get().trigger(ownerPlayer);
+			RGFCriteriaTriggers.BLAST_FISHING.get().trigger(ownerPlayer);
 		}
 	}
 
 	private static boolean canRetreat(Entity entity, Vec3 pos) {
-		return entity.getType().is(ModEntityTypeTags.FRIGHTENED_BY_FIRECRACKERS)
+		return entity.getType().is(RGFEntityTypeTags.FRIGHTENED_BY_FIRECRACKERS)
 				&& entity.isAlive() && entity.distanceToSqr(pos) <= RETREAT_RADIUS * RETREAT_RADIUS;
 	}
 

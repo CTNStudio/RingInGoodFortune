@@ -10,17 +10,17 @@ public final class RingInGoodFortune {
 	public static final String MOD_ID = "ring_in_good_fortune";
 
 	public RingInGoodFortune(IEventBus modBus) {
-		ModDataComponents.COMPONENTS.register(modBus);
-		ModBlocks.BLOCKS.register(modBus);
-		ModItems.ITEMS.register(modBus);
-		ModBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
-		ModEntityTypes.ENTITIES.register(modBus);
-		ModCriteriaTriggers.TRIGGERS.register(modBus);
-		ModRecipeSerializers.SERIALIZERS.register(modBus);
-		ModCreativeModeTabs.register(modBus);
+		RGFDataComponents.COMPONENTS.register(modBus);
+		RGFBlocks.BLOCKS.register(modBus);
+		RGFItems.ITEMS.register(modBus);
+		RGFBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
+		RGFEntityTypes.ENTITIES.register(modBus);
+		RGFCriteriaTriggers.TRIGGERS.register(modBus);
+		RGFRecipeSerializers.SERIALIZERS.register(modBus);
+		RGFCreativeModeTabs.register(modBus);
 	}
 
-	public static ResourceLocation identifier(String path) {
+	public static ResourceLocation id(String path) {
 		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
 	}
 }

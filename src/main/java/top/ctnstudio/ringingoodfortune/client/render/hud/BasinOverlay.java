@@ -10,11 +10,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 
 public final class BasinOverlay {
-	private static final ResourceLocation IRON_BASIN_BLUR = RingInGoodFortune.identifier("textures/misc/iron_basin_blur.png");
-	private static final ResourceLocation IRON_BUCKET_BLUR = RingInGoodFortune.identifier("textures/misc/iron_bucket_blur.png");
+	private static final ResourceLocation IRON_BASIN_BLUR = RingInGoodFortune.id("textures/misc/iron_basin_blur.png");
+	private static final ResourceLocation IRON_BUCKET_BLUR = RingInGoodFortune.id("textures/misc/iron_bucket_blur.png");
 
 	public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
 		Minecraft minecraft = Minecraft.getInstance();
@@ -25,7 +25,7 @@ public final class BasinOverlay {
 
 		ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
 		ResourceLocation texture;
-		if (head.is(ModItems.IRON_BASIN.get())) {
+		if (head.is(RGFItems.IRON_BASIN.get())) {
 			texture = IRON_BASIN_BLUR;
 		} else if (head.is(Items.BUCKET)) {
 			texture = IRON_BUCKET_BLUR;

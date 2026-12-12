@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,8 +22,8 @@ import java.util.List;
 public final class PropPhysicsGameTests {
 	private static final String EMPTY_TEMPLATE = "bastion/mobs/empty";
 	private static final String BATCH = "ring_in_good_fortune_prop_physics";
-	private static final double BAMBOO_HEIGHT = ModEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS.getYsize();
-	private static final double BAMBOO_RADIUS = ModEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS.getXsize() * 0.5;
+	private static final double BAMBOO_HEIGHT = RGFEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS.getYsize();
+	private static final double BAMBOO_RADIUS = RGFEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS.getXsize() * 0.5;
 	private static final int LONG_CHAIN_SIZE = 8;
 	private static final double ROPE_LENGTH = 0.06;
 	private static final double JOINT_LENGTH_TOLERANCE = 0.02;
@@ -297,7 +297,7 @@ public final class PropPhysicsGameTests {
 	}
 
 	private static SimpleFireworkEntity spawnBamboo(GameTestHelper helper, Vec3 relativePosition) {
-		SimpleFireworkEntity body = new SimpleFireworkEntity(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), helper.getLevel());
+		SimpleFireworkEntity body = new SimpleFireworkEntity(RGFEntityTypes.EXPLOSIVE_BAMBOO.get(), helper.getLevel());
 		Vec3 position = helper.absoluteVec(relativePosition);
 		body.setPos(position.x, position.y, position.z);
 		check(helper, BlockPos.ZERO, List.of(body), helper.getLevel().addFreshEntity(body),

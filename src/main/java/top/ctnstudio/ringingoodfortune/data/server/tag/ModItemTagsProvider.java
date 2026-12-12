@@ -8,8 +8,8 @@ import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
-import top.ctnstudio.ringingoodfortune.registry.ModItemTags;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFItemTags;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -24,36 +24,36 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
 
 	@Override
 	protected void addTags(HolderLookup.@NotNull Provider lookup) {
-		tag(ModItemTags.FIRECRACKERS).add(
-				ModItems.FIRECRACKER.get(),
-				ModItems.WATER_FIRECRACKER.get(),
-				ModItems.MATCH_CRACKER.get(),
-				ModItems.TWO_STAGE_FIRECRACKER.get(),
-				ModItems.SNAP_CRACKER.get(),
-				ModItems.FIRECRACKER_STRING.get(),
-				ModItems.EXPLOSIVE_BAMBOO.get());
+		tag(RGFItemTags.FIRECRACKERS).add(
+				RGFItems.FIRECRACKER.get(),
+				RGFItems.WATER_FIRECRACKER.get(),
+				RGFItems.MATCH_CRACKER.get(),
+				RGFItems.TWO_STAGE_FIRECRACKER.get(),
+				RGFItems.SNAP_CRACKER.get(),
+				RGFItems.FIRECRACKER_STRING.get(),
+				RGFItems.EXPLOSIVE_BAMBOO.get());
 
-		tag(ModItemTags.FIREWORKS).add(
-				ModItems.FESTIVAL_FIREWORK.get(),
-				ModItems.BIG_FIREWORK.get(),
-				ModItems.TWO_STAGE_FIRECRACKER.get());
+		tag(RGFItemTags.FIREWORKS).add(
+				RGFItems.FESTIVAL_FIREWORK.get(),
+				RGFItems.BIG_FIREWORK.get(),
+				RGFItems.TWO_STAGE_FIRECRACKER.get());
 
-		tag(ModItemTags.WAXABLE).add(
-				ModItems.FIRECRACKER.get(),
-				ModItems.WATER_FIRECRACKER.get(),
-				ModItems.MATCH_CRACKER.get(),
-				ModItems.SPARKLER.get(),
-				ModItems.FESTIVAL_FIREWORK.get(),
-				ModItems.BIG_FIREWORK.get(),
-				ModItems.TWO_STAGE_FIRECRACKER.get());
+		tag(RGFItemTags.WAXABLE).add(
+				RGFItems.FIRECRACKER.get(),
+				RGFItems.WATER_FIRECRACKER.get(),
+				RGFItems.MATCH_CRACKER.get(),
+				RGFItems.SPARKLER.get(),
+				RGFItems.FESTIVAL_FIREWORK.get(),
+				RGFItems.BIG_FIREWORK.get(),
+				RGFItems.TWO_STAGE_FIRECRACKER.get());
 
-		tag(ModItemTags.UNWAXABLE).add(
-				ModItems.FIRECRACKER.get(),
-				ModItems.WATER_FIRECRACKER.get(),
-				ModItems.MATCH_CRACKER.get(),
-				ModItems.SPARKLER.get(),
-				ModItems.FESTIVAL_FIREWORK.get(),
-				ModItems.BIG_FIREWORK.get(),
-				ModItems.TWO_STAGE_FIRECRACKER.get());
+		tag(RGFItemTags.UNWAXABLE).add(
+				RGFItems.FIRECRACKER.get(),
+				RGFItems.WATER_FIRECRACKER.get(),
+				RGFItems.MATCH_CRACKER.get(),
+				RGFItems.SPARKLER.get(),
+				RGFItems.FESTIVAL_FIREWORK.get(),
+				RGFItems.BIG_FIREWORK.get(),
+				RGFItems.TWO_STAGE_FIRECRACKER.get());
 	}
 }

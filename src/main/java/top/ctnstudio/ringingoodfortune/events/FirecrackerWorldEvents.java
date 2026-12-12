@@ -66,9 +66,9 @@ import top.ctnstudio.ringingoodfortune.common.gameplay.placement.PropPlacement;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerPropItem;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SnapCrackerItem;
-import top.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFCriteriaTriggers;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerContainerIndex;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
@@ -112,20 +112,20 @@ public class FirecrackerWorldEvents {
 		Holder<Enchantment> flame = server.registryAccess()
 				.lookupOrThrow(Registries.ENCHANTMENT)
 				.getOrThrow(Enchantments.FLAME);
-		if (isFirecracker && !ammo.has(ModDataComponents.FUSE.get())) {
+		if (isFirecracker && !ammo.has(RGFDataComponents.FUSE.get())) {
 			if (FirecrackerItem.isMatchCracker(ammo)) {
-				ammo.set(ModDataComponents.FUSE.get(),
+				ammo.set(RGFDataComponents.FUSE.get(),
 						FuseState.ignite(server, player.getUUID(), FuseState.MATCH_CRACKER_DURATION));
 				server.playSound(null, player.getX(), player.getY(), player.getZ(),
 						SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 0.75F, 1.35F);
 			} else if (EnchantmentHelper.getItemEnchantmentLevel(flame, event.getBow()) > 0) {
-				ammo.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID()));
+				ammo.set(RGFDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID()));
 			}
 		}
 
 		boolean spawned;
 		if (isFirecracker) {
-			ThrownFirecracker thrown = new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), server);
+			ThrownFirecracker thrown = new ThrownFirecracker(RGFEntityTypes.THROWN_FIRECRACKER.get(), server);
 			thrown.setOwner(player);
 			thrown.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
 			thrown.setItem(ammo);
@@ -136,7 +136,7 @@ public class FirecrackerWorldEvents {
 				thrown.checkFuse(server);
 			}
 		} else {
-			ThrownSnapCracker snap = new ThrownSnapCracker(ModEntityTypes.THROWN_SNAP_CRACKER.get(), server);
+			ThrownSnapCracker snap = new ThrownSnapCracker(RGFEntityTypes.THROWN_SNAP_CRACKER.get(), server);
 			snap.setOwner(player);
 			snap.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
 			snap.setItem(ammo);
@@ -156,7 +156,7 @@ public class FirecrackerWorldEvents {
 					SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1.0F,
 					1.0F / (server.getRandom().nextFloat() * 0.4F + 1.2F) + power * 0.5F);
 			if (player instanceof ServerPlayer serverPlayer) {
-				ModCriteriaTriggers.BOW_SHOT.get().trigger(serverPlayer);
+				RGFCriteriaTriggers.BOW_SHOT.get().trigger(serverPlayer);
 			}
 		}
 	}
@@ -374,7 +374,7 @@ public class FirecrackerWorldEvents {
 			case SimpleFireworkBlock simple -> {
 				if (server.removeBlock(pos, false)) {
 					SimpleFireworkEntity entity = new SimpleFireworkEntity(simple.kind() == Kind.FIRECRACKER_STRING
-							? ModEntityTypes.FIRECRACKER_STRING.get() : ModEntityTypes.EXPLOSIVE_BAMBOO.get(), server);
+							? RGFEntityTypes.FIRECRACKER_STRING.get() : RGFEntityTypes.EXPLOSIVE_BAMBOO.get(), server);
 					entity.setPos(Vec3.atBottomCenterOf(pos));
 					entity.setOldPosAndRot();
 					if (server.addFreshEntity(entity)) {
@@ -389,7 +389,7 @@ public class FirecrackerWorldEvents {
 		GeoPropBlockEntity propBlock = server.getBlockEntity(pos) instanceof GeoPropBlockEntity geo ? geo : null;
 		switch (block) {
 			case FestivalFireworkBlock ignored -> {
-				FestivalFireworkEntity firework = new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), server);
+				FestivalFireworkEntity firework = new FestivalFireworkEntity(RGFEntityTypes.FESTIVAL_FIREWORK.get(), server);
 				firework.setIgnited(false);
 				firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 				firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
@@ -401,7 +401,7 @@ public class FirecrackerWorldEvents {
 				}
 			}
 			case BigFireworkBlock ignored -> {
-				RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
+				RideableFireworkEntity firework = new RideableFireworkEntity(RGFEntityTypes.RIDEABLE_FIREWORK.get(), server);
 				firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 				firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 				if (propBlock != null) {
@@ -413,7 +413,7 @@ public class FirecrackerWorldEvents {
 			}
 			case TwoStageFirecrackerBlock ignored -> {
 				TwoStageFirecrackerEntity firecracker = new TwoStageFirecrackerEntity(
-						ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), server);
+						RGFEntityTypes.TWO_STAGE_FIRECRACKER.get(), server);
 				firecracker.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 				firecracker.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 				if (propBlock != null) {

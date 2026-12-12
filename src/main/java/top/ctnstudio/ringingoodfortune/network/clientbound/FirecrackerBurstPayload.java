@@ -18,7 +18,7 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 			ModStreamCodecs.VEC3_STREAM_CODEC, FirecrackerBurstPayload::position,
 			ByteBufCodecs.VAR_INT.map(Style::fromId, Style::ordinal), FirecrackerBurstPayload::style,
 			FirecrackerBurstPayload::new);
-	private static final Type<FirecrackerBurstPayload> TYPE = new Type<>(RingInGoodFortune.identifier("firecracker_burst"));
+	private static final Type<FirecrackerBurstPayload> TYPE = new Type<>(RingInGoodFortune.id("firecracker_burst"));
 
 	public FirecrackerBurstPayload(Vec3 position) {
 		this(position, Style.STANDARD);

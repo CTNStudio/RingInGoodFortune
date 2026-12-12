@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 public final class CreativeTabLayout {
-	public static final ResourceLocation UNGROUPED = RingInGoodFortune.identifier("ungrouped");
+	public static final ResourceLocation UNGROUPED = RingInGoodFortune.id("ungrouped");
 	public static final String ALL_TITLE_KEY = "creative.ring_in_good_fortune.all";
 	public static final String OTHER_TITLE_KEY = "creative.ring_in_good_fortune.other";
 	public static final String SELECT_CATEGORY_KEY = "creative.ring_in_good_fortune.category.select";

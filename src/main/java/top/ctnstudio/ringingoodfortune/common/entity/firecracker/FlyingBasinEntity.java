@@ -46,8 +46,8 @@ import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
 import top.ctnstudio.ringingoodfortune.events.EntityGlueTickEvents;
 import top.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
-import top.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFCriteriaTriggers;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import top.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import top.ctnstudio.ringingoodfortune.util.entity.BasinHeadLandingUtil;
@@ -674,16 +674,16 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 	}
 
 	private void equipOntoHead(ServerLevel server, ServerPlayer target) {
-		ItemStack helmet = isBucket() ? new ItemStack(Items.BUCKET) : new ItemStack(ModItems.IRON_BASIN.get());
+		ItemStack helmet = isBucket() ? new ItemStack(Items.BUCKET) : new ItemStack(RGFItems.IRON_BASIN.get());
 		target.setItemSlot(EquipmentSlot.HEAD, helmet);
 		server.playSound(null, target.getX(), target.getY() + target.getEyeHeight(), target.getZ(),
 				SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.7F, 1.6F);
 
-		ModCriteriaTriggers.BASIN_HEAD.get().trigger(target);
+		RGFCriteriaTriggers.BASIN_HEAD.get().trigger(target);
 		if (lastLauncher != null && !lastLauncher.equals(target.getUUID())) {
 			Entity launcherEntity = server.getEntity(lastLauncher);
 			if (launcherEntity instanceof ServerPlayer launcherPlayer) {
-				ModCriteriaTriggers.BASIN_HEAD.get().trigger(launcherPlayer);
+				RGFCriteriaTriggers.BASIN_HEAD.get().trigger(launcherPlayer);
 			}
 		}
 
@@ -692,12 +692,12 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 
 	@Override
 	public ItemStack getPickedResult(@NotNull HitResult target) {
-		return new ItemStack(isBucket() ? Items.BUCKET : ModItems.IRON_BASIN.get());
+		return new ItemStack(isBucket() ? Items.BUCKET : RGFItems.IRON_BASIN.get());
 	}
 
 	@Override
 	public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
-		ItemStack item = new ItemStack(isBucket() ? Items.BUCKET : ModItems.IRON_BASIN.get());
+		ItemStack item = new ItemStack(isBucket() ? Items.BUCKET : RGFItems.IRON_BASIN.get());
 		return PropInteractionUtil.recover(this, player, hand, item, SoundEvents.LANTERN_BREAK, 0.7F, 1.1F);
 	}
 

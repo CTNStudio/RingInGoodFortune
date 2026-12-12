@@ -25,9 +25,9 @@ import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.common.gameplay.placement.PropPlacement;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerTrajectoryUtil;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
@@ -43,7 +43,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 	}
 
 	public static boolean isMatchCracker(ItemStack stack) {
-		return stack.is(ModItems.MATCH_CRACKER.get());
+		return stack.is(RGFItems.MATCH_CRACKER.get());
 	}
 
 	private static boolean igniteStackInGui(
@@ -54,7 +54,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 				? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
 		if (!(player.level() instanceof ServerLevel server)) {
 			if (player.getAbilities().instabuild) {
-				firecrackerStack.set(ModDataComponents.FUSE.get(),
+				firecrackerStack.set(RGFDataComponents.FUSE.get(),
 						FuseState.igniteAt(player.level().getGameTime(), player.getUUID(), duration));
 				slot.setChanged();
 				player.playSound(SoundEvents.FLINTANDSTEEL_USE, 0.85F,
@@ -62,7 +62,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 			}
 			return true;
 		}
-		firecrackerStack.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), duration));
+		firecrackerStack.set(RGFDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), duration));
 		consumeGuiIgniter(player, igniterStack);
 		slot.setChanged();
 		notifyGuiContainer(server, slot.container, player);
@@ -133,7 +133,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 			@NotNull SlotAccess access) {
 		if (action != ClickAction.SECONDARY
 				|| stack.isEmpty()
-				|| stack.has(ModDataComponents.FUSE.get())
+				|| stack.has(RGFDataComponents.FUSE.get())
 				|| !FuseIgnitionUtil.isIgniter(other)) {
 			return false;
 		}
@@ -149,7 +149,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 		ItemStack target = slot.getItem();
 		if (action != ClickAction.SECONDARY
 				|| stack.isEmpty()
-				|| stack.has(ModDataComponents.FUSE.get())
+				|| stack.has(RGFDataComponents.FUSE.get())
 				|| !FuseIgnitionUtil.isIgniter(target)) {
 			return false;
 		}
@@ -169,7 +169,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 			}
 		}
 
-		if (stack.has(ModDataComponents.FUSE.get())) {
+		if (stack.has(RGFDataComponents.FUSE.get())) {
 			player.startUsingItem(hand);
 			return InteractionResultHolder.consume(stack);
 		}
@@ -228,7 +228,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 			return;
 		}
 
-		ThrownFirecracker thrown = new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), server);
+		ThrownFirecracker thrown = new ThrownFirecracker(RGFEntityTypes.THROWN_FIRECRACKER.get(), server);
 		thrown.setOwner(player);
 		thrown.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
 		thrown.setItem(stack.copyWithCount(1));

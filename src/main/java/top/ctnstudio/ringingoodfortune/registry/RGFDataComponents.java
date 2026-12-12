@@ -11,7 +11,7 @@ import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseStat
 
 import java.util.Objects;
 
-public final class ModDataComponents {
+public final class RGFDataComponents {
 	public static final DeferredRegister.DataComponents COMPONENTS =
 			DeferredRegister.createDataComponents(Objects.requireNonNull(Registries.DATA_COMPONENT_TYPE), RingInGoodFortune.MOD_ID);
 

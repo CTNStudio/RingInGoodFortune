@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.NotNull;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 
 import java.util.List;
 
@@ -39,7 +39,7 @@ public final class PhysicsItemEntity extends PhysicsPropEntity {
 	}
 
 	public static PhysicsItemEntity create(Level level, ItemStack stack, int pickupDelay) {
-		PhysicsItemEntity entity = new PhysicsItemEntity(ModEntityTypes.PHYSICS_ITEM.get(), level);
+		PhysicsItemEntity entity = new PhysicsItemEntity(RGFEntityTypes.PHYSICS_ITEM.get(), level);
 		entity.setItem(stack);
 		entity.setPickupDelay(pickupDelay);
 		return entity;

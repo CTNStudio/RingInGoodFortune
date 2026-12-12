@@ -35,9 +35,9 @@ import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
-import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FuseExposure;
@@ -65,16 +65,16 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
-		builder.define(DATA_ITEM_STACK, new ItemStack(ModItems.FIRECRACKER.get()));
+		builder.define(DATA_ITEM_STACK, new ItemStack(RGFItems.FIRECRACKER.get()));
 	}
 
 	public ItemStack getItem() {
 		ItemStack stack = entityData.get(DATA_ITEM_STACK);
-		return stack.isEmpty() ? new ItemStack(ModItems.FIRECRACKER.get()) : stack;
+		return stack.isEmpty() ? new ItemStack(RGFItems.FIRECRACKER.get()) : stack;
 	}
 
 	public void setItem(ItemStack stack) {
-		entityData.set(DATA_ITEM_STACK, stack.isEmpty() ? new ItemStack(ModItems.FIRECRACKER.get()) : stack.copyWithCount(1));
+		entityData.set(DATA_ITEM_STACK, stack.isEmpty() ? new ItemStack(RGFItems.FIRECRACKER.get()) : stack.copyWithCount(1));
 	}
 
 	@Override
@@ -83,7 +83,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	}
 
 	public boolean isLit() {
-		return getItem().has(ModDataComponents.FUSE.get());
+		return getItem().has(RGFDataComponents.FUSE.get());
 	}
 
 	public boolean isMatchCracker() {
@@ -166,7 +166,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 		super.tick();
 		if (!isRemoved() && level() instanceof ServerLevel server) {
 			if (FuseIgnitionUtil.isInLavaHazard(server, this)) {
-				FuseState fuse = getItem().get(ModDataComponents.FUSE.get());
+				FuseState fuse = getItem().get(RGFDataComponents.FUSE.get());
 				UUID blastOwner = fuse != null ? fuse.owner() : ownerUuid;
 				Vec3 position = position();
 				discard();
@@ -175,7 +175,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 			}
 			if (!isLit() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
 				ItemStack lit = getItem().copyWithCount(1);
-				lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, fuseDuration()));
+				lit.set(RGFDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, fuseDuration()));
 				setItem(lit);
 				server.playSound(null, getX(), getY(), getZ(), SoundEvents.FLINTANDSTEEL_USE,
 						SoundSource.BLOCKS, 0.8F, isMatchCracker() ? 1.35F : 1.2F);
@@ -188,12 +188,12 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	@Override
 	public ItemStack getPickedResult(@NotNull HitResult target) {
 		ItemStack stack = getItem().copyWithCount(1);
-		stack.remove(ModDataComponents.FUSE.get());
+		stack.remove(RGFDataComponents.FUSE.get());
 		return stack;
 	}
 
 	public void checkFuse(ServerLevel server) {
-		FuseState fuse = getItem().get(ModDataComponents.FUSE.get());
+		FuseState fuse = getItem().get(RGFDataComponents.FUSE.get());
 		if (fuse != null && !queued && fuse.isDue(FuseState.now(server))) {
 			queued = true;
 			UUID id = fuse.id();
@@ -203,7 +203,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 
 	private void settle(ServerLevel server, UUID id) {
 		queued = false;
-		FuseState fuse = getItem().get(ModDataComponents.FUSE.get());
+		FuseState fuse = getItem().get(RGFDataComponents.FUSE.get());
 		if (isRemoved() || level() != server || fuse == null || !id.equals(fuse.id())
 				|| !fuse.isDue(FuseState.now(server))) {
 			return;
@@ -225,7 +225,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 		if (!isLit() && isMatchCracker() && !player.isShiftKeyDown()) {
 			if (level() instanceof ServerLevel server) {
 				ItemStack lit = getItem().copyWithCount(1);
-				lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), FuseState.MATCH_CRACKER_DURATION));
+				lit.set(RGFDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), FuseState.MATCH_CRACKER_DURATION));
 				setItem(lit);
 				ownerUuid = player.getUUID();
 				server.playSound(null, getX(), getY(), getZ(), SoundEvents.FLINTANDSTEEL_USE,
@@ -238,7 +238,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 		if (!isLit() && FuseIgnitionUtil.isIgniter(held)) {
 			if (level() instanceof ServerLevel server) {
 				ItemStack lit = getItem().copyWithCount(1);
-				lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), fuseDuration()));
+				lit.set(RGFDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), fuseDuration()));
 				setItem(lit);
 				ownerUuid = player.getUUID();
 				FuseIgnitionUtil.consumeIgniter(player, hand, held);
@@ -275,7 +275,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 			ItemStack item = getItem().copyWithCount(1);
 			FirecrackerBlock block = item.getItem() instanceof FirecrackerItem firecrackerItem
 					&& firecrackerItem.getBlock() instanceof FirecrackerBlock firecrackerBlock
-					? firecrackerBlock : ModBlocks.FIRECRACKER.get();
+					? firecrackerBlock : RGFBlocks.FIRECRACKER.get();
 			PropInteractionUtil.breakByPlayer(this, player, item,
 					block.defaultBlockState().setValue(FirecrackerBlock.LIT, isLit()),
 					SoundEvents.BAMBOO_BREAK, 0.6F, 1.1F);

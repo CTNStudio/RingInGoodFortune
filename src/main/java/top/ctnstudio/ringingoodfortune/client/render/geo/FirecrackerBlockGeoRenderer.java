@@ -12,8 +12,8 @@ import top.ctnstudio.ringingoodfortune.client.effect.firecracker.FirecrackerEffe
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
-import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -47,9 +47,9 @@ public class FirecrackerBlockGeoRenderer extends GeoBlockRenderer<FirecrackerBlo
 
 		long now = level.getGameTime();
 		if (now % 3 == 0 && !Long.valueOf(now).equals(lastSpark.put(block, now))) {
-			boolean match = block.getBlockState().is(ModBlocks.MATCH_CRACKER.get());
+			boolean match = block.getBlockState().is(RGFBlocks.MATCH_CRACKER.get());
 			Vec3 offset = match ? new Vec3(0.5, 0.16, 0.10)
-					: new Vec3(0.5, ModEntityTypes.FIRECRACKER_BOUNDS.maxY, 0.5);
+					: new Vec3(0.5, RGFEntityTypes.FIRECRACKER_BOUNDS.maxY, 0.5);
 			FirecrackerEffects.spark(level, Vec3.atLowerCornerOf(block.getBlockPos()).add(offset));
 		}
 	}
@@ -61,16 +61,16 @@ public class FirecrackerBlockGeoRenderer extends GeoBlockRenderer<FirecrackerBlo
 
 		@Override
 		public ResourceLocation getModelResource(FirecrackerBlockEntity animatable) {
-			return animatable.getBlockState().is(ModBlocks.MATCH_CRACKER.get())
+			return animatable.getBlockState().is(RGFBlocks.MATCH_CRACKER.get())
 					? MATCH_MODEL : super.getModelResource(animatable);
 		}
 
 		@Override
 		public ResourceLocation getTextureResource(FirecrackerBlockEntity animatable) {
-			if (animatable.getBlockState().is(ModBlocks.WATER_FIRECRACKER.get())) {
+			if (animatable.getBlockState().is(RGFBlocks.WATER_FIRECRACKER.get())) {
 				return WATER_TEXTURE;
 			}
-			return animatable.getBlockState().is(ModBlocks.MATCH_CRACKER.get())
+			return animatable.getBlockState().is(RGFBlocks.MATCH_CRACKER.get())
 					? MATCH_TEXTURE : super.getTextureResource(animatable);
 		}
 	}

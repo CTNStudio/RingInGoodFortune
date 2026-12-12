@@ -7,7 +7,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.advancement.SimpleEventTrigger;
 
-public final class ModCriteriaTriggers {
+public final class RGFCriteriaTriggers {
 	public static final DeferredRegister<CriterionTrigger<?>> TRIGGERS =
 			DeferredRegister.create(Registries.TRIGGER_TYPE, RingInGoodFortune.MOD_ID);
 

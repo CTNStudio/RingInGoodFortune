@@ -9,8 +9,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
-import top.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFCriteriaTriggers;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 
 public class SparklerItem extends Item {
@@ -21,7 +21,7 @@ public class SparklerItem extends Item {
 	}
 
 	public static boolean isLit(ItemStack stack) {
-		return stack.getItem() instanceof SparklerItem && stack.has(ModDataComponents.FUSE.get());
+		return stack.getItem() instanceof SparklerItem && stack.has(RGFDataComponents.FUSE.get());
 	}
 
 	@Override
@@ -30,7 +30,7 @@ public class SparklerItem extends Item {
 			Player player,
 			@NotNull InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (stack.has(ModDataComponents.FUSE.get())) {
+		if (stack.has(RGFDataComponents.FUSE.get())) {
 			return InteractionResultHolder.pass(stack);
 		}
 
@@ -47,7 +47,7 @@ public class SparklerItem extends Item {
 
 			FuseIgnitionUtil.consumeIgniter(player, ignitionHand, igniter);
 			if (player instanceof ServerPlayer serverPlayer) {
-				ModCriteriaTriggers.SPARKLER_NIGHT.get().trigger(serverPlayer);
+				RGFCriteriaTriggers.SPARKLER_NIGHT.get().trigger(serverPlayer);
 			}
 		}
 

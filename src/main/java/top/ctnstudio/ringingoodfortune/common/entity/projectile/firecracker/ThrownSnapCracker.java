@@ -34,8 +34,8 @@ import org.joml.Quaternionf;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.events.SnapCrackerTickEvents;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
-import top.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFCriteriaTriggers;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.ringingoodfortune.util.collision.SnapCrackerHitSelection.SurfaceHit;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
@@ -138,12 +138,12 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
 	@Override
 	public ItemStack getPickedResult(@NotNull HitResult target) {
 		ItemStack stack = getItem();
-		return stack.isEmpty() ? new ItemStack(ModItems.SNAP_CRACKER.get()) : stack.copyWithCount(1);
+		return stack.isEmpty() ? new ItemStack(RGFItems.SNAP_CRACKER.get()) : stack.copyWithCount(1);
 	}
 
 	@Override
 	protected @NotNull Item getDefaultItem() {
-		return ModItems.SNAP_CRACKER.get();
+		return RGFItems.SNAP_CRACKER.get();
 	}
 
 	public Quaternionf getFlightRotation(float partialTick) {
@@ -207,7 +207,7 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
 		PacketDistributor.sendToPlayersTrackingChunk(server, new ChunkPos(BlockPos.containing(particlePosition)),
 				new FirecrackerBurstPayload(particlePosition, FirecrackerBurstPayload.Style.SNAP));
 		if (owner instanceof ServerPlayer serverPlayer) {
-			ModCriteriaTriggers.SNAP_POP.get().trigger(serverPlayer);
+			RGFCriteriaTriggers.SNAP_POP.get().trigger(serverPlayer);
 		}
 	}
 }

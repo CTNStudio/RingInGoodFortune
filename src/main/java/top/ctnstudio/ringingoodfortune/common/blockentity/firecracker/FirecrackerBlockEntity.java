@@ -20,9 +20,9 @@ import top.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseMode;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
-import top.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
-import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlockEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FuseExposure;
@@ -42,7 +42,7 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 	private boolean queued;
 
 	public FirecrackerBlockEntity(BlockPos position, BlockState state) {
-		super(ModBlockEntityTypes.FIRECRACKER.get(), position, state);
+		super(RGFBlockEntityTypes.FIRECRACKER.get(), position, state);
 	}
 
 	public boolean isWaterproof() {
@@ -199,8 +199,8 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 		}
 
 		UUID owner = fuse.owner();
-		boolean matchCracker = getBlockState().is(ModBlocks.MATCH_CRACKER.get());
-		boolean waterCracker = getBlockState().is(ModBlocks.WATER_FIRECRACKER.get());
+		boolean matchCracker = getBlockState().is(RGFBlocks.MATCH_CRACKER.get());
+		boolean waterCracker = getBlockState().is(RGFBlocks.WATER_FIRECRACKER.get());
 		if (server.removeBlock(worldPosition, false)) {
 			if (matchCracker) {
 				FirecrackerExplosion.burstLight(server, Vec3.atCenterOf(worldPosition), null, owner, Style.MATCH);
@@ -218,19 +218,19 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 	protected void collectImplicitComponents(DataComponentMap.@NotNull Builder components) {
 		super.collectImplicitComponents(components);
 		if (honeycombWaterproof) {
-			components.set(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true);
+			components.set(RGFDataComponents.HONEYCOMB_WATERPROOF.get(), true);
 		}
 		FuseState state = level instanceof ServerLevel server ? itemFuse(server) : fuse;
 		if (state != null) {
-			components.set(ModDataComponents.FUSE.get(), state);
+			components.set(RGFDataComponents.FUSE.get(), state);
 		}
 	}
 
 	@Override
 	protected void applyImplicitComponents(@NotNull DataComponentInput components) {
 		super.applyImplicitComponents(components);
-		honeycombWaterproof = Boolean.TRUE.equals(components.get(ModDataComponents.HONEYCOMB_WATERPROOF.get()));
-		fuse = components.get(ModDataComponents.FUSE.get());
+		honeycombWaterproof = Boolean.TRUE.equals(components.get(RGFDataComponents.HONEYCOMB_WATERPROOF.get()));
+		fuse = components.get(RGFDataComponents.FUSE.get());
 	}
 
 	@Override

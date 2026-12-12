@@ -13,8 +13,8 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FuseWireBlock;
 import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
-import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 
 public final class ModModelProvider extends BlockStateProvider {
 	public ModModelProvider(PackOutput output, ExistingFileHelper existingFiles) {
@@ -39,15 +39,15 @@ public final class ModModelProvider extends BlockStateProvider {
 
 	@Override
 	protected void registerStatesAndModels() {
-		registerGeoPropBlock(ModBlocks.FIRECRACKER);
-		registerGeoPropBlock(ModBlocks.WATER_FIRECRACKER);
-		registerGeoPropBlock(ModBlocks.FESTIVAL_FIREWORK);
-		registerGeoPropBlock(ModBlocks.TWO_STAGE_FIRECRACKER);
-		registerGeoPropBlock(ModBlocks.BIG_FIREWORK);
-		registerGeoPropBlock(ModBlocks.MATCH_CRACKER);
-		registerGeoPropBlock(ModBlocks.LIGHTER);
-		registerGeoPropBlock(ModBlocks.FIRECRACKER_STRING);
-		registerGeoPropBlock(ModBlocks.EXPLOSIVE_BAMBOO);
+		registerGeoPropBlock(RGFBlocks.FIRECRACKER);
+		registerGeoPropBlock(RGFBlocks.WATER_FIRECRACKER);
+		registerGeoPropBlock(RGFBlocks.FESTIVAL_FIREWORK);
+		registerGeoPropBlock(RGFBlocks.TWO_STAGE_FIRECRACKER);
+		registerGeoPropBlock(RGFBlocks.BIG_FIREWORK);
+		registerGeoPropBlock(RGFBlocks.MATCH_CRACKER);
+		registerGeoPropBlock(RGFBlocks.LIGHTER);
+		registerGeoPropBlock(RGFBlocks.FIRECRACKER_STRING);
+		registerGeoPropBlock(RGFBlocks.EXPLOSIVE_BAMBOO);
 		registerFuseWireBlocks();
 
 		registerItemModels();
@@ -55,74 +55,74 @@ public final class ModModelProvider extends BlockStateProvider {
 	}
 
 	private void registerPlannedModels() {
-		registerPlannedBlock(ModBlocks.BIG_RED_CRACKER);
-		registerPlannedBlock(ModBlocks.RED_LANTERN);
-		registerPlannedBlock(ModBlocks.PAPER_CUT);
-		registerPlannedBlock(ModBlocks.COUPLET_UPPER);
-		registerPlannedBlock(ModBlocks.COUPLET_LOWER);
-		registerPlannedBlock(ModBlocks.COUPLET_BANNER);
-		registerPlannedBlock(ModBlocks.FU);
-		registerPlannedBlock(ModBlocks.INVERTED_FU);
-		registerPlannedBlock(ModBlocks.QIN_QIONG_PRINT);
-		registerPlannedBlock(ModBlocks.YUCHI_GONG_PRINT);
-		registerPlannedBlock(ModBlocks.ZHONG_KUI_PRINT);
-		registerPlannedBlock(ModBlocks.CAISHEN_PRINT);
-		registerPlannedBlock(ModBlocks.WHOLE_FISH);
-		registerPlannedBlock(ModBlocks.POON_CHOI);
-		registerPlannedBlock(ModBlocks.RICE_CAKE);
-		registerPlannedBlock(ModBlocks.KITCHEN_GOD_ALTAR);
-		registerPlannedBlock(ModBlocks.CAISHEN_STATUE);
-		registerPlannedBlock(ModBlocks.GUZHENG_STAND);
-		registerPlannedBlock(ModBlocks.FESTIVAL_LANTERN);
-		itemModels().basicItem(ModItems.RED_PAPER.get());
-		itemModels().basicItem(ModItems.WRITING_BRUSH.get());
-		itemModels().getBuilder(ModItems.GUZHENG.getId().getPath());
-		itemModels().basicItem(ModItems.SHEET_MUSIC.get());
-		itemModels().getBuilder(ModItems.DUMPLING.getId().getPath());
-		itemModels().getBuilder(ModItems.CANDY.getId().getPath());
-		itemModels().getBuilder(ModItems.RED_DATE.getId().getPath());
-		itemModels().getBuilder(ModItems.TANGYUAN.getId().getPath());
-		itemModels().getBuilder(ModItems.YUANXIAO.getId().getPath());
-		itemModels().getBuilder(ModItems.RED_ENVELOPE.getId().getPath());
-		itemModels().getBuilder(ModItems.COPPER_COIN.getId().getPath());
-		itemModels().getBuilder(ModItems.GOLD_INGOT_SYCEE.getId().getPath());
-		itemModels().getBuilder(ModItems.LUCKY_MONEY.getId().getPath());
-		itemModels().getBuilder(ModItems.LION_DANCE_TOKEN.getId().getPath());
-		itemModels().getBuilder(ModItems.GRANDMAS_PICKLED_GREENS.getId().getPath());
-		itemModels().getBuilder(ModItems.BEIJING_SAUCE_PORK.getId().getPath());
-		itemModels().getBuilder(ModItems.PINE_NUT_CORN.getId().getPath());
-		itemModels().getBuilder(ModItems.GINGER_COLA.getId().getPath());
-		itemModels().getBuilder(ModItems.BRAISED_LIONS_HEAD.getId().getPath());
-		itemModels().getBuilder(ModItems.CANDIED_SWEET_POTATO.getId().getPath());
-		itemModels().getBuilder(ModItems.LANGFANG_PORK_GARLIC_SCAPES.getId().getPath());
-		itemModels().getBuilder(ModItems.BAODING_BRAISED_CHICKEN.getId().getPath());
-		itemModels().getBuilder(ModItems.CRISPY_PORK.getId().getPath());
-		itemModels().getBuilder(ModItems.JIANFU_PORK.getId().getPath());
-		itemModels().basicItem(ModItems.ROAST_CHICKEN.get());
-		itemModels().getBuilder(ModItems.BIG_RED_CRACKER.getId().getPath());
-		itemModels().basicItem(ModItems.RED_LANTERN.get());
-		itemModels().getBuilder(ModItems.PAPER_CUT.getId().getPath());
-		itemModels().getBuilder(ModItems.COUPLET_UPPER.getId().getPath());
-		itemModels().getBuilder(ModItems.COUPLET_LOWER.getId().getPath());
-		itemModels().getBuilder(ModItems.COUPLET_BANNER.getId().getPath());
-		itemModels().getBuilder(ModItems.FU.getId().getPath());
-		itemModels().getBuilder(ModItems.INVERTED_FU.getId().getPath());
-		itemModels().getBuilder(ModItems.QIN_QIONG_PRINT.getId().getPath());
-		itemModels().getBuilder(ModItems.YUCHI_GONG_PRINT.getId().getPath());
-		itemModels().getBuilder(ModItems.ZHONG_KUI_PRINT.getId().getPath());
-		itemModels().getBuilder(ModItems.CAISHEN_PRINT.getId().getPath());
-		itemModels().getBuilder(ModItems.WHOLE_FISH.getId().getPath());
-		itemModels().getBuilder(ModItems.POON_CHOI.getId().getPath());
-		itemModels().getBuilder(ModItems.RICE_CAKE.getId().getPath());
-		itemModels().getBuilder(ModItems.KITCHEN_GOD_ALTAR.getId().getPath());
-		itemModels().getBuilder(ModItems.CAISHEN_STATUE.getId().getPath());
-		itemModels().getBuilder(ModItems.GUZHENG_STAND.getId().getPath());
-		itemModels().getBuilder(ModItems.FESTIVAL_LANTERN.getId().getPath());
+		registerPlannedBlock(RGFBlocks.BIG_RED_CRACKER);
+		registerPlannedBlock(RGFBlocks.RED_LANTERN);
+		registerPlannedBlock(RGFBlocks.PAPER_CUT);
+		registerPlannedBlock(RGFBlocks.COUPLET_UPPER);
+		registerPlannedBlock(RGFBlocks.COUPLET_LOWER);
+		registerPlannedBlock(RGFBlocks.COUPLET_BANNER);
+		registerPlannedBlock(RGFBlocks.FU);
+		registerPlannedBlock(RGFBlocks.INVERTED_FU);
+		registerPlannedBlock(RGFBlocks.QIN_QIONG_PRINT);
+		registerPlannedBlock(RGFBlocks.YUCHI_GONG_PRINT);
+		registerPlannedBlock(RGFBlocks.ZHONG_KUI_PRINT);
+		registerPlannedBlock(RGFBlocks.CAISHEN_PRINT);
+		registerPlannedBlock(RGFBlocks.WHOLE_FISH);
+		registerPlannedBlock(RGFBlocks.POON_CHOI);
+		registerPlannedBlock(RGFBlocks.RICE_CAKE);
+		registerPlannedBlock(RGFBlocks.KITCHEN_GOD_ALTAR);
+		registerPlannedBlock(RGFBlocks.CAISHEN_STATUE);
+		registerPlannedBlock(RGFBlocks.GUZHENG_STAND);
+		registerPlannedBlock(RGFBlocks.FESTIVAL_LANTERN);
+		itemModels().basicItem(RGFItems.RED_PAPER.get());
+		itemModels().basicItem(RGFItems.WRITING_BRUSH.get());
+		itemModels().getBuilder(RGFItems.GUZHENG.getId().getPath());
+		itemModels().basicItem(RGFItems.SHEET_MUSIC.get());
+		itemModels().getBuilder(RGFItems.DUMPLING.getId().getPath());
+		itemModels().getBuilder(RGFItems.CANDY.getId().getPath());
+		itemModels().getBuilder(RGFItems.RED_DATE.getId().getPath());
+		itemModels().getBuilder(RGFItems.TANGYUAN.getId().getPath());
+		itemModels().getBuilder(RGFItems.YUANXIAO.getId().getPath());
+		itemModels().getBuilder(RGFItems.RED_ENVELOPE.getId().getPath());
+		itemModels().getBuilder(RGFItems.COPPER_COIN.getId().getPath());
+		itemModels().getBuilder(RGFItems.GOLD_INGOT_SYCEE.getId().getPath());
+		itemModels().getBuilder(RGFItems.LUCKY_MONEY.getId().getPath());
+		itemModels().getBuilder(RGFItems.LION_DANCE_TOKEN.getId().getPath());
+		itemModels().getBuilder(RGFItems.GRANDMAS_PICKLED_GREENS.getId().getPath());
+		itemModels().getBuilder(RGFItems.BEIJING_SAUCE_PORK.getId().getPath());
+		itemModels().getBuilder(RGFItems.PINE_NUT_CORN.getId().getPath());
+		itemModels().getBuilder(RGFItems.GINGER_COLA.getId().getPath());
+		itemModels().getBuilder(RGFItems.BRAISED_LIONS_HEAD.getId().getPath());
+		itemModels().getBuilder(RGFItems.CANDIED_SWEET_POTATO.getId().getPath());
+		itemModels().getBuilder(RGFItems.LANGFANG_PORK_GARLIC_SCAPES.getId().getPath());
+		itemModels().getBuilder(RGFItems.BAODING_BRAISED_CHICKEN.getId().getPath());
+		itemModels().getBuilder(RGFItems.CRISPY_PORK.getId().getPath());
+		itemModels().getBuilder(RGFItems.JIANFU_PORK.getId().getPath());
+		itemModels().basicItem(RGFItems.ROAST_CHICKEN.get());
+		itemModels().getBuilder(RGFItems.BIG_RED_CRACKER.getId().getPath());
+		itemModels().basicItem(RGFItems.RED_LANTERN.get());
+		itemModels().getBuilder(RGFItems.PAPER_CUT.getId().getPath());
+		itemModels().getBuilder(RGFItems.COUPLET_UPPER.getId().getPath());
+		itemModels().getBuilder(RGFItems.COUPLET_LOWER.getId().getPath());
+		itemModels().getBuilder(RGFItems.COUPLET_BANNER.getId().getPath());
+		itemModels().getBuilder(RGFItems.FU.getId().getPath());
+		itemModels().getBuilder(RGFItems.INVERTED_FU.getId().getPath());
+		itemModels().getBuilder(RGFItems.QIN_QIONG_PRINT.getId().getPath());
+		itemModels().getBuilder(RGFItems.YUCHI_GONG_PRINT.getId().getPath());
+		itemModels().getBuilder(RGFItems.ZHONG_KUI_PRINT.getId().getPath());
+		itemModels().getBuilder(RGFItems.CAISHEN_PRINT.getId().getPath());
+		itemModels().getBuilder(RGFItems.WHOLE_FISH.getId().getPath());
+		itemModels().getBuilder(RGFItems.POON_CHOI.getId().getPath());
+		itemModels().getBuilder(RGFItems.RICE_CAKE.getId().getPath());
+		itemModels().getBuilder(RGFItems.KITCHEN_GOD_ALTAR.getId().getPath());
+		itemModels().getBuilder(RGFItems.CAISHEN_STATUE.getId().getPath());
+		itemModels().getBuilder(RGFItems.GUZHENG_STAND.getId().getPath());
+		itemModels().getBuilder(RGFItems.FESTIVAL_LANTERN.getId().getPath());
 	}
 
 	private void registerPlannedBlock(DeferredBlock<? extends Block> block) {
 		String path = block.getId().getPath();
-		var model = block == ModBlocks.RED_LANTERN
+		var model = block == RGFBlocks.RED_LANTERN
 				? models().withExistingParent("block/" + path, mcLoc("block/template_lantern"))
 				.texture("lantern", modLoc("block/" + path))
 				: models().getBuilder("block/" + path);
@@ -150,7 +150,7 @@ public final class ModModelProvider extends BlockStateProvider {
 		fuseWireBox(climb, inner, top, 0.0F, outer, top + 16.0F, FuseWireBlock.MODEL_HEIGHT);
 		var lit = fuseWireModel("lit");
 
-		for (var block : new FuseWireBlock[]{ModBlocks.FUSE.get(), ModBlocks.FAST_FUSE.get(), ModBlocks.STRONG_FUSE.get()}) {
+		for (var block : new FuseWireBlock[]{RGFBlocks.FUSE.get(), RGFBlocks.FAST_FUSE.get(), RGFBlocks.STRONG_FUSE.get()}) {
 			var parts = getMultipartBuilder(block);
 			parts.part().modelFile(center).addModel().condition(FuseWireBlock.LIT, false).end();
 			parts.part().modelFile(lit).addModel().condition(FuseWireBlock.LIT, true).end();
@@ -168,28 +168,28 @@ public final class ModModelProvider extends BlockStateProvider {
 	}
 
 	private void registerItemModels() {
-		itemModels().basicItem(ModItems.FIRECRACKER.get());
-		itemModels().basicItem(ModItems.WATER_FIRECRACKER.get());
-		itemModels().basicItem(ModItems.MATCH_CRACKER.get());
-		itemModels().basicItem(ModItems.TWO_STAGE_FIRECRACKER.get());
-		itemModels().basicItem(ModItems.SNAP_CRACKER.get());
-		itemModels().basicItem(ModItems.FESTIVAL_FIREWORK.get());
-		itemModels().basicItem(ModItems.BIG_FIREWORK.get());
-		itemModels().basicItem(ModItems.IRON_BASIN.get());
-		itemModels().basicItem(ModItems.LIGHTER.get());
-		itemModels().basicItem(ModItems.FIRECRACKER_STRING.get());
-		itemModels().basicItem(ModItems.EXPLOSIVE_BAMBOO.get());
-		itemModels().basicItem(ModItems.FUSE.get());
-		itemModels().basicItem(ModItems.FAST_FUSE.get());
-		itemModels().basicItem(ModItems.STRONG_FUSE.get());
-		itemModels().basicItem(ModItems.FESTIVAL_GUIDE.get());
-		itemModels().basicItem(ModItems.LABA_PORRIDGE.get());
-		itemModels().basicItem(ModItems.KITCHEN_GOD_CANDY.get());
-		itemModels().getBuilder(ModItems.LABA_GARLIC.getId().getPath());
+		itemModels().basicItem(RGFItems.FIRECRACKER.get());
+		itemModels().basicItem(RGFItems.WATER_FIRECRACKER.get());
+		itemModels().basicItem(RGFItems.MATCH_CRACKER.get());
+		itemModels().basicItem(RGFItems.TWO_STAGE_FIRECRACKER.get());
+		itemModels().basicItem(RGFItems.SNAP_CRACKER.get());
+		itemModels().basicItem(RGFItems.FESTIVAL_FIREWORK.get());
+		itemModels().basicItem(RGFItems.BIG_FIREWORK.get());
+		itemModels().basicItem(RGFItems.IRON_BASIN.get());
+		itemModels().basicItem(RGFItems.LIGHTER.get());
+		itemModels().basicItem(RGFItems.FIRECRACKER_STRING.get());
+		itemModels().basicItem(RGFItems.EXPLOSIVE_BAMBOO.get());
+		itemModels().basicItem(RGFItems.FUSE.get());
+		itemModels().basicItem(RGFItems.FAST_FUSE.get());
+		itemModels().basicItem(RGFItems.STRONG_FUSE.get());
+		itemModels().basicItem(RGFItems.FESTIVAL_GUIDE.get());
+		itemModels().basicItem(RGFItems.LABA_PORRIDGE.get());
+		itemModels().basicItem(RGFItems.KITCHEN_GOD_CANDY.get());
+		itemModels().getBuilder(RGFItems.LABA_GARLIC.getId().getPath());
 
 		var sparklerLit = itemModels().withExistingParent("sparkler_lit", mcLoc("item/generated"))
 				.texture("layer0", modLoc("item/sparkler_lit"));
-		itemModels().withExistingParent(ModItems.SPARKLER.getId().getPath(), mcLoc("item/generated"))
+		itemModels().withExistingParent(RGFItems.SPARKLER.getId().getPath(), mcLoc("item/generated"))
 				.texture("layer0", modLoc("item/sparkler"))
 				.override()
 				.predicate(modLoc("lit"), 1.0F)

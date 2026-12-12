@@ -33,9 +33,9 @@ import top.ctnstudio.ringingoodfortune.events.FirecrackerWorldEvents;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FireworkBurstPayload;
 import top.ctnstudio.ringingoodfortune.network.clientbound.TwoStageBurstPayload;
-import top.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlockEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 
 @EventBusSubscriber(modid = RingInGoodFortune.MOD_ID, value = Dist.CLIENT)
@@ -43,8 +43,8 @@ public class FirecrackerClientEvents {
 	@SubscribeEvent
 	public static void clientSetup(FMLClientSetupEvent event) {
 		event.enqueueWork(() -> ItemProperties.register(
-				ModItems.SPARKLER.get(),
-				RingInGoodFortune.identifier("lit"),
+				RGFItems.SPARKLER.get(),
+				RingInGoodFortune.id("lit"),
 				(stack, level, entity, seed) -> SparklerItem.isLit(stack) ? 1.0F : 0.0F));
 	}
 
@@ -83,10 +83,10 @@ public class FirecrackerClientEvents {
 			FirecrackerFuseBar.draw(graphics, stack, itemX + 2, itemY + 13);
 			return false;
 		};
-		event.register(ModItems.FIRECRACKER.get(), fuseBar);
-		event.register(ModItems.WATER_FIRECRACKER.get(), fuseBar);
-		event.register(ModItems.MATCH_CRACKER.get(), fuseBar);
-		event.register(ModItems.SPARKLER.get(), fuseBar);
+		event.register(RGFItems.FIRECRACKER.get(), fuseBar);
+		event.register(RGFItems.WATER_FIRECRACKER.get(), fuseBar);
+		event.register(RGFItems.MATCH_CRACKER.get(), fuseBar);
+		event.register(RGFItems.SPARKLER.get(), fuseBar);
 	}
 
 	@SubscribeEvent
@@ -116,25 +116,25 @@ public class FirecrackerClientEvents {
 	@SubscribeEvent
 	public static void registerGuiLayers(RegisterGuiLayersEvent event) {
 		event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS,
-				RingInGoodFortune.identifier("basin_overlay"),
+				RingInGoodFortune.id("basin_overlay"),
 				BasinOverlay::render);
 	}
 
 	@SubscribeEvent
 	public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-		event.registerEntityRenderer(ModEntityTypes.THROWN_FIRECRACKER.get(), ThrownFirecrackerRenderer::new);
-		event.registerEntityRenderer(ModEntityTypes.THROWN_SNAP_CRACKER.get(), ThrownSnapCrackerRenderer::new);
-		event.registerEntityRenderer(ModEntityTypes.FESTIVAL_FIREWORK.get(), FestivalFireworkRenderer::new);
-		event.registerEntityRenderer(ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), TwoStageFirecrackerRenderer::new);
-		event.registerEntityRenderer(ModEntityTypes.FIRECRACKER_STRING.get(),
+		event.registerEntityRenderer(RGFEntityTypes.THROWN_FIRECRACKER.get(), ThrownFirecrackerRenderer::new);
+		event.registerEntityRenderer(RGFEntityTypes.THROWN_SNAP_CRACKER.get(), ThrownSnapCrackerRenderer::new);
+		event.registerEntityRenderer(RGFEntityTypes.FESTIVAL_FIREWORK.get(), FestivalFireworkRenderer::new);
+		event.registerEntityRenderer(RGFEntityTypes.TWO_STAGE_FIRECRACKER.get(), TwoStageFirecrackerRenderer::new);
+		event.registerEntityRenderer(RGFEntityTypes.FIRECRACKER_STRING.get(),
 				context -> new SimpleFireworkRenderer(context, Kind.FIRECRACKER_STRING));
-		event.registerEntityRenderer(ModEntityTypes.EXPLOSIVE_BAMBOO.get(),
+		event.registerEntityRenderer(RGFEntityTypes.EXPLOSIVE_BAMBOO.get(),
 				context -> new SimpleFireworkRenderer(context, Kind.EXPLOSIVE_BAMBOO));
-		event.registerEntityRenderer(ModEntityTypes.RIDEABLE_FIREWORK.get(), RideableFireworkRenderer::new);
-		event.registerEntityRenderer(ModEntityTypes.FLYING_BASIN.get(), FlyingBasinRenderer::new);
-		event.registerEntityRenderer(ModEntityTypes.PHYSICS_ITEM.get(), PhysicsItemRenderer::new);
-		event.registerBlockEntityRenderer(ModBlockEntityTypes.FIRECRACKER.get(), FirecrackerBlockGeoRenderer::new);
-		event.registerBlockEntityRenderer(ModBlockEntityTypes.GEO_PROP.get(), GeoPropBlockRenderer::new);
-		event.registerBlockEntityRenderer(ModBlockEntityTypes.FUSE_WIRE.get(), FuseWireBlockEntityRenderer::new);
+		event.registerEntityRenderer(RGFEntityTypes.RIDEABLE_FIREWORK.get(), RideableFireworkRenderer::new);
+		event.registerEntityRenderer(RGFEntityTypes.FLYING_BASIN.get(), FlyingBasinRenderer::new);
+		event.registerEntityRenderer(RGFEntityTypes.PHYSICS_ITEM.get(), PhysicsItemRenderer::new);
+		event.registerBlockEntityRenderer(RGFBlockEntityTypes.FIRECRACKER.get(), FirecrackerBlockGeoRenderer::new);
+		event.registerBlockEntityRenderer(RGFBlockEntityTypes.GEO_PROP.get(), GeoPropBlockRenderer::new);
+		event.registerBlockEntityRenderer(RGFBlockEntityTypes.FUSE_WIRE.get(), FuseWireBlockEntityRenderer::new);
 	}
 }

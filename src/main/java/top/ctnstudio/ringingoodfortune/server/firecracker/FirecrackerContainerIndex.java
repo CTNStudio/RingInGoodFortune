@@ -26,10 +26,10 @@ import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseStat
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SnapCrackerItem;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
-import top.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFCriteriaTriggers;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
 
@@ -73,11 +73,11 @@ public class FirecrackerContainerIndex {
 	public static boolean isExplosiveStack(ItemStack stack) {
 		return stack.getItem() instanceof FirecrackerItem
 				|| stack.getItem() instanceof SnapCrackerItem
-				|| stack.is(ModItems.FESTIVAL_FIREWORK.get())
-				|| stack.is(ModItems.BIG_FIREWORK.get())
-				|| stack.is(ModItems.TWO_STAGE_FIRECRACKER.get())
-				|| stack.is(ModItems.FIRECRACKER_STRING.get())
-				|| stack.is(ModItems.EXPLOSIVE_BAMBOO.get());
+				|| stack.is(RGFItems.FESTIVAL_FIREWORK.get())
+				|| stack.is(RGFItems.BIG_FIREWORK.get())
+				|| stack.is(RGFItems.TWO_STAGE_FIRECRACKER.get())
+				|| stack.is(RGFItems.FIRECRACKER_STRING.get())
+				|| stack.is(RGFItems.EXPLOSIVE_BAMBOO.get());
 	}
 
 	public static void detonateStackBurst(
@@ -117,11 +117,11 @@ public class FirecrackerContainerIndex {
 			for (int i = 0; i < pops; i++) {
 				FirecrackerExplosion.burstLight(level, center, null, owner, Style.SNAP);
 			}
-		} else if (stack.is(ModItems.FIRECRACKER_STRING.get())) {
+		} else if (stack.is(RGFItems.FIRECRACKER_STRING.get())) {
 			SimpleFireworkBlock.trigger(Kind.FIRECRACKER_STRING, level, center, owner);
-		} else if (stack.is(ModItems.EXPLOSIVE_BAMBOO.get())) {
+		} else if (stack.is(RGFItems.EXPLOSIVE_BAMBOO.get())) {
 			SimpleFireworkBlock.trigger(Kind.EXPLOSIVE_BAMBOO, level, center, owner);
-		} else if (stack.is(ModItems.BIG_FIREWORK.get())) {
+		} else if (stack.is(RGFItems.BIG_FIREWORK.get())) {
 			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_PEAK);
 		} else {
 			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_HEAVY);
@@ -184,7 +184,7 @@ public class FirecrackerContainerIndex {
 		if (owner != null) {
 			ServerPlayer ownerPlayer = level.getServer().getPlayerList().getPlayer(owner);
 			if (ownerPlayer != null) {
-				ModCriteriaTriggers.CHEST_PRANK.get().trigger(ownerPlayer);
+				RGFCriteriaTriggers.CHEST_PRANK.get().trigger(ownerPlayer);
 			}
 		}
 	}
@@ -323,7 +323,7 @@ public class FirecrackerContainerIndex {
 
 	private static boolean isPhysicalPropItem(ItemStack stack) {
 		return isExplosiveStack(stack)
-				|| stack.is(ModItems.IRON_BASIN.get())
+				|| stack.is(RGFItems.IRON_BASIN.get())
 				|| stack.is(Items.BUCKET);
 	}
 
@@ -335,7 +335,7 @@ public class FirecrackerContainerIndex {
 			@Nullable UUID owner,
 			RandomSource random) {
 		if (single.getItem() instanceof SnapCrackerItem) {
-			ThrownSnapCracker snap = new ThrownSnapCracker(ModEntityTypes.THROWN_SNAP_CRACKER.get(), level);
+			ThrownSnapCracker snap = new ThrownSnapCracker(RGFEntityTypes.THROWN_SNAP_CRACKER.get(), level);
 			snap.setPos(origin.x, origin.y, origin.z);
 			snap.setItem(single);
 			snap.setDeltaMovement(velocity);
@@ -344,36 +344,36 @@ public class FirecrackerContainerIndex {
 
 		PhysicsPropEntity prop;
 		if (single.getItem() instanceof FirecrackerItem) {
-			ThrownFirecracker cracker = new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), level);
-			if (!single.has(ModDataComponents.FUSE.get()) && random.nextFloat() < 0.45F) {
+			ThrownFirecracker cracker = new ThrownFirecracker(RGFEntityTypes.THROWN_FIRECRACKER.get(), level);
+			if (!single.has(RGFDataComponents.FUSE.get()) && random.nextFloat() < 0.45F) {
 				int duration = FirecrackerItem.isMatchCracker(single)
 						? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
 				int remaining = Math.max(8, 1 + random.nextInt(duration));
-				single.set(ModDataComponents.FUSE.get(),
+				single.set(RGFDataComponents.FUSE.get(),
 						FuseState.ignite(level, owner, duration).withRemaining(FuseState.now(level), remaining));
 			}
 			cracker.setItem(single);
 			prop = cracker;
-		} else if (single.is(ModItems.IRON_BASIN.get()) || single.is(Items.BUCKET)) {
-			FlyingBasinEntity basin = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), level);
+		} else if (single.is(RGFItems.IRON_BASIN.get()) || single.is(Items.BUCKET)) {
+			FlyingBasinEntity basin = new FlyingBasinEntity(RGFEntityTypes.FLYING_BASIN.get(), level);
 			basin.setBucket(single.is(Items.BUCKET));
 			prop = basin;
-		} else if (single.is(ModItems.FIRECRACKER_STRING.get()) || single.is(ModItems.EXPLOSIVE_BAMBOO.get())) {
+		} else if (single.is(RGFItems.FIRECRACKER_STRING.get()) || single.is(RGFItems.EXPLOSIVE_BAMBOO.get())) {
 			prop = SimpleFireworkEntity.create(level, single);
 		} else {
 			FireworkCarrierEntity carrier;
-			if (single.is(ModItems.FESTIVAL_FIREWORK.get())) {
-				FestivalFireworkEntity festival = new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), level);
+			if (single.is(RGFItems.FESTIVAL_FIREWORK.get())) {
+				FestivalFireworkEntity festival = new FestivalFireworkEntity(RGFEntityTypes.FESTIVAL_FIREWORK.get(), level);
 				festival.setIgnited(false);
 				festival.setFuseTicks(0);
 				carrier = festival;
-			} else if (single.is(ModItems.TWO_STAGE_FIRECRACKER.get())) {
-				TwoStageFirecrackerEntity twoStage = new TwoStageFirecrackerEntity(ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), level);
+			} else if (single.is(RGFItems.TWO_STAGE_FIRECRACKER.get())) {
+				TwoStageFirecrackerEntity twoStage = new TwoStageFirecrackerEntity(RGFEntityTypes.TWO_STAGE_FIRECRACKER.get(), level);
 				twoStage.setIgnited(false);
 				twoStage.setFuseTicks(0);
 				carrier = twoStage;
 			} else {
-				carrier = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), level);
+				carrier = new RideableFireworkEntity(RGFEntityTypes.RIDEABLE_FIREWORK.get(), level);
 			}
 			carrier.setWaterproof(FirecrackerWaterproof.hasCoating(single));
 			carrier.setFireworks(single.get(DataComponents.FIREWORKS));

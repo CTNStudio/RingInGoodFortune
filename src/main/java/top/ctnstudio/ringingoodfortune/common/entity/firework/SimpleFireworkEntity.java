@@ -29,9 +29,9 @@ import top.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
-import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import top.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
@@ -75,8 +75,8 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 	}
 
 	public static SimpleFireworkEntity create(Level level, ItemStack stack) {
-		EntityType<SimpleFireworkEntity> type = stack.is(ModItems.FIRECRACKER_STRING.get())
-				? ModEntityTypes.FIRECRACKER_STRING.get() : ModEntityTypes.EXPLOSIVE_BAMBOO.get();
+		EntityType<SimpleFireworkEntity> type = stack.is(RGFItems.FIRECRACKER_STRING.get())
+				? RGFEntityTypes.FIRECRACKER_STRING.get() : RGFEntityTypes.EXPLOSIVE_BAMBOO.get();
 		return new SimpleFireworkEntity(type, level);
 	}
 
@@ -96,12 +96,12 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 	}
 
 	public Kind kind() {
-		return getType() == ModEntityTypes.FIRECRACKER_STRING.get() ? Kind.FIRECRACKER_STRING : Kind.EXPLOSIVE_BAMBOO;
+		return getType() == RGFEntityTypes.FIRECRACKER_STRING.get() ? Kind.FIRECRACKER_STRING : Kind.EXPLOSIVE_BAMBOO;
 	}
 
 	public AABB localContactBounds() {
 		return kind() == Kind.FIRECRACKER_STRING
-				? ModEntityTypes.FIRECRACKER_STRING_BOUNDS : ModEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS;
+				? RGFEntityTypes.FIRECRACKER_STRING_BOUNDS : RGFEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS;
 	}
 
 	public double modelHeight() {
@@ -114,7 +114,7 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 
 	public ItemStack recoveryStack() {
 		return new ItemStack(kind() == Kind.FIRECRACKER_STRING
-				? ModItems.FIRECRACKER_STRING.get() : ModItems.EXPLOSIVE_BAMBOO.get());
+				? RGFItems.FIRECRACKER_STRING.get() : RGFItems.EXPLOSIVE_BAMBOO.get());
 	}
 
 	public void ignite(ServerLevel server, @Nullable UUID owner) {
@@ -223,7 +223,7 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 			return super.skipAttackInteraction(attacker);
 		}
 		if (!isAirborne() && !isBurning()) {
-			var block = kind() == Kind.FIRECRACKER_STRING ? ModBlocks.FIRECRACKER_STRING : ModBlocks.EXPLOSIVE_BAMBOO;
+			var block = kind() == Kind.FIRECRACKER_STRING ? RGFBlocks.FIRECRACKER_STRING : RGFBlocks.EXPLOSIVE_BAMBOO;
 			PropInteractionUtil.breakByPlayer(this, player, recoveryStack(), block.get().defaultBlockState(),
 					SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
 		}

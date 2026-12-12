@@ -23,13 +23,13 @@ import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import top.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 import top.ctnstudio.ringingoodfortune.util.client.particle.HandParticlePositionUtil;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 
 public class FirecrackerEffects {
-	private static final Vec3 UPRIGHT_FUSE_TIP = new Vec3(0.0, ModEntityTypes.FIRECRACKER_BOUNDS.maxY, 0.0);
+	private static final Vec3 UPRIGHT_FUSE_TIP = new Vec3(0.0, RGFEntityTypes.FIRECRACKER_BOUNDS.maxY, 0.0);
 	private static final Vec3 MATCH_FUSE_TIP = new Vec3(0.0, 2.0 / 16.0, -7.5 / 16.0);
 
 	public static void burst(Level level, Vec3 pos) {
@@ -195,7 +195,7 @@ public class FirecrackerEffects {
 	}
 
 	private static boolean lit(ItemStack stack) {
-		return stack.getItem() instanceof FirecrackerItem && stack.has(ModDataComponents.FUSE.get());
+		return stack.getItem() instanceof FirecrackerItem && stack.has(RGFDataComponents.FUSE.get());
 	}
 
 	public static void spark(Level level, Vec3 position) {

@@ -41,7 +41,7 @@ import top.ctnstudio.ringingoodfortune.common.block.firework.FestivalFireworkBlo
 import top.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firework.TwoStageFirecrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FuseWireBlockEntity;
-import top.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlockEntityTypes;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 
 import java.util.UUID;
@@ -358,10 +358,10 @@ public final class FuseWireBlock extends BaseEntityBlock {
 			if (!state.getValue(LIT)) {
 				return null;
 			}
-			return createTickerHelper(type, ModBlockEntityTypes.FUSE_WIRE.get(),
+			return createTickerHelper(type, RGFBlockEntityTypes.FUSE_WIRE.get(),
 					(world, pos, blockState, blockEntity) -> blockEntity.tickServer(server));
 		}
-		return createTickerHelper(type, ModBlockEntityTypes.FUSE_WIRE.get(),
+		return createTickerHelper(type, RGFBlockEntityTypes.FUSE_WIRE.get(),
 				(world, pos, blockState, blockEntity) -> blockEntity.tickClient(world));
 	}
 

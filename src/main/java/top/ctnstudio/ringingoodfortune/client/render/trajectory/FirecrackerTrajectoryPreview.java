@@ -21,7 +21,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerTrajectoryUtil;
 
 import java.util.ArrayList;
@@ -57,7 +57,7 @@ public class FirecrackerTrajectoryPreview {
 		}
 
 		Level level = player.level();
-		FuseState fuse = player.getUseItem().get(ModDataComponents.FUSE.get());
+		FuseState fuse = player.getUseItem().get(RGFDataComponents.FUSE.get());
 		boolean lit = fuse != null;
 		int maxSteps = PREVIEW_TICKS;
 		boolean fuseLimited = false;

@@ -9,7 +9,7 @@ public final class ModGeoResources {
 
 
 	public static ResourceLocation model(String name) {
-		return model(RingInGoodFortune.identifier(name));
+		return model(RingInGoodFortune.id(name));
 	}
 
 	public static ResourceLocation model(ResourceLocation name) {
@@ -17,7 +17,7 @@ public final class ModGeoResources {
 	}
 
 	public static ResourceLocation texture(String name) {
-		return texture(RingInGoodFortune.identifier(name));
+		return texture(RingInGoodFortune.id(name));
 	}
 
 	public static ResourceLocation texture(ResourceLocation name) {

@@ -27,8 +27,8 @@ import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
+import top.ctnstudio.ringingoodfortune.registry.RGFCriteriaTriggers;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import top.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
@@ -171,7 +171,7 @@ public class RideableFireworkEntity extends FireworkCarrierEntity implements Geo
 
 	@Override
 	public ItemStack getPickedResult(@NotNull HitResult target) {
-		return recoverCoating(new ItemStack(ModBlocks.BIG_FIREWORK.get()));
+		return recoverCoating(new ItemStack(RGFBlocks.BIG_FIREWORK.get()));
 	}
 
 	@Override
@@ -199,7 +199,7 @@ public class RideableFireworkEntity extends FireworkCarrierEntity implements Geo
 		}
 
 		if (!isIgnited() && getPassengers().isEmpty() && PropInteractionUtil.canRecover(player, hand)) {
-			return PropInteractionUtil.recover(this, player, hand, recoverCoating(new ItemStack(ModBlocks.BIG_FIREWORK.get())),
+			return PropInteractionUtil.recover(this, player, hand, recoverCoating(new ItemStack(RGFBlocks.BIG_FIREWORK.get())),
 					SoundEvents.BAMBOO_BREAK, 0.8F, 0.9F);
 		}
 
@@ -225,8 +225,8 @@ public class RideableFireworkEntity extends FireworkCarrierEntity implements Geo
 			return super.skipAttackInteraction(attacker);
 		}
 		if (!isIgnited() && !isAirborne() && getPassengers().isEmpty()) {
-			PropInteractionUtil.breakByPlayer(this, player, recoverCoating(new ItemStack(ModBlocks.BIG_FIREWORK.get())),
-					ModBlocks.BIG_FIREWORK.get().defaultBlockState(), SoundEvents.BAMBOO_BREAK, 0.8F, 0.9F);
+			PropInteractionUtil.breakByPlayer(this, player, recoverCoating(new ItemStack(RGFBlocks.BIG_FIREWORK.get())),
+					RGFBlocks.BIG_FIREWORK.get().defaultBlockState(), SoundEvents.BAMBOO_BREAK, 0.8F, 0.9F);
 		}
 		return true;
 	}
@@ -320,7 +320,7 @@ public class RideableFireworkEntity extends FireworkCarrierEntity implements Geo
 		FirecrackerExplosion.burst(server, pos, this, ownerUuid, FirecrackerExplosion.DAMAGE_PEAK);
 		for (Entity passenger : getPassengers()) {
 			if (passenger instanceof ServerPlayer serverPlayer) {
-				ModCriteriaTriggers.SKY_RIDER.get().trigger(serverPlayer);
+				RGFCriteriaTriggers.SKY_RIDER.get().trigger(serverPlayer);
 			}
 		}
 		ejectPassengers();

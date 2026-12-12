@@ -18,7 +18,7 @@ public record TwoStageBurstPayload(
 		Vec3 position,
 		boolean aerial,
 		List<FireworkExplosion> explosions) implements CustomPacketPayload {
-	private static final Type<TwoStageBurstPayload> TYPE = new Type<>(RingInGoodFortune.identifier("two_stage_visual_burst"));
+	private static final Type<TwoStageBurstPayload> TYPE = new Type<>(RingInGoodFortune.id("two_stage_visual_burst"));
 	private static final StreamCodec<ByteBuf, TwoStageBurstPayload> STREAM_CODEC = StreamCodec.composite(
 			ModStreamCodecs.VEC3_STREAM_CODEC, TwoStageBurstPayload::position,
 			ByteBufCodecs.BOOL, TwoStageBurstPayload::aerial,

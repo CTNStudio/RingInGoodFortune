@@ -8,7 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypeTags;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypeTags;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -22,7 +22,7 @@ public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
 
 	@Override
 	protected void addTags(HolderLookup.@NotNull Provider lookup) {
-		tag(ModEntityTypeTags.FRIGHTENED_BY_FIRECRACKERS)
+		tag(RGFEntityTypeTags.FRIGHTENED_BY_FIRECRACKERS)
 				.addTag(EntityTypeTags.SKELETONS)
 				.addTag(EntityTypeTags.ZOMBIES)
 				.add(EntityType.CREEPER);

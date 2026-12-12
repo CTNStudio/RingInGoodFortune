@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 
 public class SnapCrackerItem extends Item {
 	private static final int THROW_COOLDOWN_TICKS = 6;
@@ -31,7 +31,7 @@ public class SnapCrackerItem extends Item {
 		player.getCooldowns().addCooldown(this, THROW_COOLDOWN_TICKS);
 
 		if (!level.isClientSide) {
-			ThrownSnapCracker projectile = new ThrownSnapCracker(ModEntityTypes.THROWN_SNAP_CRACKER.get(), level);
+			ThrownSnapCracker projectile = new ThrownSnapCracker(RGFEntityTypes.THROWN_SNAP_CRACKER.get(), level);
 			projectile.setOwner(player);
 			projectile.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
 			projectile.setItem(stack.copyWithCount(1));

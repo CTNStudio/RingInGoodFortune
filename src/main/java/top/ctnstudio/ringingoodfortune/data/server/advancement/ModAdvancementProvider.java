@@ -18,8 +18,8 @@ import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.advancement.SimpleEventTrigger;
 import top.ctnstudio.ringingoodfortune.common.gameplay.festival.FestivalProgress;
-import top.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFCriteriaTriggers;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -55,14 +55,14 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 
 			AdvancementHolder labaPrep = Advancement.Builder.advancement()
 					.parent(root)
-					.display(ModItems.LABA_PORRIDGE.get(), Component.translatable(titleKey(prep)),
+					.display(RGFItems.LABA_PORRIDGE.get(), Component.translatable(titleKey(prep)),
 							Component.translatable(descriptionKey(prep)), null, AdvancementType.TASK, true, true, false)
 					.addCriterion(craftedPorridge,
-							RecipeCraftedTrigger.TriggerInstance.craftedItem(ModItems.LABA_PORRIDGE.getId()))
-					.addCriterion(atePorridge, ConsumeItemTrigger.TriggerInstance.usedItem(ModItems.LABA_PORRIDGE.get()))
+							RecipeCraftedTrigger.TriggerInstance.craftedItem(RGFItems.LABA_PORRIDGE.getId()))
+					.addCriterion(atePorridge, ConsumeItemTrigger.TriggerInstance.usedItem(RGFItems.LABA_PORRIDGE.get()))
 					.addCriterion(craftedGarlic,
-							RecipeCraftedTrigger.TriggerInstance.craftedItem(ModItems.LABA_GARLIC.getId()))
-					.addCriterion(ateGarlic, ConsumeItemTrigger.TriggerInstance.usedItem(ModItems.LABA_GARLIC.get()))
+							RecipeCraftedTrigger.TriggerInstance.craftedItem(RGFItems.LABA_GARLIC.getId()))
+					.addCriterion(ateGarlic, ConsumeItemTrigger.TriggerInstance.usedItem(RGFItems.LABA_GARLIC.get()))
 					.requirements(new AdvancementRequirements(List.of(
 							List.of(craftedPorridge, craftedGarlic),
 							List.of(craftedPorridge, ateGarlic),
@@ -72,15 +72,15 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 
 			Advancement.Builder.advancement()
 					.parent(labaPrep)
-					.display(ModItems.KITCHEN_GOD_CANDY.get(), Component.translatable(titleKey(blessing)),
+					.display(RGFItems.KITCHEN_GOD_CANDY.get(), Component.translatable(titleKey(blessing)),
 							Component.translatable(descriptionKey(blessing)), null, AdvancementType.GOAL, true, true, false)
 					.addCriterion("offered_candy",
-							SimpleEventTrigger.createCriterion(ModCriteriaTriggers.KITCHEN_GOD_OFFERING.get()))
+							SimpleEventTrigger.createCriterion(RGFCriteriaTriggers.KITCHEN_GOD_OFFERING.get()))
 					.save(saver, FestivalProgress.KITCHEN_GOD_BLESSING, existingFiles);
 		}
 
 		private static ResourceLocation id(String name) {
-			return RingInGoodFortune.identifier(name);
+			return RingInGoodFortune.id(name);
 		}
 
 		@Override
@@ -92,7 +92,7 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 
 			AdvancementHolder root = Advancement.Builder.advancement()
 					.display(
-							ModItems.FIRECRACKER.get(),
+							RGFItems.FIRECRACKER.get(),
 							Component.translatable(titleKey("root")),
 							Component.translatable(descriptionKey("root")),
 							background,
@@ -102,19 +102,19 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 							false)
 					.requirements(AdvancementRequirements.Strategy.OR)
 					.addCriterion("has_firecracker",
-							InventoryChangeTrigger.TriggerInstance.hasItems(ModItems.FIRECRACKER.get()))
+							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.FIRECRACKER.get()))
 					.addCriterion("has_snap_cracker",
-							InventoryChangeTrigger.TriggerInstance.hasItems(ModItems.SNAP_CRACKER.get()))
+							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.SNAP_CRACKER.get()))
 					.addCriterion("has_sparkler",
-							InventoryChangeTrigger.TriggerInstance.hasItems(ModItems.SPARKLER.get()))
+							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.SPARKLER.get()))
 					.addCriterion("has_festival_firework",
-							InventoryChangeTrigger.TriggerInstance.hasItems(ModItems.FESTIVAL_FIREWORK.get()))
+							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.FESTIVAL_FIREWORK.get()))
 					.addCriterion("has_big_firework",
-							InventoryChangeTrigger.TriggerInstance.hasItems(ModItems.BIG_FIREWORK.get()))
+							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.BIG_FIREWORK.get()))
 					.addCriterion("has_laba_porridge",
-							InventoryChangeTrigger.TriggerInstance.hasItems(ModItems.LABA_PORRIDGE.get()))
+							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.LABA_PORRIDGE.get()))
 					.addCriterion("has_laba_garlic",
-							InventoryChangeTrigger.TriggerInstance.hasItems(ModItems.LABA_GARLIC.get()))
+							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.LABA_GARLIC.get()))
 					.save(saver, id("root"), existingFiles);
 
 			generateFestivalPrep(root, saver, existingFiles);
@@ -122,7 +122,7 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 			Advancement.Builder.advancement()
 					.parent(root)
 					.display(
-							ModItems.SNAP_CRACKER.get(),
+							RGFItems.SNAP_CRACKER.get(),
 							Component.translatable(titleKey("snap_pop")),
 							Component.translatable(descriptionKey("snap_pop")),
 							null,
@@ -130,13 +130,13 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 							true,
 							true,
 							false)
-					.addCriterion("snap_pop", SimpleEventTrigger.createCriterion(ModCriteriaTriggers.SNAP_POP.get()))
+					.addCriterion("snap_pop", SimpleEventTrigger.createCriterion(RGFCriteriaTriggers.SNAP_POP.get()))
 					.save(saver, id("snap_pop"), existingFiles);
 
 			Advancement.Builder.advancement()
 					.parent(root)
 					.display(
-							ModItems.SPARKLER.get(),
+							RGFItems.SPARKLER.get(),
 							Component.translatable(titleKey("sparkler_night")),
 							Component.translatable(descriptionKey("sparkler_night")),
 							null,
@@ -145,7 +145,7 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 							true,
 							false)
 					.addCriterion("sparkler_night",
-							SimpleEventTrigger.createCriterion(ModCriteriaTriggers.SPARKLER_NIGHT.get()))
+							SimpleEventTrigger.createCriterion(RGFCriteriaTriggers.SPARKLER_NIGHT.get()))
 					.save(saver, id("sparkler_night"), existingFiles);
 
 			Advancement.Builder.advancement()
@@ -159,7 +159,7 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 							true,
 							true,
 							false)
-					.addCriterion("bow_shot", SimpleEventTrigger.createCriterion(ModCriteriaTriggers.BOW_SHOT.get()))
+					.addCriterion("bow_shot", SimpleEventTrigger.createCriterion(RGFCriteriaTriggers.BOW_SHOT.get()))
 					.save(saver, id("bow_shot"), existingFiles);
 
 			Advancement.Builder.advancement()
@@ -174,7 +174,7 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 							true,
 							false)
 					.addCriterion("blast_fishing",
-							SimpleEventTrigger.createCriterion(ModCriteriaTriggers.BLAST_FISHING.get()))
+							SimpleEventTrigger.createCriterion(RGFCriteriaTriggers.BLAST_FISHING.get()))
 					.save(saver, id("blast_fishing"), existingFiles);
 
 			Advancement.Builder.advancement()
@@ -189,13 +189,13 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 							true,
 							false)
 					.addCriterion("chest_prank",
-							SimpleEventTrigger.createCriterion(ModCriteriaTriggers.CHEST_PRANK.get()))
+							SimpleEventTrigger.createCriterion(RGFCriteriaTriggers.CHEST_PRANK.get()))
 					.save(saver, id("chest_prank"), existingFiles);
 
 			Advancement.Builder.advancement()
 					.parent(root)
 					.display(
-							ModItems.BIG_FIREWORK.get(),
+							RGFItems.BIG_FIREWORK.get(),
 							Component.translatable(titleKey("sky_rider")),
 							Component.translatable(descriptionKey("sky_rider")),
 							null,
@@ -204,13 +204,13 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 							true,
 							false)
 					.addCriterion("sky_rider",
-							SimpleEventTrigger.createCriterion(ModCriteriaTriggers.SKY_RIDER.get()))
+							SimpleEventTrigger.createCriterion(RGFCriteriaTriggers.SKY_RIDER.get()))
 					.save(saver, id("sky_rider"), existingFiles);
 
 			Advancement.Builder.advancement()
 					.parent(root)
 					.display(
-							ModItems.IRON_BASIN.get(),
+							RGFItems.IRON_BASIN.get(),
 							Component.translatable(titleKey("basin_head")),
 							Component.translatable(descriptionKey("basin_head")),
 							null,
@@ -219,7 +219,7 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 							true,
 							false)
 					.addCriterion("basin_head",
-							SimpleEventTrigger.createCriterion(ModCriteriaTriggers.BASIN_HEAD.get()))
+							SimpleEventTrigger.createCriterion(RGFCriteriaTriggers.BASIN_HEAD.get()))
 					.save(saver, id("basin_head"), existingFiles);
 		}
 	}

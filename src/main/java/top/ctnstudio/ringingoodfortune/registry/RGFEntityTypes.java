@@ -17,7 +17,7 @@ import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 
-public final class ModEntityTypes {
+public final class RGFEntityTypes {
 	public static final AABB FIRECRACKER_BOUNDS = body(2.0, 6.0, 2.0);
 	public static final AABB MATCH_CRACKER_BOUNDS = body(4.0, 4.0, 10.0);
 	public static final AABB FESTIVAL_FIREWORK_BOUNDS = body(6.0, 10.0, 6.0);

@@ -13,8 +13,8 @@ import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
-import top.ctnstudio.ringingoodfortune.registry.ModItemTags;
-import top.ctnstudio.ringingoodfortune.registry.ModRecipeSerializers;
+import top.ctnstudio.ringingoodfortune.registry.RGFItemTags;
+import top.ctnstudio.ringingoodfortune.registry.RGFRecipeSerializers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +28,7 @@ public final class FireworkInheritanceRecipe extends CustomRecipe {
 	}
 
 	public static boolean isInheritableFirework(ItemStack stack) {
-		return stack.is(ModItemTags.FIREWORKS);
+		return stack.is(RGFItemTags.FIREWORKS);
 	}
 
 	@Override
@@ -154,6 +154,6 @@ public final class FireworkInheritanceRecipe extends CustomRecipe {
 
 	@Override
 	public @NotNull RecipeSerializer<?> getSerializer() {
-		return ModRecipeSerializers.FIREWORK_INHERITANCE.get();
+		return RGFRecipeSerializers.FIREWORK_INHERITANCE.get();
 	}
 }
