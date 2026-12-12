@@ -58,8 +58,12 @@ public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
 	}
 
 	private static List<ItemStack> stacks(Ingredient ingredient) {
-		return ingredient.items().map(holder -> new ItemStack(holder.value())).filter(stack -> !stack.isEmpty()
-				&& !stack.is(Items.BARRIER)).map(ItemStack::copy).toList();
+		return ingredient.items().map(Holder::value).map(ItemStack::new)
+				.filter(stack -> !stack.isEmpty() && !stack.is(Items.BARRIER)).toList();
+	}
+
+	private static Ingredient taggedIngredient(TagKey<Item> tag) {
+		return Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(tag));
 	}
 
 	private static List<Item> coatingItems() {
@@ -147,10 +151,11 @@ public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
 	public void registerRecipes(IRecipeRegistration registration) {
 		List<RecipeHolder<CraftingRecipe>> craftingRecipes = new ArrayList<>();
 		addDynamicRecipe(craftingRecipes, "waxing/tag", DynamicTagCraftingRecipe.Mode.WAX, ModItemTags.WAXABLE,
-				Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ModItemTags.WAXABLE)), Ingredient.of(Items.HONEYCOMB));
+				taggedIngredient(ModItemTags.WAXABLE), Ingredient.of(Items.HONEYCOMB));
+		Ingredient axes = taggedIngredient(ItemTags.AXES);
 		addDynamicRecipe(craftingRecipes, "unwaxing/tag", DynamicTagCraftingRecipe.Mode.UNWAX, ModItemTags.UNWAXABLE,
-				Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ModItemTags.UNWAXABLE)), Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.AXES)));
-		Ingredient fireworks = Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ModItemTags.FIREWORKS));
+				taggedIngredient(ModItemTags.UNWAXABLE), axes);
+		Ingredient fireworks = taggedIngredient(ModItemTags.FIREWORKS);
 		Ingredient firstRocket = DataComponentIngredient.of(false, withFireworks(exampleFireworks()));
 		FireworkExplosion blueWhite = new FireworkExplosion(FireworkExplosion.Shape.STAR,
 				IntList.of(0x3C44AA, 0xF9FFFE), IntList.of(), false, false);
@@ -172,7 +177,7 @@ public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
 			registration.addRecipes(WorldWaxingCategory.RECIPE_TYPE, List.of(
 					new WorldWaxingRecipe(worldItems, Ingredient.of(Items.HONEYCOMB), waxedWorldItems,
 							WorldWaxingCategory.WAX_HINT_KEY),
-					new WorldWaxingRecipe(waxedWorldItems, Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.AXES)), worldItems,
+					new WorldWaxingRecipe(waxedWorldItems, axes, worldItems,
 							WorldWaxingCategory.UNWAX_HINT_KEY)));
 		}
 	}

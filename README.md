@@ -8,7 +8,7 @@ CTNStudio 的 Minecraft 春节模组。`neo/26.1.2_dev` 从 `neo/1.21.1_dev` 移
 
 在项目根目录运行 `.\gradlew.bat check` 检查编译、资源处理、Mixin 目标和独立调度及碰撞用例。GameTest 需另行运行。模型渲染需要 GeckoLib 5；未加载 Particle Storm 时改用原版粒子。依赖版本见[构建配置](build.gradle)。
 
-结构化资源以 1.21.1 的 DataGen 为源。在该版本运行 `preparePortResources`，核对输出的 `26.1.2` 目录后同步到本分支 `src/generated/resources`。本分支可以独立构建。物品定义位于 `assets/ring_in_good_fortune/items`，手工模型和动画位于 `src/main/resources/assets/ring_in_good_fortune/geckolib`。
+在本分支运行 `.\gradlew.bat generateData` 生成结构化资源。`runData` 和 `runServerData` 分别输出到 `build/generated/client_data` 和 `build/generated/server_data`，两端成功后再复制到 `src/generated/resources`。物品定义位于 `assets/ring_in_good_fortune/items`，手工模型和动画位于 `src/main/resources/assets/ring_in_good_fortune/geckolib`。新增物品贴图后重新生成数据即可替换黑紫占位图。
 
 ## 许可
 

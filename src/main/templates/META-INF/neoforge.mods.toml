@@ -1,5 +1,5 @@
 license = "${mod_license}"
-issueTrackerURL = "https://github.com/CTNStudios/RingInGoodFortune/issues"
+issueTrackerURL = "https://github.com/CTNStudio/RingInGoodFortune/issues"
 
 [[mods]]
 modId = "${mod_id}"

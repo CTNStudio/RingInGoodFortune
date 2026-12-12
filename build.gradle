@@ -1,3 +1,5 @@
+import org.apache.tools.ant.filters.FixCrLfFilter
+
 plugins {
 	id 'java-library'
 	id 'maven-publish'
@@ -49,6 +51,9 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
+def clientDataOutput = layout.buildDirectory.dir('generated/client_data')
+def serverDataOutput = layout.buildDirectory.dir('generated/server_data')
+
 neoForge {
 	version = project.neo_version
 
@@ -71,7 +76,14 @@ neoForge {
 
 		data {
 			clientData()
-			programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+			gameDirectory = layout.buildDirectory.dir('run-client-data').get().asFile
+			programArguments.addAll '--mod', project.mod_id, '--all', '--output', clientDataOutput.get().asFile.absolutePath, '--existing', file('src/main/resources/').absolutePath
+		}
+
+		serverData {
+			serverData()
+			gameDirectory = layout.buildDirectory.dir('run-server-data').get().asFile
+			programArguments.addAll '--mod', project.mod_id, '--all', '--output', serverDataOutput.get().asFile.absolutePath, '--existing', file('src/main/resources/').absolutePath
 		}
 
 		configureEach {
@@ -86,6 +98,19 @@ neoForge {
 			sourceSet(sourceSets.main)
 		}
 	}
+}
+
+tasks.register('generateData', Copy) {
+	group = 'development'
+	description = 'Generate client and server resources in isolation before copying both results.'
+	dependsOn 'runData', 'runServerData'
+	from(clientDataOutput) { include 'assets/**' }
+	from(serverDataOutput) { include 'data/**' }
+	filteringCharset = 'UTF-8'
+	filesMatching('**/*.json') {
+		filter(FixCrLfFilter, eol: FixCrLfFilter.CrLf.newInstance('lf'), fixlast: true)
+	}
+	into 'src/generated/resources'
 }
 
 configurations {

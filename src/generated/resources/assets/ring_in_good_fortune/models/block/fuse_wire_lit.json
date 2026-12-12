@@ -1,5 +1,6 @@
 {
   "ambientocclusion": false,
+  "elements": [],
   "textures": {
     "particle": "ring_in_good_fortune:block/fuse_wire",
     "wire": "ring_in_good_fortune:block/fuse_wire"
