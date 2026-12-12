@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:red_dye",
+    "minecraft:bamboo",
+    "minecraft:gunpowder"
+  ],
+  "result": {
+    "id": "ring_in_good_fortune:firecracker"
+  }
+}

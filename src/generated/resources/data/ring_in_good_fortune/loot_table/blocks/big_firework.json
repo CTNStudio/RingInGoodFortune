@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:block",
+  "functions": [
+    {
+      "function": "minecraft:copy_components",
+      "include": [
+        "minecraft:fireworks"
+      ],
+      "source": "block_entity"
+    },
+    {
+      "components": {
+        "ring_in_good_fortune:honeycomb_waterproof": true
+      },
+      "conditions": [
+        {
+          "block": "ring_in_good_fortune:big_firework",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "honeycomb_waterproof": "true"
+          }
+        }
+      ],
+      "function": "minecraft:set_components"
+    }
+  ],
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ring_in_good_fortune:big_firework"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "ring_in_good_fortune:blocks/big_firework"
+}
