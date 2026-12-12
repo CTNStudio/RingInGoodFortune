@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "ring_in_good_fortune:firecracker",
+    "ring_in_good_fortune:firecracker",
+    "ring_in_good_fortune:firecracker",
+    "minecraft:string"
+  ],
+  "result": {
+    "count": 1,
+    "id": "ring_in_good_fortune:firecracker_string"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "F": "minecraft:flint",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:red_dye"
+  },
+  "pattern": [
+    "IF",
+    "IR"
+  ],
+  "result": {
+    "count": 1,
+    "id": "ring_in_good_fortune:lighter"
+  }
+}

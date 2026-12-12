@@ -1,0 +1,272 @@
+package io.github.ctnstudio.ringingoodfortune.server.firecracker;
+
+import io.github.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
+import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
+import io.github.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
+import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import io.github.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.*;
+
+public class FirecrackerScheduler {
+	private static final Map<ServerLevel, LevelState> LEVELS = new HashMap<>();
+
+	public static void queue(ServerLevel level, Runnable recheckAndConsume) {
+		onServerThread(level, () -> state(level).callbacks.add(recheckAndConsume));
+	}
+
+	public static void watchPlaced(ServerLevel level, BlockPos pos, long deadline) {
+		BlockPos position = pos.immutable();
+		onServerThread(level, () -> state(level).placedDeadlines.schedule(position, deadline));
+	}
+
+	public static void containerChanged(ServerLevel level, BlockPos pos, @Nullable BlockEntity blockEntity) {
+		if (FirecrackerContainerIndex.isSupported(blockEntity)) {
+			state(level).containers.markDirty(pos);
+		}
+	}
+
+	public static void chunkLoaded(ServerLevel level, ChunkPos chunk) {
+		onServerThread(level, () -> state(level).containers.chunkLoaded(chunk));
+	}
+
+	public static void chunkUnloaded(ServerLevel level, ChunkPos chunk) {
+		onServerThread(level, () -> removeChunk(level, chunk));
+	}
+
+	public static void itemJoined(ServerLevel level, ItemEntity item) {
+		if (FuseStackUtil.fuse(item.getItem()) != null) {
+			UUID id = item.getUUID();
+			onServerThread(level, () -> state(level).drops.add(id));
+		}
+	}
+
+	public static void itemTicked(ServerLevel level, ItemEntity item) {
+		if (!item.isRemoved() && FuseStackUtil.fuse(item.getItem()) != null) {
+			state(level).drops.add(item.getUUID());
+		}
+	}
+
+	public static void levelUnloaded(ServerLevel level) {
+		LEVELS.remove(level);
+	}
+
+	public static void serverStopped(MinecraftServer server) {
+		LEVELS.keySet().removeIf(level -> level.getServer() == server);
+	}
+
+	public static void serverTick(MinecraftServer server) {
+		Set<UUID> consumed = new HashSet<>();
+		List<Runnable> bursts = new ArrayList<>();
+		List<Runnable> callbacks = new ArrayList<>();
+
+		for (ServerLevel level : server.getAllLevels()) {
+			LevelState state = state(level);
+			long now = FuseState.now(level);
+			wakePlaced(level, state, now);
+			callbacks.addAll(state.callbacks);
+			state.callbacks.clear();
+
+			for (ServerPlayer player : level.players()) {
+				consumePlayer(level, player, now, consumed, bursts);
+			}
+
+			consumeDrops(level, state, now, consumed, bursts);
+			state.containers.consumeDue(level, now, consumed, bursts);
+		}
+
+		bursts.forEach(Runnable::run);
+		callbacks.forEach(Runnable::run);
+	}
+
+	private static void wakePlaced(ServerLevel level, LevelState state, long now) {
+		if (!state.placedDeadlines.hasDue(now)) {
+			return;
+		}
+		List<BlockPos> due = new ArrayList<>();
+		state.placedDeadlines.drainDue(now, due);
+
+		for (BlockPos pos : due) {
+			LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+			if (chunk != null && chunk.getBlockEntities().get(pos) instanceof FirecrackerBlockEntity firecracker
+					&& !firecracker.isRemoved()) {
+				firecracker.wake(level);
+			}
+		}
+	}
+
+	private static void consumePlayer(
+			ServerLevel level,
+			ServerPlayer player,
+			long now,
+			Set<UUID> consumed,
+			List<Runnable> bursts) {
+		if (!player.isAlive()) {
+			return;
+		}
+
+		Vec3 pos = player.position();
+		Inventory inventory = player.getInventory();
+		AbstractContainerMenu menu = player.containerMenu;
+		boolean changed = false;
+
+		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+			ItemStack held = inventory.getItem(slot);
+			if (held.isEmpty() || !held.has(ModDataComponents.FUSE.get())) {
+				continue;
+			}
+			InteractionHand hand = slot == inventory.getSelectedSlot() ? InteractionHand.MAIN_HAND
+					: slot == Inventory.SLOT_OFFHAND ? InteractionHand.OFF_HAND : null;
+			if (hand != null && !player.isSpectator()) {
+				Vec3 handPosition = FuseExposure.handPoint(player, hand);
+				changed |= FuseExposure.tickStack(level, held, handPosition, new AABB(handPosition, handPosition));
+			} else {
+				changed |= FuseExposure.clearEnvironmentExposure(held);
+			}
+			boolean sparkler = SparklerItem.isLit(held);
+			int index = slot;
+			changed |= FuseStackUtil.consume(held, FuseStackUtil.fuse(held), now, consumed,
+					stack -> inventory.setItem(index, stack),
+					fuse -> queuePlayerBurst(level, player, pos, held, sparkler, fuse, bursts));
+		}
+
+		ItemStack carried = menu.getCarried();
+		if (!carried.isEmpty() && carried.has(ModDataComponents.FUSE.get())) {
+			changed |= FuseExposure.clearEnvironmentExposure(carried);
+			boolean carriedSparkler = SparklerItem.isLit(carried);
+			changed |= FuseStackUtil.consume(carried, FuseStackUtil.fuse(carried), now, consumed, menu::setCarried,
+					fuse -> queuePlayerBurst(level, player, pos, carried, carriedSparkler, fuse, bursts));
+		}
+
+		if (changed) {
+			inventory.setChanged();
+			menu.broadcastChanges();
+		}
+	}
+
+	private static void queuePlayerBurst(
+			ServerLevel level,
+			ServerPlayer player,
+			Vec3 pos,
+			ItemStack stack,
+			boolean sparkler,
+			FuseState fuse,
+			List<Runnable> bursts) {
+		if (sparkler) {
+			bursts.add(() -> extinguishSparkler(level, pos));
+			return;
+		}
+		ItemStack triggeredStack = stack.copy();
+		int stackCount = triggeredStack.getCount();
+		bursts.add(() -> {
+			FirecrackerContainerIndex.detonateContainerExplosiveStack(level, pos, triggeredStack,
+					stackCount, fuse.owner());
+			FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, stackCount);
+		});
+	}
+
+	private static void consumeDrops(
+			ServerLevel level,
+			LevelState state,
+			long now,
+			Set<UUID> consumed,
+			List<Runnable> bursts) {
+		for (UUID id : List.copyOf(state.drops)) {
+			if (!(level.getEntity(id) instanceof ItemEntity item) || item.isRemoved()) {
+				state.drops.remove(id);
+				continue;
+			}
+			ItemStack stack = item.getItem();
+			FuseState fuse = FuseStackUtil.fuse(stack);
+			if (fuse == null) {
+				state.drops.remove(id);
+				continue;
+			}
+
+			Vec3 pos = item.position();
+			ItemStack exposed = FuseExposure.exposedCopy(level, stack, pos, item.getBoundingBox());
+			if (exposed != null) {
+				item.setItem(exposed);
+				stack = exposed;
+				fuse = FuseStackUtil.fuse(stack);
+				if (fuse == null) {
+					state.drops.remove(id);
+					continue;
+				}
+			}
+			boolean sparkler = SparklerItem.isLit(stack);
+			ItemStack triggeredStack = stack;
+			if (FuseStackUtil.consume(stack, fuse, now, consumed, replacement -> replaceDrop(item, replacement),
+					triggered -> {
+						ItemStack snapshot = triggeredStack.copy();
+						int stackCount = snapshot.getCount();
+						bursts.add(sparkler
+								? () -> extinguishSparkler(level, pos)
+								: () -> FirecrackerContainerIndex.detonateContainerExplosiveStack(level, pos,
+								snapshot, stackCount, triggered.owner()));
+					})) {
+				state.drops.remove(id);
+			}
+		}
+	}
+
+	private static void extinguishSparkler(ServerLevel level, Vec3 pos) {
+		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.35F, 1.8F);
+	}
+
+	private static void replaceDrop(ItemEntity item, ItemStack stack) {
+		if (stack.isEmpty()) {
+			item.discard();
+		} else {
+			item.setItem(stack);
+		}
+	}
+
+	static boolean inChunk(BlockPos pos, ChunkPos chunk) {
+		return (pos.getX() >> 4) == chunk.x() && (pos.getZ() >> 4) == chunk.z();
+	}
+
+	private static void removeChunk(ServerLevel level, ChunkPos chunk) {
+		LevelState state = LEVELS.get(level);
+		if (state != null) {
+			state.containers.chunkUnloaded(chunk);
+			state.placedDeadlines.unload(chunk.x(), chunk.z());
+		}
+	}
+
+	private static void onServerThread(ServerLevel level, Runnable action) {
+		if (level.getServer().isSameThread()) {
+			action.run();
+		} else {
+			level.getServer().execute(action);
+		}
+	}
+
+	private static LevelState state(ServerLevel level) {
+		return LEVELS.computeIfAbsent(level, ignored -> new LevelState());
+	}
+
+	private static class LevelState {
+		private final FirecrackerContainerIndex containers = new FirecrackerContainerIndex();
+		private final FuseDeadlines placedDeadlines = new FuseDeadlines();
+		private final Set<UUID> drops = new HashSet<>();
+		private final List<Runnable> callbacks = new ArrayList<>();
+	}
+}

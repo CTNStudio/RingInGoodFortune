@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:book",
+    "minecraft:red_dye"
+  ],
+  "result": {
+    "count": 1,
+    "id": "ring_in_good_fortune:festival_guide"
+  }
+}

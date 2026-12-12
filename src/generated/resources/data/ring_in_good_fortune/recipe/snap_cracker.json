@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:sand",
+    "minecraft:gunpowder"
+  ],
+  "result": {
+    "count": 4,
+    "id": "ring_in_good_fortune:snap_cracker"
+  }
+}

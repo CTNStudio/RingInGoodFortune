@@ -1,0 +1,15 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "property": "minecraft:has_component",
+    "component": "ring_in_good_fortune:fuse",
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "ring_in_good_fortune:item/sparkler_lit"
+    },
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "ring_in_good_fortune:item/sparkler"
+    }
+  }
+}

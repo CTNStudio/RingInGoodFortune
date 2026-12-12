@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": "minecraft:gunpowder",
+    "N": "minecraft:gold_nugget",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    " G ",
+    " N ",
+    " S "
+  ],
+  "result": {
+    "count": 2,
+    "id": "ring_in_good_fortune:sparkler"
+  }
+}

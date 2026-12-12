@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:red_dye",
+    "minecraft:stick",
+    "minecraft:gunpowder"
+  ],
+  "result": {
+    "count": 2,
+    "id": "ring_in_good_fortune:match_cracker"
+  }
+}

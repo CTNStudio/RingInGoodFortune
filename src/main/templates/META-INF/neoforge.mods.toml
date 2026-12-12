@@ -29,10 +29,3 @@ type = "required"
 versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"
-
-[[dependencies.${ mod_id }]]
-modId = "particlestorm"
-type = "required"
-versionRange = "[1.4.4,1.5)"
-ordering = "NONE"
-side = "CLIENT"

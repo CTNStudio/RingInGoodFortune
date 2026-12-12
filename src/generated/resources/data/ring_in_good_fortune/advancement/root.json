@@ -1,0 +1,99 @@
+{
+  "criteria": {
+    "has_big_firework": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ring_in_good_fortune:big_firework"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_festival_firework": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ring_in_good_fortune:festival_firework"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_firecracker": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ring_in_good_fortune:firecracker"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_laba_garlic": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ring_in_good_fortune:laba_garlic"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_laba_porridge": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ring_in_good_fortune:laba_porridge"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_snap_cracker": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ring_in_good_fortune:snap_cracker"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_sparkler": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ring_in_good_fortune:sparkler"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "background": "minecraft:block/red_terracotta",
+    "description": {
+      "translate": "advancements.ring_in_good_fortune.root.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "ring_in_good_fortune:firecracker"
+    },
+    "title": {
+      "translate": "advancements.ring_in_good_fortune.root.title"
+    }
+  },
+  "requirements": [
+    [
+      "has_firecracker",
+      "has_snap_cracker",
+      "has_sparkler",
+      "has_festival_firework",
+      "has_big_firework",
+      "has_laba_porridge",
+      "has_laba_garlic"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
