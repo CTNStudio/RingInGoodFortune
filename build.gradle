@@ -30,7 +30,7 @@ def verifySimulation = tasks.register('verifySimulation', JavaExec) {
 	group = 'verification'
 	workingDir = layout.buildDirectory.get().asFile
 	classpath = sourceSets.verification.runtimeClasspath
-	mainClass = 'io.github.ctnstudio.ringingoodfortune.server.firecracker.SimulationChecks'
+	mainClass = 'top.ctnstudio.ringingoodfortune.server.firecracker.SimulationChecks'
 }
 
 tasks.named('check') { dependsOn verifySimulation }

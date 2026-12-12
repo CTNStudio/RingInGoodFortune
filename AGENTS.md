@@ -7,7 +7,7 @@
 
 ## 26.1.2 移植目标（本分支专供）
 
-- 基线为 MC `26.1.2`、NeoForge `26.1.2.130`、JDK `25`、ModDevGradle `2.0.149`、Wrapper `9.2.1`；Mod ID `ring_in_good_fortune`，根包 `io.github.ctnstudio.ringingoodfortune`。以 `gradle.properties`、`build.gradle` 和 `neoforge.mods.toml` 模板的实际值为准。
+- 基线为 MC `26.1.2`、NeoForge `26.1.2.130`、JDK `25`、ModDevGradle `2.0.149`、Wrapper `9.2.1`；Mod ID `ring_in_good_fortune`，根包 `top.ctnstudio.ringingoodfortune`。以 `gradle.properties`、`build.gradle` 和 `neoforge.mods.toml` 模板的实际值为准。
 - 本分支 `neo/26.1.2_dev` 目前只有模组入口 `RingInGoodFortune.java`、空的 `ring_in_good_fortune.mixins.json` 和 `neoforge.mods.toml` 模板；依赖已配好，尚无玩法代码。
 - 实现源头是 `neo/1.21.1_dev`：137 个 Java 类，覆盖鞭炮与烟花、刚体物理、网络同步、客户端渲染、配方和成就。移植以该分支的既有行为为准，不重新设计玩法。
 - 移植前在 26.1.2 实际依赖中核对类名、事件签名和客户端渲染入口，不整包照搬。玩法状态由服务端决定，客户端只消费已确认的状态并渲染表现。

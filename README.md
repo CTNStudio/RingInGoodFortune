@@ -4,7 +4,7 @@ CTNStudio 的 Minecraft 春节模组。`neo/26.1.2_dev` 从 `neo/1.21.1_dev` 移
 
 ## 开发环境
 
-使用 JDK 25、NeoForge 26.1.2.130 和仓库自带的 Gradle Wrapper。模组 ID 为 `ring_in_good_fortune`，Java 根包和 Gradle 发布组均为 `io.github.ctnstudio.ringingoodfortune`。
+使用 JDK 25、NeoForge 26.1.2.130 和仓库自带的 Gradle Wrapper。模组 ID 为 `ring_in_good_fortune`，Java 根包和 Gradle 发布组均为 `top.ctnstudio.ringingoodfortune`。
 
 在项目根目录运行 `.\gradlew.bat check` 检查编译、资源处理、Mixin 目标和独立调度及碰撞用例。GameTest 需另行运行。模型渲染需要 GeckoLib 5；未加载 Particle Storm 时改用原版粒子。依赖版本见[构建配置](build.gradle)。
 
