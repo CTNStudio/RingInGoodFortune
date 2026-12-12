@@ -40,7 +40,7 @@ public class FirecrackerContainerIndex {
 
 	private final Set<BlockPos> dirtyContainers = new HashSet<>();
 	private final Set<ChunkPos> loadedChunks = new HashSet<>();
-	private final Map<BlockPos, Long> deadlines = new HashMap<>();
+	private final FuseDeadlines deadlines = new FuseDeadlines();
 
 	public static void triggerByExplosion(
 			ServerLevel level,
@@ -429,22 +429,20 @@ public class FirecrackerContainerIndex {
 	public void chunkUnloaded(ChunkPos chunk) {
 		loadedChunks.remove(chunk);
 		dirtyContainers.removeIf(pos -> FirecrackerScheduler.inChunk(pos, chunk));
-		deadlines.keySet().removeIf(pos -> FirecrackerScheduler.inChunk(pos, chunk));
+		deadlines.unload(chunk.x, chunk.z);
 	}
 
 	public void consumeDue(ServerLevel level, long now, Set<UUID> consumed, List<Runnable> bursts) {
+		if (dirtyContainers.isEmpty() && loadedChunks.isEmpty() && !deadlines.hasDue(now)) {
+			return;
+		}
 		Set<BlockPos> candidates = new HashSet<>(dirtyContainers);
 		dirtyContainers.clear();
 		addRestoredContainers(level, candidates);
-
-		deadlines.forEach((pos, deadline) -> {
-			if (deadline <= now) {
-				candidates.add(pos);
-			}
-		});
+		deadlines.drainDue(now, candidates);
 
 		for (BlockPos pos : candidates) {
-			deadlines.remove(pos);
+			deadlines.cancel(pos);
 			LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
 			if (chunk == null || !(chunk.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity container)
 					|| container.isRemoved() || !isSupported(container) || container.getLootTable() != null) {
@@ -479,6 +477,9 @@ public class FirecrackerContainerIndex {
 		for (int slot = 0; slot < container.getContainerSize(); slot++) {
 			int index = slot;
 			ItemStack stack = container.getItem(index);
+			if (stack.isEmpty() || !stack.has(ModDataComponents.FUSE.get())) {
+				continue;
+			}
 			FuseState storedFuse = FuseStackUtil.fuse(stack);
 			if (storedFuse != null && storedFuse.wasEnvironmentExposed()) {
 				stack = stack.copy();
@@ -489,10 +490,14 @@ public class FirecrackerContainerIndex {
 			if (fuse == null) {
 				continue;
 			}
+			if (!fuse.isDue(now)) {
+				next = Math.min(next, fuse.deadline());
+				continue;
+			}
 
 			ItemStack triggeredStack = stack.copy();
 			int stackCount = triggeredStack.getCount();
-			if (!FuseStackUtil.consume(stack, fuse, now, consumed,
+			FuseStackUtil.consume(stack, fuse, now, consumed,
 					replacement -> setContainerItem(container, index, replacement),
 					triggered -> bursts.add(() -> {
 						detonateContainerExplosiveStack(level, center, triggeredStack, stackCount, triggered.owner());
@@ -500,13 +505,11 @@ public class FirecrackerContainerIndex {
 							scrambled[0] = true;
 							scrambleAndEject(level, container, pos, triggered.owner());
 						}
-					}))) {
-				next = Math.min(next, fuse.deadline());
-			}
+					}));
 		}
 
 		if (next != Long.MAX_VALUE) {
-			deadlines.put(pos, next);
+			deadlines.schedule(pos, next);
 		}
 	}
 }

@@ -19,6 +19,30 @@ sourceSets.main.resources {
     exclude("**/.cache/**")
 }
 
+sourceSets.create('verification') {
+    compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    runtimeClasspath += compileClasspath
+}
+
+def verifySimulation = tasks.register('verifySimulation', JavaExec) {
+    group = 'verification'
+    workingDir = layout.buildDirectory.get().asFile
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'top.ctnstudio.ringingoodfortune.server.firecracker.SimulationChecks'
+}
+
+tasks.named('check') {
+    dependsOn verifySimulation
+}
+
+tasks.register('preparePortResources', JavaExec) {
+    group = 'development'
+    description = 'Translate the checked-in DataGen output into isolated version-specific resource trees.'
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'top.ctnstudio.ringingoodfortune.data.PortResources'
+    args file('src/generated/resources'), layout.buildDirectory.dir('port-resources').get().asFile
+}
+
 repositories {
     maven {
         url = 'https://maven.confluence.ink/releases'

@@ -23,7 +23,6 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -78,7 +77,9 @@ import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @SuppressWarnings("deprecation")
@@ -250,7 +251,7 @@ public class FirecrackerWorldEvents {
 		UUID ownerUuid = launcher != null ? launcher.getUUID() : null;
 		Entity sourceEntity = explosion.getDirectSourceEntity();
 
-		List<BlockPos> candidateBlocks = new ArrayList<>();
+		Set<BlockPos> candidateBlocks = new LinkedHashSet<>();
 		List<BlockPos> candidateContainers = new ArrayList<>();
 		int minX = Mth.floor(center.x - chainRadius);
 		int maxX = Mth.floor(center.x + chainRadius);
@@ -269,13 +270,11 @@ public class FirecrackerWorldEvents {
 					if (dx * dx + dy * dy + dz * dz > chainRadiusSqr || !server.hasChunkAt(cursor)) {
 						continue;
 					}
-					if (isChainCandidateBlock(server, cursor, server.getBlockState(cursor))) {
+					BlockState state = server.getBlockState(cursor);
+					if (isChainCandidateBlock(server, cursor, state)) {
 						candidateBlocks.add(cursor.immutable());
-					} else {
-						BlockEntity blockEntity = server.getBlockEntity(cursor);
-						if (FirecrackerContainerIndex.isSupported(blockEntity)) {
-							candidateContainers.add(cursor.immutable());
-						}
+					} else if (state.hasBlockEntity() && FirecrackerContainerIndex.isSupported(server.getBlockEntity(cursor))) {
+						candidateContainers.add(cursor.immutable());
 					}
 				}
 			}
@@ -286,8 +285,10 @@ public class FirecrackerWorldEvents {
 				entity -> entity.isAlive() && entity.position().distanceToSqr(center) <= chainRadiusSqr
 						&& isChainCandidateEntity(entity));
 
+		if (!candidateBlocks.isEmpty()) {
+			event.getAffectedBlocks().removeIf(candidateBlocks::contains);
+		}
 		for (BlockPos pos : candidateBlocks) {
-			event.getAffectedBlocks().removeIf(pos::equals);
 			if (!server.hasChunkAt(pos)) {
 				continue;
 			}

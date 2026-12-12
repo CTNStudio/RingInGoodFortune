@@ -284,27 +284,9 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			return;
 		}
 
-		for (Direction dir : Direction.Plane.HORIZONTAL) {
-			int bit = 1 << dir.get2DDataValue();
-			if ((clientPropagatedMask & bit) != 0) {
-				continue;
-			}
-			float arrive = armOutwardArriveTicks(dir);
-			if (arrive >= 0.0F && clientTicks >= arrive) {
-				clientPropagatedMask |= bit;
-				propagateClientDirection(clientLevel, dir);
-			}
-		}
-
+		propagateArms(clientLevel, clientTicks, false);
 		if (clientTicks >= totalBurnTicks()) {
-			for (Direction dir : Direction.Plane.HORIZONTAL) {
-				int bit = 1 << dir.get2DDataValue();
-				if ((clientPropagatedMask & bit) == 0 && sideFor(dir) != RedstoneSide.NONE
-						&& armEntryTicks[dir.get2DDataValue()] < 0) {
-					clientPropagatedMask |= bit;
-					propagateClientDirection(clientLevel, dir);
-				}
-			}
+			propagateArms(clientLevel, clientTicks, true);
 			clientFinished = true;
 		}
 	}
@@ -331,22 +313,6 @@ public final class FuseWireBlockEntity extends BlockEntity {
 		clientPropagatedMask = 0;
 		blastBurnTicks = 0;
 		resetArmEntries();
-	}
-
-	private void propagateClientDirection(Level clientLevel, Direction dir) {
-		RedstoneSide side = sideFor(dir);
-		BlockPos sidePos = worldPosition.relative(dir);
-		boolean openAbove = FuseWireBlock.isConductor(clientLevel, worldPosition.above());
-
-		if (igniteClientNeighborWire(clientLevel, sidePos, dir.getOpposite())) {
-			return;
-		}
-		if (side == RedstoneSide.UP && openAbove) {
-			igniteClientNeighborWire(clientLevel, sidePos.above(), dir.getOpposite());
-		}
-		if (FuseWireBlock.isConductor(clientLevel, sidePos)) {
-			igniteClientNeighborWire(clientLevel, sidePos.below(), dir.getOpposite());
-		}
 	}
 
 	private boolean igniteClientNeighborWire(Level clientLevel, BlockPos nextPos, Direction entryFrom) {
@@ -441,47 +407,59 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			activateCenterTargets(server);
 		}
 
-		for (Direction dir : Direction.Plane.HORIZONTAL) {
-			int bit = 1 << dir.get2DDataValue();
-			if ((propagatedMask & bit) != 0) {
-				continue;
-			}
-			float arrive = armOutwardArriveTicks(dir);
-			if (arrive >= 0.0F && elapsedTicks >= arrive) {
-				propagatedMask |= bit;
-				propagateDirection(server, dir);
-			}
-		}
-
+		propagateArms(server, elapsedTicks, false);
 		if (elapsedTicks >= totalBurnTicks()) {
 			finishAndRemove(server);
 		}
 	}
 
-	private void propagateDirection(ServerLevel server, Direction dir) {
-		RedstoneSide side = sideFor(dir);
-		BlockPos sidePos = worldPosition.relative(dir);
-		boolean openAbove = FuseWireBlock.isConductor(server, worldPosition.above());
-
-		activateTargetBlock(server, sidePos);
-		if (igniteNeighborWire(server, sidePos, dir.getOpposite())) {
-			return;
-		}
-
-		if (side == RedstoneSide.UP && openAbove) {
-			BlockPos upPos = sidePos.above();
-			activateTargetBlock(server, upPos);
-			igniteNeighborWire(server, upPos, dir.getOpposite());
-		}
-
-		if (FuseWireBlock.isConductor(server, sidePos)) {
-			BlockPos downPos = sidePos.below();
-			activateTargetBlock(server, downPos);
-			igniteNeighborWire(server, downPos, dir.getOpposite());
+	private void propagateArms(Level world, int elapsed, boolean finishing) {
+		for (Direction dir : Direction.Plane.HORIZONTAL) {
+			int index = dir.get2DDataValue();
+			int bit = 1 << index;
+			int mask = world.isClientSide ? clientPropagatedMask : propagatedMask;
+			if ((mask & bit) != 0) {
+				continue;
+			}
+			if (finishing) {
+				if (sideFor(dir) == RedstoneSide.NONE || armEntryTicks[index] >= 0) {
+					continue;
+				}
+			} else {
+				float arrival = armOutwardArriveTicks(dir);
+				if (arrival < 0.0F || elapsed < arrival) {
+					continue;
+				}
+			}
+			if (world.isClientSide) {
+				clientPropagatedMask |= bit;
+			} else {
+				propagatedMask |= bit;
+			}
+			propagateDirection(world, dir);
 		}
 	}
 
-	private boolean igniteNeighborWire(ServerLevel server, BlockPos nextPos, Direction entryFrom) {
+	private void propagateDirection(Level world, Direction dir) {
+		BlockPos sidePos = worldPosition.relative(dir);
+		Direction entry = dir.getOpposite();
+		boolean canClimb = sideFor(dir) == RedstoneSide.UP && FuseWireBlock.isOpenToWire(world, worldPosition.above());
+		if (propagateTo(world, sidePos, entry)) {
+			return;
+		}
+		if (canClimb) {
+			propagateTo(world, sidePos.above(), entry);
+		}
+		if (FuseWireBlock.isOpenToWire(world, sidePos)) {
+			propagateTo(world, sidePos.below(), entry);
+		}
+	}
+
+	private boolean propagateTo(Level world, BlockPos nextPos, Direction entryFrom) {
+		if (!(world instanceof ServerLevel server)) {
+			return igniteClientNeighborWire(world, nextPos, entryFrom);
+		}
+		activateTargetBlock(server, nextPos);
 		if (!server.hasChunkAt(nextPos)) {
 			return false;
 		}
@@ -497,14 +475,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			activatedCenter = true;
 			activateCenterTargets(server);
 		}
-		for (Direction dir : Direction.Plane.HORIZONTAL) {
-			int bit = 1 << dir.get2DDataValue();
-			if ((propagatedMask & bit) == 0 && sideFor(dir) != RedstoneSide.NONE
-					&& armEntryTicks[dir.get2DDataValue()] < 0) {
-				propagatedMask |= bit;
-				propagateDirection(server, dir);
-			}
-		}
+		propagateArms(server, elapsedTicks, true);
 		burning = false;
 		if (server.removeBlock(worldPosition, false)) {
 			server.sendParticles(ParticleTypes.SMOKE,

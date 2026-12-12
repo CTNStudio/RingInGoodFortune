@@ -119,7 +119,7 @@ public final class FuseWireBlock extends BaseEntityBlock {
 	}
 
 	private static BlockState updateConnections(BlockGetter level, BlockPos pos, BlockState state) {
-		boolean openAbove = isConductor(level, pos.above());
+		boolean openAbove = isOpenToWire(level, pos.above());
 		return state
 				.setValue(NORTH, getConnectingSide(level, pos, Direction.NORTH, openAbove))
 				.setValue(SOUTH, getConnectingSide(level, pos, Direction.SOUTH, openAbove))
@@ -147,7 +147,7 @@ public final class FuseWireBlock extends BaseEntityBlock {
 		return RedstoneSide.NONE;
 	}
 
-	public static boolean isConductor(BlockGetter level, BlockPos pos) {
+	public static boolean isOpenToWire(BlockGetter level, BlockPos pos) {
 		return !level.getBlockState(pos).isRedstoneConductor(level, pos);
 	}
 
@@ -238,7 +238,7 @@ public final class FuseWireBlock extends BaseEntityBlock {
 			return updateConnections(level, pos, state);
 		}
 		if (direction.getAxis().isHorizontal()) {
-			boolean openAbove = isConductor(level, pos.above());
+			boolean openAbove = isOpenToWire(level, pos.above());
 			return state.setValue(propertyFor(direction), getConnectingSide(level, pos, direction, openAbove));
 		}
 		return super.updateShape(state, direction, neighborState, level, pos, neighborPos);

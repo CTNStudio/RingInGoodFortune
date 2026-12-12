@@ -158,20 +158,16 @@ public class FirecrackerTrajectoryPreview {
 			List<Vec3> points,
 			int red, int green, int blue) {
 		int count = points.size();
-		Vec3[] offsets = new Vec3[count];
-		Vec3[] normals = new Vec3[count];
-		int[] alphas = new int[count];
+		Vec3 previousLeft = Vec3.ZERO;
+		Vec3 previousRight = Vec3.ZERO;
+		Vec3 previousNormal = Vec3.ZERO;
+		int previousAlpha = 0;
 
 		for (int index = 0; index < count; index++) {
 			Vec3 current = points.get(index);
-			Vec3 tangent;
-			if (index == 0) {
-				tangent = points.get(1).subtract(current);
-			} else if (index == count - 1) {
-				tangent = current.subtract(points.get(index - 1));
-			} else {
-				tangent = points.get(index + 1).subtract(points.get(index - 1));
-			}
+			Vec3 before = points.get(Math.max(0, index - 1));
+			Vec3 after = points.get(Math.min(index + 1, count - 1));
+			Vec3 tangent = after.subtract(before);
 
 			Vec3 toCamera = camera.subtract(current);
 			Vec3 viewNormal = toCamera.lengthSqr() > 1.0E-8 ? toCamera.normalize() : new Vec3(0.0, 1.0, 0.0);
@@ -183,27 +179,20 @@ public class FirecrackerTrajectoryPreview {
 				side = new Vec3(1.0, 0.0, 0.0);
 			}
 
-			offsets[index] = side.normalize().scale(RIBBON_HALF_WIDTH);
-			normals[index] = viewNormal;
+			Vec3 offset = side.normalize().scale(RIBBON_HALF_WIDTH);
+			Vec3 relative = current.subtract(camera);
+			Vec3 left = relative.add(offset);
+			Vec3 right = relative.subtract(offset);
 			float fadeIn = Mth.clamp(index / FADE_IN_SEGMENTS, 0.0F, 1.0F);
-			alphas[index] = Math.round(RIBBON_ALPHA * fadeIn);
-		}
-
-		for (int index = 0; index < count - 1; index++) {
-			Vec3 start = points.get(index).subtract(camera);
-			Vec3 end = points.get(index + 1).subtract(camera);
-			Vec3 startOffset = offsets[index];
-			Vec3 endOffset = offsets[index + 1];
-			Vec3 startNormal = normals[index];
-			Vec3 endNormal = normals[index + 1];
-			int startAlpha = alphas[index];
-			int endAlpha = alphas[index + 1];
-
-			emitQuad(vertices, pose,
-					start.add(startOffset), start.subtract(startOffset),
-					end.subtract(endOffset), end.add(endOffset),
-					startNormal, endNormal,
-					red, green, blue, startAlpha, endAlpha);
+			int alpha = Math.round(RIBBON_ALPHA * fadeIn);
+			if (index > 0) {
+				emitQuad(vertices, pose, previousLeft, previousRight, right, left,
+						previousNormal, viewNormal, red, green, blue, previousAlpha, alpha);
+			}
+			previousLeft = left;
+			previousRight = right;
+			previousNormal = viewNormal;
+			previousAlpha = alpha;
 		}
 	}
 

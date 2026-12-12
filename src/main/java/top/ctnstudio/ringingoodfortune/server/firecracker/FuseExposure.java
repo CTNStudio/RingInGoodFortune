@@ -18,6 +18,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
@@ -34,25 +35,32 @@ public final class FuseExposure {
 	private static final float WATER_CHANCE = 0.70F;
 	private static final float SNOW_CHANCE = 0.30F;
 
-	public static boolean tickStack(ServerLevel level, ItemStack stack, Vec3 point, AABB contact) {
-		if (contact == null) {
-			return clearEnvironmentExposure(stack);
-		}
+	public static boolean tickStack(ServerLevel level, ItemStack stack, Vec3 point, @Nullable AABB contact) {
+		return contact == null ? clearEnvironmentExposure(stack) : updateExposure(level, stack, point, contact, false) != null;
+	}
+
+	static @Nullable ItemStack exposedCopy(ServerLevel level, ItemStack stack, Vec3 point, AABB contact) {
+		return updateExposure(level, stack, point, contact, true);
+	}
+
+	private static @Nullable ItemStack updateExposure(ServerLevel level, ItemStack stack, Vec3 point, AABB contact,
+	                                                 boolean copyOnChange) {
 		FuseState fuse = vulnerableFuse(stack);
 		if (fuse == null) {
-			return false;
+			return null;
 		}
 		float chance = exposure(level, point, contact);
 		boolean exposed = chance > 0.0F;
 		if (exposed == fuse.wasEnvironmentExposed()) {
-			return false;
+			return null;
 		}
+		ItemStack updated = copyOnChange ? stack.copy() : stack;
 		if (exposed && roll(level, chance, point)) {
-			stack.remove(ModDataComponents.FUSE.get());
+			updated.remove(ModDataComponents.FUSE.get());
 		} else {
-			stack.set(ModDataComponents.FUSE.get(), fuse.withEnvironmentExposed(exposed));
+			updated.set(ModDataComponents.FUSE.get(), fuse.withEnvironmentExposed(exposed));
 		}
-		return true;
+		return updated;
 	}
 
 	public static boolean clearEnvironmentExposure(ItemStack stack) {
@@ -66,11 +74,9 @@ public final class FuseExposure {
 
 	public static void tickThrown(ServerLevel level, ThrownFirecracker entity) {
 		ItemStack original = entity.getItem();
-		if (vulnerableFuse(original) != null) {
-			ItemStack updated = original.copy();
-			if (tickStack(level, updated, entity.position(), entity.getBoundingBox())) {
-				entity.setItem(updated);
-			}
+		ItemStack updated = exposedCopy(level, original, entity.position(), entity.getBoundingBox());
+		if (updated != null) {
+			entity.setItem(updated);
 		}
 	}
 
