@@ -440,7 +440,7 @@ public final class PropPlacement {
 			firework.setFuseTicks(0);
 			carrier = firework;
 		} else if (stack.is(RGFItems.TWO_STAGE_FIRECRACKER.get())) {
-			TwoStageFirecrackerEntity cracker = new TwoStageFirecrackerEntity(ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), level);
+			TwoStageFirecrackerEntity cracker = new TwoStageFirecrackerEntity(RGFEntityTypes.TWO_STAGE_FIRECRACKER.get(), level);
 			cracker.setIgnited(false);
 			cracker.setFuseTicks(0);
 			carrier = cracker;

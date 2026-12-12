@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
 import top.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
 
 import java.util.*;
@@ -129,7 +129,7 @@ public class FirecrackerScheduler {
 
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
 			ItemStack held = inventory.getItem(slot);
-			if (held.isEmpty() || !held.has(ModDataComponents.FUSE.get())) {
+			if (held.isEmpty() || !held.has(RGFDataComponents.FUSE.get())) {
 				continue;
 			}
 			InteractionHand hand = slot == inventory.selected ? InteractionHand.MAIN_HAND
@@ -148,7 +148,7 @@ public class FirecrackerScheduler {
 		}
 
 		ItemStack carried = menu.getCarried();
-		if (!carried.isEmpty() && carried.has(ModDataComponents.FUSE.get())) {
+		if (!carried.isEmpty() && carried.has(RGFDataComponents.FUSE.get())) {
 			changed |= FuseExposure.clearEnvironmentExposure(carried);
 			boolean carriedSparkler = SparklerItem.isLit(carried);
 			changed |= FuseStackUtil.consume(carried, FuseStackUtil.fuse(carried), now, consumed, menu::setCarried,

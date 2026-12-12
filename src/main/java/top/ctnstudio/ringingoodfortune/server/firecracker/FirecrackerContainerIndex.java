@@ -477,7 +477,7 @@ public class FirecrackerContainerIndex {
 		for (int slot = 0; slot < container.getContainerSize(); slot++) {
 			int index = slot;
 			ItemStack stack = container.getItem(index);
-			if (stack.isEmpty() || !stack.has(ModDataComponents.FUSE.get())) {
+			if (stack.isEmpty() || !stack.has(RGFDataComponents.FUSE.get())) {
 				continue;
 			}
 			FuseState storedFuse = FuseStackUtil.fuse(stack);
