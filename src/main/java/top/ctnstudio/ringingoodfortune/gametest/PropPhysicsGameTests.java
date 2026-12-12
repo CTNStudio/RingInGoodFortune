@@ -11,8 +11,13 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
+import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,9 +34,28 @@ public final class PropPhysicsGameTests {
 	private static final double JOINT_LENGTH_TOLERANCE = 0.02;
 	private static final double CHAIN_REACH_TOLERANCE = 0.04;
 	private static final int CHUNK_PREPARATION_TICKS = 600;
+	private static final int ENTITY_TICKING_RADIUS = 2;
 	private static final int TEST_TIMEOUT_TICKS = 800;
 	private static final TicketType<BlockPos> FIXTURE_TICKET =
 			TicketType.create("ring_in_good_fortune_prop_gametest", BlockPos::compareTo, TEST_TIMEOUT_TICKS);
+
+	@GameTest(template = EMPTY_TEMPLATE, batch = BATCH)
+	public static void propBoundsReadyAfterConstruction(GameTestHelper helper) {
+		var level = helper.getLevel();
+		List<PhysicsPropEntity> props = List.of(
+				new ThrownFirecracker(RGFEntityTypes.THROWN_FIRECRACKER.get(), level),
+				new FlyingBasinEntity(RGFEntityTypes.FLYING_BASIN.get(), level),
+				new FestivalFireworkEntity(RGFEntityTypes.FESTIVAL_FIREWORK.get(), level),
+				new SimpleFireworkEntity(RGFEntityTypes.EXPLOSIVE_BAMBOO.get(), level));
+		for (PhysicsPropEntity prop : props) {
+			helper.assertTrue(prop.getBoundingBox().equals(EntityContactBoxes.at(prop).bounds()),
+					"Missing initial contact bounds: " + prop.getType());
+			prop.setPos(1.5, 4.0, -2.5);
+			helper.assertTrue(prop.getBoundingBox().equals(EntityContactBoxes.at(prop).bounds()),
+					"Stale contact bounds after setPos: " + prop.getType());
+		}
+		helper.succeed();
+	}
 
 	@GameTest(template = EMPTY_TEMPLATE, batch = BATCH, timeoutTicks = TEST_TIMEOUT_TICKS)
 	public static void propColumnSettlesAndFallsWhenUndermined(GameTestHelper helper) {
@@ -268,12 +292,17 @@ public final class PropPhysicsGameTests {
 		BlockPos support = helper.absolutePos(anchor);
 		ChunkPos first = new ChunkPos(support.offset(-lateralReach, 0, -lateralReach));
 		ChunkPos last = new ChunkPos(support.offset(lateralReach, 0, forwardReach));
+		var chunks = helper.getLevel().getChunkSource();
 		List<BlockPos> chunkProbes = new ArrayList<>();
 		for (int chunkX = first.x; chunkX <= last.x; chunkX++) {
 			for (int chunkZ = first.z; chunkZ <= last.z; chunkZ++) {
-				helper.getLevel().getChunkSource().addRegionTicket(FIXTURE_TICKET, new ChunkPos(chunkX, chunkZ), 2, support);
-				helper.getLevel().getChunkSource().getChunk(chunkX, chunkZ, ChunkStatus.FULL, true);
+				chunks.addRegionTicket(FIXTURE_TICKET, new ChunkPos(chunkX, chunkZ), ENTITY_TICKING_RADIUS, support);
 				chunkProbes.add(new BlockPos(chunkX * 16 + 8, support.getY(), chunkZ * 16 + 8));
+			}
+		}
+		for (int chunkX = first.x - ENTITY_TICKING_RADIUS; chunkX <= last.x + ENTITY_TICKING_RADIUS; chunkX++) {
+			for (int chunkZ = first.z - ENTITY_TICKING_RADIUS; chunkZ <= last.z + ENTITY_TICKING_RADIUS; chunkZ++) {
+				chunks.getChunk(chunkX, chunkZ, ChunkStatus.FULL, true);
 			}
 		}
 		long deadline = helper.getTick() + CHUNK_PREPARATION_TICKS;

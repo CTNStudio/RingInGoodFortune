@@ -123,9 +123,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("creative.ring_in_good_fortune.filter.firecrackers.short", "Cr");
 		add("creative.ring_in_good_fortune.filter.fireworks", "Fireworks");
 		add("creative.ring_in_good_fortune.filter.fireworks.short", "Fw");
-		add("creative.ring_in_good_fortune.filter.next_items", "Next items");
 		add("creative.ring_in_good_fortune.filter.next_page", "Next filters");
-		add("creative.ring_in_good_fortune.filter.previous_items", "Previous items");
 		add("creative.ring_in_good_fortune.filter.previous_page", "Previous filters");
 		add("creative.ring_in_good_fortune.filter.unwaxable", "Unwaxable");
 		add("creative.ring_in_good_fortune.filter.unwaxable.short", "Off");

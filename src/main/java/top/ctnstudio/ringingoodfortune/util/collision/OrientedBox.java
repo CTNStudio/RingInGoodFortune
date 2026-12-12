@@ -213,6 +213,23 @@ public final class OrientedBox {
 		return bestAxis.scale(bestOverlap + MTV_SKIN);
 	}
 
+	public Vec3 sharedContactPoint(OrientedBox other, Vec3 pushOutNormal) {
+		double alignment = faceAlignment(pushOutNormal) - other.faceAlignment(pushOutNormal);
+		if (alignment > BASIS_TOLERANCE) {
+			return other.deepestContactPoint(pushOutNormal.scale(-1.0));
+		}
+		Vec3 point = deepestContactPoint(pushOutNormal);
+		if (alignment < -BASIS_TOLERANCE) {
+			return point;
+		}
+		return point.lerp(other.deepestContactPoint(pushOutNormal.scale(-1.0)), 0.5);
+	}
+
+	private double faceAlignment(Vec3 normal) {
+		return Math.max(Math.abs(normal.dot(axisX())),
+				Math.max(Math.abs(normal.dot(axisY())), Math.abs(normal.dot(axisZ()))));
+	}
+
 	public Vec3 deepestContactPoint(Vec3 pushOutNormal) {
 		double lenSqr = pushOutNormal.lengthSqr();
 		if (lenSqr <= MIN_AXIS_LENGTH_SQUARED) {

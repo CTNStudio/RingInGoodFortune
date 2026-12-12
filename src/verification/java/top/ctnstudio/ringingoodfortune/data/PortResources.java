@@ -44,11 +44,30 @@ public final class PortResources {
 			result.add("item", result.remove("id"));
 		} else if (path.contains("/loot_table/")) {
 			convertBlockDrops(data);
+		} else if (path.contains("/tags/entity_type/")) {
+			convertEntityTypeTag(data);
 		}
 		String legacyPath = path.replace("/advancement/", "/advancements/").replace("/recipe/", "/recipes/")
 				.replace("/loot_table/", "/loot_tables/").replace("/tags/item/", "/tags/items/")
 				.replace("/tags/entity_type/", "/tags/entity_types/");
 		write(output.resolve(legacyPath), data);
+	}
+	private static void convertEntityTypeTag(JsonObject tag) {
+		JsonArray values = new JsonArray();
+		for (JsonElement entry : tag.getAsJsonArray("values")) {
+			if (entry.isJsonPrimitive() && entry.getAsString().equals("#minecraft:zombies")) {
+				values.add("minecraft:zombie_horse");
+				values.add("minecraft:zombie");
+				values.add("minecraft:zombie_villager");
+				values.add("minecraft:zombified_piglin");
+				values.add("minecraft:zoglin");
+				values.add("minecraft:drowned");
+				values.add("minecraft:husk");
+			} else {
+				values.add(entry);
+			}
+		}
+		tag.add("values", values);
 	}
 
 	private static void convertPredicates(JsonElement value) {
