@@ -3,6 +3,7 @@ package io.github.ctnstudio.ringingoodfortune.server.firecracker;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import io.github.ctnstudio.ringingoodfortune.client.creative.CreativeChecks;
 import io.github.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 
 import java.util.ArrayList;
@@ -16,9 +17,11 @@ import java.util.Set;
 public final class SimulationChecks {
 	public static void main(String[] args) throws java.io.IOException {
 		MixinChecks.run();
+		CreativeChecks.run();
 		checkRescheduling();
 		checkDeadlineUpdates();
 		checkCollisionGeometry();
+		checkSharedContactPoint();
 	}
 
 	private static void checkRescheduling() {
@@ -99,6 +102,22 @@ public final class SimulationChecks {
 		check(first.bounds().equals(unit) && second.bounds().equals(unit.move(3, 0, 0)), "Stale bounds after movement");
 		check(first.minimumTranslationVector(second) == null, "Separated boxes cannot have penetration");
 		check(first.minimumTranslationVector(first) != null, "Identical boxes must overlap");
+	}
+
+	private static void checkSharedContactPoint() {
+		OrientedBox face = OrientedBox.fromAabb(new AABB(0, 0, 0, 1, 1, 1));
+		Vec3 normal = new Vec3(-1, 0, 0);
+		double diagonal = Math.sqrt(0.5);
+		OrientedBox tilted = new OrientedBox(new Vec3(1.5, 0.65, 0.5), face.halfExtents(),
+				new Vec3(diagonal, diagonal, 0), new Vec3(-diagonal, diagonal, 0), new Vec3(0, 0, 1));
+		Vec3 contact = face.sharedContactPoint(tilted, normal);
+		check(contact.distanceToSqr(new Vec3(1.5 - diagonal, 0.65, 0.5)) < 1.0E-12,
+				"Face contact must use the incident edge, not the face center");
+		check(contact.distanceToSqr(tilted.sharedContactPoint(face, normal.scale(-1))) < 1.0E-12,
+				"Contact point depends on body order");
+		OrientedBox parallel = face.move(new Vec3(0.8, 0.2, 0.0));
+		check(face.sharedContactPoint(parallel, normal).distanceToSqr(new Vec3(0.9, 0.6, 0.5)) < 1.0E-12,
+				"Parallel faces must share the midpoint of the contact patch");
 	}
 
 	private static void check(boolean condition, String message) {

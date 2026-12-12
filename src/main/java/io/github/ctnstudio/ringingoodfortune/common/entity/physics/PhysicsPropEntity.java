@@ -242,13 +242,19 @@ public abstract class PhysicsPropEntity extends Entity {
 		return earliest;
 	}
 
+	private boolean hasContactState() {
+		return rotation != null && previousRotation != null && entityData != null;
+	}
+
 	@Override
 	protected @NotNull AABB makeBoundingBox(Vec3 position) {
-		return EntityContactBoxes.at(this, position, 1.0F).bounds();
+		return hasContactState() ? EntityContactBoxes.at(this, position, 1.0F).bounds() : super.makeBoundingBox(position);
 	}
 
 	protected final void refreshContactBoundingBox() {
-		setBoundingBox(EntityContactBoxes.at(this).bounds());
+		if (hasContactState()) {
+			setBoundingBox(EntityContactBoxes.at(this).bounds());
+		}
 	}
 
 	@Override

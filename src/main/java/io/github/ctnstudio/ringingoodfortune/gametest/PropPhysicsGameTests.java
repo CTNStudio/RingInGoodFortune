@@ -1,8 +1,13 @@
 package io.github.ctnstudio.ringingoodfortune.gametest;
 
 import io.github.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
 import io.github.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
+import io.github.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import io.github.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import io.github.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -35,6 +40,7 @@ public final class PropPhysicsGameTests {
 	private static final double JOINT_LENGTH_TOLERANCE = 0.02;
 	private static final double CHAIN_REACH_TOLERANCE = 0.04;
 	private static final int CHUNK_PREPARATION_TICKS = 600;
+	private static final int ENTITY_TICKING_RADIUS = 2;
 	private static final int TEST_TIMEOUT_TICKS = 800;
 	private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS =
 			DeferredRegister.create(Registries.TEST_FUNCTION, RingInGoodFortune.MOD_ID);
@@ -44,6 +50,7 @@ public final class PropPhysicsGameTests {
 			() -> new TicketType(TEST_TIMEOUT_TICKS, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION));
 
 	public static void register(IEventBus bus) {
+		FUNCTIONS.register("prop_bounds_ready_after_construction", () -> PropPhysicsGameTests::propBoundsReadyAfterConstruction);
 		FUNCTIONS.register("prop_column_settles_and_falls_when_undermined", () -> PropPhysicsGameTests::propColumnSettlesAndFallsWhenUndermined);
 		FUNCTIONS.register("prop_long_chain_sags_from_one_anchor", () -> PropPhysicsGameTests::propLongChainSagsFromOneAnchor);
 		FUNCTIONS.register("prop_tail_hit_travels_up_chain_and_attenuates", () -> PropPhysicsGameTests::propTailHitTravelsUpChainAndAttenuates);
@@ -60,6 +67,23 @@ public final class PropPhysicsGameTests {
 			var test = new TestData<>(environment, Identifier.withDefaultNamespace(EMPTY_TEMPLATE), TEST_TIMEOUT_TICKS, 0, true);
 			event.registerTest(id, new FunctionGameTestInstance(ResourceKey.create(Registries.TEST_FUNCTION, id), test));
 		}
+	}
+
+	public static void propBoundsReadyAfterConstruction(GameTestHelper helper) {
+		var level = helper.getLevel();
+		List<PhysicsPropEntity> props = List.of(
+				new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), level),
+				new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), level),
+				new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), level),
+				new SimpleFireworkEntity(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), level));
+		for (PhysicsPropEntity prop : props) {
+			helper.assertTrue(prop.getBoundingBox().equals(EntityContactBoxes.at(prop).bounds()),
+					"Missing initial contact bounds: " + prop.getType());
+			prop.setPos(1.5, 4.0, -2.5);
+			helper.assertTrue(prop.getBoundingBox().equals(EntityContactBoxes.at(prop).bounds()),
+					"Stale contact bounds after setPos: " + prop.getType());
+		}
+		helper.succeed();
 	}
 
 	public static void propColumnSettlesAndFallsWhenUndermined(GameTestHelper helper) {
@@ -293,12 +317,17 @@ public final class PropPhysicsGameTests {
 		BlockPos support = helper.absolutePos(anchor);
 		ChunkPos first = ChunkPos.containing(support.offset(-lateralReach, 0, -lateralReach));
 		ChunkPos last = ChunkPos.containing(support.offset(lateralReach, 0, forwardReach));
+		var chunks = helper.getLevel().getChunkSource();
 		List<BlockPos> chunkProbes = new ArrayList<>();
 		for (int chunkX = first.x(); chunkX <= last.x(); chunkX++) {
 			for (int chunkZ = first.z(); chunkZ <= last.z(); chunkZ++) {
-				helper.getLevel().getChunkSource().addTicketWithRadius(FIXTURE_TICKET.get(), new ChunkPos(chunkX, chunkZ), 2);
-				helper.getLevel().getChunkSource().getChunk(chunkX, chunkZ, ChunkStatus.FULL, true);
+				chunks.addTicketWithRadius(FIXTURE_TICKET.get(), new ChunkPos(chunkX, chunkZ), ENTITY_TICKING_RADIUS);
 				chunkProbes.add(new BlockPos(chunkX * 16 + 8, support.getY(), chunkZ * 16 + 8));
+			}
+		}
+		for (int chunkX = first.x() - ENTITY_TICKING_RADIUS; chunkX <= last.x() + ENTITY_TICKING_RADIUS; chunkX++) {
+			for (int chunkZ = first.z() - ENTITY_TICKING_RADIUS; chunkZ <= last.z() + ENTITY_TICKING_RADIUS; chunkZ++) {
+				chunks.getChunk(chunkX, chunkZ, ChunkStatus.FULL, true);
 			}
 		}
 		long deadline = helper.getTick() + CHUNK_PREPARATION_TICKS;

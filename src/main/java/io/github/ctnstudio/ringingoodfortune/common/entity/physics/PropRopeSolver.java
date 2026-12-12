@@ -202,7 +202,7 @@ public final class PropRopeSolver {
 				continue;
 			}
 			body.prop.applyRopeState(body.center.subtract(body.pivot), body.rotation,
-					limit(body.velocity, MAX_SPEED), limit(body.spin, MAX_SPIN).scale(180.0 / Math.PI), body.grounded);
+					body.resolvedVelocity(), limit(body.spin, MAX_SPIN).scale(180.0 / Math.PI), body.grounded);
 			sampleMotion(level, body.prop);
 			if (body.unsampledAnchor != null && body.connection != null && !body.connection.broken) {
 				body.prop.previousRopeAnchorPoint(body.unsampledAnchor);
@@ -470,13 +470,15 @@ public final class PropRopeSolver {
 		if (external instanceof PhysicsPropEntity prop && prop.isPhysicsSleeping()) {
 			prop.wakePhysics();
 		}
-		Vec3 ownPoint = ownPart.deepestContactPoint(normal);
-		Vec3 targetPoint = targetPart.deepestContactPoint(normal.scale(-1.0));
+		Vec3 opposite = normal.scale(-1.0);
+		Vec3 ownPoint = other == null ? ownPart.deepestContactPoint(normal)
+				: ownPart.sharedContactPoint(targetPart, normal);
+		Vec3 targetPoint = other == null ? targetPart.deepestContactPoint(opposite) : ownPoint;
 		Vec3 ownArm = ownPoint.subtract(body.center);
 		Vec3 otherArm = other == null ? Vec3.ZERO : targetPoint.subtract(other.center);
 		double mass = effectiveMass(body, ownArm, other, otherArm, normal);
 		double impulse = Math.min(penetration, MAX_CONTACT_CORRECTION) / mass;
-		int faces = contactFace(ownPart, normal) * 6 + contactFace(targetPart, normal.scale(-1.0));
+		int faces = contactFace(ownPart, normal) * 6 + contactFace(targetPart, opposite);
 		contacts.add(body, other, external, targetKey, ownPartIndex, targetPartIndex, faces,
 				ownArm, otherArm, targetPoint, normal);
 		body.project(ownArm, normal.scale(impulse));
@@ -621,6 +623,17 @@ public final class PropRopeSolver {
 			center = center.add(velocity.scale(dt));
 			turn(rotation, spin.scale(dt));
 			invalidateGeometry();
+		}
+
+		private Vec3 resolvedVelocity() {
+			Vec3 predicted = limit(velocity, MAX_SPEED);
+			double travelSqr = center.distanceToSqr(initialCenter);
+			double speedSqr = predicted.lengthSqr();
+			if (speedSqr <= travelSqr) {
+				return predicted;
+			}
+			double realizedFraction = Math.sqrt(travelSqr / speedSqr);
+			return predicted.scale((1.0 + realizedFraction) * 0.5);
 		}
 
 		private Vec3 localPoint(Vec3 point) {

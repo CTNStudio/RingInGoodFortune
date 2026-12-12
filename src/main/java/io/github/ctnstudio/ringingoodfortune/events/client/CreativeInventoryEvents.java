@@ -15,17 +15,11 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = RingInGoodFortune.MOD_ID, value = Dist.CLIENT)
 public class CreativeInventoryEvents {
 	@SubscribeEvent
-	public static void tagsUpdated(TagsUpdatedEvent event) {
-		if (event.getUpdateCause() != TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED) {
-			return;
-		}
-
+	public static void tagsUpdated(TagsUpdatedEvent.ClientPacketReceived event) {
 		Minecraft minecraft = Minecraft.getInstance();
 		minecraft.execute(() -> {
 			if (minecraft.screen instanceof CreativeTabScreenState.Access access) {
-				if (access.ringInGoodFortune$creativeState().refreshAfterTagUpdate()) {
-					access.ringInGoodFortune$showLayout();
-				}
+				access.ringInGoodFortune$showLayout(false);
 			}
 		});
 	}
@@ -79,9 +73,8 @@ public class CreativeInventoryEvents {
 
 		event.setCanceled(true);
 		int control = CreativeTabScreenRenderer.controlAt(screen, state, event.getMouseX(), event.getMouseY());
-		if (state.release(control) && screen.getMenu().getCarried().isEmpty()) {
-			CreativeTabScreenRenderer.activateControl(state, control);
-			access.ringInGoodFortune$showLayout();
+		if (state.release(control) && screen.getMenu().getCarried().isEmpty() && state.activateControl(control)) {
+			access.ringInGoodFortune$showLayout(true);
 		}
 	}
 }
