@@ -1,6 +1,1 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "ring_in_good_fortune:item/festival_lantern"
-  }
-}
+{}

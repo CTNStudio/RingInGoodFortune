@@ -1,0 +1,146 @@
+package io.github.ctnstudio.ringingoodfortune.util.firecracker;
+
+import io.github.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
+import io.github.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import io.github.ctnstudio.ringingoodfortune.registry.ModItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+
+@SuppressWarnings("deprecation")
+public final class FuseIgnitionUtil {
+	public static boolean isInLavaHazard(ServerLevel server, Entity entity) {
+		if (entity.isInLava()) {
+			return true;
+		}
+		BlockPos feet = entity.blockPosition();
+		if (server.hasChunkAt(feet) && server.getFluidState(feet).is(FluidTags.LAVA)) {
+			return true;
+		}
+		BlockPos center = BlockPos.containing(entity.getBoundingBox().getCenter());
+		return server.hasChunkAt(center) && server.getFluidState(center).is(FluidTags.LAVA);
+	}
+
+	public static boolean isTouchingFireHazard(ServerLevel server, Entity entity) {
+		if (entity.isOnFire()) {
+			return true;
+		}
+		BlockPos feet = entity.blockPosition();
+		if (isFireHazardBlock(server, feet) || isFireHazardBlock(server, feet.below())) {
+			return true;
+		}
+		BlockPos under = BlockPos.containing(entity.getX(), entity.getBoundingBox().minY - 0.05, entity.getZ());
+		return !under.equals(feet) && !under.equals(feet.below()) && isFireHazardBlock(server, under);
+	}
+
+	private static boolean isFireHazardBlock(ServerLevel server, BlockPos pos) {
+		if (!server.hasChunkAt(pos)) {
+			return false;
+		}
+		BlockState state = server.getBlockState(pos);
+		if (state.getBlock() instanceof BaseFireBlock) {
+			return true;
+		}
+		return state.getBlock() instanceof CampfireBlock
+				&& state.hasProperty(CampfireBlock.LIT)
+				&& state.getValue(CampfireBlock.LIT);
+	}
+
+	public static @Nullable InteractionHand findIgnitionHand(Player player, InteractionHand itemHand) {
+		InteractionHand ignitionHand = itemHand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+		return isIgniter(player.getItemInHand(ignitionHand)) ? ignitionHand : null;
+	}
+
+	public static boolean isIgniter(ItemStack stack) {
+		return stack.is(Items.TORCH)
+				|| stack.is(Items.SOUL_TORCH)
+				|| stack.is(Items.FLINT_AND_STEEL)
+				|| stack.is(Items.FIRE_CHARGE)
+				|| stack.is(ModItems.LIGHTER.get());
+	}
+
+	public static void consumeIgniter(Player player, InteractionHand hand, ItemStack stack) {
+		if (player.getAbilities().instabuild) {
+			return;
+		}
+
+		if (stack.is(Items.FLINT_AND_STEEL) || stack.is(ModItems.LIGHTER.get())) {
+			EquipmentSlot slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+			stack.hurtAndBreak(1, player, slot);
+		} else if (stack.is(Items.FIRE_CHARGE)) {
+			stack.shrink(1);
+		}
+	}
+
+	public static boolean igniteInHand(
+			ServerLevel server,
+			Player player,
+			InteractionHand hand,
+			ItemStack stack,
+			int duration) {
+		ItemStack lit = stack.copyWithCount(1);
+		lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), duration));
+		if (stack.getCount() > 1 && !canReturnRemainder(player.getInventory(), stack)) {
+			ItemEntity drop = new ItemEntity(server, player.getX(), player.getY(), player.getZ(), lit);
+			drop.setDefaultPickUpDelay();
+			if (!server.addFreshEntity(drop)) {
+				return true;
+			}
+
+			stack.shrink(1);
+			return false;
+		}
+
+		stack.shrink(1);
+		player.setItemInHand(hand, lit);
+		returnUnlitRemainder(player.getInventory(), stack);
+		return false;
+	}
+
+	private static boolean canReturnRemainder(Inventory inventory, ItemStack stack) {
+		if (inventory.getFreeSlot() >= 0) {
+			return true;
+		}
+
+		int needed = stack.getCount() - 1;
+		for (ItemStack target : inventory.getNonEquipmentItems()) {
+			if (target != stack && ItemStack.isSameItemSameComponents(target, stack)) {
+				needed -= Math.max(0, target.getMaxStackSize() - target.getCount());
+			}
+		}
+
+		return needed <= 0;
+	}
+
+	private static void returnUnlitRemainder(Inventory inventory, ItemStack remainder) {
+		for (ItemStack target : inventory.getNonEquipmentItems()) {
+			if (remainder.isEmpty()) {
+				return;
+			}
+
+			if (ItemStack.isSameItemSameComponents(target, remainder)) {
+				int moved = Math.clamp(target.getMaxStackSize() - target.getCount(), 0, remainder.getCount());
+				target.grow(moved);
+				remainder.shrink(moved);
+			}
+		}
+
+		int freeSlot = inventory.getFreeSlot();
+		if (!remainder.isEmpty() && freeSlot >= 0) {
+			inventory.setItem(freeSlot, remainder.copy());
+			remainder.setCount(0);
+		}
+	}
+}

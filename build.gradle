@@ -16,8 +16,22 @@ sourceSets.main.resources {
 	srcDir('src/generated/resources')
 
 	exclude("**/*.bbmodel")
-	exclude("src/generated/**/.cache")
+	exclude("**/.cache/**")
 }
+
+sourceSets.create('verification') {
+	compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+	runtimeClasspath += compileClasspath
+}
+
+def verifySimulation = tasks.register('verifySimulation', JavaExec) {
+	group = 'verification'
+	workingDir = layout.buildDirectory.get().asFile
+	classpath = sourceSets.verification.runtimeClasspath
+	mainClass = 'io.github.ctnstudio.ringingoodfortune.server.firecracker.SimulationChecks'
+}
+
+tasks.named('check') { dependsOn verifySimulation }
 
 repositories {
 	maven {
@@ -86,8 +100,10 @@ configurations {
 dependencies {
 	implementation "org.mesdag:ParticleStorm-neoforge-${minecraft_version}:${particlestorm_version}"
 	implementation "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
-	implementation "curse.maven:curios-309927:${curios_file_id}"
-	implementation "curse.maven:jei-238222:${jei_file_id}"
+	compileOnly "curse.maven:curios-309927:${curios_file_id}"
+	compileOnly "curse.maven:jei-238222:${jei_file_id}"
+	localRuntime "curse.maven:curios-309927:${curios_file_id}"
+	localRuntime "curse.maven:jei-238222:${jei_file_id}"
 	localRuntime "curse.maven:mezzconfig-1689768:${mezzconfig_file_id}"
 	localRuntime "curse.maven:jade-324717:${jade_file_id}"
 	localRuntime "maven.modrinth:sodium:${sodium_version}"

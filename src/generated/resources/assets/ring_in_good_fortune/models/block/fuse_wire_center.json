@@ -7,60 +7,60 @@
           "texture": "#wire",
           "tintindex": 0,
           "uv": [
-            0,
-            0,
-            16,
-            16
+            0.0,
+            0.0,
+            16.0,
+            16.0
           ]
         },
         "east": {
           "texture": "#wire",
           "tintindex": 0,
           "uv": [
-            0,
-            0,
-            16,
-            16
+            0.0,
+            0.0,
+            16.0,
+            16.0
           ]
         },
         "north": {
           "texture": "#wire",
           "tintindex": 0,
           "uv": [
-            0,
-            0,
-            16,
-            16
+            0.0,
+            0.0,
+            16.0,
+            16.0
           ]
         },
         "south": {
           "texture": "#wire",
           "tintindex": 0,
           "uv": [
-            0,
-            0,
-            16,
-            16
+            0.0,
+            0.0,
+            16.0,
+            16.0
           ]
         },
         "up": {
           "texture": "#wire",
           "tintindex": 0,
           "uv": [
-            0,
-            0,
-            16,
-            16
+            0.0,
+            0.0,
+            16.0,
+            16.0
           ]
         },
         "west": {
           "texture": "#wire",
           "tintindex": 0,
           "uv": [
-            0,
-            0,
-            16,
-            16
+            0.0,
+            0.0,
+            16.0,
+            16.0
           ]
         }
       },
