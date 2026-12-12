@@ -29,18 +29,17 @@ public final class FirecrackerWaterproof {
 		return stack.is(RGFItems.FIRECRACKER.get())
 				|| isFloating(stack)
 				|| stack.is(RGFItems.MATCH_CRACKER.get())
-				|| stack.is(RGFItems.SPARKLER.get())
 				|| stack.is(RGFItems.FESTIVAL_FIREWORK.get()) || stack.is(RGFItems.BIG_FIREWORK.get())
 				|| stack.is(RGFItems.TWO_STAGE_FIRECRACKER.get());
 	}
 
 	public static boolean hasCoating(ItemStack stack) {
-		return Boolean.TRUE.equals(stack.get(RGFDataComponents.HONEYCOMB_WATERPROOF.get()));
+		return !stack.is(RGFItems.SPARKLER.get()) && Boolean.TRUE.equals(stack.get(RGFDataComponents.HONEYCOMB_WATERPROOF.get()));
 	}
 
 	public static ItemStack applyCoating(ItemStack stack) {
-		if (stack.isEmpty()) {
-			return ItemStack.EMPTY;
+		if (!canCoat(stack)) {
+			return stack;
 		}
 		ItemStack coated = stack.copyWithCount(1);
 		coated.set(RGFDataComponents.HONEYCOMB_WATERPROOF.get(), true);
@@ -59,11 +58,11 @@ public final class FirecrackerWaterproof {
 
 	public static List<Item> coatableItems() {
 		return List.of(RGFItems.FIRECRACKER.get(), RGFItems.WATER_FIRECRACKER.get(), RGFItems.MATCH_CRACKER.get(),
-				RGFItems.SPARKLER.get(), RGFItems.FESTIVAL_FIREWORK.get(), RGFItems.BIG_FIREWORK.get(),
+				RGFItems.FESTIVAL_FIREWORK.get(), RGFItems.BIG_FIREWORK.get(),
 				RGFItems.TWO_STAGE_FIRECRACKER.get());
 	}
 
 	public static List<Item> worldCoatableItems() {
-		return coatableItems().stream().filter(item -> item != RGFItems.SPARKLER.get()).toList();
+		return coatableItems();
 	}
 }

@@ -22,7 +22,11 @@ public class ThrownFirecrackerRenderer extends GeoEntityRenderer<ThrownFirecrack
 	private static final ResourceLocation WATER_TEXTURE = ModGeoResources.texture("water_firecracker");
 
 	public ThrownFirecrackerRenderer(EntityRendererProvider.Context context) {
-		super(context, new ThrownFirecrackerGeoModel());
+		this(context, false);
+	}
+
+	public ThrownFirecrackerRenderer(EntityRendererProvider.Context context, boolean large) {
+		super(context, large ? new SimpleGeoModel<>("big_firecrackers") : new ThrownFirecrackerGeoModel());
 		this.shadowRadius = 0.15F;
 	}
 

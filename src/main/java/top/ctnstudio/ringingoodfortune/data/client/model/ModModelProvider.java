@@ -1,11 +1,15 @@
 package top.ctnstudio.ringingoodfortune.data.client.model;
 
+import net.minecraft.client.renderer.block.model.BlockModel;
 import net.minecraft.data.PackOutput;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.neoforged.neoforge.client.model.generators.BlockModelBuilder;
 import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
+import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
+import net.neoforged.neoforge.client.model.generators.loaders.SeparateTransformsModelBuilder;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.neoforge.client.model.generators.ModelProvider;
 import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
@@ -48,7 +52,6 @@ public final class ModModelProvider extends BlockStateProvider {
 		registerGeoPropBlock(RGFBlocks.TWO_STAGE_FIRECRACKER);
 		registerGeoPropBlock(RGFBlocks.BIG_FIREWORK);
 		registerGeoPropBlock(RGFBlocks.MATCH_CRACKER);
-		registerGeoPropBlock(RGFBlocks.LIGHTER);
 		registerGeoPropBlock(RGFBlocks.FIRECRACKER_STRING);
 		registerGeoPropBlock(RGFBlocks.EXPLOSIVE_BAMBOO);
 		registerFuseWireBlocks();
@@ -59,13 +62,8 @@ public final class ModModelProvider extends BlockStateProvider {
 
 	private void registerPlannedBlocks() {
 		registerPlannedBlock(RGFBlocks.BIG_RED_CRACKER);
-		registerPlannedBlock(RGFBlocks.RED_LANTERN);
+		registerFixture(RGFBlocks.RED_LANTERN, "lantern_round");
 		registerPlannedBlock(RGFBlocks.PAPER_CUT);
-		registerPlannedBlock(RGFBlocks.COUPLET_UPPER);
-		registerPlannedBlock(RGFBlocks.COUPLET_LOWER);
-		registerPlannedBlock(RGFBlocks.COUPLET_BANNER);
-		registerPlannedBlock(RGFBlocks.FU);
-		registerPlannedBlock(RGFBlocks.INVERTED_FU);
 		registerPlannedBlock(RGFBlocks.QIN_QIONG_PRINT);
 		registerPlannedBlock(RGFBlocks.YUCHI_GONG_PRINT);
 		registerPlannedBlock(RGFBlocks.ZHONG_KUI_PRINT);
@@ -76,15 +74,18 @@ public final class ModModelProvider extends BlockStateProvider {
 		registerPlannedBlock(RGFBlocks.KITCHEN_GOD_ALTAR);
 		registerPlannedBlock(RGFBlocks.CAISHEN_STATUE);
 		registerPlannedBlock(RGFBlocks.GUZHENG_STAND);
-		registerPlannedBlock(RGFBlocks.FESTIVAL_LANTERN);
+		registerFixture(RGFBlocks.FESTIVAL_LANTERN, "festival_lantern");
+		registerFixture(RGFBlocks.INCENSE_BURNER, "incense_burner");
+		registerFixture(RGFBlocks.INCENSE, "incense");
 	}
 
 	private void registerPlannedBlock(DeferredBlock<? extends Block> block) {
 		String path = block.getId().getPath();
-		var model = block == RGFBlocks.RED_LANTERN
-				? models().withExistingParent("block/" + path, mcLoc("block/template_lantern"))
-				.texture("lantern", modLoc("block/" + path))
-				: models().cubeAll("block/" + path, modLoc(PLACEHOLDER));
+		simpleBlock(block.get(), models().cubeAll("block/" + path, modLoc(PLACEHOLDER)));
+	}
+
+	private void registerFixture(DeferredBlock<? extends Block> block, String particle) {
+		var model = models().getBuilder("block/" + block.getId().getPath()).texture("particle", modLoc("block/" + particle));
 		simpleBlock(block.get(), model);
 	}
 
@@ -132,20 +133,34 @@ public final class ModModelProvider extends BlockStateProvider {
 				continue;
 			}
 			String path = item.getId().getPath();
-			if (itemModels().existingFileHelper.exists(modLoc("item/" + path), ModelProvider.TEXTURE)) {
+			if (item == RGFItems.WRITING_BRUSH) {
+				itemModels().withExistingParent(path, modLoc("festival/brush_handheld")).texture("layer0", modLoc("item/" + path));
+			} else if (item == RGFItems.BIG_FIRECRACKERS || item == RGFItems.INCENSE) {
+				heldModel(path);
+			} else if (item == RGFItems.RED_LANTERN || item == RGFItems.FESTIVAL_LANTERN || item == RGFItems.INCENSE_BURNER) {
+				itemModels().withExistingParent(path, modLoc("festival/" + path));
+			} else if (itemModels().existingFileHelper.exists(modLoc("item/" + path), ModelProvider.TEXTURE)) {
 				itemModels().basicItem(item.get());
 			} else {
 				itemModels().withExistingParent(path, mcLoc("item/generated")).texture("layer0", modLoc(PLACEHOLDER));
 			}
 		}
 
-		var sparklerLit = itemModels().withExistingParent("sparkler_lit", mcLoc("item/generated"))
-				.texture("layer0", modLoc("item/sparkler_lit"));
-		itemModels().withExistingParent(RGFItems.SPARKLER.getId().getPath(), mcLoc("item/generated"))
-				.texture("layer0", modLoc("item/sparkler"))
+		var sparklerLit = heldModel("sparkler_lit");
+		heldModel(RGFItems.SPARKLER.getId().getPath())
 				.override()
 				.predicate(modLoc("lit"), 1.0F)
 				.model(sparklerLit)
+				.end();
+	}
+
+	private ItemModelBuilder heldModel(String name) {
+		var models = itemModels();
+		return models.getBuilder(name).guiLight(BlockModel.GuiLight.FRONT)
+				.texture("particle", modLoc("item/" + name))
+				.customLoader(SeparateTransformsModelBuilder::begin)
+				.base(models.nested().parent(models.getExistingFile(modLoc("festival/" + name))))
+				.perspective(ItemDisplayContext.GUI, models.nested().parent(models.getExistingFile(modLoc("festival/gui/" + name))))
 				.end();
 	}
 }

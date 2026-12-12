@@ -56,7 +56,7 @@ public final class FuseExposure {
 		}
 		ItemStack updated = copyOnChange ? stack.copy() : stack;
 		if (exposed && roll(level, chance, point)) {
-			updated.remove(RGFDataComponents.FUSE.get());
+			SparklerItem.extinguish(updated, FuseState.now(level));
 		} else {
 			updated.set(RGFDataComponents.FUSE.get(), fuse.withEnvironmentExposed(exposed));
 		}
@@ -188,7 +188,7 @@ public final class FuseExposure {
 		if (vulnerableFuse(stack) == null || !roll(level, WATER_CHANCE, point)) {
 			return false;
 		}
-		stack.remove(RGFDataComponents.FUSE.get());
+		SparklerItem.extinguish(stack, FuseState.now(level));
 		return true;
 	}
 

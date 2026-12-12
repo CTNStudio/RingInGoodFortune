@@ -9,7 +9,11 @@ import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 
 public class FestivalFireworkRenderer extends GeoEntityRenderer<FestivalFireworkEntity> {
 	public FestivalFireworkRenderer(EntityRendererProvider.Context context) {
-		super(context, new SimpleGeoModel<>("festival_firework"));
+		this(context, "festival_firework");
+	}
+
+	public FestivalFireworkRenderer(EntityRendererProvider.Context context, String model) {
+		super(context, new SimpleGeoModel<>(model));
 		this.shadowRadius = 0.25F;
 	}
 

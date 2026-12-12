@@ -19,7 +19,8 @@ CreativeTabLayout.register(FESTIVAL_TAB.getKey(), CreativeTabLayout.builder()
 ```
 
 - 分类按声明顺序。组按 `priority` 从小到大，同级保持声明顺序。多个组命中时取首个匹配组，未匹配条目进入 `CreativeTabLayout.UNGROUPED`。该 ID 保留给框架。分类和分组 ID 应使用自己的命名空间，标题通过语言文件本地化。
-- 左侧常驻「全部」，每页最多显示 5 个 `filter` 标签。只有存在相邻标签页时才显示对应的上下箭头。翻页保留当前筛选和物品滚动位置，选择不同筛选时才回到首行。
+- 年声送福主页左侧依次显示「烟花爆竹」「食物」「装饰」「其他」。初次打开显示全部，点击标签筛选，再点同一标签取消筛选。物品展示顺序与所属分类由 `RGFCreativeModeTabs.Entries` 统一定义，不依赖物品是否可食用或可上蜡。
+- `toggleFilters()` 启用上述宽标签和再次点击取消筛选的行为。其他布局默认保留「全部」按钮。每页最多显示 5 个 `filter` 标签，只有存在相邻标签页时才显示对应的上下箭头。翻页保留当前筛选和物品滚动位置，切换或取消筛选时才回到首行。
 - 匹配参数按任意一项命中处理。可混用 `item(Holder<Item>)`、`tag(TagKey<Item>)` 和普通 `Predicate<ItemStack>`，也可用 `Predicate.and` 组合条件。回调应无副作用，在 UI 读取真实条目时执行。
 - 物品列表以原版菜单或搜索结果为输入，按筛选和组顺序一次提交全部命中项。滚轮、滚动条、空槽和取物交互由原版处理，不分页、不补空槽。
 - 未提供物品贴图时，DataGen 使用 `block/unfinished` 黑紫棋盘贴图。添加对应的 `textures/item/<id>.png` 后重新运行 `runData` 即可替换；特殊模型单独生成。

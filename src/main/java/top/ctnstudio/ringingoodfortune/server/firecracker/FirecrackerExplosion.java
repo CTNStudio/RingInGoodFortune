@@ -31,6 +31,7 @@ import java.util.UUID;
 public class FirecrackerExplosion {
 	public static final float DAMAGE_LIGHT = 1.0F;
 	public static final float DAMAGE_STANDARD = 3.0F;
+	public static final float DAMAGE_LARGE_CRACKER = DAMAGE_STANDARD * 5.0F;
 	public static final float DAMAGE_HEAVY = 4.0F;
 	public static final float DAMAGE_PEAK = 5.0F;
 	private static final float RETREAT_RADIUS = 6.0F;

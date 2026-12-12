@@ -60,6 +60,10 @@ public final class CreativeTabScreenState {
 		return matches;
 	}
 
+	int sidebarWidth() {
+		return layout != null && layout.usesToggleFilters() ? CreativeSidebar.LABEL_WIDTH : CreativeSidebar.WIDTH;
+	}
+
 	List<CreativeSidebar.Button> buttons() {
 		return buttons;
 	}
@@ -69,13 +73,13 @@ public final class CreativeTabScreenState {
 			return false;
 		}
 		var button = buttons.get(index);
-		if (button.selected) {
+		if (button.selected && !layout.usesToggleFilters()) {
 			return false;
 		}
 		if (button.action == CreativeSidebar.Action.FILTER_PAGE) {
 			selection.filterPage = button.target;
 		} else {
-			selection.selectedFilter = button.target;
+			selection.selectedFilter = button.selected ? -1 : button.target;
 		}
 		refreshButtons(layout, selection);
 		return button.action == CreativeSidebar.Action.FILTER;
@@ -83,7 +87,7 @@ public final class CreativeTabScreenState {
 
 	private void refreshButtons(CreativeTabLayout layout, TabSelection selection) {
 		pressedControl = -1;
-		buttons = CreativeSidebar.build(layout.filters(), selection.filterPage, selection.selectedFilter);
+		buttons = CreativeSidebar.build(layout, selection.filterPage, selection.selectedFilter);
 	}
 
 	public interface Access {

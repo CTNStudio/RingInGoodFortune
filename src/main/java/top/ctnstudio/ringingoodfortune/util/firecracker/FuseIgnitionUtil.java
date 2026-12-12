@@ -1,5 +1,10 @@
 package top.ctnstudio.ringingoodfortune.util.firecracker;
 
+import top.ctnstudio.ringingoodfortune.common.item.firecracker.SnapCrackerItem;
+import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
+import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
+import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
@@ -38,19 +43,21 @@ public final class FuseIgnitionUtil {
 			return true;
 		}
 		BlockPos feet = entity.blockPosition();
-		if (isFireHazardBlock(server, feet) || isFireHazardBlock(server, feet.below())) {
+		boolean incense = entity instanceof ThrownFirecracker thrown && thrown.getItem().getItem() instanceof FirecrackerItem
+				|| entity instanceof ItemEntity drop && drop.getItem().getItem() instanceof FirecrackerItem;
+		if (isFireHazardBlock(server, feet, incense) || isFireHazardBlock(server, feet.below(), incense)) {
 			return true;
 		}
 		BlockPos under = BlockPos.containing(entity.getX(), entity.getBoundingBox().minY - 0.05, entity.getZ());
-		return !under.equals(feet) && !under.equals(feet.below()) && isFireHazardBlock(server, under);
+		return !under.equals(feet) && !under.equals(feet.below()) && isFireHazardBlock(server, under, incense);
 	}
 
-	private static boolean isFireHazardBlock(ServerLevel server, BlockPos pos) {
+	private static boolean isFireHazardBlock(ServerLevel server, BlockPos pos, boolean incense) {
 		if (!server.hasChunkAt(pos)) {
 			return false;
 		}
 		BlockState state = server.getBlockState(pos);
-		if (state.getBlock() instanceof BaseFireBlock) {
+		if ((incense && IncenseItem.isSource(state)) || state.getBlock() instanceof BaseFireBlock) {
 			return true;
 		}
 		return state.getBlock() instanceof CampfireBlock
@@ -60,7 +67,16 @@ public final class FuseIgnitionUtil {
 
 	public static @Nullable InteractionHand findIgnitionHand(Player player, InteractionHand itemHand) {
 		InteractionHand ignitionHand = itemHand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-		return isIgniter(player.getItemInHand(ignitionHand)) ? ignitionHand : null;
+		return canIgnite(player.getItemInHand(itemHand), player.getItemInHand(ignitionHand)) ? ignitionHand : null;
+	}
+
+	public static boolean canIgnite(ItemStack target, ItemStack source) {
+		if (target.getItem() instanceof SnapCrackerItem) return false;
+		if (IncenseItem.isLit(source)) {
+			return target.getItem() instanceof FirecrackerItem || target.getItem() instanceof SparklerItem
+					|| target.getItem() instanceof IncenseItem;
+		}
+		return isIgniter(source);
 	}
 
 	public static boolean isIgniter(ItemStack stack) {
@@ -68,7 +84,8 @@ public final class FuseIgnitionUtil {
 				|| stack.is(Items.SOUL_TORCH)
 				|| stack.is(Items.FLINT_AND_STEEL)
 				|| stack.is(Items.FIRE_CHARGE)
-				|| stack.is(RGFItems.LIGHTER.get());
+				|| stack.is(RGFItems.LIGHTER.get())
+				|| IncenseItem.isLit(stack);
 	}
 
 	public static void consumeIgniter(Player player, InteractionHand hand, ItemStack stack) {
@@ -91,7 +108,9 @@ public final class FuseIgnitionUtil {
 			ItemStack stack,
 			int duration) {
 		ItemStack lit = stack.copyWithCount(1);
-		lit.set(RGFDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), duration));
+		FuseState fuse = stack.getItem() instanceof SparklerItem ? SparklerItem.resume(lit, server, player)
+				: FuseState.ignite(server, player.getUUID(), duration);
+		lit.set(RGFDataComponents.FUSE.get(), fuse);
 		if (stack.getCount() > 1 && !canReturnRemainder(player.getInventory(), stack)) {
 			ItemEntity drop = new ItemEntity(server, player.getX(), player.getY(), player.getZ(), lit);
 			drop.setDefaultPickUpDelay();

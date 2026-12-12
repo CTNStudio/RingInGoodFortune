@@ -42,7 +42,6 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
 				RGFItems.FIRECRACKER.get(),
 				RGFItems.WATER_FIRECRACKER.get(),
 				RGFItems.MATCH_CRACKER.get(),
-				RGFItems.SPARKLER.get(),
 				RGFItems.FESTIVAL_FIREWORK.get(),
 				RGFItems.BIG_FIREWORK.get(),
 				RGFItems.TWO_STAGE_FIRECRACKER.get());
@@ -51,7 +50,6 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
 				RGFItems.FIRECRACKER.get(),
 				RGFItems.WATER_FIRECRACKER.get(),
 				RGFItems.MATCH_CRACKER.get(),
-				RGFItems.SPARKLER.get(),
 				RGFItems.FESTIVAL_FIREWORK.get(),
 				RGFItems.BIG_FIREWORK.get(),
 				RGFItems.TWO_STAGE_FIRECRACKER.get());

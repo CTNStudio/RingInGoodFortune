@@ -1,5 +1,16 @@
 package top.ctnstudio.ringingoodfortune.events.client;
 
+import top.ctnstudio.ringingoodfortune.client.decoration.SparklerModel;
+import top.ctnstudio.ringingoodfortune.client.decoration.BasinHeadwear;
+import net.minecraft.client.Minecraft;
+import top.ctnstudio.ringingoodfortune.client.decoration.FixtureRenderer;
+import top.ctnstudio.ringingoodfortune.client.decoration.SparklerHand;
+import top.ctnstudio.ringingoodfortune.client.effect.IgnitionSparks;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import top.ctnstudio.ringingoodfortune.client.decoration.PaperRenderer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.component.DataComponents;
@@ -52,8 +63,18 @@ public class FirecrackerClientEvents {
 	public static void entityTick(EntityTickEvent.Post event) {
 		FirecrackerWorldEvents.itemTicked(event);
 		FirecrackerEffects.tickSparks(event.getEntity());
-		FireworkEffects.tickTwoStageSparks(event.getEntity());
+		IgnitionSparks.tick(event.getEntity());
 		FireworkEffects.tickDistantExhaust(event.getEntity());
+	}
+
+	@SubscribeEvent
+	public static void renderSparklerHand(RenderHandEvent event) {
+		SparklerHand.render(event);
+	}
+
+	@SubscribeEvent
+	public static void editPaper(PlayerInteractEvent.RightClickBlock event) {
+		PaperRenderer.open(event);
 	}
 
 	@SubscribeEvent
@@ -63,6 +84,7 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void renderPreviews(RenderLevelStageEvent event) {
+		PaperRenderer.preview(event);
 		PropPlacementPreview.render(event);
 		FirecrackerTrajectoryPreview.render(event);
 	}
@@ -92,6 +114,12 @@ public class FirecrackerClientEvents {
 	@SubscribeEvent
 	public static void showWaterproofTooltip(ItemTooltipEvent event) {
 		var stack = event.getItemStack();
+		if (IncenseItem.isLit(stack)) {
+			event.getToolTip().add(Component.translatable("tooltip.ring_in_good_fortune.incense_lit").withStyle(ChatFormatting.GOLD));
+		}
+		if (stack.getItem() instanceof PaperItem && !PaperItem.read(stack).isEmpty()) {
+			event.getToolTip().add(Component.translatable("tooltip.ring_in_good_fortune.drawn").withStyle(ChatFormatting.GOLD));
+		}
 		if (FirecrackerWaterproof.isFloating(stack)) {
 			event.getToolTip().add(Component.translatable(FirecrackerWaterproof.FLOATING_TOOLTIP)
 					.withStyle(ChatFormatting.AQUA));
@@ -121,10 +149,19 @@ public class FirecrackerClientEvents {
 	}
 
 	@SubscribeEvent
+	public static void bakeHeldModels(EntityRenderersEvent.AddLayers event) {
+		var resources = Minecraft.getInstance().getResourceManager();
+		BasinHeadwear.reload(resources);
+		SparklerModel.reload(resources);
+	}
+
+	@SubscribeEvent
 	public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
 		event.registerEntityRenderer(RGFEntityTypes.THROWN_FIRECRACKER.get(), ThrownFirecrackerRenderer::new);
+		event.registerEntityRenderer(RGFEntityTypes.BIG_FIRECRACKERS.get(), context -> new ThrownFirecrackerRenderer(context, true));
 		event.registerEntityRenderer(RGFEntityTypes.THROWN_SNAP_CRACKER.get(), ThrownSnapCrackerRenderer::new);
 		event.registerEntityRenderer(RGFEntityTypes.FESTIVAL_FIREWORK.get(), FestivalFireworkRenderer::new);
+		event.registerEntityRenderer(RGFEntityTypes.FIREWORK_ROCKET.get(), context -> new FestivalFireworkRenderer(context, "firework_rocket"));
 		event.registerEntityRenderer(RGFEntityTypes.TWO_STAGE_FIRECRACKER.get(), TwoStageFirecrackerRenderer::new);
 		event.registerEntityRenderer(RGFEntityTypes.FIRECRACKER_STRING.get(),
 				context -> new SimpleFireworkRenderer(context, Kind.FIRECRACKER_STRING));
@@ -136,5 +173,7 @@ public class FirecrackerClientEvents {
 		event.registerBlockEntityRenderer(RGFBlockEntityTypes.FIRECRACKER.get(), FirecrackerBlockGeoRenderer::new);
 		event.registerBlockEntityRenderer(RGFBlockEntityTypes.GEO_PROP.get(), GeoPropBlockRenderer::new);
 		event.registerBlockEntityRenderer(RGFBlockEntityTypes.FUSE_WIRE.get(), FuseWireBlockEntityRenderer::new);
+		event.registerBlockEntityRenderer(RGFBlockEntityTypes.PAPER.get(), context -> new PaperRenderer());
+		event.registerBlockEntityRenderer(RGFBlockEntityTypes.FESTIVAL_FIXTURE.get(), context -> new FixtureRenderer());
 	}
 }

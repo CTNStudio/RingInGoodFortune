@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker;
 
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -86,6 +87,10 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 		return getItem().has(RGFDataComponents.FUSE.get());
 	}
 
+	public boolean isLarge() {
+		return getType() == RGFEntityTypes.BIG_FIRECRACKERS.get();
+	}
+
 	public boolean isMatchCracker() {
 		return FirecrackerItem.isMatchCracker(getItem());
 	}
@@ -95,7 +100,9 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	}
 
 	public void burst(ServerLevel server, Vec3 pos, @Nullable UUID owner) {
-		if (isMatchCracker()) {
+		if (isLarge()) {
+			FirecrackerExplosion.burst(server, pos, this, owner, FirecrackerExplosion.DAMAGE_LARGE_CRACKER);
+		} else if (isMatchCracker()) {
 			FirecrackerExplosion.burstLight(server, pos, this, owner, Style.MATCH);
 		} else if (FirecrackerWaterproof.isFloating(getItem())) {
 			FirecrackerExplosion.burst(server, pos, this, owner, Style.WATER);

@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.data;
 
+import top.ctnstudio.ringingoodfortune.data.client.model.PaperModels;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -27,6 +28,7 @@ public final class ModDataGenerators {
 		var existingFiles = event.getExistingFileHelper();
 
 		generator.addProvider(event.includeClient(), new ModModelProvider(output, existingFiles));
+		generator.addProvider(event.includeClient(), new PaperModels(output));
 		generator.addProvider(event.includeClient(), new EnUsLanguageProvider(output));
 		generator.addProvider(event.includeClient(), new ZhCnLanguageProvider(output));
 

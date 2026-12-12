@@ -78,6 +78,12 @@ public final class PropPlacement {
 				&& contact.normal.y > 0.99 && !basin.trySupportOnTnt(server, tnt)) {
 			return InteractionResult.FAIL;
 		}
+		if (stack.has(RGFDataComponents.FUSE.get())) {
+			if (prop instanceof FestivalFireworkEntity firework) firework.ignite(player.getUUID());
+			if (prop instanceof TwoStageFirecrackerEntity cracker) cracker.ignite(player.getUUID());
+			if (prop instanceof RideableFireworkEntity rideable) rideable.ignite(player.getUUID());
+			if (prop instanceof SimpleFireworkEntity simple) simple.ignite(server, player.getUUID());
+		}
 		if (!server.addFreshEntity(prop) || prop.isRemoved()) {
 			return InteractionResult.FAIL;
 		}
@@ -131,13 +137,13 @@ public final class PropPlacement {
 	}
 
 	private static @Nullable Contact findContact(Player player, ItemStack stack, HitResult hit, float partialTick) {
-		if (!isPlaceable(stack) || player.isSpectator() || !player.mayBuild() || player.isUsingItem()) {
+		if (!canPlace(player, stack) || player.isSpectator() || !player.mayBuild() || player.isUsingItem()) {
 			return null;
 		}
 		Level level = player.level();
 		boolean slime = player.getOffhandItem().is(Items.SLIME_BALL);
 		if (stack.getItem() instanceof FirecrackerItem && !player.isShiftKeyDown() && !slime
-				&& (stack.has(RGFDataComponents.FUSE.get()) || FuseIgnitionUtil.isIgniter(player.getOffhandItem()))) {
+				&& (stack.has(RGFDataComponents.FUSE.get()) || FuseIgnitionUtil.canIgnite(stack, player.getOffhandItem()))) {
 			return null;
 		}
 		Vec3 eye = player.getEyePosition(partialTick);
@@ -407,8 +413,14 @@ public final class PropPlacement {
 		return stack.is(RGFItems.IRON_BASIN.get()) || stack.is(Items.BUCKET);
 	}
 
+	public static boolean canPlace(Player player, ItemStack stack) {
+		return isPlaceable(stack) && (!stack.is(Items.FIREWORK_ROCKET) || player.isShiftKeyDown());
+	}
+
 	public static boolean isPlaceable(ItemStack stack) {
 		return isBasin(stack)
+				|| stack.is(Items.FIREWORK_ROCKET)
+				|| stack.is(RGFItems.BIG_FIRECRACKERS.get())
 				|| stack.getItem() instanceof FirecrackerItem
 				|| stack.is(RGFItems.FIRECRACKER_STRING.get())
 				|| stack.is(RGFItems.EXPLOSIVE_BAMBOO.get())
@@ -424,8 +436,10 @@ public final class PropPlacement {
 			basin.setBucket(stack.is(Items.BUCKET));
 			return basin;
 		}
-		if (stack.getItem() instanceof FirecrackerItem) {
-			ThrownFirecracker cracker = new ThrownFirecracker(RGFEntityTypes.THROWN_FIRECRACKER.get(), level);
+		boolean large = stack.is(RGFItems.BIG_FIRECRACKERS.get());
+		if (large || stack.getItem() instanceof FirecrackerItem) {
+			var type = large ? RGFEntityTypes.BIG_FIRECRACKERS : RGFEntityTypes.THROWN_FIRECRACKER;
+			ThrownFirecracker cracker = new ThrownFirecracker(type.get(), level);
 			cracker.setOwner(player);
 			cracker.setItem(stack.copyWithCount(1));
 			return cracker;
@@ -434,8 +448,10 @@ public final class PropPlacement {
 			return SimpleFireworkEntity.create(level, stack);
 		}
 		FireworkCarrierEntity carrier;
-		if (stack.is(RGFItems.FESTIVAL_FIREWORK.get())) {
-			FestivalFireworkEntity firework = new FestivalFireworkEntity(RGFEntityTypes.FESTIVAL_FIREWORK.get(), level);
+		boolean rocket = stack.is(Items.FIREWORK_ROCKET);
+		if (rocket || stack.is(RGFItems.FESTIVAL_FIREWORK.get())) {
+			var type = rocket ? RGFEntityTypes.FIREWORK_ROCKET : RGFEntityTypes.FESTIVAL_FIREWORK;
+			FestivalFireworkEntity firework = new FestivalFireworkEntity(type.get(), level);
 			firework.setIgnited(false);
 			firework.setFuseTicks(0);
 			carrier = firework;

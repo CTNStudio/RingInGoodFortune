@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -29,8 +31,8 @@ public final class RGFItems {
 	public static final DeferredItem<IronBasinItem> IRON_BASIN = ITEMS.register(
 			"iron_basin", () -> new IronBasinItem(new Item.Properties()));
 	public static final DeferredItem<LighterItem> LIGHTER = ITEMS.register(
-			RGFBlocks.LIGHTER.getId().getPath(),
-			() -> new LighterItem(RGFBlocks.LIGHTER.get(), new Item.Properties()));
+			"lighter",
+			() -> new LighterItem(new Item.Properties()));
 	public static final DeferredItem<BlockItem> FIRECRACKER_STRING = registerFirecrackerPropItem(RGFBlocks.FIRECRACKER_STRING);
 	public static final DeferredItem<BlockItem> EXPLOSIVE_BAMBOO = registerFirecrackerPropItem(RGFBlocks.EXPLOSIVE_BAMBOO);
 	public static final DeferredItem<BlockItem> FUSE = ITEMS.registerSimpleBlockItem(RGFBlocks.FUSE);
@@ -48,6 +50,7 @@ public final class RGFItems {
 	public static final DeferredItem<Item> KITCHEN_GOD_CANDY =
 			ITEMS.register("kitchen_god_candy", () -> new Item(new Item.Properties()));
 
+	public static final DeferredItem<Item> BIG_FIRECRACKERS = ITEMS.registerSimpleItem("big_firecrackers");
 	public static final DeferredItem<Item> RED_PAPER = ITEMS.registerSimpleItem("red_paper");
 	public static final DeferredItem<Item> WRITING_BRUSH = ITEMS.registerSimpleItem("writing_brush");
 	public static final DeferredItem<Item> GUZHENG = ITEMS.registerSimpleItem("guzheng");
@@ -77,12 +80,15 @@ public final class RGFItems {
 
 	public static final DeferredItem<BlockItem> BIG_RED_CRACKER = ITEMS.registerSimpleBlockItem(RGFBlocks.BIG_RED_CRACKER);
 	public static final DeferredItem<BlockItem> RED_LANTERN = ITEMS.registerSimpleBlockItem(RGFBlocks.RED_LANTERN);
+	public static final DeferredItem<BlockItem> INCENSE_BURNER = ITEMS.registerSimpleBlockItem(RGFBlocks.INCENSE_BURNER);
+	public static final DeferredItem<IncenseItem> INCENSE = ITEMS.register(
+			RGFBlocks.INCENSE.getId().getPath(), () -> new IncenseItem(RGFBlocks.INCENSE.get(),
+					new Item.Properties()));
 	public static final DeferredItem<BlockItem> PAPER_CUT = ITEMS.registerSimpleBlockItem(RGFBlocks.PAPER_CUT);
-	public static final DeferredItem<BlockItem> COUPLET_UPPER = ITEMS.registerSimpleBlockItem(RGFBlocks.COUPLET_UPPER);
-	public static final DeferredItem<BlockItem> COUPLET_LOWER = ITEMS.registerSimpleBlockItem(RGFBlocks.COUPLET_LOWER);
-	public static final DeferredItem<BlockItem> COUPLET_BANNER = ITEMS.registerSimpleBlockItem(RGFBlocks.COUPLET_BANNER);
-	public static final DeferredItem<BlockItem> FU = ITEMS.registerSimpleBlockItem(RGFBlocks.FU);
-	public static final DeferredItem<BlockItem> INVERTED_FU = ITEMS.registerSimpleBlockItem(RGFBlocks.INVERTED_FU);
+	public static final DeferredItem<BlockItem> VERTICAL_COUPLET = paperItem(RGFBlocks.VERTICAL_COUPLET);
+	public static final DeferredItem<BlockItem> COUPLET_BANNER = paperItem(RGFBlocks.COUPLET_BANNER);
+	public static final DeferredItem<BlockItem> FU = paperItem(RGFBlocks.FU);
+	public static final DeferredItem<BlockItem> DIAMOND_PAINTING = paperItem(RGFBlocks.DIAMOND_PAINTING);
 	public static final DeferredItem<BlockItem> QIN_QIONG_PRINT = ITEMS.registerSimpleBlockItem(RGFBlocks.QIN_QIONG_PRINT);
 	public static final DeferredItem<BlockItem> YUCHI_GONG_PRINT = ITEMS.registerSimpleBlockItem(RGFBlocks.YUCHI_GONG_PRINT);
 	public static final DeferredItem<BlockItem> ZHONG_KUI_PRINT = ITEMS.registerSimpleBlockItem(RGFBlocks.ZHONG_KUI_PRINT);
@@ -94,6 +100,10 @@ public final class RGFItems {
 	public static final DeferredItem<BlockItem> CAISHEN_STATUE = ITEMS.registerSimpleBlockItem(RGFBlocks.CAISHEN_STATUE);
 	public static final DeferredItem<BlockItem> GUZHENG_STAND = ITEMS.registerSimpleBlockItem(RGFBlocks.GUZHENG_STAND);
 	public static final DeferredItem<BlockItem> FESTIVAL_LANTERN = ITEMS.registerSimpleBlockItem(RGFBlocks.FESTIVAL_LANTERN);
+
+	private static DeferredItem<BlockItem> paperItem(DeferredBlock<? extends Block> block) {
+		return ITEMS.register(block.getId().getPath(), () -> new PaperItem(block.get(), new Item.Properties()));
+	}
 
 	private static DeferredItem<FirecrackerItem> registerFirecrackerBlockItem(DeferredBlock<FirecrackerBlock> block) {
 		return ITEMS.register(block.getId().getPath(), () -> new FirecrackerItem(block.get(), new Item.Properties()));

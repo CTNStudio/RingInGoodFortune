@@ -194,10 +194,12 @@ public final class EntityContactBoxes {
 
 	private static AABB bodyBounds(PhysicsPropEntity prop) {
 		return switch (prop) {
-			case ThrownFirecracker thrown -> thrown.isMatchCracker()
+			case ThrownFirecracker thrown -> thrown.isLarge() ? RGFEntityTypes.BIG_FIRECRACKER_BOUNDS
+					: thrown.isMatchCracker()
 					? RGFEntityTypes.MATCH_CRACKER_BOUNDS : RGFEntityTypes.FIRECRACKER_BOUNDS;
 			case SimpleFireworkEntity firework -> firework.localContactBounds();
-			case FestivalFireworkEntity ignored -> RGFEntityTypes.FESTIVAL_FIREWORK_BOUNDS;
+			case FestivalFireworkEntity carrier -> carrier.isRocket()
+					? RGFEntityTypes.FIREWORK_ROCKET_BOUNDS : RGFEntityTypes.FESTIVAL_FIREWORK_BOUNDS;
 			case TwoStageFirecrackerEntity ignored -> RGFEntityTypes.TWO_STAGE_FIRECRACKER_BOUNDS;
 			case RideableFireworkEntity ignored -> RGFEntityTypes.RIDEABLE_FIREWORK_BOUNDS;
 			case PhysicsItemEntity ignored -> RGFEntityTypes.PHYSICS_ITEM_BOUNDS;

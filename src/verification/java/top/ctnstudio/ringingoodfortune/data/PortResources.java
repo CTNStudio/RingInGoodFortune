@@ -32,6 +32,9 @@ public final class PortResources {
 	}
 
 	private static void writeForge(Path output, String path, JsonObject data) throws IOException {
+		if (data.has("loader") && data.get("loader").getAsString().equals("neoforge:separate_transforms")) {
+			data.addProperty("loader", "forge:separate_transforms");
+		}
 		if (path.contains("/advancement/")) {
 			convertPredicates(data.getAsJsonObject("criteria"));
 			if (data.has("display")) {
@@ -124,6 +127,9 @@ public final class PortResources {
 	}
 
 	private static void writeNeoForge(Path output, String path, JsonObject data) throws IOException {
+		if (data.has("loader") && data.get("loader").getAsString().equals("neoforge:separate_transforms")) {
+			data = data.getAsJsonObject("base");
+		}
 		if (path.contains("/recipe/")) {
 			if (data.has("ingredients")) data.add("ingredients", ingredient(data.get("ingredients")));
 			if (data.has("key")) {
@@ -137,14 +143,14 @@ public final class PortResources {
 			}
 		} else if (path.contains("/models/item/") && !path.endsWith("/sparkler_lit.json")) {
 			String item = path.substring(path.lastIndexOf('/') + 1, path.length() - 5);
-			JsonObject model = itemModel(item);
+			JsonObject model = displayModel(item);
 			if (item.equals("sparkler")) {
 				data.remove("overrides");
 				JsonObject condition = new JsonObject();
 				condition.addProperty("type", "minecraft:condition");
 				condition.addProperty("property", "minecraft:has_component");
 				condition.addProperty("component", MOD_ID + ":fuse");
-				condition.add("on_true", itemModel("sparkler_lit"));
+				condition.add("on_true", displayModel("sparkler_lit"));
 				condition.add("on_false", model);
 				model = condition;
 			}
@@ -166,6 +172,24 @@ public final class PortResources {
 		if (entry.has("item")) return entry.get("item");
 		if (entry.has("tag")) return new JsonPrimitive("#" + entry.get("tag").getAsString());
 		throw new IllegalArgumentException(entry.toString());
+	}
+
+	private static JsonObject displayModel(String item) {
+		JsonObject fallback = itemModel(item);
+		if (!item.equals("sparkler") && !item.equals("sparkler_lit") && !item.equals("incense") && !item.equals("big_firecrackers")) return fallback;
+		JsonObject icon = itemModel(item);
+		icon.addProperty("model", MOD_ID + ":festival/gui/" + item);
+		JsonObject gui = new JsonObject();
+		gui.addProperty("when", "gui");
+		gui.add("model", icon);
+		JsonArray cases = new JsonArray();
+		cases.add(gui);
+		JsonObject select = new JsonObject();
+		select.addProperty("type", "minecraft:select");
+		select.addProperty("property", "minecraft:display_context");
+		select.add("cases", cases);
+		select.add("fallback", fallback);
+		return select;
 	}
 
 	private static JsonObject itemModel(String item) {

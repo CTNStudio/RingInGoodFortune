@@ -1,5 +1,10 @@
 package top.ctnstudio.ringingoodfortune.events;
 
+import net.minecraft.world.level.block.TrapDoorBlock;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
+import net.minecraft.world.level.block.DoorBlock;
+import net.neoforged.neoforge.common.util.TriState;
+import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -164,6 +169,18 @@ public class FirecrackerWorldEvents {
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+		if (event.getItemStack().getItem() instanceof PaperItem) {
+			Block support = event.getLevel().getBlockState(event.getPos()).getBlock();
+			if (support instanceof DoorBlock || support instanceof TrapDoorBlock) {
+				event.setUseBlock(TriState.FALSE);
+				return;
+			}
+		}
+		if (IncenseItem.interact(event.getLevel(), event.getPos(), event.getEntity(), event.getHand())) {
+			event.setCanceled(true);
+			event.setCancellationResult(InteractionResult.SUCCESS);
+			return;
+		}
 		Player player = event.getEntity();
 		if (event.getItemStack().getItem() instanceof FirecrackerPropItem && !player.isShiftKeyDown()
 				&& !player.getOffhandItem().is(Items.SLIME_BALL)) {

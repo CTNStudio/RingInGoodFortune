@@ -1,5 +1,9 @@
 package top.ctnstudio.ringingoodfortune.client.effect.firecracker;
 
+import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
+import net.minecraft.client.Minecraft;
+import top.ctnstudio.ringingoodfortune.client.effect.IgnitionSparks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -14,23 +18,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4x3f;
-import org.joml.Quaternionf;
 import org.mesdag.particlestorm.particle.MolangParticleEngine;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
-import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
-import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import top.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
 import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
-import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
 import top.ctnstudio.ringingoodfortune.util.client.particle.HandParticlePositionUtil;
-import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 
 public class FirecrackerEffects {
-	private static final Vec3 UPRIGHT_FUSE_TIP = new Vec3(0.0, RGFEntityTypes.FIRECRACKER_BOUNDS.maxY, 0.0);
-	private static final Vec3 MATCH_FUSE_TIP = new Vec3(0.0, 2.0 / 16.0, -7.5 / 16.0);
 
 	public static void burst(Level level, Vec3 pos) {
 		burst(level, pos, Style.STANDARD);
@@ -149,66 +145,23 @@ public class FirecrackerEffects {
 			return;
 		}
 
-		if (entity.tickCount % 3 == 0) {
-			tickFirecrackerSparks(level, entity);
-		}
-		if (entity.tickCount % 2 == 0) {
-			tickSparklerStars(level, entity);
-		}
-	}
-
-	private static void tickFirecrackerSparks(Level level, Entity entity) {
-		if (entity instanceof ThrownFirecracker thrown && lit(thrown.getItem())) {
-			boolean match = thrown.isMatchCracker();
-			Vec3 tip = EntityContactBoxes.localToWorldPosition(thrown, match ? MATCH_FUSE_TIP : UPRIGHT_FUSE_TIP, 1.0F);
-			ParticleEmitter emitter = new ParticleEmitter(level, tip, ModParticleEffects.FIRECRACKER_SPARK);
-			emitter.getVars().setValue("variable.rgf_fuse_size_bonus", instance -> 0.045F);
-			Quaternionf orientation = EntityContactBoxes.rotation(thrown, 1.0F);
-			if (match) {
-				orientation.rotateX((float) (-Math.PI / 2.0));
+		if (entity instanceof ItemEntity drop && entity.tickCount % 2 == 0) {
+			if (lit(drop.getItem()) || SparklerItem.isLit(drop.getItem())) {
+				IgnitionSparks.emit(level, drop.position().add(0, 0.20, 0));
 			}
-			emitter.setLocalSpace(new Matrix4x3f().rotation(orientation), false);
-			MolangParticleEngine.INSTANCE.addEmitter(emitter);
-		} else if (entity instanceof ItemEntity drop && lit(drop.getItem())) {
-			spark(level, drop.position().add(0, 0.20, 0));
-		} else if (entity instanceof Player player && !player.isSpectator()) {
+		} else if (entity instanceof Player player && !player.isSpectator() && entity.tickCount % 2 == 0
+				&& player == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
 			if (lit(player.getMainHandItem())) {
-				spark(level, HandParticlePositionUtil.position(player, InteractionHand.MAIN_HAND, 0.65, -0.35, 0.26));
+				IgnitionSparks.emit(level, HandParticlePositionUtil.position(player, InteractionHand.MAIN_HAND, 0.65, -0.35, 0.26));
 			}
 			if (lit(player.getOffhandItem())) {
-				spark(level, HandParticlePositionUtil.position(player, InteractionHand.OFF_HAND, 0.65, -0.35, 0.26));
-			}
-		}
-	}
-
-	private static void tickSparklerStars(Level level, Entity entity) {
-		if (entity instanceof ItemEntity drop && SparklerItem.isLit(drop.getItem())) {
-			sparklerStar(level, drop.position().add(0, 0.22, 0));
-		} else if (entity instanceof Player player && !player.isSpectator()) {
-			if (SparklerItem.isLit(player.getMainHandItem())) {
-				sparklerStar(level, HandParticlePositionUtil.position(player, InteractionHand.MAIN_HAND, 0.82, -0.25, 0.28));
-			}
-			if (SparklerItem.isLit(player.getOffhandItem())) {
-				sparklerStar(level, HandParticlePositionUtil.position(player, InteractionHand.OFF_HAND, 0.82, -0.25, 0.28));
+				IgnitionSparks.emit(level, HandParticlePositionUtil.position(player, InteractionHand.OFF_HAND, 0.65, -0.35, 0.26));
 			}
 		}
 	}
 
 	private static boolean lit(ItemStack stack) {
-		return stack.getItem() instanceof FirecrackerItem && stack.has(RGFDataComponents.FUSE.get());
-	}
-
-	public static void spark(Level level, Vec3 position) {
-		if (!level.isClientSide()) {
-			return;
-		}
-		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, position, ModParticleEffects.FIRECRACKER_SPARK));
-	}
-
-	public static void sparklerStar(Level level, Vec3 position) {
-		if (!level.isClientSide()) {
-			return;
-		}
-		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, position, ModParticleEffects.SPARKLER_STAR));
+		return (stack.getItem() instanceof FirecrackerItem || stack.is(RGFItems.BIG_FIRECRACKERS.get()))
+				&& stack.has(RGFDataComponents.FUSE.get());
 	}
 }

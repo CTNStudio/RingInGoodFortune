@@ -1,0 +1,174 @@
+package top.ctnstudio.ringingoodfortune.common.decoration;
+
+import net.minecraft.world.level.block.TrapDoorBlock;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
+
+public class PaperBlock extends Block implements EntityBlock {
+	public static final IntegerProperty TURN = IntegerProperty.create("turn", 0, 3);
+	public static final IntegerProperty PART = IntegerProperty.create("part", 0, 2);
+	public static final BooleanProperty SPECIAL = BooleanProperty.create("special");
+	private static final MapCodec<PaperBlock> CODEC = simpleCodec(PaperBlock::new);
+
+	public PaperBlock(Properties properties) {
+		super(properties);
+		registerDefaultState(stateDefinition.any().setValue(SPECIAL, false));
+	}
+
+	@Override
+	protected MapCodec<? extends PaperBlock> codec() {
+		return CODEC;
+	}
+
+	public static final class Strip extends PaperBlock {
+		private static final MapCodec<Strip> CODEC = simpleCodec(Strip::new);
+
+		public Strip(Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		protected MapCodec<Strip> codec() {
+			return CODEC;
+		}
+
+		@Override
+		protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+			builder.add(BlockStateProperties.HORIZONTAL_FACING, PART, SPECIAL);
+		}
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+		builder.add(BlockStateProperties.FACING, TURN, SPECIAL);
+	}
+
+	private Property<Direction> facing() {
+		return this instanceof Strip ? BlockStateProperties.HORIZONTAL_FACING : BlockStateProperties.FACING;
+	}
+
+	public static Direction face(BlockState state) {
+		return state.getValue(((PaperBlock) state.getBlock()).facing());
+	}
+
+	public static Direction along(BlockState state) {
+		return state.is(RGFBlocks.COUPLET_BANNER.get()) ? face(state).getCounterClockWise() : Direction.DOWN;
+	}
+
+	public static boolean matches(BlockState state, BlockState other) {
+		return state.hasProperty(PART) && other.is(state.getBlock()) && face(state) == face(other);
+	}
+
+	public static int part(boolean before, boolean after) {
+		return before == after ? 1 : before ? 2 : 0;
+	}
+
+	public static BlockState refresh(BlockState state, LevelReader level, BlockPos pos) {
+		Direction face = face(state);
+		BlockPos back = pos.relative(face.getOpposite());
+		BlockState support = level.getBlockState(back);
+		boolean special = (support.getBlock() instanceof DoorBlock || support.getBlock() instanceof TrapDoorBlock)
+				&& !support.isFaceSturdy(level, back, face);
+		state = state.setValue(SPECIAL, special);
+		if (state.hasProperty(PART)) {
+			Direction step = along(state);
+			boolean before = matches(state, level.getBlockState(pos.relative(step.getOpposite())));
+			boolean after = matches(state, level.getBlockState(pos.relative(step)));
+			state = state.setValue(PART, part(before, after));
+		}
+		return state;
+	}
+
+	@Override
+	public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+		Direction face = context.getClickedFace();
+		if (this instanceof Strip && face.getAxis().isVertical()) return null;
+		BlockState state = defaultBlockState().setValue(facing(), face);
+		if (!(this instanceof Strip)) state = state.setValue(TURN, 0);
+		return refresh(state, context.getLevel(), context.getClickedPos());
+	}
+
+	@Override
+	public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+		Direction face = face(state);
+		BlockPos back = pos.relative(face.getOpposite());
+		BlockState support = level.getBlockState(back);
+		return support.isFaceSturdy(level, back, face) || support.getBlock() instanceof TrapDoorBlock
+				|| support.getBlock() instanceof DoorBlock && face.getAxis().isHorizontal();
+	}
+
+	@Override
+	public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level,
+	                              BlockPos pos, BlockPos neighborPos) {
+		if (direction == face(state).getOpposite()) {
+			if (!canSurvive(state, level, pos)) return Blocks.AIR.defaultBlockState();
+			if (level.getBlockEntity(pos) instanceof PaperEntity paper) paper.invalidateSurface();
+		} else if (!state.hasProperty(PART) || direction.getAxis() != along(state).getAxis()) {
+			return state;
+		}
+		return refresh(state, level, pos);
+	}
+
+	@Override
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return switch (face(state)) {
+			case NORTH -> box(0, 0, 14, 16, 16, 16);
+			case SOUTH -> box(0, 0, 0, 16, 16, 2);
+			case WEST -> box(14, 0, 0, 16, 16, 16);
+			case EAST -> box(0, 0, 0, 2, 16, 16);
+			case UP -> box(0, 0, 0, 16, 2, 16);
+			case DOWN -> box(0, 14, 0, 16, 16, 16);
+		};
+	}
+
+	@Override
+	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+		return new PaperEntity(pos, state);
+	}
+
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		if (!state.hasProperty(TURN) || !player.getMainHandItem().isEmpty() || !player.mayBuild()) return InteractionResult.PASS;
+		if (!level.isClientSide()) level.setBlockAndUpdate(pos, state.setValue(TURN, (state.getValue(TURN) + 1) % 4));
+		return InteractionResult.SUCCESS;
+	}
+
+	@Override
+	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+		if (player.isCreative() && !player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof PaperEntity paper) {
+			PaperRun.collect(level, pos, state, paper, player);
+		}
+		return super.playerWillDestroy(level, pos, state, player);
+	}
+
+	@Override
+	public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack tool) {
+		if (blockEntity instanceof PaperEntity paper && PaperRun.collect(level, pos, state, paper, player)) return;
+		super.playerDestroy(level, player, pos, state, blockEntity, tool);
+	}
+}

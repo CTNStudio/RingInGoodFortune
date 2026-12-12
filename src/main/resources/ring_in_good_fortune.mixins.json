@@ -16,6 +16,10 @@
 		"item.BucketEquipmentMixin"
 	],
 	"client": [
+		"client.PaperPickMixin",
+		"client.BasinHeadLayerMixin",
+		"client.HeldArmMixin",
+		"client.HeldItemLayerMixin",
 		"client.EntityRenderDispatcherMixin",
 		"client.FuseWireSectionCompilerMixin",
 		"client.SodiumFuseWireMeshingMixin",

@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.client.render.item;
 
+import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderType;
@@ -13,11 +14,13 @@ public class FirecrackerFuseBar {
 	public static void draw(GuiGraphics graphics, ItemStack stack, int x, int y) {
 		var level = Minecraft.getInstance().level;
 		var fuse = stack.get(RGFDataComponents.FUSE.get());
-		if (level == null || fuse == null) {
+		if (level == null || (fuse == null && !stack.has(RGFDataComponents.SPARKLER_REMAINING.get()))) {
 			return;
 		}
 
-		float fraction = Mth.clamp(fuse.remaining(level.getGameTime()) / (float) fuse.duration(), 0, 1);
+		float fraction = stack.getItem() instanceof SparklerItem
+				? SparklerItem.remaining(stack, level.getGameTime()) / (float) SparklerItem.BURN_DURATION
+				: Mth.clamp(fuse.remaining(level.getGameTime()) / (float) fuse.duration(), 0, 1);
 		int width = Math.round(BAR_WIDTH * fraction);
 		graphics.fill(RenderType.guiOverlay(), x, y, x + BAR_WIDTH, y + 2, 201, 0xFF000000);
 		if (width > 0) {

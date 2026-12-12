@@ -14,8 +14,9 @@ public final class CreativeTabScreenRenderer {
 		}
 		var font = Minecraft.getInstance().font;
 		int hovered = controlAt(screen, state, mouseX, mouseY);
-		int left = CreativeSidebar.left(screen.getGuiLeft());
-		int right = left + CreativeSidebar.WIDTH;
+		int width = state.sidebarWidth();
+		int left = CreativeSidebar.left(screen.getGuiLeft(), width);
+		int right = left + width;
 		for (int row = 0; row < buttons.size(); row++) {
 			var button = buttons.get(row);
 			int top = CreativeSidebar.top(screen.getGuiTop(), buttons.size(), row);
@@ -23,7 +24,7 @@ public final class CreativeTabScreenRenderer {
 			graphics.fill(left, top, right, bottom,
 					button.selected ? 0xFF83505B : hovered == row ? 0xFF684654 : 0xFF49313C);
 			graphics.fill(left, bottom - 2, right, bottom, button.selected ? 0xFFFFD998 : 0xFFB78246);
-			int labelLeft = left + (CreativeSidebar.WIDTH - font.width(button.label)) / 2;
+			int labelLeft = left + (width - font.width(button.label)) / 2;
 			graphics.drawString(font, button.label, labelLeft, top + 4, 0xFFFFF4E1, true);
 		}
 		if (hovered >= 0) {
@@ -33,6 +34,7 @@ public final class CreativeTabScreenRenderer {
 
 	public static int controlAt(CreativeModeInventoryScreen screen, CreativeTabScreenState state,
 	                            double mouseX, double mouseY) {
-		return CreativeSidebar.hitTest(screen.getGuiLeft(), screen.getGuiTop(), state.buttons().size(), mouseX, mouseY);
+		return CreativeSidebar.hitTest(screen.getGuiLeft(), screen.getGuiTop(), state.buttons().size(),
+				state.sidebarWidth(), mouseX, mouseY);
 	}
 }
