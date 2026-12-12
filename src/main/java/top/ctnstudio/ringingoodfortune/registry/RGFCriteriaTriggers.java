@@ -1,0 +1,30 @@
+package top.ctnstudio.ringingoodfortune.registry;
+
+import net.minecraft.advancements.CriterionTrigger;
+import net.minecraft.core.registries.Registries;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import top.ctnstudio.ringingoodfortune.common.advancement.SimpleEventTrigger;
+
+public final class RGFCriteriaTriggers {
+	public static final DeferredRegister<CriterionTrigger<?>> TRIGGERS =
+			DeferredRegister.create(Registries.TRIGGER_TYPE, RingInGoodFortune.MOD_ID);
+
+	public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> SNAP_POP =
+			TRIGGERS.register("snap_pop", SimpleEventTrigger::new);
+	public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> SPARKLER_NIGHT =
+			TRIGGERS.register("sparkler_night", SimpleEventTrigger::new);
+	public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> BOW_SHOT =
+			TRIGGERS.register("bow_shot", SimpleEventTrigger::new);
+	public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> BLAST_FISHING =
+			TRIGGERS.register("blast_fishing", SimpleEventTrigger::new);
+	public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> CHEST_PRANK =
+			TRIGGERS.register("chest_prank", SimpleEventTrigger::new);
+	public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> SKY_RIDER =
+			TRIGGERS.register("sky_rider", SimpleEventTrigger::new);
+	public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> BASIN_HEAD =
+			TRIGGERS.register("basin_head", SimpleEventTrigger::new);
+	public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> KITCHEN_GOD_OFFERING =
+			TRIGGERS.register("kitchen_god_offering", SimpleEventTrigger::new);
+}

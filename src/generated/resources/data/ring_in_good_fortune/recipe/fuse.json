@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:string",
+    "minecraft:gunpowder",
+    "minecraft:paper"
+  ],
+  "result": {
+    "count": 8,
+    "id": "ring_in_good_fortune:fuse"
+  }
+}

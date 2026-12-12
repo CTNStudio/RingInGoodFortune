@@ -1,0 +1,112 @@
+package top.ctnstudio.ringingoodfortune.common.blockentity.geo;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.component.Fireworks;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import com.geckolib.animatable.GeoBlockEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.util.GeckoLibUtil;
+import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlockEntityTypes;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+public class GeoPropBlockEntity extends BlockEntity implements GeoBlockEntity {
+	private static final String FIREWORKS_TAG = "Fireworks";
+	private static final Map<Block, Identifier> MODEL_CACHE = new ConcurrentHashMap<>();
+	private static final Map<Block, Identifier> TEXTURE_CACHE = new ConcurrentHashMap<>();
+
+	private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
+	@Nullable
+	private Fireworks fireworks;
+
+	public GeoPropBlockEntity(BlockPos pos, BlockState state) {
+		this(RGFBlockEntityTypes.GEO_PROP.get(), pos, state);
+	}
+
+	protected GeoPropBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+		super(type, pos, state);
+	}
+
+	private static Identifier resolveModelResource(Block block) {
+		return ModGeoResources.model(BuiltInRegistries.BLOCK.getKey(block));
+	}
+
+	private static Identifier resolveTextureResource(Block block) {
+		return ModGeoResources.texture(BuiltInRegistries.BLOCK.getKey(block));
+	}
+
+	@Nullable
+	public Fireworks getFireworks() {
+		return fireworks;
+	}
+
+	public void setFireworks(@Nullable Fireworks fireworks) {
+		this.fireworks = fireworks;
+		setChanged();
+	}
+
+	public String getModelPath() {
+		Identifier key = BuiltInRegistries.BLOCK.getKey(getBlockState().getBlock());
+		return key.getPath();
+	}
+
+	public Identifier getModelResource() {
+		return MODEL_CACHE.computeIfAbsent(getBlockState().getBlock(), GeoPropBlockEntity::resolveModelResource);
+	}
+
+	public Identifier getTextureResource() {
+		return TEXTURE_CACHE.computeIfAbsent(getBlockState().getBlock(), GeoPropBlockEntity::resolveTextureResource);
+	}
+
+	@Override
+	protected void collectImplicitComponents(DataComponentMap.@NotNull Builder components) {
+		super.collectImplicitComponents(components);
+		if (fireworks != null) {
+			components.set(DataComponents.FIREWORKS, fireworks);
+		}
+	}
+
+	@Override
+	protected void applyImplicitComponents(@NotNull DataComponentGetter components) {
+		super.applyImplicitComponents(components);
+		fireworks = components.get(DataComponents.FIREWORKS);
+	}
+
+	@Override
+	protected void saveAdditional(@NotNull ValueOutput output) {
+		super.saveAdditional(output);
+		if (fireworks != null) {
+			output.store(FIREWORKS_TAG, Fireworks.CODEC, fireworks);
+		}
+	}
+
+	@Override
+	protected void loadAdditional(@NotNull ValueInput input) {
+		super.loadAdditional(input);
+		fireworks = input.read(FIREWORKS_TAG, Fireworks.CODEC).orElse(null);
+	}
+
+	@Override
+	public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+	}
+
+	@Override
+	public AnimatableInstanceCache getAnimatableInstanceCache() {
+		return animatableCache;
+	}
+}

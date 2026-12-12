@@ -1,0 +1,131 @@
+package top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.level.ServerLevel;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+public final class FuseState {
+	public static final int STANDARD_DURATION = 100;
+	public static final int MATCH_CRACKER_DURATION = 20;
+	public static final int DEFAULT_BLAST_DURATION = 1;
+	public static final Codec<FuseState> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+			UUIDUtil.CODEC.fieldOf("id").forGetter(FuseState::id),
+			Codec.intRange(1, Integer.MAX_VALUE).fieldOf("duration").forGetter(FuseState::duration),
+			Codec.LONG.fieldOf("deadline").forGetter(FuseState::deadline),
+			UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(state -> Optional.ofNullable(state.owner())),
+			Codec.BOOL.optionalFieldOf("environment_exposed", false).forGetter(FuseState::wasEnvironmentExposed)
+	).apply(instance, (id, duration, deadline, owner, exposed) -> new FuseState(id, duration, deadline, owner.orElse(null), exposed)));
+	public static final StreamCodec<ByteBuf, FuseState> STREAM_CODEC = StreamCodec.composite(
+			UUIDUtil.STREAM_CODEC, FuseState::id,
+			ByteBufCodecs.VAR_INT, FuseState::duration,
+			ByteBufCodecs.VAR_LONG, FuseState::deadline,
+			ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), state -> Optional.ofNullable(state.owner()),
+			ByteBufCodecs.BOOL, FuseState::wasEnvironmentExposed,
+			(id, duration, deadline, owner, exposed) -> new FuseState(id, duration, deadline, owner.orElse(null), exposed));
+
+	private final UUID id;
+	private final int duration;
+	private final long deadline;
+	@Nullable
+	private final UUID owner;
+	private final boolean environmentExposed;
+
+	public FuseState(UUID id, int duration, long deadline, @Nullable UUID owner) {
+		this(id, duration, deadline, owner, false);
+	}
+
+	private FuseState(UUID id, int duration, long deadline, @Nullable UUID owner, boolean environmentExposed) {
+		this.id = id;
+		this.duration = duration;
+		this.deadline = deadline;
+		this.owner = owner;
+		this.environmentExposed = environmentExposed;
+	}
+
+	public static long now(ServerLevel level) {
+		return level.getServer().overworld().getGameTime();
+	}
+
+	public static FuseState ignite(ServerLevel level, @Nullable UUID owner) {
+		return ignite(level, owner, STANDARD_DURATION);
+	}
+
+	public static FuseState ignite(ServerLevel level, @Nullable UUID owner, int duration) {
+		return igniteAt(now(level), owner, duration);
+	}
+
+	public static FuseState igniteAt(long gameTime, @Nullable UUID owner, int duration) {
+		return new FuseState(UUID.randomUUID(), duration, gameTime + duration, owner);
+	}
+
+	public UUID id() {
+		return id;
+	}
+
+	public int duration() {
+		return duration;
+	}
+
+	public long deadline() {
+		return deadline;
+	}
+
+	@Nullable
+	public UUID owner() {
+		return owner;
+	}
+
+	public boolean isDue(long now) {
+		return now >= deadline;
+	}
+
+	public int remaining(long now) {
+		return isDue(now) ? 0 : (int) Math.min(duration, deadline - now);
+	}
+
+	public FuseState withRemaining(long now, int remaining) {
+		return new FuseState(id, duration, now + Math.clamp(remaining, 0, duration), owner, environmentExposed);
+	}
+
+	public boolean wasEnvironmentExposed() {
+		return environmentExposed;
+	}
+
+	public FuseState withEnvironmentExposed(boolean exposed) {
+		return new FuseState(id, duration, deadline, owner, exposed);
+	}
+
+	@Override
+	public boolean equals(Object other) {
+		if (this == other) {
+			return true;
+		}
+		if (!(other instanceof FuseState that)) {
+			return false;
+		}
+		return duration == that.duration
+				&& deadline == that.deadline
+				&& environmentExposed == that.environmentExposed
+				&& Objects.equals(id, that.id)
+				&& Objects.equals(owner, that.owner);
+	}
+
+	@Override
+	public int hashCode() {
+		return Objects.hash(id, duration, deadline, owner, environmentExposed);
+	}
+
+	@Override
+	public String toString() {
+		return "FuseState[id=%s, duration=%d, deadline=%d, owner=%s]".formatted(id, duration, deadline, owner);
+	}
+}

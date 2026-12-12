@@ -1,0 +1,19 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "entries": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "ring_in_good_fortune:item/sparkler_lit"
+        },
+        "threshold": 1.0
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "ring_in_good_fortune:item/sparkler"
+    },
+    "property": "ring_in_good_fortune:sparkler_lit"
+  }
+}

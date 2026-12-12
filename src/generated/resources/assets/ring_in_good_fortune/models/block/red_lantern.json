@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_lantern",
+  "textures": {
+    "lantern": "ring_in_good_fortune:block/red_lantern"
+  }
+}

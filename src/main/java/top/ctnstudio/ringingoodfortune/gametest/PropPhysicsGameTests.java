@@ -1,0 +1,405 @@
+package top.ctnstudio.ringingoodfortune.gametest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+public final class PropPhysicsGameTests {
+	private static final Identifier EMPTY_TEMPLATE = Identifier.withDefaultNamespace("bastion/mobs/empty");
+	private static final double BAMBOO_HEIGHT = RGFEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS.getYsize();
+	private static final double BAMBOO_RADIUS = RGFEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS.getXsize() * 0.5;
+	private static final int LONG_CHAIN_SIZE = 8;
+	private static final double ROPE_LENGTH = 0.06;
+	private static final double JOINT_LENGTH_TOLERANCE = 0.02;
+	private static final double CHAIN_REACH_TOLERANCE = 0.04;
+	private static final int CHUNK_PREPARATION_TICKS = 600;
+	private static final int TEST_TIMEOUT_TICKS = 800;
+	public static final DeferredRegister<TicketType> TICKET_TYPES =
+			DeferredRegister.create(BuiltInRegistries.TICKET_TYPE, "ring_in_good_fortune");
+
+	public static final DeferredHolder<TicketType, TicketType> FIXTURE_TICKET =
+			TICKET_TYPES.register("prop_gametest",
+					() -> new TicketType(TEST_TIMEOUT_TICKS, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION));
+
+	public static final DeferredRegister<Consumer<GameTestHelper>> TEST_FUNCTIONS =
+			DeferredRegister.create(BuiltInRegistries.TEST_FUNCTION, "ring_in_good_fortune");
+
+	public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PROP_COLUMN_SETTLES =
+			TEST_FUNCTIONS.register("prop_column_settles", () -> PropPhysicsGameTests::propColumnSettlesAndFallsWhenUndermined);
+	public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PROP_LONG_CHAIN_SAGS =
+			TEST_FUNCTIONS.register("prop_long_chain_sags", () -> PropPhysicsGameTests::propLongChainSagsFromOneAnchor);
+	public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PROP_TAIL_HIT =
+			TEST_FUNCTIONS.register("prop_tail_hit", () -> PropPhysicsGameTests::propTailHitTravelsUpChainAndAttenuates);
+	public static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> PROP_BLAST_TEARS =
+			TEST_FUNCTIONS.register("prop_blast_tears", () -> PropPhysicsGameTests::propBlastTearsTailFromChain);
+
+	@SubscribeEvent
+	public static void registerTests(RegisterGameTestsEvent event) {
+		Holder<TestEnvironmentDefinition<?>> environment =
+				event.registerEnvironment(Identifier.fromNamespaceAndPath("ring_in_good_fortune", "prop_physics"));
+		registerTest(event, PROP_COLUMN_SETTLES, environment);
+		registerTest(event, PROP_LONG_CHAIN_SAGS, environment);
+		registerTest(event, PROP_TAIL_HIT, environment);
+		registerTest(event, PROP_BLAST_TEARS, environment);
+	}
+
+	private static void registerTest(
+			RegisterGameTestsEvent event,
+			DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> test,
+			Holder<TestEnvironmentDefinition<?>> environment) {
+		TestData<Holder<TestEnvironmentDefinition<?>>> data =
+				new TestData<>(environment, EMPTY_TEMPLATE, TEST_TIMEOUT_TICKS, 0, true);
+		event.registerTest(test.getId(), new FunctionGameTestInstance(test.getKey(), data));
+	}
+
+	public static void propColumnSettlesAndFallsWhenUndermined(GameTestHelper helper) {
+		BlockPos support = new BlockPos(0, 5, 0);
+		inTickingArea(helper, support, 1, 1, () -> testColumn(helper, support));
+	}
+
+	private static void testColumn(GameTestHelper helper, BlockPos support) {
+		prepareAnchor(helper, support);
+		List<SimpleFireworkEntity> column = new ArrayList<>();
+		for (int index = 0; index < 3; index++) {
+			column.add(spawnBamboo(helper, new Vec3(0.5, 6.1 + index * (BAMBOO_HEIGHT + 0.10), 0.5)));
+		}
+
+		List<Vec3> settled = new ArrayList<>();
+		helper.startSequence()
+				.thenExecuteAfter(45, () -> settled.addAll(positions(column)))
+				.thenExecuteAfter(20, () -> {
+					assertTicking(helper, support, column, 60);
+					for (int index = 0; index < column.size(); index++) {
+						SimpleFireworkEntity body = column.get(index);
+						check(helper, support, column, body.isPhysicsSleeping(),
+								"Settled column body " + index + " did not go to sleep");
+						double expectedY = helper.absolutePos(support).getY() + 1 + index * BAMBOO_HEIGHT;
+						check(helper, support, column, body.isAlive() && Math.abs(body.getY() - expectedY) < 0.10,
+								"Column body " + index + " did not settle at its expected height: " + body.position());
+						check(helper, support, column, body.position().distanceTo(settled.get(index)) < 0.04
+										&& body.getDeltaMovement().length() < 0.03,
+								"Column body " + index + " kept moving after settling");
+						if (index > 0) {
+							check(helper, support, column, body.hasTopSupport(column.get(index - 1)),
+									"Column body " + index + " did not register the body immediately below it");
+						}
+					}
+
+					helper.setBlock(support, Blocks.AIR);
+				})
+				.thenExecuteAfter(16, () -> {
+					for (int index = 0; index < column.size(); index++) {
+						SimpleFireworkEntity body = column.get(index);
+						check(helper, support, column, body.isAlive() && body.getY() < settled.get(index).y - 0.75,
+								"Column body " + index + " did not fall after the bottom support was removed");
+					}
+					finish(helper, support, column);
+				});
+	}
+
+	public static void propLongChainSagsFromOneAnchor(GameTestHelper helper) {
+		BlockPos anchor = new BlockPos(0, 10, 0);
+		inTickingArea(helper, anchor, 5, 6, () -> testLongChain(helper, anchor));
+	}
+
+	private static void testLongChain(GameTestHelper helper, BlockPos anchor) {
+		List<SimpleFireworkEntity> chain = horizontalChain(helper, anchor, LONG_CHAIN_SIZE);
+		SimpleFireworkEntity tail = chain.getLast();
+		Vec3 start = tail.position();
+		Vec3 fixedPoint = helper.absoluteVec(new Vec3(0.5, anchor.getY() + 0.5, 1.0));
+		double rigidReach = 0.0;
+		for (int index = 1; index < chain.size(); index++) {
+			SimpleFireworkEntity parent = chain.get(index - 1);
+			rigidReach += parent.ropeChildPoint().distanceTo(chain.get(index).ropeAnchorPoint(parent));
+		}
+		double maximumReach = rigidReach + chain.size() * ROPE_LENGTH + CHAIN_REACH_TOLERANCE;
+
+		double[] minimumAdjacentRotationDot = {1.0};
+		for (int tick = 1; tick <= 100; tick++) {
+			helper.runAfterDelay(tick, () -> {
+				for (int index = 1; index < chain.size(); index++) {
+					double rotationDot = Math.abs(chain.get(index - 1).getPhysicsRotation(1.0F)
+							.dot(chain.get(index).getPhysicsRotation(1.0F)));
+					minimumAdjacentRotationDot[0] = Math.min(minimumAdjacentRotationDot[0], rotationDot);
+				}
+			});
+		}
+		helper.runAfterDelay(100, () -> {
+			assertTicking(helper, anchor, chain, 95);
+			assertAttached(helper, anchor, chain);
+			check(helper, anchor, chain, start.y - tail.getY() > 1.35 && start.z - tail.getZ() > 0.75,
+					"Free end did not swing downward and inward from its horizontal start: "
+							+ start + " -> " + tail.position());
+			check(helper, anchor, chain, chain.getFirst().position().distanceTo(fixedPoint) < BAMBOO_HEIGHT,
+					"The first body moved away from the block anchor");
+		});
+
+		int lateSamples = 24;
+		double[] lateSquaredSpeed = {0.0};
+		for (int tick = 140; tick < 140 + lateSamples; tick++) {
+			helper.runAfterDelay(tick, () -> lateSquaredSpeed[0] += tail.getDeltaMovement().lengthSqr());
+		}
+		helper.runAfterDelay(140 + lateSamples, () -> {
+			assertTicking(helper, anchor, chain, 159);
+			assertAttached(helper, anchor, chain);
+			check(helper, anchor, chain, minimumAdjacentRotationDot[0] < Math.cos(Math.toRadians(5.0) * 0.5),
+					"No adjacent links bent by five degrees relative to each other");
+			for (int index = 0; index < chain.size(); index++) {
+				SimpleFireworkEntity child = chain.get(index);
+				Vec3 parentPoint = index == 0 ? fixedPoint : child.ropeAnchorPoint(chain.get(index - 1));
+				double length = child.ropeChildPoint().distanceTo(parentPoint);
+				check(helper, anchor, chain, length <= ROPE_LENGTH + JOINT_LENGTH_TOLERANCE,
+						"Joint " + index + " exceeded its available length: " + length
+								+ ", parentPoint=" + parentPoint + ", childPoint=" + child.ropeChildPoint());
+			}
+			Vec3 tailPoint = tail.ropeChildPoint();
+			double reach = tailPoint.distanceTo(fixedPoint);
+			double lateSpeed = Math.sqrt(lateSquaredSpeed[0] / lateSamples);
+			check(helper, anchor, chain, fixedPoint.y - tailPoint.y > 1.35 && reach <= maximumReach,
+					"Hanging tail endpoint is outside the expected range: reach=" + reach + ", limit=" + maximumReach
+							+ ", fixedPoint=" + fixedPoint + ", tailPoint=" + tailPoint);
+			check(helper, anchor, chain, lateSpeed < 0.06, "Hanging tail did not settle; RMS blocks/tick=" + lateSpeed);
+			finish(helper, anchor, chain);
+		});
+	}
+
+	public static void propTailHitTravelsUpChainAndAttenuates(GameTestHelper helper) {
+		BlockPos anchor = new BlockPos(0, 10, 0);
+		inTickingArea(helper, anchor, 4, 4, () -> testTailHit(helper, anchor));
+	}
+
+	private static void testTailHit(GameTestHelper helper, BlockPos anchor) {
+		List<SimpleFireworkEntity> chain = verticalChain(helper, anchor);
+		SimpleFireworkEntity tail = chain.getLast();
+		int warmupTicks = 60;
+		int windowTicks = 24;
+		List<Vec3> before = new ArrayList<>();
+		double[] peaks = new double[chain.size()];
+		Vec3[] previous = new Vec3[chain.size()];
+		double[] squaredTravel = new double[2];
+		helper.runAfterDelay(warmupTicks, () -> {
+			assertTicking(helper, anchor, chain, 55);
+			assertAttached(helper, anchor, chain);
+			before.addAll(positions(chain));
+			before.toArray(previous);
+			Vec3 hitOrigin = tail.position().add(-2.0, 0.0, 0.0);
+			tail.getRandom().setSeed(0L);
+			check(helper, anchor, chain, tail.applyBlastImpulse(hitOrigin, 2.5F, 0.0F, 0.0F), "Tail hit was rejected");
+		});
+		for (int tick = 1; tick <= 3 * windowTicks; tick++) {
+			int window = (tick - 1) / windowTicks;
+			helper.runAfterDelay(warmupTicks + tick, () -> {
+				for (int index = 0; index < chain.size(); index++) {
+					Vec3 position = chain.get(index).position();
+					double travel = position.distanceToSqr(previous[index]);
+					previous[index] = position;
+					if (window == 0) {
+						peaks[index] = Math.max(peaks[index], Math.abs(position.x - before.get(index).x));
+						squaredTravel[0] += travel;
+					} else if (window == 2) {
+						squaredTravel[1] += travel;
+					}
+				}
+			});
+		}
+		helper.runAfterDelay(warmupTicks + 3 * windowTicks + 1, () -> {
+			assertTicking(helper, anchor, chain, 128);
+			assertAttached(helper, anchor, chain);
+			double near = peaks[chain.size() - 2];
+			double far = peaks[1];
+			double end = peaks[chain.size() - 1];
+			check(helper, anchor, chain, far > 0.004 && near > far && end > near,
+					"Expected nonzero attenuated travel, measured tail=" + end + ", near=" + near + ", far=" + far);
+			int samples = windowTicks * chain.size();
+			double earlySpeed = Math.sqrt(squaredTravel[0] / samples);
+			double lateSpeed = Math.sqrt(squaredTravel[1] / samples);
+			check(helper, anchor, chain, lateSpeed < earlySpeed * 0.5 && lateSpeed < 0.02,
+					"Expected the chain to settle after the hit; RMS blocks/tick early="
+							+ earlySpeed + ", late=" + lateSpeed);
+			finish(helper, anchor, chain);
+		});
+	}
+
+	public static void propBlastTearsTailFromChain(GameTestHelper helper) {
+		BlockPos anchor = new BlockPos(0, 10, 0);
+		inTickingArea(helper, anchor, 5, 18, () -> testBlast(helper, anchor));
+	}
+
+	private static void testBlast(GameTestHelper helper, BlockPos anchor) {
+		List<SimpleFireworkEntity> chain = horizontalChain(helper, anchor, 5);
+		SimpleFireworkEntity tail = chain.getLast();
+		assertAttached(helper, anchor, chain);
+		Vec3 before = tail.position();
+		check(helper, anchor, chain, tail.applyBlastImpulse(before.add(0.0, 0.0, -2.0), 8.0F, 1.5F, 0.0F),
+				"Strong blast was rejected");
+		check(helper, anchor, chain, tail.isGlued(), "Blast bypassed the tick and detached the tail immediately");
+
+		helper.runAfterDelay(15, () -> {
+			assertTicking(helper, anchor, chain, 12);
+			check(helper, anchor, chain, tail.isAlive() && !tail.isGlued() && tail.ropeAnchorId() == null,
+					"Strong blast did not sever the joint between the tail and its predecessor");
+			check(helper, anchor, chain, tail.position().distanceTo(before) > 0.75, "Detached tail failed to travel");
+			check(helper, anchor, chain, chain.getFirst().isGlued()
+							&& helper.absoluteVec(new Vec3(0.5, anchor.getY() + 0.5, 1.0))
+							.equals(chain.getFirst().ropeFixedPoint()),
+					"Blast moved or removed the remote block anchor");
+			for (int index = 1; index < chain.size() - 1; index++) {
+				check(helper, anchor, chain, chain.get(index).isGlued()
+								&& chain.get(index - 1).getUUID().equals(chain.get(index).ropeAnchorId()),
+						"Blast severed an upstream joint at link " + index);
+			}
+			finish(helper, anchor, chain);
+		});
+	}
+
+	private static List<SimpleFireworkEntity> horizontalChain(GameTestHelper helper, BlockPos anchor, int count) {
+		prepareAnchor(helper, anchor);
+		List<SimpleFireworkEntity> chain = new ArrayList<>();
+		double faceY = anchor.getY() + 0.5;
+		for (int index = 0; index < count; index++) {
+			double jointZ = 1.0 + index * (2.0 * BAMBOO_RADIUS);
+			SimpleFireworkEntity body = spawnBamboo(helper,
+					new Vec3(0.5, faceY - BAMBOO_HEIGHT * 0.5, jointZ + BAMBOO_RADIUS));
+			Vec3 contact = helper.absoluteVec(new Vec3(0.5, faceY, jointZ));
+			attach(helper, chain, body, anchor, contact, Direction.SOUTH);
+		}
+		return chain;
+	}
+
+	private static List<SimpleFireworkEntity> verticalChain(GameTestHelper helper, BlockPos anchor) {
+		prepareAnchor(helper, anchor);
+		List<SimpleFireworkEntity> chain = new ArrayList<>();
+		for (int index = 0; index < 5; index++) {
+			double jointY = anchor.getY() - index * BAMBOO_HEIGHT;
+			SimpleFireworkEntity body = spawnBamboo(helper, new Vec3(0.5, jointY - BAMBOO_HEIGHT, 0.5));
+			Vec3 contact = helper.absoluteVec(new Vec3(0.5, jointY, 0.5));
+			attach(helper, chain, body, anchor, contact, Direction.DOWN);
+		}
+		return chain;
+	}
+
+	private static void inTickingArea(GameTestHelper helper, BlockPos anchor, int lateralReach, int forwardReach,
+	                                  Runnable test) {
+		BlockPos support = helper.absolutePos(anchor);
+		ChunkPos first = ChunkPos.containing(support.offset(-lateralReach, 0, -lateralReach));
+		ChunkPos last = ChunkPos.containing(support.offset(lateralReach, 0, forwardReach));
+		List<BlockPos> chunkProbes = new ArrayList<>();
+		for (int chunkX = first.x(); chunkX <= last.x(); chunkX++) {
+			for (int chunkZ = first.z(); chunkZ <= last.z(); chunkZ++) {
+				helper.getLevel().getChunkSource().addTicketWithRadius(FIXTURE_TICKET.get(), new ChunkPos(chunkX, chunkZ), 2);
+				helper.getLevel().getChunkSource().getChunk(chunkX, chunkZ, ChunkStatus.FULL, true);
+				chunkProbes.add(new BlockPos(chunkX * 16 + 8, support.getY(), chunkZ * 16 + 8));
+			}
+		}
+		long deadline = helper.getTick() + CHUNK_PREPARATION_TICKS;
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(helper.getTick() >= deadline
+								|| chunkProbes.stream().allMatch(helper.getLevel()::isPositionEntityTicking),
+						"Waiting for fixture entity ticking"))
+				.thenExecute(() -> {
+					List<BlockPos> pending = chunkProbes.stream()
+							.filter(probe -> !helper.getLevel().isPositionEntityTicking(probe)).toList();
+					helper.assertTrue(pending.isEmpty(), "Fixture preparation timed out: testTick=" + helper.getTick()
+							+ ", levelTick=" + helper.getLevel().getGameTime()
+							+ ", support=" + support + ", non-ticking chunk probes=" + pending);
+					test.run();
+				});
+	}
+
+	private static void prepareAnchor(GameTestHelper helper, BlockPos anchor) {
+		helper.setBlock(BlockPos.ZERO, Blocks.AIR);
+		helper.setBlock(anchor, Blocks.STONE);
+	}
+
+	private static SimpleFireworkEntity spawnBamboo(GameTestHelper helper, Vec3 relativePosition) {
+		SimpleFireworkEntity body = new SimpleFireworkEntity(RGFEntityTypes.EXPLOSIVE_BAMBOO.get(), helper.getLevel());
+		Vec3 position = helper.absoluteVec(relativePosition);
+		body.setPos(position.x, position.y, position.z);
+		check(helper, BlockPos.ZERO, List.of(body), helper.getLevel().addFreshEntity(body),
+				"Could not spawn bamboo physics prop");
+		return body;
+	}
+
+	private static void attach(GameTestHelper helper, List<SimpleFireworkEntity> chain, SimpleFireworkEntity body,
+	                           BlockPos anchor, Vec3 contact, Direction face) {
+		boolean attached = chain.isEmpty()
+				? body.attachToBlock(helper.absolutePos(anchor), contact, face)
+				: body.attachToEntity(chain.getLast(), contact);
+		chain.add(body);
+		check(helper, anchor, chain, attached, "Could not attach chain body " + (chain.size() - 1));
+	}
+
+	private static List<Vec3> positions(List<SimpleFireworkEntity> bodies) {
+		return bodies.stream().map(SimpleFireworkEntity::position).toList();
+	}
+
+	private static void assertAttached(GameTestHelper helper, BlockPos anchor, List<SimpleFireworkEntity> chain) {
+		for (int index = 0; index < chain.size(); index++) {
+			SimpleFireworkEntity body = chain.get(index);
+			check(helper, anchor, chain, body.isAlive() && body.isGlued(),
+					"Chain body " + index + " lost its attachment");
+		}
+	}
+
+	private static void assertTicking(GameTestHelper helper, BlockPos anchor, List<SimpleFireworkEntity> bodies,
+	                                  int minimumTicks) {
+		for (int index = 0; index < bodies.size(); index++) {
+			SimpleFireworkEntity body = bodies.get(index);
+			check(helper, anchor, bodies, body.isAddedToLevel() && body.tickCount >= minimumTicks
+							&& helper.getLevel().isPositionEntityTicking(body.blockPosition()),
+					"Body " + index + " did not receive at least " + minimumTicks + " ticks in the fixture");
+		}
+	}
+
+	private static void check(GameTestHelper helper, BlockPos anchor, List<SimpleFireworkEntity> bodies,
+	                          boolean condition, String message) {
+		if (!condition) {
+			StringBuilder state = new StringBuilder(message)
+					.append("; testTick=").append(helper.getTick())
+					.append(", levelTick=").append(helper.getLevel().getGameTime())
+					.append(", support=").append(helper.absolutePos(anchor))
+					.append(", tail=").append(bodies.getLast().position());
+			for (int index = 0; index < bodies.size(); index++) {
+				SimpleFireworkEntity body = bodies.get(index);
+				state.append("\n  body ").append(index)
+						.append(": pos=").append(body.position())
+						.append(", tickCount=").append(body.tickCount)
+						.append(", isAlive=").append(body.isAlive())
+						.append(", isAddedToLevel=").append(body.isAddedToLevel())
+						.append(", entityTicking=").append(helper.getLevel().isPositionEntityTicking(body.blockPosition()))
+						.append(", glued=").append(body.isGlued())
+						.append(", parent=").append(body.ropeAnchorId())
+						.append(", fixedPoint=").append(body.ropeFixedPoint())
+						.append(", childPoint=").append(body.ropeChildPoint());
+			}
+			helper.fail(state.toString());
+		}
+	}
+
+	private static void finish(GameTestHelper helper, BlockPos anchor, List<SimpleFireworkEntity> bodies) {
+		bodies.forEach(SimpleFireworkEntity::discard);
+		helper.setBlock(anchor, Blocks.AIR);
+		helper.succeed();
+	}
+}

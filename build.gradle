@@ -60,6 +60,11 @@ neoForge {
 			programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
 		}
 
+		serverData {
+			serverData()
+			programArguments.addAll '--mod', project.mod_id, '--all', '--output', file('build/generated/server_data/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+		}
+
 		configureEach {
 			systemProperty 'forge.logging.markers', 'REGISTRIES'
 
@@ -123,6 +128,21 @@ publishing {
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
 	options.compilerArgs << '-Xlint:none'
+}
+
+var copyServerData = tasks.register('copyServerData', Copy) {
+	from layout.buildDirectory.dir('generated/server_data')
+	into 'src/generated/resources'
+	exclude '**/.cache/**'
+}
+
+tasks.named('runServerData') {
+	mustRunAfter 'runData'
+	finalizedBy copyServerData
+}
+
+tasks.register('generateData') {
+	dependsOn 'runData', 'runServerData'
 }
 
 idea {

@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:red_dye",
+    "minecraft:bamboo",
+    "minecraft:gunpowder",
+    "minecraft:dried_kelp"
+  ],
+  "result": {
+    "id": "ring_in_good_fortune:water_firecracker"
+  }
+}

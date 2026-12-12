@@ -1,0 +1,118 @@
+package top.ctnstudio.ringingoodfortune.mixin.client.creative;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.ItemPickerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import top.ctnstudio.ringingoodfortune.api.creative.CreativeTabLayout;
+import top.ctnstudio.ringingoodfortune.client.creative.CreativeTabScreenState;
+import top.ctnstudio.ringingoodfortune.util.client.creative.CreativeTabBannerUtil;
+
+import java.util.Collection;
+
+@Mixin(value = CreativeModeInventoryScreen.class, priority = 900)
+public abstract class CreativeInventoryScreenMixin implements CreativeTabScreenState.Access {
+	@Shadow
+	private static CreativeModeTab selectedTab;
+	@Unique
+	private final CreativeTabScreenState ringInGoodFortune$creativeState = new CreativeTabScreenState();
+	@Shadow
+	private float scrollOffs;
+
+	@Inject(method = "selectTab", at = @At("HEAD"))
+	private void ringInGoodFortune$clearCreativeLayout(CreativeModeTab tab, CallbackInfo callback) {
+		ringInGoodFortune$creativeState.deactivate();
+	}
+
+	@Inject(method = "selectTab", at = @At("TAIL"))
+	private void ringInGoodFortune$activateCreativeLayout(CreativeModeTab tab, CallbackInfo callback) {
+		ringInGoodFortune$refreshCreativeLayout();
+	}
+
+	@Inject(method = "refreshCurrentTabContents", at = @At("TAIL"))
+	private void ringInGoodFortune$refreshCreativeTabContents(Collection<ItemStack> displayList, CallbackInfo callback) {
+		ringInGoodFortune$refreshCreativeLayout();
+	}
+
+	@Inject(method = "refreshSearchResults", at = @At("TAIL"))
+	private void ringInGoodFortune$refreshCreativeSearch(CallbackInfo callback) {
+		ringInGoodFortune$refreshCreativeLayout();
+	}
+
+	@Unique
+	private void ringInGoodFortune$refreshCreativeLayout() {
+		CreativeTabLayout layout = ringInGoodFortune$findLayout();
+		if (layout == null) {
+			ringInGoodFortune$creativeState.deactivate();
+			return;
+		}
+
+		ringInGoodFortune$creativeState.activate(selectedTab, layout, selectedTab.getDisplayItems());
+		ringInGoodFortune$showLayout();
+	}
+
+	@WrapOperation(method = {"refreshCurrentTabContents", "resize"}, at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen$ItemPickerMenu;getScrollForRowIndex(I)F"))
+	private float ringInGoodFortune$normalizeScroll(ItemPickerMenu menu, int rowIndex, Operation<Float> original) {
+		return ringInGoodFortune$findLayout() != null && !menu.canScroll() ? 0.0F : original.call(menu, rowIndex);
+	}
+
+	@Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
+	private void ringInGoodFortune$protectPadding(
+			Slot slot, int slotId, int buttonNum, ContainerInput containerInput, CallbackInfo ci) {
+		var view = ringInGoodFortune$creativeState.view();
+		if (view == null
+				|| slot == null
+				|| slot.index < 0
+				|| slot.index >= CreativeTabBannerUtil.VISIBLE_SLOTS
+				|| slot.hasItem()
+				|| slot != ringInGoodFortune$menu().getSlot(slot.index)) {
+			return;
+		}
+
+		if (view.isPadding(slot.index)) {
+			ci.cancel();
+		}
+	}
+
+	@Override
+	public CreativeTabScreenState ringInGoodFortune$creativeState() {
+		return ringInGoodFortune$creativeState;
+	}
+
+	@Override
+	public void ringInGoodFortune$showLayout() {
+		var view = ringInGoodFortune$creativeState.view();
+		if (view == null) {
+			return;
+		}
+
+		var menu = ringInGoodFortune$menu();
+		menu.items.clear();
+		menu.items.addAll(view.slots());
+		scrollOffs = 0.0F;
+		menu.scrollTo(scrollOffs);
+	}
+
+	@Unique
+	private @Nullable CreativeTabLayout ringInGoodFortune$findLayout() {
+		return selectedTab.getType() == CreativeModeTab.Type.CATEGORY
+				? CreativeTabLayout.find(selectedTab) : null;
+	}
+
+	@Unique
+	private ItemPickerMenu ringInGoodFortune$menu() {
+		return ((CreativeModeInventoryScreen) (Object) this).getMenu();
+	}
+}

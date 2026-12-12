@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bamboo",
+    "minecraft:bamboo",
+    "minecraft:gunpowder"
+  ],
+  "result": {
+    "id": "ring_in_good_fortune:explosive_bamboo"
+  }
+}

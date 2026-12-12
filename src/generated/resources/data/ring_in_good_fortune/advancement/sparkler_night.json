@@ -1,0 +1,25 @@
+{
+  "parent": "ring_in_good_fortune:root",
+  "criteria": {
+    "sparkler_night": {
+      "trigger": "ring_in_good_fortune:sparkler_night"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.ring_in_good_fortune.sparkler_night.description"
+    },
+    "icon": {
+      "id": "ring_in_good_fortune:sparkler"
+    },
+    "title": {
+      "translate": "advancements.ring_in_good_fortune.sparkler_night.title"
+    }
+  },
+  "requirements": [
+    [
+      "sparkler_night"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
