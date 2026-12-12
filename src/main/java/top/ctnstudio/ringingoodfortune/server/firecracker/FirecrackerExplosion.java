@@ -1,0 +1,194 @@
+package top.ctnstudio.ringingoodfortune.server.firecracker;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
+import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
+import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
+import top.ctnstudio.ringingoodfortune.registry.RGFCriteriaTriggers;
+import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypeTags;
+
+import java.util.List;
+import java.util.UUID;
+
+public class FirecrackerExplosion {
+	public static final float DAMAGE_LIGHT = 1.0F;
+	public static final float DAMAGE_STANDARD = 3.0F;
+	public static final float DAMAGE_HEAVY = 4.0F;
+	public static final float DAMAGE_PEAK = 5.0F;
+	private static final float RETREAT_RADIUS = 6.0F;
+	private static final int RETREAT_DISTANCE = 8;
+	private static final int RETREAT_HEIGHT = 4;
+	private static final double RETREAT_SPEED = 1.3;
+	private static final double BLAST_FISHING_RADIUS = 4.0;
+	private static final float BLAST_FISHING_DAMAGE = 6.0F;
+	private static final double KNOCKBACK_RADIUS = 3.0;
+	private static final double KNOCKBACK_STRENGTH = 0.32;
+	private static final double KNOCKBACK_MIN_LIFT = 0.10;
+	private static final float LIGHT_BLAST_RADIUS = 1.2F;
+	private static final double LIGHT_KNOCKBACK_RADIUS = 2.5;
+	private static final double LIGHT_KNOCKBACK_STRENGTH = 0.28;
+	private static final double LIGHT_KNOCKBACK_MIN_LIFT = 0.08;
+
+	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
+		burst(level, pos, source, owner, DAMAGE_STANDARD, Style.STANDARD);
+	}
+
+	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
+		burst(level, pos, source, owner, DAMAGE_STANDARD, style);
+	}
+
+	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, float maxDamage) {
+		burst(level, pos, source, owner, maxDamage, Style.STANDARD);
+	}
+
+	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner,
+	                         float maxDamage, Style style) {
+		burst(level, pos, source, owner, RETREAT_RADIUS / 2.0F, KNOCKBACK_RADIUS,
+				KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, maxDamage, style);
+	}
+
+	public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
+		burstLight(level, pos, source, owner, Style.MATCH);
+	}
+
+	public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
+		burst(level, pos, source, owner, LIGHT_BLAST_RADIUS, LIGHT_KNOCKBACK_RADIUS,
+				LIGHT_KNOCKBACK_STRENGTH, LIGHT_KNOCKBACK_MIN_LIFT, DAMAGE_LIGHT, style);
+	}
+
+	private static void burst(
+			ServerLevel level,
+			Vec3 pos,
+			@Nullable Entity source,
+			@Nullable UUID owner,
+			float explosionRadius,
+			double knockbackRadius, double knockbackStrength,
+			double knockbackMinLift, float maxDamage,
+			Style style) {
+		Entity igniter = owner == null ? null : level.getEntity(owner);
+		Entity directSource = source == null ? igniter : source;
+		DamageSource damageSource = level.damageSources().explosion(directSource, igniter);
+		Explosion explosion = new Explosion(level, directSource, damageSource,
+				null, pos.x, pos.y, pos.z, explosionRadius, false, Explosion.BlockInteraction.KEEP,
+				ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE);
+
+		if (EventHooks.onExplosionStart(level, explosion)) {
+			return;
+		}
+
+		level.gameEvent(directSource, GameEvent.EXPLODE, pos);
+
+		double scanRadius = Math.max(RETREAT_RADIUS, knockbackRadius);
+		List<Entity> affected = level.getEntities(directSource, new AABB(pos, pos).inflate(scanRadius),
+				entity -> canRetreat(entity, pos) || canKnockback(entity, pos, knockbackRadius));
+		EventHooks.onExplosionDetonate(level, explosion, affected, scanRadius);
+
+		boolean inWater = level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER);
+		for (Entity entity : affected) {
+			if (entity instanceof LivingEntity living && living.level() == level
+					&& canKnockback(living, pos, knockbackRadius)) {
+				applyBlastImpact(living, pos, damageSource, knockbackRadius, knockbackStrength,
+						knockbackMinLift, inWater && living instanceof AbstractFish ? 0.0F : maxDamage);
+			}
+			if (entity instanceof PathfinderMob mob && mob.level() == level && canRetreat(mob, pos)) {
+				Vec3 destination = DefaultRandomPos.getPosAway(mob, RETREAT_DISTANCE, RETREAT_HEIGHT, pos);
+				if (destination != null) {
+					mob.getNavigation().moveTo(destination.x, destination.y, destination.z, RETREAT_SPEED);
+				}
+			}
+		}
+
+		ServerPlayer ownerPlayer = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
+		handleUnderwaterBlastFishing(level, pos, damageSource, ownerPlayer);
+
+		PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(BlockPos.containing(pos)),
+				new FirecrackerBurstPayload(pos, style));
+	}
+
+	private static void handleUnderwaterBlastFishing(
+			ServerLevel level,
+			Vec3 pos,
+			DamageSource damageSource,
+			@Nullable ServerPlayer ownerPlayer) {
+		if (!level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER)) {
+			return;
+		}
+
+		level.sendParticles(ParticleTypes.BUBBLE, pos.x, pos.y, pos.z, 24, 0.8, 0.5, 0.8, 0.15);
+		level.sendParticles(ParticleTypes.SPLASH, pos.x, pos.y + 0.3, pos.z, 20, 0.9, 0.4, 0.9, 0.2);
+
+		List<AbstractFish> fishes = level.getEntitiesOfClass(AbstractFish.class,
+				new AABB(pos, pos).inflate(BLAST_FISHING_RADIUS),
+				fish -> fish.isAlive() && fish.distanceToSqr(pos) <= BLAST_FISHING_RADIUS * BLAST_FISHING_RADIUS);
+		boolean hitAny = false;
+		for (AbstractFish fish : fishes) {
+			if (fish.hurt(damageSource, BLAST_FISHING_DAMAGE)) {
+				hitAny = true;
+			}
+			fish.push(0.0, 0.45, 0.0);
+			fish.hurtMarked = true;
+		}
+
+		if (hitAny && ownerPlayer != null) {
+			RGFCriteriaTriggers.BLAST_FISHING.get().trigger(ownerPlayer);
+		}
+	}
+
+	private static boolean canRetreat(Entity entity, Vec3 pos) {
+		return entity.getType().is(RGFEntityTypeTags.FRIGHTENED_BY_FIRECRACKERS)
+				&& entity.isAlive() && entity.distanceToSqr(pos) <= RETREAT_RADIUS * RETREAT_RADIUS;
+	}
+
+	private static boolean canKnockback(Entity entity, Vec3 pos, double knockbackRadius) {
+		return entity instanceof LivingEntity living && living.isAlive() && !living.isSpectator()
+				&& living.distanceToSqr(pos) <= knockbackRadius * knockbackRadius;
+	}
+
+	private static void applyBlastImpact(
+			LivingEntity living,
+			Vec3 pos,
+			DamageSource damageSource,
+			double knockbackRadius, double knockbackStrength,
+			double knockbackMinLift, float maxDamage) {
+		double distance = Math.sqrt(living.distanceToSqr(pos));
+		double falloff = 1.0 - distance / knockbackRadius;
+		if (falloff <= 0.0) {
+			return;
+		}
+		if (maxDamage > 0.0F) {
+			float damage = (float) (maxDamage * falloff);
+			if (damage > 0.0F) {
+				living.hurt(damageSource, damage);
+			}
+		}
+		if (!living.isAlive()) {
+			return;
+		}
+		Vec3 delta = living.getBoundingBox().getCenter().subtract(pos);
+		double length = delta.length();
+		double strength = knockbackStrength * falloff;
+		double pushX = length > 1.0E-4 ? (delta.x / length) * strength : 0.0;
+		double pushY = Math.max(knockbackMinLift * falloff, length > 1.0E-4 ? (delta.y / length) * strength : 0.0);
+		double pushZ = length > 1.0E-4 ? (delta.z / length) * strength : 0.0;
+		living.push(pushX, pushY, pushZ);
+		living.hurtMarked = true;
+	}
+}

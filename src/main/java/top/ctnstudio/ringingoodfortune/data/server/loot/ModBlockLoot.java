@@ -1,0 +1,86 @@
+package top.ctnstudio.ringingoodfortune.data.server.loot;
+
+import net.minecraft.advancements.critereon.StatePropertiesPredicate;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.loot.BlockLootSubProvider;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
+import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
+import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
+import org.jetbrains.annotations.NotNull;
+import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
+import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.RGFItems;
+import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
+
+import java.util.Set;
+
+public final class ModBlockLoot extends BlockLootSubProvider {
+	public ModBlockLoot(HolderLookup.Provider registries) {
+		super(Set.of(), FeatureFlags.REGISTRY.allFlags(), registries);
+	}
+
+	@Override
+	protected void generate() {
+		dropFirecracker(RGFBlocks.FIRECRACKER.get(), RGFItems.FIRECRACKER.get());
+		dropFirecracker(RGFBlocks.WATER_FIRECRACKER.get(), RGFItems.WATER_FIRECRACKER.get());
+		dropFirecracker(RGFBlocks.MATCH_CRACKER.get(), RGFItems.MATCH_CRACKER.get());
+		dropFirework(RGFBlocks.FESTIVAL_FIREWORK.get());
+		dropFirework(RGFBlocks.TWO_STAGE_FIRECRACKER.get());
+		dropFirework(RGFBlocks.BIG_FIREWORK.get());
+		dropSelf(RGFBlocks.LIGHTER.get());
+		dropSelf(RGFBlocks.FIRECRACKER_STRING.get());
+		dropSelf(RGFBlocks.EXPLOSIVE_BAMBOO.get());
+		dropSelf(RGFBlocks.FUSE.get());
+		dropSelf(RGFBlocks.FAST_FUSE.get());
+		dropSelf(RGFBlocks.STRONG_FUSE.get());
+		dropSelf(RGFBlocks.BIG_RED_CRACKER.get());
+		dropSelf(RGFBlocks.RED_LANTERN.get());
+		dropSelf(RGFBlocks.PAPER_CUT.get());
+		dropSelf(RGFBlocks.COUPLET_UPPER.get());
+		dropSelf(RGFBlocks.COUPLET_LOWER.get());
+		dropSelf(RGFBlocks.COUPLET_BANNER.get());
+		dropSelf(RGFBlocks.FU.get());
+		dropSelf(RGFBlocks.INVERTED_FU.get());
+		dropSelf(RGFBlocks.QIN_QIONG_PRINT.get());
+		dropSelf(RGFBlocks.YUCHI_GONG_PRINT.get());
+		dropSelf(RGFBlocks.ZHONG_KUI_PRINT.get());
+		dropSelf(RGFBlocks.CAISHEN_PRINT.get());
+		dropSelf(RGFBlocks.WHOLE_FISH.get());
+		dropSelf(RGFBlocks.POON_CHOI.get());
+		dropSelf(RGFBlocks.RICE_CAKE.get());
+		dropSelf(RGFBlocks.KITCHEN_GOD_ALTAR.get());
+		dropSelf(RGFBlocks.CAISHEN_STATUE.get());
+		dropSelf(RGFBlocks.GUZHENG_STAND.get());
+		dropSelf(RGFBlocks.FESTIVAL_LANTERN.get());
+	}
+
+	private void dropFirecracker(Block block, Item item) {
+		add(block, createSingleItemTable(item)
+				.apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
+						.include(RGFDataComponents.FUSE.get())
+						.include(RGFDataComponents.HONEYCOMB_WATERPROOF.get())));
+	}
+
+	private void dropFirework(Block block) {
+		add(block, createSingleItemTable(block)
+				.apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
+						.include(DataComponents.FIREWORKS))
+				.apply(SetComponentsFunction.setComponent(RGFDataComponents.HONEYCOMB_WATERPROOF.get(), true)
+						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+								.setProperties(StatePropertiesPredicate.Builder.properties()
+										.hasProperty(FirecrackerWaterproof.COATED, true)))));
+	}
+
+	@Override
+	protected @NotNull Iterable<Block> getKnownBlocks() {
+		return BuiltInRegistries.BLOCK.stream()
+				.filter(block -> BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(RingInGoodFortune.MOD_ID))
+				.toList();
+	}
+}

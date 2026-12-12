@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "minecraft:bamboo"
+    },
+    "F": {
+      "item": "ring_in_good_fortune:festival_firework"
+    },
+    "G": {
+      "item": "minecraft:gunpowder"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "R": {
+      "item": "minecraft:red_dye"
+    }
+  },
+  "pattern": [
+    "GRG",
+    "PFP",
+    "BGB"
+  ],
+  "result": {
+    "count": 1,
+    "id": "ring_in_good_fortune:big_firework"
+  }
+}

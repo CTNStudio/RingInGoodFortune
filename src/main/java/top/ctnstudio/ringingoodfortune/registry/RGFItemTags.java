@@ -1,0 +1,17 @@
+package top.ctnstudio.ringingoodfortune.registry;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
+
+public final class RGFItemTags {
+	public static final TagKey<Item> FIRECRACKERS = create("firecrackers");
+	public static final TagKey<Item> FIREWORKS = create("fireworks");
+	public static final TagKey<Item> WAXABLE = create("waxable");
+	public static final TagKey<Item> UNWAXABLE = create("unwaxable");
+
+	private static TagKey<Item> create(String name) {
+		return TagKey.create(Registries.ITEM, RingInGoodFortune.id(name));
+	}
+}

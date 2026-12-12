@@ -1,25 +1,23 @@
+# 年声送福 · Ring in Good Fortune
 
-Installation information
-=======
+CTNStudio 的 Minecraft 春节模组。本分支 `neo/1.21.1_dev` 面向 Minecraft Java 1.21.1，使用 NeoForge 21.1.268 和 JDK 21。
 
-This template repository can be directly cloned to get you started with a new
-mod. Simply create a new repository cloned from this one, by following the
-instructions provided by [GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+## 基础鞭炮
 
-Once you have your clone, simply open the repository in the IDE of your choice. The usual recommendation for an IDE is either IntelliJ IDEA or Eclipse.
+在创造栏打开「年声送福」页，首项就是小鞭炮。
 
-If at any point you are missing libraries in your IDE, or you've run into problems you can
-run `gradlew --refresh-dependencies` to refresh the local cache. `gradlew clean` to reset everything 
-{this does not affect your code} and then start the process again.
+一手持鞭炮，另一手持火把，对空使用即可点燃一枚。普通引信持续 100 个游戏刻，物品图标上的条显示余量。按 Q 丢出后可被漏斗吸取；按住使用键蓄力、松手投掷；潜行对方块使用可放置。换手、投出或入箱时沿用点燃时的截止刻。操作细节、容器支持范围及待实机验证的场景见[基础鞭炮设计](docs/design/firecrackers.md)。
 
-Mapping Names:
-============
-By default, the MDK is configured to use the official mapping names from Mojang for methods and fields 
-in the Minecraft codebase. These names are covered by a specific license. All modders should be aware of this
-license. For the latest license text, refer to the mapping file itself, or the reference copy here:
-https://github.com/NeoForged/NeoForm/blob/main/Mojang.md
+## 开发
 
-Additional Resources: 
-==========
-Community Documentation: https://docs.neoforged.net/  
-NeoForged Discord: https://discord.neoforged.net/
+- Java 根包和 Gradle 发布组均为 `top.ctnstudio.ringingoodfortune`。游戏注册和资源使用 `ring_in_good_fortune` 命名空间。
+- 运行 `.\gradlew.bat check` 会执行 `verifySimulation`，对比引信到期索引与全量扫描，检查组合碰撞盒的间隙、位移和扫掠接触，并核对编译类路径中的 Mixin 目标方法和调用点。可选模组不在类路径时会单独提示。该检查不启动游戏，不能替代 Mixin 实际加载、物理 GameTest 和客户端画面验收。
+- 更新 DataGen 产物后运行 `.\gradlew.bat preparePortResources`，在 `build/port-resources/1.20.1` 和 `build/port-resources/26.1.2` 生成适配后的 JSON。1.20.1 核对后同步至目标分支；26.1.2 使用本分支的 `generateData` 生成，转换结果仅用于对照。该任务不会修改其他分支，也不复制手工模型、贴图和动画。
+- 自定义创造页的分类、分组与资源约定见[创造栏布局 API](docs/design/creative-tab-layout.md)。
+- 在仓库根目录运行 `.\gradlew.bat compileJava` 检查编译，运行 `.\gradlew.bat runData` 更新配方、模型、粒子定义及语言文件。使用 macOS 或 Linux 时将命令前缀换成 `./gradlew`。
+- 客户端使用 Particle Storm 播放红纸屑效果。开发环境还配置了 GeckoLib、Curios API、JEI、Jade 和森罗物语：厨房；具体版本以 [Gradle 配置](build.gradle) 为准。
+- 协作入口见 [AGENTS.md](AGENTS.md) 和[团队工具速查](docs/team-tools.md)。
+
+## 许可
+
+项目原创代码采用 MIT 许可，原创美术与音频资源保留所有权利（详见 [LICENSE](LICENSE)）。

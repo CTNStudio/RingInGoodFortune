@@ -1,0 +1,27 @@
+{
+  "parent": "ring_in_good_fortune:root",
+  "criteria": {
+    "sky_rider": {
+      "trigger": "ring_in_good_fortune:sky_rider"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.ring_in_good_fortune.sky_rider.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "ring_in_good_fortune:big_firework"
+    },
+    "title": {
+      "translate": "advancements.ring_in_good_fortune.sky_rider.title"
+    }
+  },
+  "requirements": [
+    [
+      "sky_rider"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

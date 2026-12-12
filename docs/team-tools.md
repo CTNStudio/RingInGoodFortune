@@ -28,8 +28,9 @@ env_http_headers = { Authorization = "TENCENT_DOCS_TOKEN" }
 
 ## 策划表操作
 
-打开[项目策划表](https://docs.qq.com/smartsheet/DVFVTV0d6bXRGc0tW?tab=t00i2h&viewId=v2JKhc)后，先用 `smartsheet_list_views` 核对链接里的工作表和视图。带同一个 `view_id` 调用 `smartsheet_list_fields`、`smartsheet_list_records`，按任务名称定位并取得 `record_id`。
+打开[项目策划表](https://docs.qq.com/smartsheet/DVFVTV0d6bXRGc0tW?tab=HWnQY1&viewId=vabcde)后，先用 `smartsheet_list_views` 核对链接里的工作表和视图。当前工作表 ID：「策划」`HWnQY1`、「配方」`配方`、「物品」`9PssBL`、「方块」`C0P86B`、「实体」`pan2fN`、「进度成就」`bSDLMk`、「待验收」`VwvcLs`、「阶段」`WNxe5V`、「资源」`资源`；各表默认视图均为 `vabcde`。工作表 ID 可能变动，以 `smartsheet_list_tables` 返回为准。带同一个 `view_id` 调用 `smartsheet_list_fields`、`smartsheet_list_records`，按任务名称定位并取得 `record_id`。
 
+- **优先更新原则**：凡涉及玩法、物品、方块、实体、配方或进度的新增与变更，必须优先同步更新腾讯文档项目策划表及对应副表（含「策划」「物品」「方块」「实体」「配方」「进度成就」等）。
 - **分工**：「程序负责」「美工负责」是人员列，从成员选择器选人；用 API 填写时先核对当前工具是否支持成员值。任务描述写在「程序处理」「美术处理」。
 - **更新**：按授权用 `smartsheet_update_records` 更新已有记录的目标字段，再回读该行。完成情况写在「程序」「美术」复选框，版本进度只填对应平台列。其他成员的负责人、勾选和进度保留。
 
