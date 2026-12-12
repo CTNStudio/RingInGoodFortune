@@ -23,9 +23,7 @@ public class CreativeInventoryEvents {
 		Minecraft minecraft = Minecraft.getInstance();
 		minecraft.execute(() -> {
 			if (minecraft.screen instanceof CreativeTabScreenState.Access access) {
-				if (access.ringInGoodFortune$creativeState().refreshAfterTagUpdate()) {
-					access.ringInGoodFortune$showLayout();
-				}
+				access.ringInGoodFortune$showLayout(false);
 			}
 		});
 	}
@@ -79,9 +77,8 @@ public class CreativeInventoryEvents {
 
 		event.setCanceled(true);
 		int control = CreativeTabScreenRenderer.controlAt(screen, state, event.getMouseX(), event.getMouseY());
-		if (state.release(control) && screen.getMenu().getCarried().isEmpty()) {
-			CreativeTabScreenRenderer.activateControl(state, control);
-			access.ringInGoodFortune$showLayout();
+		if (state.release(control) && screen.getMenu().getCarried().isEmpty() && state.activateControl(control)) {
+			access.ringInGoodFortune$showLayout(true);
 		}
 	}
 }

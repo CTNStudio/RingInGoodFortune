@@ -240,9 +240,13 @@ public abstract class PhysicsPropEntity extends Entity {
 		return earliest;
 	}
 
+	private boolean hasContactState() {
+		return rotation != null && previousRotation != null && entityData != null;
+	}
+
 	@Override
 	protected @NotNull AABB makeBoundingBox() {
-		return EntityContactBoxes.at(this).bounds();
+		return hasContactState() ? EntityContactBoxes.at(this).bounds() : super.makeBoundingBox();
 	}
 
 	public RandomSource getRandom() {
@@ -250,7 +254,9 @@ public abstract class PhysicsPropEntity extends Entity {
 	}
 
 	protected final void refreshContactBoundingBox() {
-		setBoundingBox(EntityContactBoxes.at(this).bounds());
+		if (hasContactState()) {
+			setBoundingBox(EntityContactBoxes.at(this).bounds());
+		}
 	}
 
 	@Override

@@ -1,1 +1,6 @@
-{}
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ring_in_good_fortune:block/unfinished"
+  }
+}
