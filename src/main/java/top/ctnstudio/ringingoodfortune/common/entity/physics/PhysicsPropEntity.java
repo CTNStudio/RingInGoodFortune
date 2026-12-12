@@ -306,7 +306,14 @@ public abstract class PhysicsPropEntity extends Entity {
 	}
 
 	public Quaternionf getPhysicsRotation(float partialTick) {
-		return previousRotation.slerp(rotation, partialTick, new Quaternionf());
+		return interpolateRotation(previousRotation, rotation, partialTick);
+	}
+
+	private static Quaternionf interpolateRotation(@Nullable Quaternionf previous, @Nullable Quaternionf current, float partialTick) {
+		if (previous == null || current == null) {
+			return new Quaternionf();
+		}
+		return previous.slerp(current, partialTick, new Quaternionf());
 	}
 
 	public final Quaternionf copyPhysicsRotation(Quaternionf destination) {
