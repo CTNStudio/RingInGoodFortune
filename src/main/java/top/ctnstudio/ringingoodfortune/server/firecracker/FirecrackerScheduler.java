@@ -20,6 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
+import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import top.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
 
 import java.util.*;
@@ -33,7 +34,7 @@ public class FirecrackerScheduler {
 
 	public static void watchPlaced(ServerLevel level, BlockPos pos, long deadline) {
 		BlockPos position = pos.immutable();
-		onServerThread(level, () -> state(level).placedDeadlines.put(position, deadline));
+		onServerThread(level, () -> state(level).placedDeadlines.schedule(position, deadline));
 	}
 
 	public static void containerChanged(ServerLevel level, BlockPos pos, @Nullable BlockEntity blockEntity) {
@@ -96,15 +97,13 @@ public class FirecrackerScheduler {
 	}
 
 	private static void wakePlaced(ServerLevel level, LevelState state, long now) {
+		if (!state.placedDeadlines.hasDue(now)) {
+			return;
+		}
 		List<BlockPos> due = new ArrayList<>();
-		state.placedDeadlines.forEach((pos, deadline) -> {
-			if (deadline <= now) {
-				due.add(pos);
-			}
-		});
+		state.placedDeadlines.drainDue(now, due);
 
 		for (BlockPos pos : due) {
-			state.placedDeadlines.remove(pos);
 			LevelChunk chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
 			if (chunk != null && chunk.getBlockEntities().get(pos) instanceof FirecrackerBlockEntity firecracker
 					&& !firecracker.isRemoved()) {
@@ -130,13 +129,16 @@ public class FirecrackerScheduler {
 
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
 			ItemStack held = inventory.getItem(slot);
+			if (held.isEmpty() || !held.has(ModDataComponents.FUSE.get())) {
+				continue;
+			}
 			InteractionHand hand = slot == inventory.selected ? InteractionHand.MAIN_HAND
 					: slot == Inventory.SLOT_OFFHAND ? InteractionHand.OFF_HAND : null;
 			if (hand != null && !player.isSpectator()) {
 				Vec3 handPosition = FuseExposure.handPoint(player, hand);
 				changed |= FuseExposure.tickStack(level, held, handPosition, new AABB(handPosition, handPosition));
 			} else {
-				changed |= FuseExposure.tickStack(level, held, pos, null);
+				changed |= FuseExposure.clearEnvironmentExposure(held);
 			}
 			boolean sparkler = SparklerItem.isLit(held);
 			int index = slot;
@@ -146,10 +148,12 @@ public class FirecrackerScheduler {
 		}
 
 		ItemStack carried = menu.getCarried();
-		changed |= FuseExposure.tickStack(level, carried, pos, null);
-		boolean carriedSparkler = SparklerItem.isLit(carried);
-		changed |= FuseStackUtil.consume(carried, FuseStackUtil.fuse(carried), now, consumed, menu::setCarried,
-				fuse -> queuePlayerBurst(level, player, pos, carried, carriedSparkler, fuse, bursts));
+		if (!carried.isEmpty() && carried.has(ModDataComponents.FUSE.get())) {
+			changed |= FuseExposure.clearEnvironmentExposure(carried);
+			boolean carriedSparkler = SparklerItem.isLit(carried);
+			changed |= FuseStackUtil.consume(carried, FuseStackUtil.fuse(carried), now, consumed, menu::setCarried,
+					fuse -> queuePlayerBurst(level, player, pos, carried, carriedSparkler, fuse, bursts));
+		}
 
 		if (changed) {
 			inventory.setChanged();
@@ -197,8 +201,8 @@ public class FirecrackerScheduler {
 			}
 
 			Vec3 pos = item.position();
-			ItemStack exposed = stack.copy();
-			if (FuseExposure.tickStack(level, exposed, pos, item.getBoundingBox())) {
+			ItemStack exposed = FuseExposure.exposedCopy(level, stack, pos, item.getBoundingBox());
+			if (exposed != null) {
 				item.setItem(exposed);
 				stack = exposed;
 				fuse = FuseStackUtil.fuse(stack);
@@ -243,7 +247,7 @@ public class FirecrackerScheduler {
 		LevelState state = LEVELS.get(level);
 		if (state != null) {
 			state.containers.chunkUnloaded(chunk);
-			state.placedDeadlines.keySet().removeIf(pos -> inChunk(pos, chunk));
+			state.placedDeadlines.unload(chunk.x, chunk.z);
 		}
 	}
 
@@ -261,7 +265,7 @@ public class FirecrackerScheduler {
 
 	private static class LevelState {
 		private final FirecrackerContainerIndex containers = new FirecrackerContainerIndex();
-		private final Map<BlockPos, Long> placedDeadlines = new HashMap<>();
+		private final FuseDeadlines placedDeadlines = new FuseDeadlines();
 		private final Set<UUID> drops = new HashSet<>();
 		private final List<Runnable> callbacks = new ArrayList<>();
 	}

@@ -1,9 +1,6 @@
 package top.ctnstudio.ringingoodfortune.events;
 
-import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -14,6 +11,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PropRopeSolver;
+import top.ctnstudio.ringingoodfortune.server.physics.PropIslands;
 
 import java.util.*;
 
@@ -147,26 +145,28 @@ public final class EntityGlueTickEvents {
 
 	@SubscribeEvent(priority = EventPriority.HIGH)
 	public static void afterLevelTick(LevelTickEvent.Post event) {
-		if (event.getLevel() instanceof ServerLevel level) {
-			Participants participants = LEVELS.get(level);
-			if (participants != null) {
-				validateSleepingGroups(level, participants);
-				if (participants.pending.isEmpty()) {
-					return;
-				}
-				var bodies = new ArrayList<>(participants.pending);
-				participants.afterMotion.keySet().removeIf(prop -> prop.isRemoved() || prop.level() != level);
-				participants.pending.clear();
-				bodies.removeIf(prop -> prop.isRemoved() || prop.level() != level);
-				bodies.sort(Comparator.comparing(PhysicsPropEntity::getUUID));
-				stepIslands(level, participants, bodies);
-				for (PhysicsPropEntity prop : bodies) {
-					EntityMotionEvents.afterEntityTick(prop);
-					Runnable action = participants.afterMotion.remove(prop);
-					if (action != null && !prop.isRemoved()) {
-						action.run();
-					}
-				}
+		if (!(event.getLevel() instanceof ServerLevel level)) {
+			return;
+		}
+		Participants participants = LEVELS.get(level);
+		if (participants == null) {
+			return;
+		}
+		validateSleepingGroups(level, participants);
+		if (participants.pending.isEmpty()) {
+			return;
+		}
+		var bodies = new ArrayList<>(participants.pending);
+		participants.afterMotion.keySet().removeIf(prop -> prop.isRemoved() || prop.level() != level);
+		participants.pending.clear();
+		bodies.removeIf(prop -> prop.isRemoved() || prop.level() != level);
+		bodies.sort(Comparator.comparing(PhysicsPropEntity::getUUID));
+		PropIslands.step(level, bodies, participants.sleeping);
+		for (PhysicsPropEntity prop : bodies) {
+			EntityMotionEvents.afterEntityTick(prop);
+			Runnable action = participants.afterMotion.remove(prop);
+			if (action != null && !prop.isRemoved()) {
+				action.run();
 			}
 		}
 	}
@@ -189,64 +189,6 @@ public final class EntityGlueTickEvents {
 				wakeSleepingGroup(member);
 			}
 		}
-	}
-
-	private static void stepIslands(ServerLevel level, Participants participants, List<PhysicsPropEntity> bodies) {
-		if (bodies.stream().allMatch(PhysicsPropEntity::isPhysicsSleeping)) {
-			return;
-		}
-		int[] parents = new int[bodies.size()];
-		Map<UUID, Integer> indices = new HashMap<>();
-		Map<SleepingGroup, Integer> groupIndices = new IdentityHashMap<>();
-		Map<Long, Integer> cells = new HashMap<>();
-		for (int index = 0; index < bodies.size(); index++) {
-			PhysicsPropEntity body = bodies.get(index);
-			parents[index] = index;
-			indices.put(body.getUUID(), index);
-			AABB extent = body.getBoundingBox();
-			double sweep = body.isPhysicsSleeping() ? 0.0 : PropRopeSolver.MAX_SPEED + extent.getSize();
-			AABB area = extent.inflate(sweep);
-			SleepingGroup group = participants.sleeping.get(body);
-			if (group != null) {
-				Integer first = groupIndices.putIfAbsent(group, index);
-				if (first != null) {
-					parents[index] = root(parents, first);
-				}
-			}
-			for (int cellX = Mth.floor(area.minX / 8); cellX <= Mth.floor(area.maxX / 8); cellX++) {
-				for (int cellY = Mth.floor(area.minY / 8); cellY <= Mth.floor(area.maxY / 8); cellY++) {
-					for (int cellZ = Mth.floor(area.minZ / 8); cellZ <= Mth.floor(area.maxZ / 8); cellZ++) {
-						Integer other = cells.putIfAbsent(SectionPos.asLong(cellX, cellY, cellZ), index);
-						if (other != null) {
-							parents[root(parents, index)] = root(parents, other);
-						}
-					}
-				}
-			}
-		}
-		for (int index = 0; index < bodies.size(); index++) {
-			Integer anchor = indices.get(bodies.get(index).ropeAnchorId());
-			if (anchor != null) {
-				parents[root(parents, index)] = root(parents, anchor);
-			}
-		}
-		Map<Integer, List<PhysicsPropEntity>> islands = new LinkedHashMap<>();
-		for (int index = 0; index < bodies.size(); index++) {
-			islands.computeIfAbsent(root(parents, index), ignored -> new ArrayList<>()).add(bodies.get(index));
-		}
-		for (List<PhysicsPropEntity> island : islands.values()) {
-			if (island.stream().anyMatch(prop -> !prop.isPhysicsSleeping())) {
-				PropRopeSolver.step(level, island);
-			}
-		}
-	}
-
-	private static int root(int[] parents, int index) {
-		while (parents[index] != index) {
-			parents[index] = parents[parents[index]];
-			index = parents[index];
-		}
-		return index;
 	}
 
 	@SubscribeEvent

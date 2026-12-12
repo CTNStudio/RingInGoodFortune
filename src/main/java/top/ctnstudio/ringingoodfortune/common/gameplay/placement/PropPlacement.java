@@ -131,7 +131,7 @@ public final class PropPlacement {
 	}
 
 	private static @Nullable Contact findContact(Player player, ItemStack stack, HitResult hit, float partialTick) {
-		if (isPlaceable(stack) || player.isSpectator() || !player.mayBuild() || player.isUsingItem()) {
+		if (!isPlaceable(stack) || player.isSpectator() || !player.mayBuild() || player.isUsingItem()) {
 			return null;
 		}
 		Level level = player.level();
@@ -408,13 +408,13 @@ public final class PropPlacement {
 	}
 
 	public static boolean isPlaceable(ItemStack stack) {
-		return !isBasin(stack)
-				&& !(stack.getItem() instanceof FirecrackerItem)
-				&& !stack.is(RGFItems.FIRECRACKER_STRING.get())
-				&& !stack.is(RGFItems.EXPLOSIVE_BAMBOO.get())
-				&& !stack.is(RGFItems.FESTIVAL_FIREWORK.get())
-				&& !stack.is(RGFItems.TWO_STAGE_FIRECRACKER.get())
-				&& !stack.is(RGFItems.BIG_FIREWORK.get());
+		return isBasin(stack)
+				|| stack.getItem() instanceof FirecrackerItem
+				|| stack.is(RGFItems.FIRECRACKER_STRING.get())
+				|| stack.is(RGFItems.EXPLOSIVE_BAMBOO.get())
+				|| stack.is(RGFItems.FESTIVAL_FIREWORK.get())
+				|| stack.is(RGFItems.TWO_STAGE_FIRECRACKER.get())
+				|| stack.is(RGFItems.BIG_FIREWORK.get());
 	}
 
 	private static PhysicsPropEntity create(Player player, ItemStack stack) {
@@ -440,7 +440,7 @@ public final class PropPlacement {
 			firework.setFuseTicks(0);
 			carrier = firework;
 		} else if (stack.is(RGFItems.TWO_STAGE_FIRECRACKER.get())) {
-			TwoStageFirecrackerEntity cracker = new TwoStageFirecrackerEntity(RGFEntityTypes.TWO_STAGE_FIRECRACKER.get(), level);
+			TwoStageFirecrackerEntity cracker = new TwoStageFirecrackerEntity(ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), level);
 			cracker.setIgnited(false);
 			cracker.setFuseTicks(0);
 			carrier = cracker;

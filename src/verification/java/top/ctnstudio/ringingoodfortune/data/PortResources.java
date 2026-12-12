@@ -1,0 +1,163 @@
+package top.ctnstudio.ringingoodfortune.data;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+public final class PortResources {
+	private static final String MOD_ID = RingInGoodFortune.MOD_ID;
+	private static final Gson JSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+	public static void main(String[] args) throws IOException {
+		Path input = Path.of(args[0]);
+		Path output = Path.of(args[1]);
+		try (var files = Files.walk(input)) {
+			for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
+				String path = input.relativize(file).toString().replace('\\', '/');
+				if (!path.endsWith(".json") || path.startsWith(".cache/")) continue;
+				JsonObject data = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+				writeForge(output.resolve("1.20.1"), path, data.deepCopy());
+				writeNeoForge(output.resolve("26.1.2"), path, data);
+			}
+		}
+	}
+
+	private static void writeForge(Path output, String path, JsonObject data) throws IOException {
+		if (path.contains("/advancement/")) {
+			convertPredicates(data.getAsJsonObject("criteria"));
+			if (data.has("display")) {
+				JsonObject icon = data.getAsJsonObject("display").getAsJsonObject("icon");
+				icon.add("item", icon.remove("id"));
+				icon.remove("count");
+			}
+		} else if (path.contains("/recipe/") && data.has("result")) {
+			JsonObject result = data.getAsJsonObject("result");
+			result.add("item", result.remove("id"));
+		} else if (path.contains("/loot_table/")) {
+			convertBlockDrops(data);
+		}
+		String legacyPath = path.replace("/advancement/", "/advancements/").replace("/recipe/", "/recipes/")
+				.replace("/loot_table/", "/loot_tables/").replace("/tags/item/", "/tags/items/")
+				.replace("/tags/entity_type/", "/tags/entity_types/");
+		write(output.resolve(legacyPath), data);
+	}
+
+	private static void convertPredicates(JsonElement value) {
+		if (value.isJsonArray()) {
+			value.getAsJsonArray().forEach(PortResources::convertPredicates);
+		} else if (value.isJsonObject()) {
+			JsonObject object = value.getAsJsonObject();
+			if (object.has("items") && object.get("items").isJsonPrimitive()) {
+				String item = object.remove("items").getAsString();
+				if (item.startsWith("#")) {
+					object.addProperty("tag", item.substring(1));
+				} else {
+					JsonArray items = new JsonArray();
+					items.add(item);
+					object.add("items", items);
+				}
+			}
+			object.entrySet().forEach(entry -> convertPredicates(entry.getValue()));
+		}
+	}
+
+	private static void convertBlockDrops(JsonObject loot) {
+		loot.remove("random_sequence");
+		if (!loot.has("functions")) return;
+		JsonArray functions = new JsonArray();
+		for (JsonElement entry : loot.remove("functions").getAsJsonArray()) {
+			JsonObject function = entry.getAsJsonObject();
+			switch (function.get("function").getAsString()) {
+				case "minecraft:copy_components" -> {
+					for (JsonElement component : function.getAsJsonArray("include")) {
+						String key = component.getAsString();
+						if (key.equals(MOD_ID + ":fuse") || key.equals(MOD_ID + ":honeycomb_waterproof")) continue;
+						if (!key.equals("minecraft:fireworks")) throw new IllegalArgumentException(key);
+						functions.add(JsonParser.parseString("""
+								{"function":"minecraft:copy_nbt","source":"block_entity",
+								 "ops":[{"source":"Fireworks","target":"Fireworks","op":"replace"}]}
+								"""));
+					}
+				}
+				case "minecraft:set_components" -> {
+					JsonObject components = function.remove("components").getAsJsonObject();
+					String key = MOD_ID + ":honeycomb_waterproof";
+					if (components.size() != 1 || !components.has(key) || !components.get(key).getAsBoolean()) {
+						throw new IllegalArgumentException(components.toString());
+					}
+					function.addProperty("function", "minecraft:set_nbt");
+					function.addProperty("tag", "{\"" + key + "\":1b}");
+					functions.add(function);
+				}
+				default -> functions.add(function);
+			}
+		}
+		if (functions.size() != 0) loot.add("functions", functions);
+	}
+
+	private static void writeNeoForge(Path output, String path, JsonObject data) throws IOException {
+		if (path.contains("/recipe/")) {
+			if (data.has("ingredients")) data.add("ingredients", ingredient(data.get("ingredients")));
+			if (data.has("key")) {
+				for (var entry : data.getAsJsonObject("key").entrySet()) entry.setValue(ingredient(entry.getValue()));
+			}
+		} else if (path.contains("/advancement/") && data.has("display")) {
+			JsonObject display = data.getAsJsonObject("display");
+			if (display.has("background")) {
+				String texture = display.get("background").getAsString();
+				display.addProperty("background", texture.replace(":textures/", ":").replaceFirst("\\.png$", ""));
+			}
+		} else if (path.contains("/models/item/") && !path.endsWith("/sparkler_lit.json")) {
+			String item = path.substring(path.lastIndexOf('/') + 1, path.length() - 5);
+			JsonObject model = itemModel(item);
+			if (item.equals("sparkler")) {
+				data.remove("overrides");
+				JsonObject condition = new JsonObject();
+				condition.addProperty("type", "minecraft:condition");
+				condition.addProperty("property", "minecraft:has_component");
+				condition.addProperty("component", MOD_ID + ":fuse");
+				condition.add("on_true", itemModel("sparkler_lit"));
+				condition.add("on_false", model);
+				model = condition;
+			}
+			JsonObject definition = new JsonObject();
+			definition.add("model", model);
+			write(output.resolve(path.replace("/models/item/", "/items/")), definition);
+		}
+		write(output.resolve(path), data);
+	}
+
+	private static JsonElement ingredient(JsonElement value) {
+		if (value.isJsonArray()) {
+			JsonArray entries = new JsonArray();
+			value.getAsJsonArray().forEach(element -> entries.add(ingredient(element)));
+			return entries;
+		}
+		JsonObject entry = value.getAsJsonObject();
+		if (entry.size() != 1) throw new IllegalArgumentException(entry.toString());
+		if (entry.has("item")) return entry.get("item");
+		if (entry.has("tag")) return new JsonPrimitive("#" + entry.get("tag").getAsString());
+		throw new IllegalArgumentException(entry.toString());
+	}
+
+	private static JsonObject itemModel(String item) {
+		JsonObject model = new JsonObject();
+		model.addProperty("type", "minecraft:model");
+		model.addProperty("model", MOD_ID + ":item/" + item);
+		return model;
+	}
+
+	private static void write(Path path, JsonObject data) throws IOException {
+		Files.createDirectories(path.getParent());
+		Files.writeString(path, JSON.toJson(data) + "\n");
+	}
+}

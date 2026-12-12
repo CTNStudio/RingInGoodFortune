@@ -38,16 +38,27 @@ public final class PropRopeSolver {
 
 	public static void step(ServerLevel level, Collection<PhysicsPropEntity> props) {
 		Map<PhysicsPropEntity, Body> bodies = new LinkedHashMap<>();
-		long tick = level.getGameTime();
 		for (PhysicsPropEntity prop : props) {
 			if (prop.level() == level && prop.isAlive() && prop.ropeMovable()) {
 				bodies.computeIfAbsent(prop, Body::new);
 			}
 		}
+		if (bodies.isEmpty()) {
+			return;
+		}
 		List<Body> dynamic = new ArrayList<>(bodies.values());
-		List<Rope> ropes = new ArrayList<>();
+		List<Rope> ropes = new ArrayList<>(dynamic.size());
+		int minimumSteps = connectRopes(level, bodies, ropes);
+		int substeps = chooseSubsteps(dynamic, minimumSteps);
+		ContactSet contacts = solveSubsteps(level, dynamic, bodies, ropes, substeps);
+		writeBack(level, dynamic);
+		sleepConnectedBodies(level, dynamic, ropes, contacts);
+	}
+
+	private static int connectRopes(ServerLevel level, Map<PhysicsPropEntity, Body> bodies, List<Rope> ropes) {
+		long tick = level.getGameTime();
 		Map<Body, List<Rope>> children = new LinkedHashMap<>();
-		for (Body child : dynamic) {
+		for (Body child : bodies.values()) {
 			Vec3 anchorPoint = child.prop.ropeFixedPoint();
 			Body parent = null;
 			Vec3 previousAnchorPoint = anchorPoint;
@@ -57,8 +68,7 @@ public final class PropRopeSolver {
 				if (anchor == null || anchor == child.prop) {
 					continue;
 				}
-				//noinspection SuspiciousMethodCalls
-				parent = bodies.get(anchor);
+				parent = anchor instanceof PhysicsPropEntity prop ? bodies.get(prop) : null;
 				anchorPoint = child.prop.ropeAnchorPoint(anchor);
 				previousAnchorPoint = anchorPoint;
 				if (parent == null) {
@@ -97,10 +107,17 @@ public final class PropRopeSolver {
 					substeps = LONG_CHAIN_SUBSTEPS;
 				}
 				ropes.add(rope);
-				pending.addAll(children.getOrDefault(rope.child, List.of()));
+				List<Rope> next = children.get(rope.child);
+				if (next != null) {
+					pending.addAll(next);
+				}
 			}
 		}
+		return substeps;
+	}
 
+	private static int chooseSubsteps(List<Body> dynamic, int minimumSteps) {
+		int substeps = minimumSteps;
 		for (Body body : dynamic) {
 			if (body.prop.isPhysicsSleeping()) {
 				continue;
@@ -115,6 +132,11 @@ public final class PropRopeSolver {
 			}
 			substeps = Math.clamp((int) Math.ceil(2.0 * travel / targetStep), substeps, MAX_SUBSTEPS);
 		}
+		return substeps;
+	}
+
+	private static ContactSet solveSubsteps(ServerLevel level, List<Body> dynamic,
+			Map<PhysicsPropEntity, Body> bodies, List<Rope> ropes, int substeps) {
 		double dt = 1.0 / substeps;
 		double linearDamping = Math.pow(0.95, dt);
 		double angularDamping = Math.pow(0.92, dt);
@@ -171,6 +193,10 @@ public final class PropRopeSolver {
 				}
 			}
 		}
+		return contacts;
+	}
+
+	private static void writeBack(ServerLevel level, List<Body> dynamic) {
 		for (Body body : dynamic) {
 			if (body.prop.isPhysicsSleeping() || !body.prop.ropeMovable()) {
 				continue;
@@ -187,7 +213,6 @@ public final class PropRopeSolver {
 				body.reportImpact();
 			}
 		}
-		sleepConnectedBodies(level, dynamic, ropes, contacts);
 	}
 
 	private static void sampleMotion(ServerLevel level, PhysicsPropEntity prop) {
@@ -306,8 +331,7 @@ public final class PropRopeSolver {
 	private static void solveContacts(
 			ServerLevel level,
 			List<Body> dynamic,
-			Map<PhysicsPropEntity,
-					Body> bodies,
+			Map<PhysicsPropEntity, Body> bodies,
 			@Nullable ContactGrid grid,
 			ContactSet contacts) {
 		if (grid != null) {
@@ -552,7 +576,6 @@ public final class PropRopeSolver {
 		private double wallClosingSpeed;
 		private @Nullable List<OrientedBox> cachedParts;
 		private @Nullable OrientedBox cachedShell;
-		private @Nullable AABB cachedBounds;
 
 		private Body(PhysicsPropEntity prop) {
 			this.prop = prop;
@@ -711,16 +734,12 @@ public final class PropRopeSolver {
 		}
 
 		private AABB bounds() {
-			if (cachedBounds == null) {
-				cachedBounds = shell().bounds();
-			}
-			return cachedBounds;
+			return shell().bounds();
 		}
 
 		private void invalidateGeometry() {
 			cachedShell = null;
 			cachedParts = null;
-			cachedBounds = null;
 		}
 	}
 

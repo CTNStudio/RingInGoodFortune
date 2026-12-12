@@ -27,22 +27,23 @@ public final class OrientedBox {
 	private final Vec3 halfExtents;
 	private final Vec3[] axes;
 	private final List<OrientedBox> parts;
+	private @Nullable AABB cachedBounds;
 
 	public OrientedBox(Vec3 center, Vec3 halfExtents, Vec3 axisX, Vec3 axisY, Vec3 axisZ) {
 		this(center, halfExtents, axisX, axisY, axisZ, List.of());
 	}
 
 	private OrientedBox(Vec3 center, Vec3 halfExtents, Vec3 axisX, Vec3 axisY, Vec3 axisZ, List<OrientedBox> parts) {
-		if (isFinite(center)
-				|| isFinite(halfExtents)
+		if (!isFinite(center)
+				|| !isFinite(halfExtents)
 				|| halfExtents.x < 0.0
 				|| halfExtents.y < 0.0
 				|| halfExtents.z < 0.0) {
 			throw new IllegalArgumentException("Expected a finite center and non-negative finite half extents");
 		}
-		if (isUnit(axisX)
-				|| isUnit(axisY)
-				|| isUnit(axisZ)
+		if (!isUnit(axisX)
+				|| !isUnit(axisY)
+				|| !isUnit(axisZ)
 				|| Math.abs(axisX.dot(axisY)) > BASIS_TOLERANCE
 				|| Math.abs(axisX.dot(axisZ)) > BASIS_TOLERANCE
 				|| Math.abs(axisY.dot(axisZ)) > BASIS_TOLERANCE) {
@@ -81,11 +82,11 @@ public final class OrientedBox {
 	}
 
 	private static boolean isUnit(Vec3 axis) {
-		return !(Math.abs(axis.lengthSqr() - 1.0) <= BASIS_TOLERANCE);
+		return Math.abs(axis.lengthSqr() - 1.0) <= BASIS_TOLERANCE;
 	}
 
 	private static boolean isFinite(Vec3 vector) {
-		return !Double.isFinite(vector.x) || !Double.isFinite(vector.y) || !Double.isFinite(vector.z);
+		return Double.isFinite(vector.x) && Double.isFinite(vector.y) && Double.isFinite(vector.z);
 	}
 
 	public OrientedBox withParts(List<OrientedBox> parts) {
@@ -104,8 +105,8 @@ public final class OrientedBox {
 		if (offset.lengthSqr() == 0.0) {
 			return this;
 		}
-		return new OrientedBox(center.add(offset), halfExtents, axisX(), axisY(), axisZ(),
-				parts.stream().map(part -> part.move(offset)).toList());
+		List<OrientedBox> moved = isHollow() ? parts.stream().map(part -> part.move(offset)).toList() : parts;
+		return new OrientedBox(center.add(offset), halfExtents, axisX(), axisY(), axisZ(), moved);
 	}
 
 	public Vec3 center() {
@@ -129,10 +130,14 @@ public final class OrientedBox {
 	}
 
 	public AABB bounds() {
-		double x = projectedRadius(AXIS_X);
-		double y = projectedRadius(AXIS_Y);
-		double z = projectedRadius(AXIS_Z);
-		return new AABB(center.x - x, center.y - y, center.z - z, center.x + x, center.y + y, center.z + z);
+		if (cachedBounds == null) {
+			double radiusX = projectedRadius(AXIS_X);
+			double radiusY = projectedRadius(AXIS_Y);
+			double radiusZ = projectedRadius(AXIS_Z);
+			cachedBounds = new AABB(center.x - radiusX, center.y - radiusY, center.z - radiusZ,
+					center.x + radiusX, center.y + radiusY, center.z + radiusZ);
+		}
+		return cachedBounds;
 	}
 
 	public boolean intersects(OrientedBox target) {
@@ -158,23 +163,8 @@ public final class OrientedBox {
 		double bestUpOverlap = Double.POSITIVE_INFINITY;
 		Vec3 bestUpAxis = null;
 
-		for (Vec3 axis : axes) {
-			double overlap = overlapOnUnitAxis(other, centerDelta, axis);
-			if (overlap <= 0.0) {
-				return null;
-			}
-			Vec3 pushDir = orientPushAxis(axis, centerDelta);
-			if (overlap < bestOverlap) {
-				bestOverlap = overlap;
-				bestAxis = pushDir;
-			}
-			if (pushDir.y > UPWARD_NORMAL_THRESHOLD && overlap < bestUpOverlap) {
-				bestUpOverlap = overlap;
-				bestUpAxis = pushDir;
-			}
-		}
-
-		for (Vec3 axis : other.axes) {
+		for (int face = 0; face < 6; face++) {
+			Vec3 axis = face < 3 ? axes[face] : other.axes[face - 3];
 			double overlap = overlapOnUnitAxis(other, centerDelta, axis);
 			if (overlap <= 0.0) {
 				return null;
@@ -267,7 +257,7 @@ public final class OrientedBox {
 	}
 
 	public double sweep(OrientedBox target, Vec3 relativeDisplacement) {
-		if (isFinite(relativeDisplacement)) {
+		if (!isFinite(relativeDisplacement)) {
 			throw new IllegalArgumentException("Expected finite relative displacement");
 		}
 		if (isHollow() || target.isHollow()) {
@@ -275,6 +265,9 @@ public final class OrientedBox {
 			for (OrientedBox part : parts()) {
 				for (OrientedBox targetPart : target.parts()) {
 					earliest = Math.min(earliest, part.sweep(targetPart, relativeDisplacement));
+					if (earliest == 0.0) {
+						return 0.0;
+					}
 				}
 			}
 			return earliest;
@@ -304,7 +297,7 @@ public final class OrientedBox {
 	}
 
 	public double sweep(OrientedBox end, OrientedBox targetStart, OrientedBox targetEnd) {
-		if (sameExtents(end) || targetStart.sameExtents(targetEnd)) {
+		if (!sameExtents(end) || !targetStart.sameExtents(targetEnd)) {
 			throw new IllegalArgumentException("Each box must keep the same half extents during the sweep");
 		}
 		Vec3 movement = end.center.subtract(center);
@@ -370,9 +363,9 @@ public final class OrientedBox {
 	}
 
 	private boolean sameExtents(OrientedBox other) {
-		return !(Math.abs(halfExtents.x - other.halfExtents.x) <= EXTENT_TOLERANCE)
-				|| !(Math.abs(halfExtents.y - other.halfExtents.y) <= EXTENT_TOLERANCE)
-				|| !(Math.abs(halfExtents.z - other.halfExtents.z) <= EXTENT_TOLERANCE);
+		return Math.abs(halfExtents.x - other.halfExtents.x) <= EXTENT_TOLERANCE
+				&& Math.abs(halfExtents.y - other.halfExtents.y) <= EXTENT_TOLERANCE
+				&& Math.abs(halfExtents.z - other.halfExtents.z) <= EXTENT_TOLERANCE;
 	}
 
 	private Quaterniond rotation() {
@@ -390,6 +383,9 @@ public final class OrientedBox {
 		Vec3 nextX = toVec3(rotation.transform(1.0, 0.0, 0.0, axis));
 		Vec3 nextY = toVec3(rotation.transform(0.0, 1.0, 0.0, axis));
 		Vec3 nextZ = toVec3(rotation.transform(0.0, 0.0, 1.0, axis));
+		if (!isHollow()) {
+			return new OrientedBox(position, halfExtents, nextX, nextY, nextZ);
+		}
 		List<OrientedBox> rotatedParts = parts.stream().map(part -> {
 			Vec3 offset = part.center.subtract(center);
 			Vec3 partPosition = position.add(nextX.scale(offset.dot(axisX())))

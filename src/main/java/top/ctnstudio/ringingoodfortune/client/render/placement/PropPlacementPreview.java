@@ -53,7 +53,7 @@ public final class PropPlacementPreview {
 		}
 
 		ItemStack stack = player.getMainHandItem();
-		if (PropPlacement.isPlaceable(stack)) {
+		if (!PropPlacement.isPlaceable(stack)) {
 			clear();
 			return;
 		}
