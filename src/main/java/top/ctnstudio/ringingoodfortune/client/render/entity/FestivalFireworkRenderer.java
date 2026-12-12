@@ -9,7 +9,11 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 
 public class FestivalFireworkRenderer<State extends EntityRenderState & GeoRenderState> extends PropGeoRenderer<FestivalFireworkEntity, State> {
 	public FestivalFireworkRenderer(EntityRendererProvider.Context context) {
-		super(context, new SimpleGeoModel<>("festival_firework"), 0.25F);
+		this(context, "festival_firework");
+	}
+
+	public FestivalFireworkRenderer(EntityRendererProvider.Context context, String model) {
+		super(context, new SimpleGeoModel<>(model), 0.25F);
 	}
 
 }

@@ -1,9 +1,9 @@
 package top.ctnstudio.ringingoodfortune.client.render.geo;
 
+import top.ctnstudio.ringingoodfortune.client.effect.IgnitionSparks;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoBlockRenderer;
 import com.geckolib.renderer.base.GeoRenderState;
-import top.ctnstudio.ringingoodfortune.client.effect.firecracker.FirecrackerEffects;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
@@ -48,7 +48,7 @@ public class FirecrackerBlockGeoRenderer<State extends BlockEntityRenderState & 
 			boolean match = block.getBlockState().is(ModBlocks.MATCH_CRACKER.get());
 			Vec3 offset = match ? new Vec3(0.5, 0.16, 0.10)
 					: new Vec3(0.5, ModEntityTypes.FIRECRACKER_BOUNDS.maxY, 0.5);
-			FirecrackerEffects.spark(level, Vec3.atLowerCornerOf(block.getBlockPos()).add(offset));
+			IgnitionSparks.emit(level, Vec3.atLowerCornerOf(block.getBlockPos()).add(offset));
 		}
 	}
 

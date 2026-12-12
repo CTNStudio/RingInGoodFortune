@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker;
 
+import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
@@ -88,6 +89,10 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 		return getItem().has(ModDataComponents.FUSE.get());
 	}
 
+	public boolean isLarge() {
+		return getType() == ModEntityTypes.BIG_FIRECRACKERS.get();
+	}
+
 	public boolean isMatchCracker() {
 		return FirecrackerItem.isMatchCracker(getItem());
 	}
@@ -97,7 +102,9 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	}
 
 	public void burst(ServerLevel server, Vec3 pos, @Nullable UUID owner) {
-		if (isMatchCracker()) {
+		if (isLarge()) {
+			FirecrackerExplosion.burst(server, pos, this, owner, FirecrackerExplosion.DAMAGE_LARGE_CRACKER);
+		} else if (isMatchCracker()) {
 			FirecrackerExplosion.burstLight(server, pos, this, owner, Style.MATCH);
 		} else if (FirecrackerWaterproof.isFloating(getItem())) {
 			FirecrackerExplosion.burst(server, pos, this, owner, Style.WATER);

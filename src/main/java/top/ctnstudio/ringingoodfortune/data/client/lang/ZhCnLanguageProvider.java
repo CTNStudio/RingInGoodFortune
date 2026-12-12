@@ -24,25 +24,24 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(ModBlocks.CAISHEN_PRINT.get(), "财神门画");
 		add(ModBlocks.CAISHEN_STATUE.get(), "财神像");
 		add(ModBlocks.COUPLET_BANNER.get(), "横批");
-		add(ModBlocks.COUPLET_LOWER.get(), "下联");
-		add(ModBlocks.COUPLET_UPPER.get(), "上联");
-		add(ModBlocks.EXPLOSIVE_BAMBOO.get(), "爆竹");
+		add(ModBlocks.VERTICAL_COUPLET.get(), "竖联");
+		add(ModBlocks.EXPLOSIVE_BAMBOO.get(), "鞭炮");
 		add(ModBlocks.FAST_FUSE.get(), "快速引线");
 		add(ModBlocks.FESTIVAL_FIREWORK.get(), "春节烟花");
-		add(ModBlocks.FESTIVAL_LANTERN.get(), "花灯");
-		add(ModBlocks.FIRECRACKER.get(), "小鞭炮");
+		add(ModBlocks.FESTIVAL_LANTERN.get(), "灯笼");
+		add(ModBlocks.FIRECRACKER.get(), "鞭炮");
 		add(ModBlocks.FIRECRACKER_STRING.get(), "挂鞭");
-		add(ModBlocks.FU.get(), "正福");
+		add(ModBlocks.FU.get(), "福");
 		add(ModBlocks.FUSE.get(), "引线");
 		add(ModBlocks.GUZHENG_STAND.get(), "琴架");
-		add(ModBlocks.INVERTED_FU.get(), "倒福");
+		add(ModBlocks.DIAMOND_PAINTING.get(), "菱形字画");
 		add(ModBlocks.KITCHEN_GOD_ALTAR.get(), "祭灶台");
-		add(ModBlocks.LIGHTER.get(), "打火机");
+		add(ModItems.LIGHTER.get(), "打火机");
 		add(ModBlocks.MATCH_CRACKER.get(), "擦炮");
 		add(ModBlocks.PAPER_CUT.get(), "窗花");
 		add(ModBlocks.POON_CHOI.get(), "盆菜");
 		add(ModBlocks.QIN_QIONG_PRINT.get(), "秦琼门画");
-		add(ModBlocks.RED_LANTERN.get(), "红灯笼");
+		add(ModBlocks.RED_LANTERN.get(), "灯笼");
 		add(ModBlocks.RICE_CAKE.get(), "年糕");
 		add(ModBlocks.STRONG_FUSE.get(), "强力引线");
 		add(ModBlocks.TWO_STAGE_FIRECRACKER.get(), "二踢脚");
@@ -60,7 +59,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(ModItems.CRISPY_PORK.get(), "小酥肉");
 		add(ModItems.DUMPLING.get(), "饺子");
 		add(ModItems.FESTIVAL_GUIDE.get(), "年俗指南");
-		add(ModItems.FIRECRACKER.get(), "爆竹");
+		add(ModItems.FIRECRACKER.get(), "鞭炮");
 		add(ModItems.GINGER_COLA.get(), "姜丝可乐");
 		add(ModItems.GOLD_INGOT_SYCEE.get(), "金元宝");
 		add(ModItems.GRANDMAS_PICKLED_GREENS.get(), "外婆菜");
@@ -86,9 +85,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(ModItems.WRITING_BRUSH.get(), "毛笔");
 		add(ModItems.YUANXIAO.get(), "元宵");
 
-		add(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), "爆竹");
+		add(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), "鞭炮");
 		add(ModEntityTypes.FESTIVAL_FIREWORK.get(), "春节烟花");
-		add(ModEntityTypes.THROWN_FIRECRACKER.get(), "小鞭炮");
+		add(ModEntityTypes.THROWN_FIRECRACKER.get(), "鞭炮");
 		add(ModEntityTypes.FIRECRACKER_STRING.get(), "挂鞭");
 		add(ModEntityTypes.FLYING_BASIN.get(), "铁盆");
 		add(FlyingBasinEntity.BUCKET_NAME_KEY, "铁桶");
@@ -118,22 +117,28 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.descriptionKey("sparkler_night"), "在手中点燃一根仙女棒");
 		add(ModAdvancementProvider.titleKey("sparkler_night"), "星火点岁");
 
+		add("screen.ring_in_good_fortune.paper.undo", "撤销");
+		add("screen.ring_in_good_fortune.paper.redo", "重做");
+		add("screen.ring_in_good_fortune.paper.clear", "清空");
+		add("screen.ring_in_good_fortune.paper.cancel", "取消");
+		add("screen.ring_in_good_fortune.paper.save", "保存");
+		add("screen.ring_in_good_fortune.paper.help", "左键书写 · 右键擦除 · 中键平移 · 滚轮缩放 · Ctrl+Z/Y");
+		add("screen.ring_in_good_fortune.paper.full", "笔迹已满，可撤销或清空后继续");
+
+		add("tooltip.ring_in_good_fortune.drawn", "已绘制");
+		add(ModItems.BIG_FIRECRACKERS.get(), "大鞭炮");
+		add(ModEntityTypes.BIG_FIRECRACKERS.get(), "大鞭炮");
+		add(ModEntityTypes.FIREWORK_ROCKET.get(), "烟花火箭");
+		add(ModBlocks.INCENSE_BURNER.get(), "香炉");
+		add(ModBlocks.INCENSE.get(), "香");
+		add("tooltip.ring_in_good_fortune.incense_lit", "已点燃");
 		add(CreativeTabLayout.ALL_TITLE_KEY, "全部");
-		add(ModCreativeModeTabs.FESTIVITIES_TITLE_KEY, "节庆用品");
 		add(CreativeTabLayout.SELECT_CATEGORY_KEY, "选择分类");
-		add("creative.ring_in_good_fortune.filter.firecrackers", "鞭炮");
-		add("creative.ring_in_good_fortune.filter.firecrackers.short", "鞭");
-		add("creative.ring_in_good_fortune.filter.fireworks", "烟花");
-		add("creative.ring_in_good_fortune.filter.fireworks.short", "烟");
-
+		add("creative.ring_in_good_fortune.filter.fireworks", "烟花爆竹");
+		add("creative.ring_in_good_fortune.filter.food", "食物");
+		add("creative.ring_in_good_fortune.filter.decoration", "装饰");
 		add("creative.ring_in_good_fortune.filter.next_page", "下一组筛选");
-
 		add("creative.ring_in_good_fortune.filter.previous_page", "上一组筛选");
-		add("creative.ring_in_good_fortune.filter.unwaxable", "可去蜡");
-		add("creative.ring_in_good_fortune.filter.unwaxable.short", "除");
-		add("creative.ring_in_good_fortune.filter.waxable", "可上蜡");
-		add("creative.ring_in_good_fortune.filter.waxable.short", "蜡");
-		add(ModCreativeModeTabs.FIRECRACKERS_TITLE_KEY, "鞭炮");
 		add(CreativeTabLayout.OTHER_TITLE_KEY, "其他");
 		add(ModCreativeModeTabs.TITLE_KEY, "年声送福");
 

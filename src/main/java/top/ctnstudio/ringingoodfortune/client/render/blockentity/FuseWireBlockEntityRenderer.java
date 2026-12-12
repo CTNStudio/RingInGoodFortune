@@ -1,9 +1,9 @@
 package top.ctnstudio.ringingoodfortune.client.render.blockentity;
 
+import top.ctnstudio.ringingoodfortune.client.effect.IgnitionSparks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
-import top.ctnstudio.ringingoodfortune.client.effect.firecracker.FirecrackerEffects;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FuseWireBlock;
 import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FuseWireBlockEntity;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -72,7 +72,7 @@ public final class FuseWireBlockEntityRenderer implements BlockEntityRenderer<Fu
 					wire.getBlockPos().getX() + localX,
 					wire.getBlockPos().getY() + localY + HEIGHT + 0.04,
 					wire.getBlockPos().getZ() + localZ);
-			FirecrackerEffects.spark(level, worldPos);
+			IgnitionSparks.emit(level, worldPos);
 			level.addParticle(ParticleTypes.FLAME, worldPos.x, worldPos.y, worldPos.z, 0.0, 0.03, 0.0);
 		}
 	}

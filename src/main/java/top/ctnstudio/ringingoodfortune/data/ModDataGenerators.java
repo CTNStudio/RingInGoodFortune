@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.data;
 
+import top.ctnstudio.ringingoodfortune.data.client.model.PaperModels;
 import net.minecraft.data.advancements.AdvancementProvider;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -21,6 +22,7 @@ public final class ModDataGenerators {
 		var output = event.getGenerator().getPackOutput();
 
 		event.addProvider(new ModModelProvider(output));
+		event.addProvider(new PaperModels(output));
 		event.addProvider(new EnUsLanguageProvider(output));
 		event.addProvider(new ZhCnLanguageProvider(output));
 	}

@@ -1,42 +1,30 @@
 package top.ctnstudio.ringingoodfortune.client.render.hud;
 
-import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import top.ctnstudio.ringingoodfortune.client.decoration.BasinHeadwear;
 
 public final class BasinOverlay {
-	private static final Identifier IRON_BASIN_BLUR = RingInGoodFortune.identifier("textures/misc/iron_basin_blur.png");
-	private static final Identifier IRON_BUCKET_BLUR = RingInGoodFortune.identifier("textures/misc/iron_bucket_blur.png");
+	public static int maskHeight(BasinHeadwear headwear, int screenHeight) {
+		return Math.round(screenHeight * (headwear == BasinHeadwear.BUCKET ? 0.45F : 0.40F));
+	}
 
 	public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft minecraft = Minecraft.getInstance();
-		Player player = minecraft.player;
-		if (player == null || !minecraft.options.getCameraType().isFirstPerson()) {
-			return;
-		}
-
-		ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD);
-		Identifier texture;
-		if (head.is(ModItems.IRON_BASIN.get())) {
-			texture = IRON_BASIN_BLUR;
-		} else if (head.is(Items.BUCKET)) {
-			texture = IRON_BUCKET_BLUR;
-		} else {
-			return;
-		}
+		var player = minecraft.player;
+		if (player == null || minecraft.screen != null || minecraft.getCameraEntity() != player
+				|| !minecraft.options.getCameraType().isFirstPerson()) return;
+		BasinHeadwear headwear = BasinHeadwear.of(player.getItemBySlot(EquipmentSlot.HEAD));
+		if (headwear == null) return;
 
 		int width = graphics.guiWidth();
-		int height = graphics.guiHeight();
-
-		graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 0, 0, 0.0F, 0.0F,
-				width, height, width, height);
+		int bottom = maskHeight(headwear, graphics.guiHeight());
+		int rim = bottom / 3;
+		int middle = bottom * 2 / 3;
+		graphics.fillGradient(0, 0, width, rim, 0xFF000000, 0xF0000000);
+		graphics.fillGradient(0, rim, width, middle, 0xF0000000, 0x80000000);
+		graphics.fillGradient(0, middle, width, bottom, 0x80000000, 0x00000000);
 	}
 }

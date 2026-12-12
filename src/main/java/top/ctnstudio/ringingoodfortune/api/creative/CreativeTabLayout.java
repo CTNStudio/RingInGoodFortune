@@ -27,11 +27,13 @@ public final class CreativeTabLayout {
 	private final List<Category> categories;
 	private final List<Group> groups;
 	private final List<Filter> filters;
+	private final boolean toggleFilters;
 
-	private CreativeTabLayout(List<Category> categories, List<Group> groups, List<Filter> filters) {
+	private CreativeTabLayout(List<Category> categories, List<Group> groups, List<Filter> filters, boolean toggleFilters) {
 		this.categories = List.copyOf(categories);
 		this.groups = groups.stream().sorted(Comparator.comparingInt(Group::priority)).toList();
 		this.filters = List.copyOf(filters);
+		this.toggleFilters = toggleFilters;
 	}
 
 	public static Builder builder() {
@@ -80,6 +82,10 @@ public final class CreativeTabLayout {
 		return groups;
 	}
 
+	public boolean usesToggleFilters() {
+		return toggleFilters;
+	}
+
 	public List<Filter> filters() {
 		return filters;
 	}
@@ -88,6 +94,7 @@ public final class CreativeTabLayout {
 		private final List<Category> categories = new ArrayList<>();
 		private final List<Group> groups = new ArrayList<>();
 		private final List<Filter> filters = new ArrayList<>();
+		private boolean toggleFilters;
 		private final HashSet<Identifier> categoryIds = new HashSet<>();
 		private final HashSet<Identifier> groupIds = new HashSet<>();
 
@@ -120,13 +127,18 @@ public final class CreativeTabLayout {
 			return this;
 		}
 
+		public Builder toggleFilters() {
+			this.toggleFilters = true;
+			return this;
+		}
+
 		public Builder filter(Component label, Component title, Predicate<ItemStack> matcher) {
 			filters.add(new Filter(label, title, matcher));
 			return this;
 		}
 
 		public CreativeTabLayout build() {
-			return new CreativeTabLayout(categories, groups, filters);
+			return new CreativeTabLayout(categories, groups, filters, toggleFilters);
 		}
 	}
 

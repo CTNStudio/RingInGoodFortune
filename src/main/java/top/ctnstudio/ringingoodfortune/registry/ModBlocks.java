@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.FestivalFixture;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperBlock;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FuseWireBlock;
@@ -34,9 +36,6 @@ public final class ModBlocks {
 
 	public static final DeferredBlock<BigFireworkBlock> BIG_FIREWORK = BLOCKS.register(
 			"big_firework", id -> new BigFireworkBlock(bambooProperties(0.5F).setId(ResourceKey.create(Registries.BLOCK, id))));
-	public static final DeferredBlock<GeoPropBlock> LIGHTER = BLOCKS.register(
-			"lighter", id -> new GeoPropBlock(blockProperties(0.5F, SoundType.METAL).setId(ResourceKey.create(Registries.BLOCK, id)),
-					Block.box(6.0, 0.0, 6.0, 10.0, 6.0, 10.0)));
 
 	public static final DeferredBlock<SimpleFireworkBlock> FIRECRACKER_STRING = BLOCKS.register(
 			"firecracker_string", id -> new SimpleFireworkBlock(
@@ -53,14 +52,29 @@ public final class ModBlocks {
 	public static final DeferredBlock<FuseWireBlock> STRONG_FUSE = BLOCKS.register(
 			"strong_fuse", id -> new FuseWireBlock(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id)), FuseWireBlock.Tier.STRONG));
 
+	public static final DeferredBlock<FestivalFixture.Lantern> RED_LANTERN = BLOCKS.register(
+			"red_lantern", id -> new FestivalFixture.Lantern(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id))
+					.lightLevel(FestivalFixture::light)));
+	public static final DeferredBlock<FestivalFixture.Lantern> FESTIVAL_LANTERN = BLOCKS.register(
+			"festival_lantern", id -> new FestivalFixture.Lantern(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id))
+					.lightLevel(FestivalFixture::light)));
+	public static final DeferredBlock<FestivalFixture.Burner> INCENSE_BURNER = BLOCKS.register(
+			"incense_burner", id -> new FestivalFixture.Burner(blockProperties(0.5F, SoundType.STONE).setId(ResourceKey.create(Registries.BLOCK, id))
+					.lightLevel(FestivalFixture::light)));
+	public static final DeferredBlock<FestivalFixture.Stick> INCENSE = BLOCKS.register(
+			"incense", id -> new FestivalFixture.Stick(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id))
+					.lightLevel(FestivalFixture::light)));
+
 	public static final DeferredBlock<Block> BIG_RED_CRACKER = planned("big_red_cracker");
-	public static final DeferredBlock<Block> RED_LANTERN = planned("red_lantern");
 	public static final DeferredBlock<Block> PAPER_CUT = planned("paper_cut");
-	public static final DeferredBlock<Block> COUPLET_UPPER = planned("couplet_upper");
-	public static final DeferredBlock<Block> COUPLET_LOWER = planned("couplet_lower");
-	public static final DeferredBlock<Block> COUPLET_BANNER = planned("couplet_banner");
-	public static final DeferredBlock<Block> FU = planned("fu");
-	public static final DeferredBlock<Block> INVERTED_FU = planned("inverted_fu");
+	public static final DeferredBlock<PaperBlock> VERTICAL_COUPLET = BLOCKS.register(
+			"vertical_couplet", id -> new PaperBlock.Strip(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
+	public static final DeferredBlock<PaperBlock> COUPLET_BANNER = BLOCKS.register(
+			"couplet_banner", id -> new PaperBlock.Strip(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
+	public static final DeferredBlock<PaperBlock> FU = BLOCKS.register(
+			"fu", id -> new PaperBlock(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
+	public static final DeferredBlock<PaperBlock> DIAMOND_PAINTING = BLOCKS.register(
+			"diamond_painting", id -> new PaperBlock(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
 	public static final DeferredBlock<Block> QIN_QIONG_PRINT = planned("qin_qiong_print");
 	public static final DeferredBlock<Block> YUCHI_GONG_PRINT = planned("yuchi_gong_print");
 	public static final DeferredBlock<Block> ZHONG_KUI_PRINT = planned("zhong_kui_print");
@@ -71,7 +85,6 @@ public final class ModBlocks {
 	public static final DeferredBlock<Block> KITCHEN_GOD_ALTAR = planned("kitchen_god_altar");
 	public static final DeferredBlock<Block> CAISHEN_STATUE = planned("caishen_statue");
 	public static final DeferredBlock<Block> GUZHENG_STAND = planned("guzheng_stand");
-	public static final DeferredBlock<Block> FESTIVAL_LANTERN = planned("festival_lantern");
 
 	private static BlockBehaviour.Properties blockProperties(float strength, SoundType sound) {
 		return BlockBehaviour.Properties.of()

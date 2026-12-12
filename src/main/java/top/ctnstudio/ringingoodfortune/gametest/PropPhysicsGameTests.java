@@ -55,6 +55,10 @@ public final class PropPhysicsGameTests {
 		FUNCTIONS.register("prop_long_chain_sags_from_one_anchor", () -> PropPhysicsGameTests::propLongChainSagsFromOneAnchor);
 		FUNCTIONS.register("prop_tail_hit_travels_up_chain_and_attenuates", () -> PropPhysicsGameTests::propTailHitTravelsUpChainAndAttenuates);
 		FUNCTIONS.register("prop_blast_tears_tail_from_chain", () -> PropPhysicsGameTests::propBlastTearsTailFromChain);
+		FUNCTIONS.register("linked_paper", () -> PaperGameTests::linkedPaper);
+		FUNCTIONS.register("paper_faces", () -> PaperGameTests::paperFaces);
+		FUNCTIONS.register("lantern_and_incense", () -> FestivalGameTests::lanternAndIncense);
+		FUNCTIONS.register("new_physical_forms", () -> FestivalGameTests::newPhysicalForms);
 		FUNCTIONS.register(bus);
 		TICKETS.register(bus);
 		bus.addListener(PropPhysicsGameTests::registerTests);

@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.item.festival.FestivalGuideItem;
@@ -31,8 +33,8 @@ public final class ModItems {
 	public static final DeferredItem<IronBasinItem> IRON_BASIN = ITEMS.register(
 			"iron_basin", id -> new IronBasinItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
 	public static final DeferredItem<LighterItem> LIGHTER = ITEMS.register(
-			ModBlocks.LIGHTER.getId().getPath(),
-			id -> new LighterItem(ModBlocks.LIGHTER.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
+			"lighter",
+			id -> new LighterItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
 	public static final DeferredItem<BlockItem> FIRECRACKER_STRING = registerFirecrackerPropItem(ModBlocks.FIRECRACKER_STRING);
 	public static final DeferredItem<BlockItem> EXPLOSIVE_BAMBOO = registerFirecrackerPropItem(ModBlocks.EXPLOSIVE_BAMBOO);
 	public static final DeferredItem<BlockItem> FUSE = ITEMS.registerSimpleBlockItem(ModBlocks.FUSE);
@@ -50,6 +52,7 @@ public final class ModItems {
 	public static final DeferredItem<Item> KITCHEN_GOD_CANDY =
 			ITEMS.register("kitchen_god_candy", id -> new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
 
+	public static final DeferredItem<Item> BIG_FIRECRACKERS = ITEMS.registerSimpleItem("big_firecrackers");
 	public static final DeferredItem<Item> RED_PAPER = ITEMS.registerSimpleItem("red_paper");
 	public static final DeferredItem<Item> WRITING_BRUSH = ITEMS.registerSimpleItem("writing_brush");
 	public static final DeferredItem<Item> GUZHENG = ITEMS.registerSimpleItem("guzheng");
@@ -79,12 +82,15 @@ public final class ModItems {
 
 	public static final DeferredItem<BlockItem> BIG_RED_CRACKER = ITEMS.registerSimpleBlockItem(ModBlocks.BIG_RED_CRACKER);
 	public static final DeferredItem<BlockItem> RED_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.RED_LANTERN);
+	public static final DeferredItem<BlockItem> INCENSE_BURNER = ITEMS.registerSimpleBlockItem(ModBlocks.INCENSE_BURNER);
+	public static final DeferredItem<IncenseItem> INCENSE = ITEMS.register(
+			ModBlocks.INCENSE.getId().getPath(), id -> new IncenseItem(ModBlocks.INCENSE.get(),
+					new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix()));
 	public static final DeferredItem<BlockItem> PAPER_CUT = ITEMS.registerSimpleBlockItem(ModBlocks.PAPER_CUT);
-	public static final DeferredItem<BlockItem> COUPLET_UPPER = ITEMS.registerSimpleBlockItem(ModBlocks.COUPLET_UPPER);
-	public static final DeferredItem<BlockItem> COUPLET_LOWER = ITEMS.registerSimpleBlockItem(ModBlocks.COUPLET_LOWER);
-	public static final DeferredItem<BlockItem> COUPLET_BANNER = ITEMS.registerSimpleBlockItem(ModBlocks.COUPLET_BANNER);
-	public static final DeferredItem<BlockItem> FU = ITEMS.registerSimpleBlockItem(ModBlocks.FU);
-	public static final DeferredItem<BlockItem> INVERTED_FU = ITEMS.registerSimpleBlockItem(ModBlocks.INVERTED_FU);
+	public static final DeferredItem<BlockItem> VERTICAL_COUPLET = paperItem(ModBlocks.VERTICAL_COUPLET);
+	public static final DeferredItem<BlockItem> COUPLET_BANNER = paperItem(ModBlocks.COUPLET_BANNER);
+	public static final DeferredItem<BlockItem> FU = paperItem(ModBlocks.FU);
+	public static final DeferredItem<BlockItem> DIAMOND_PAINTING = paperItem(ModBlocks.DIAMOND_PAINTING);
 	public static final DeferredItem<BlockItem> QIN_QIONG_PRINT = ITEMS.registerSimpleBlockItem(ModBlocks.QIN_QIONG_PRINT);
 	public static final DeferredItem<BlockItem> YUCHI_GONG_PRINT = ITEMS.registerSimpleBlockItem(ModBlocks.YUCHI_GONG_PRINT);
 	public static final DeferredItem<BlockItem> ZHONG_KUI_PRINT = ITEMS.registerSimpleBlockItem(ModBlocks.ZHONG_KUI_PRINT);
@@ -96,6 +102,11 @@ public final class ModItems {
 	public static final DeferredItem<BlockItem> CAISHEN_STATUE = ITEMS.registerSimpleBlockItem(ModBlocks.CAISHEN_STATUE);
 	public static final DeferredItem<BlockItem> GUZHENG_STAND = ITEMS.registerSimpleBlockItem(ModBlocks.GUZHENG_STAND);
 	public static final DeferredItem<BlockItem> FESTIVAL_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.FESTIVAL_LANTERN);
+
+	private static DeferredItem<BlockItem> paperItem(DeferredBlock<? extends Block> block) {
+		return ITEMS.register(block.getId().getPath(), id -> new PaperItem(block.get(),
+				new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix()));
+	}
 
 	private static DeferredItem<FirecrackerItem> registerFirecrackerBlockItem(DeferredBlock<FirecrackerBlock> block) {
 		return ITEMS.register(block.getId().getPath(), id -> new FirecrackerItem(block.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));

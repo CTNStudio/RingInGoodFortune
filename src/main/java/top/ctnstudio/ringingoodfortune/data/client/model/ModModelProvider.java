@@ -1,5 +1,9 @@
 package top.ctnstudio.ringingoodfortune.data.client.model;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.FestivalFixture;
+import java.util.stream.Stream;
+import net.minecraft.core.Holder;
+import top.ctnstudio.ringingoodfortune.common.decoration.PaperBlock;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.math.Quadrant;
@@ -12,12 +16,13 @@ import net.minecraft.client.data.models.blockstates.MultiPartGenerator;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelInstance;
-import net.minecraft.client.data.models.model.ModelTemplates;
-import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.renderer.block.dispatch.VariantMutator;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.properties.select.DisplayContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.RedstoneSide;
@@ -40,6 +45,11 @@ public final class ModModelProvider extends ModelProvider {
 	}
 
 	@Override
+	protected Stream<? extends Holder<Block>> getKnownBlocks() {
+		return super.getKnownBlocks().filter(holder -> !(holder.value() instanceof PaperBlock));
+	}
+
+	@Override
 	protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
 		registerGeoPropBlocks(blockModels);
 		registerPlannedBlocks(blockModels);
@@ -56,7 +66,6 @@ public final class ModModelProvider extends ModelProvider {
 				ModBlocks.TWO_STAGE_FIRECRACKER,
 				ModBlocks.BIG_FIREWORK,
 				ModBlocks.MATCH_CRACKER,
-				ModBlocks.LIGHTER,
 				ModBlocks.FIRECRACKER_STRING,
 				ModBlocks.EXPLOSIVE_BAMBOO)) {
 			Identifier model = blockModel(block);
@@ -70,11 +79,6 @@ public final class ModModelProvider extends ModelProvider {
 				ModBlocks.BIG_RED_CRACKER,
 				ModBlocks.RED_LANTERN,
 				ModBlocks.PAPER_CUT,
-				ModBlocks.COUPLET_UPPER,
-				ModBlocks.COUPLET_LOWER,
-				ModBlocks.COUPLET_BANNER,
-				ModBlocks.FU,
-				ModBlocks.INVERTED_FU,
 				ModBlocks.QIN_QIONG_PRINT,
 				ModBlocks.YUCHI_GONG_PRINT,
 				ModBlocks.ZHONG_KUI_PRINT,
@@ -85,11 +89,14 @@ public final class ModModelProvider extends ModelProvider {
 				ModBlocks.KITCHEN_GOD_ALTAR,
 				ModBlocks.CAISHEN_STATUE,
 				ModBlocks.GUZHENG_STAND,
-				ModBlocks.FESTIVAL_LANTERN)) {
+				ModBlocks.FESTIVAL_LANTERN, ModBlocks.INCENSE_BURNER, ModBlocks.INCENSE)) {
 			Identifier model = blockModel(block);
-			blockModels.modelOutput.accept(model,
-					block == ModBlocks.RED_LANTERN ? texturedModel("minecraft:block/template_lantern", "lantern", model)
-							: texturedModel("minecraft:block/cube_all", "all", PLACEHOLDER));
+			if (block.get() instanceof FestivalFixture) {
+				Identifier particle = block == ModBlocks.RED_LANTERN ? RingInGoodFortune.identifier("block/lantern_round") : model;
+				blockModels.modelOutput.accept(model, particleOnlyModel(particle));
+			} else {
+				blockModels.modelOutput.accept(model, texturedModel("minecraft:block/cube_all", "all", PLACEHOLDER));
+			}
 			simpleBlock(blockModels, block.get(), model);
 		}
 	}
@@ -150,23 +157,45 @@ public final class ModModelProvider extends ModelProvider {
 				continue;
 			}
 			Identifier model = RingInGoodFortune.identifier("item/" + item.getId().getPath());
+			if (item == ModItems.BIG_FIRECRACKERS || item == ModItems.RED_LANTERN || item == ModItems.FESTIVAL_LANTERN
+					|| item == ModItems.INCENSE_BURNER || item == ModItems.INCENSE) {
+				blockModels.modelOutput.accept(model, fixtureItem(item.getId().getPath()));
+				itemModels.itemModelOutput.accept(item.get(), item == ModItems.BIG_FIRECRACKERS || item == ModItems.INCENSE
+						? heldModel(model) : ItemModelUtils.plainModel(model));
+				continue;
+			}
 			String texture = "/assets/" + model.getNamespace() + "/textures/" + model.getPath() + ".png";
 			Identifier sprite = ModModelProvider.class.getResource(texture) == null ? PLACEHOLDER : model;
-			blockModels.modelOutput.accept(model, texturedModel("minecraft:item/generated", "layer0", sprite));
+			String parent = item == ModItems.WRITING_BRUSH
+					? RingInGoodFortune.identifier("festival/brush_handheld").toString() : "minecraft:item/generated";
+			blockModels.modelOutput.accept(model, texturedModel(parent, "layer0", sprite));
 			itemModels.itemModelOutput.accept(item.get(), ItemModelUtils.plainModel(model));
 		}
 	}
 
 	private void registerSparkler(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
 		Item sparkler = ModItems.SPARKLER.get();
-		Identifier plain = ModelTemplates.FLAT_ITEM.create(sparkler,
-				TextureMapping.layer0(sparkler), blockModels.modelOutput);
+		Identifier plain = RingInGoodFortune.identifier("item/sparkler");
 		Identifier lit = RingInGoodFortune.identifier("item/sparkler_lit");
-		blockModels.modelOutput.accept(lit, texturedModel("minecraft:item/generated", "layer0", lit));
-
+		blockModels.modelOutput.accept(plain, fixtureItem("sparkler"));
+		blockModels.modelOutput.accept(lit, fixtureItem("sparkler_lit"));
 		itemModels.itemModelOutput.accept(sparkler, ItemModelUtils.conditional(
 				ItemModelUtils.hasComponent(ModDataComponents.FUSE.get()),
-				ItemModelUtils.plainModel(lit), ItemModelUtils.plainModel(plain)));
+				heldModel(lit), heldModel(plain)));
+	}
+
+	private static ItemModel.Unbaked heldModel(Identifier model) {
+		Identifier icon = model.withPath(path -> path.replaceFirst("^item/", "festival/gui/"));
+		return ItemModelUtils.select(new DisplayContext(), ItemModelUtils.plainModel(model),
+				ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(icon)));
+	}
+
+	private static ModelInstance fixtureItem(String name) {
+		return () -> {
+			JsonObject model = new JsonObject();
+			model.addProperty("parent", RingInGoodFortune.identifier("festival/" + name).toString());
+			return model;
+		};
 	}
 
 	private static void simpleBlock(BlockModelGenerators blockModels, Block block, Identifier model) {

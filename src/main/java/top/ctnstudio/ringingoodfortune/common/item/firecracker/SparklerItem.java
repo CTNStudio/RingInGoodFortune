@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.item.firecracker;
 
+import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
 import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
@@ -24,6 +25,41 @@ public class SparklerItem extends Item {
 		return stack.getItem() instanceof SparklerItem && stack.has(ModDataComponents.FUSE.get());
 	}
 
+	public static int remaining(ItemStack stack, long now) {
+		FuseState active = stack.get(ModDataComponents.FUSE.get());
+		if (active != null) return active.remaining(now);
+		Integer saved = stack.get(ModDataComponents.SPARKLER_REMAINING.get());
+		return saved == null ? BURN_DURATION : Math.min(BURN_DURATION, Math.max(1, saved));
+	}
+
+	public static void extinguish(ItemStack stack, long now) {
+		if (isLit(stack)) {
+			int ticks = remaining(stack, now);
+			if (ticks == 0) return;
+			stack.set(ModDataComponents.SPARKLER_REMAINING.get(), ticks);
+		}
+		stack.remove(ModDataComponents.FUSE.get());
+	}
+
+	public static FuseState resume(ItemStack stack, ServerLevel level, Player player) {
+		long now = FuseState.now(level);
+		int ticks = remaining(stack, now);
+		stack.remove(ModDataComponents.SPARKLER_REMAINING.get());
+		return FuseState.igniteAt(now, player.getUUID(), BURN_DURATION).withRemaining(now, ticks);
+	}
+
+	public static boolean light(Level level, Player player, InteractionHand hand) {
+		ItemStack stack = player.getItemInHand(hand);
+		if (!(stack.getItem() instanceof SparklerItem) || isLit(stack)) return false;
+		if (level instanceof ServerLevel server) {
+			if (FuseIgnitionUtil.igniteInHand(server, player, hand, stack, BURN_DURATION)) return false;
+			if (player instanceof ServerPlayer serverPlayer) {
+				ModCriteriaTriggers.SPARKLER_NIGHT.get().trigger(serverPlayer);
+			}
+		}
+		return true;
+	}
+
 	@Override
 	public @NotNull InteractionResult use(
 			@NotNull Level level,
@@ -39,16 +75,11 @@ public class SparklerItem extends Item {
 			return InteractionResult.PASS;
 		}
 
-		if (level instanceof ServerLevel server) {
-			ItemStack igniter = player.getItemInHand(ignitionHand);
-			if (FuseIgnitionUtil.igniteInHand(server, player, hand, stack, BURN_DURATION)) {
-				return InteractionResult.FAIL;
-			}
-
-			FuseIgnitionUtil.consumeIgniter(player, ignitionHand, igniter);
-			if (player instanceof ServerPlayer serverPlayer) {
-				ModCriteriaTriggers.SPARKLER_NIGHT.get().trigger(serverPlayer);
-			}
+		if (!light(level, player, hand)) {
+			return InteractionResult.FAIL;
+		}
+		if (level instanceof ServerLevel) {
+			FuseIgnitionUtil.consumeIgniter(player, ignitionHand, player.getItemInHand(ignitionHand));
 		}
 
 		return InteractionResult.SUCCESS;

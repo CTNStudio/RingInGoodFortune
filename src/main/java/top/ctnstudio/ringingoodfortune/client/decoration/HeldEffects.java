@@ -1,0 +1,107 @@
+package top.ctnstudio.ringingoodfortune.client.decoration;
+
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.CameraType;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import top.ctnstudio.ringingoodfortune.client.effect.IgnitionSparks;
+import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
+import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
+import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
+import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.ModItems;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+public final class HeldEffects {
+	private enum Effect { INCENSE, SPARKLER, CRACKER }
+
+	private static final Map<Player, long[]> LAST_EMISSION = new WeakHashMap<>();
+	static final float INCENSE_TIP = 6.5F / 16;
+
+	public static void pose(ModelPart arm, ItemStack stack, boolean left, float time) {
+		if (!(stack.getItem() instanceof SparklerItem) && !(stack.getItem() instanceof IncenseItem)) return;
+		float wave = SparklerItem.isLit(stack) ? (float) Math.sin(time * 0.15F) : 0;
+		arm.xRot = -1.25F + wave * 0.11F;
+		arm.yRot = (left ? -1 : 1) * (0.12F + wave * 0.23F);
+	}
+
+	static boolean matchesView(CameraType camera, boolean localCamera, boolean firstPersonPass) {
+		return firstPersonPass == (localCamera && camera.isFirstPerson());
+	}
+
+	static boolean matchesView(Minecraft minecraft, Player player, boolean firstPersonPass) {
+		boolean localCamera = player == minecraft.player && minecraft.getCameraEntity() == player;
+		return matchesView(minecraft.options.getCameraType(), localCamera, firstPersonPass);
+	}
+
+	public static boolean thirdPerson(Player player, ItemStack stack, HumanoidArm arm, PoseStack poses,
+	                                  SubmitNodeCollector buffers, int light) {
+		if (stack.getItem() instanceof SparklerItem) {
+			poses.translate(0, 5.0F / 16, 1.0F / 16);
+			poses.scale(0.85F, 0.85F, 0.85F);
+			float height = SparklerModel.render(stack, player.level().getGameTime(), poses, buffers, light);
+			if (SparklerItem.isLit(stack)) {
+				Vector3f tip = poses.last().pose().transformPosition(new Vector3f(0, height, 0));
+				emit(player, arm, tip, Effect.SPARKLER, false);
+			}
+			return true;
+		}
+		boolean incense = IncenseItem.isLit(stack);
+		Vector3f tip;
+		if (incense) {
+			tip = new Vector3f(0, 5.0F / 16 + 0.85F * INCENSE_TIP, 1.0F / 16);
+		} else {
+			if (!stack.has(ModDataComponents.FUSE.get())) return false;
+			if (stack.is(ModItems.BIG_FIRECRACKERS.get())) {
+				tip = new Vector3f(0, 0.25F + 0.375F * 7 / 16, 0);
+			} else if (stack.getItem() instanceof FirecrackerItem) {
+				tip = new Vector3f(0.55F * 4.5F / 16, (3 + 0.55F * 6.5F) / 16, 1.0F / 16);
+			} else return false;
+		}
+		poses.last().pose().transformPosition(tip);
+		emit(player, arm, tip, incense ? Effect.INCENSE : Effect.CRACKER, false);
+		return false;
+	}
+
+	static void firstPerson(Player player, boolean left, boolean sparkler, PoseStack poses, float height) {
+		Vector3f tip = new Vector3f(0, height, 0);
+		poses.last().pose().transformPosition(tip);
+		float ratio = (float) (Math.tan(Math.toRadians(Minecraft.getInstance().options.fov().get() * 0.5)) / Math.tan(Math.toRadians(35)));
+		tip.mul(ratio, ratio, 1);
+		emit(player, left ? HumanoidArm.LEFT : HumanoidArm.RIGHT, tip, sparkler ? Effect.SPARKLER : Effect.INCENSE, true);
+	}
+
+	private static void emit(Player player, HumanoidArm arm, Vector3f tip, Effect effect, boolean firstPerson) {
+		Minecraft minecraft = Minecraft.getInstance();
+		if (minecraft.isPaused() || minecraft.level != player.level() || !matchesView(minecraft, player, firstPerson)) return;
+		if (!firstPerson && player == minecraft.player && minecraft.screen != null) return;
+		var camera = minecraft.gameRenderer.getMainCamera();
+		if (firstPerson) tip.rotate(camera.rotation());
+		Vec3 position = camera.position().add(tip.x, tip.y, tip.z);
+		if (player.distanceToSqr(position) > 16) return;
+		long now = player.level().getGameTime();
+		long[] last = LAST_EMISSION.computeIfAbsent(player, ignored -> new long[]{-1, -1});
+		if (last[arm.ordinal()] == now) return;
+		last[arm.ordinal()] = now;
+		if (effect == Effect.INCENSE) {
+			var flame = minecraft.particleEngine.createParticle(ParticleTypes.FLAME, position.x, position.y, position.z, 0, 0, 0);
+			if (flame != null) flame.scale(0.75F);
+			if (now % 4 == 0) {
+				var smoke = minecraft.particleEngine.createParticle(ParticleTypes.SMOKE, position.x, position.y, position.z, 0, 0.01, 0);
+				if (smoke != null) smoke.scale(0.5F);
+			}
+		} else if (now % 2 == 0) {
+			if (effect == Effect.SPARKLER) IgnitionSparks.emitSparkler(player.level(), position);
+			else IgnitionSparks.emit(player.level(), position);
+		}
+	}
+}

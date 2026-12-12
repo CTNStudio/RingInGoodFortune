@@ -19,6 +19,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModEntityTypes {
+	public static final AABB BIG_FIRECRACKER_BOUNDS = body(6.0, 12.0, 6.0);
+	public static final AABB FIREWORK_ROCKET_BOUNDS = body(5.0, 22.4, 5.0);
 	public static final AABB FIRECRACKER_BOUNDS = body(2.0, 6.0, 2.0);
 	public static final AABB MATCH_CRACKER_BOUNDS = body(4.0, 4.0, 10.0);
 	public static final AABB FESTIVAL_FIREWORK_BOUNDS = body(6.0, 10.0, 6.0);
@@ -39,10 +41,14 @@ public final class ModEntityTypes {
 
 	public static final DeferredHolder<EntityType<?>, EntityType<ThrownFirecracker>> THROWN_FIRECRACKER = registerMiscEntity(
 			"firecracker", ThrownFirecracker::new, 0.25F, 0.25F, 4, 3);
+	public static final DeferredHolder<EntityType<?>, EntityType<ThrownFirecracker>> BIG_FIRECRACKERS = registerMiscEntity(
+			"big_firecrackers", ThrownFirecracker::new, 0.375F, 0.75F, 8, 1);
 	public static final DeferredHolder<EntityType<?>, EntityType<ThrownSnapCracker>> THROWN_SNAP_CRACKER = registerMiscEntity(
 			"thrown_snap_cracker", ThrownSnapCracker::new, 0.25F, 0.25F, 4, 10);
 	public static final DeferredHolder<EntityType<?>, EntityType<FestivalFireworkEntity>> FESTIVAL_FIREWORK = registerMiscEntity(
 			"festival_firework", FestivalFireworkEntity::new, 0.4F, 0.65F, 8, 1);
+	public static final DeferredHolder<EntityType<?>, EntityType<FestivalFireworkEntity>> FIREWORK_ROCKET = registerMiscEntity(
+			"firework_rocket", FestivalFireworkEntity::new, 0.3125F, 1.4F, 8, 1);
 	public static final DeferredHolder<EntityType<?>, EntityType<TwoStageFirecrackerEntity>> TWO_STAGE_FIRECRACKER = registerMiscEntity(
 			"two_stage_firecracker", TwoStageFirecrackerEntity::new, 0.35F, 0.72F, 8, 1);
 	public static final DeferredHolder<EntityType<?>, EntityType<RideableFireworkEntity>> RIDEABLE_FIREWORK = registerMiscEntity(

@@ -23,26 +23,25 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(ModBlocks.BIG_RED_CRACKER.get(), "Big Red Firecrackers");
 		add(ModBlocks.CAISHEN_PRINT.get(), "Caishen Door Print");
 		add(ModBlocks.CAISHEN_STATUE.get(), "Caishen Statue");
-		add(ModBlocks.COUPLET_BANNER.get(), "Spring Couplet Banner");
-		add(ModBlocks.COUPLET_LOWER.get(), "Lower Spring Couplet");
-		add(ModBlocks.COUPLET_UPPER.get(), "Upper Spring Couplet");
+		add(ModBlocks.COUPLET_BANNER.get(), "Horizontal Couplet");
+		add(ModBlocks.VERTICAL_COUPLET.get(), "Vertical Couplet");
 		add(ModBlocks.EXPLOSIVE_BAMBOO.get(), "Bamboo Firecracker");
 		add(ModBlocks.FAST_FUSE.get(), "Fast Fuse");
 		add(ModBlocks.FESTIVAL_FIREWORK.get(), "Festival Firework");
-		add(ModBlocks.FESTIVAL_LANTERN.get(), "Festival Lantern");
-		add(ModBlocks.FIRECRACKER.get(), "Small Firecracker");
+		add(ModBlocks.FESTIVAL_LANTERN.get(), "Lantern");
+		add(ModBlocks.FIRECRACKER.get(), "Firecracker");
 		add(ModBlocks.FIRECRACKER_STRING.get(), "Hanging Firecrackers");
-		add(ModBlocks.FU.get(), "Upright Fu");
+		add(ModBlocks.FU.get(), "Fu");
 		add(ModBlocks.FUSE.get(), "Fuse");
 		add(ModBlocks.GUZHENG_STAND.get(), "Guzheng Stand");
-		add(ModBlocks.INVERTED_FU.get(), "Inverted Fu");
+		add(ModBlocks.DIAMOND_PAINTING.get(), "Diamond Painting");
 		add(ModBlocks.KITCHEN_GOD_ALTAR.get(), "Kitchen God Altar");
-		add(ModBlocks.LIGHTER.get(), "Lighter");
+		add(ModItems.LIGHTER.get(), "Lighter");
 		add(ModBlocks.MATCH_CRACKER.get(), "Match Cracker");
 		add(ModBlocks.PAPER_CUT.get(), "Paper Window Cutout");
 		add(ModBlocks.POON_CHOI.get(), "Poon Choi");
 		add(ModBlocks.QIN_QIONG_PRINT.get(), "Qin Qiong Door Print");
-		add(ModBlocks.RED_LANTERN.get(), "Red Lantern");
+		add(ModBlocks.RED_LANTERN.get(), "Lantern");
 		add(ModBlocks.RICE_CAKE.get(), "Rice Cake");
 		add(ModBlocks.STRONG_FUSE.get(), "Strong Fuse");
 		add(ModBlocks.TWO_STAGE_FIRECRACKER.get(), "Two-Stage Firecracker");
@@ -86,7 +85,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 
 		add(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), "Bamboo Firecracker");
 		add(ModEntityTypes.FESTIVAL_FIREWORK.get(), "Festival Firework");
-		add(ModEntityTypes.THROWN_FIRECRACKER.get(), "Small Firecracker");
+		add(ModEntityTypes.THROWN_FIRECRACKER.get(), "Firecracker");
 		add(ModEntityTypes.FIRECRACKER_STRING.get(), "Hanging Firecrackers");
 		add(ModEntityTypes.FLYING_BASIN.get(), "Iron Basin");
 		add(FlyingBasinEntity.BUCKET_NAME_KEY, "Iron Bucket");
@@ -116,22 +115,28 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.descriptionKey("sparkler_night"), "Ignite a sparkler in your hand");
 		add(ModAdvancementProvider.titleKey("sparkler_night"), "Sparkler Night");
 
+		add("screen.ring_in_good_fortune.paper.undo", "Undo");
+		add("screen.ring_in_good_fortune.paper.redo", "Redo");
+		add("screen.ring_in_good_fortune.paper.clear", "Clear");
+		add("screen.ring_in_good_fortune.paper.cancel", "Cancel");
+		add("screen.ring_in_good_fortune.paper.save", "Save");
+		add("screen.ring_in_good_fortune.paper.help", "Draw LMB · Erase RMB · Pan MMB · Zoom wheel · Ctrl+Z/Y");
+		add("screen.ring_in_good_fortune.paper.full", "Stroke limit reached. Undo or clear to continue.");
+
+		add("tooltip.ring_in_good_fortune.drawn", "Painted");
+		add(ModItems.BIG_FIRECRACKERS.get(), "Large Firecracker");
+		add(ModEntityTypes.BIG_FIRECRACKERS.get(), "Large Firecracker");
+		add(ModEntityTypes.FIREWORK_ROCKET.get(), "Firework Rocket");
+		add(ModBlocks.INCENSE_BURNER.get(), "Incense Burner");
+		add(ModBlocks.INCENSE.get(), "Incense");
+		add("tooltip.ring_in_good_fortune.incense_lit", "Lit");
 		add(CreativeTabLayout.ALL_TITLE_KEY, "All");
-		add(ModCreativeModeTabs.FESTIVITIES_TITLE_KEY, "Festive Supplies");
 		add(CreativeTabLayout.SELECT_CATEGORY_KEY, "Select Category");
-		add("creative.ring_in_good_fortune.filter.firecrackers", "Firecrackers");
-		add("creative.ring_in_good_fortune.filter.firecrackers.short", "Cr");
 		add("creative.ring_in_good_fortune.filter.fireworks", "Fireworks");
-		add("creative.ring_in_good_fortune.filter.fireworks.short", "Fw");
-
+		add("creative.ring_in_good_fortune.filter.food", "Food");
+		add("creative.ring_in_good_fortune.filter.decoration", "Decor");
 		add("creative.ring_in_good_fortune.filter.next_page", "Next filters");
-
 		add("creative.ring_in_good_fortune.filter.previous_page", "Previous filters");
-		add("creative.ring_in_good_fortune.filter.unwaxable", "Unwaxable");
-		add("creative.ring_in_good_fortune.filter.unwaxable.short", "Off");
-		add("creative.ring_in_good_fortune.filter.waxable", "Waxable");
-		add("creative.ring_in_good_fortune.filter.waxable.short", "Wax");
-		add(ModCreativeModeTabs.FIRECRACKERS_TITLE_KEY, "Firecrackers");
 		add(CreativeTabLayout.OTHER_TITLE_KEY, "Other");
 		add(ModCreativeModeTabs.TITLE_KEY, "Ring in Good Fortune");
 

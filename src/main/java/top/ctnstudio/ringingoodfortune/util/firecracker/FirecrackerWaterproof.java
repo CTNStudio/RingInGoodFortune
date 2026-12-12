@@ -28,18 +28,17 @@ public final class FirecrackerWaterproof {
 		return stack.is(ModItems.FIRECRACKER.get())
 				|| isFloating(stack)
 				|| stack.is(ModItems.MATCH_CRACKER.get())
-				|| stack.is(ModItems.SPARKLER.get())
 				|| stack.is(ModItems.FESTIVAL_FIREWORK.get()) || stack.is(ModItems.BIG_FIREWORK.get())
 				|| stack.is(ModItems.TWO_STAGE_FIRECRACKER.get());
 	}
 
 	public static boolean hasCoating(ItemStack stack) {
-		return Boolean.TRUE.equals(stack.get(ModDataComponents.HONEYCOMB_WATERPROOF.get()));
+		return !stack.is(ModItems.SPARKLER.get()) && Boolean.TRUE.equals(stack.get(ModDataComponents.HONEYCOMB_WATERPROOF.get()));
 	}
 
 	public static ItemStack applyCoating(ItemStack stack) {
-		if (stack.isEmpty()) {
-			return ItemStack.EMPTY;
+		if (!canCoat(stack)) {
+			return stack;
 		}
 		ItemStack coated = stack.copyWithCount(1);
 		coated.set(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true);
@@ -58,11 +57,11 @@ public final class FirecrackerWaterproof {
 
 	public static List<Item> coatableItems() {
 		return List.of(ModItems.FIRECRACKER.get(), ModItems.WATER_FIRECRACKER.get(), ModItems.MATCH_CRACKER.get(),
-				ModItems.SPARKLER.get(), ModItems.FESTIVAL_FIREWORK.get(), ModItems.BIG_FIREWORK.get(),
+				ModItems.FESTIVAL_FIREWORK.get(), ModItems.BIG_FIREWORK.get(),
 				ModItems.TWO_STAGE_FIRECRACKER.get());
 	}
 
 	public static List<Item> worldCoatableItems() {
-		return coatableItems().stream().filter(item -> item != ModItems.SPARKLER.get()).toList();
+		return coatableItems();
 	}
 }

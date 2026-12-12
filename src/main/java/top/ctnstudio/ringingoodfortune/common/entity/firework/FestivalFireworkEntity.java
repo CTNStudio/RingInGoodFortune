@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.common.entity.firework;
 
+import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import net.minecraft.world.item.Items;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
@@ -58,6 +60,10 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 
 	public FestivalFireworkEntity(EntityType<? extends FestivalFireworkEntity> type, Level level) {
 		super(type, level);
+	}
+
+	public boolean isRocket() {
+		return getType() == ModEntityTypes.FIREWORK_ROCKET.get();
 	}
 
 	public boolean isIgnited() {
@@ -148,7 +154,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 
 	@Override
 	public ItemStack getPickResult() {
-		return recoverCoating(new ItemStack(ModItems.FESTIVAL_FIREWORK.get()));
+		return recoverCoating(new ItemStack(isRocket() ? Items.FIREWORK_ROCKET : ModItems.FESTIVAL_FIREWORK.get()));
 	}
 
 	@Override
@@ -173,7 +179,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 		if (PropInteractionUtil.hasPendingOffhandIgnition(player, hand)) {
 			return InteractionResult.PASS;
 		}
-		return PropInteractionUtil.recover(this, player, hand, recoverCoating(new ItemStack(ModItems.FESTIVAL_FIREWORK.get())),
+		return PropInteractionUtil.recover(this, player, hand, recoverCoating(new ItemStack(isRocket() ? Items.FIREWORK_ROCKET : ModItems.FESTIVAL_FIREWORK.get())),
 				SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
 	}
 
@@ -188,7 +194,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 			return super.skipAttackInteraction(attacker);
 		}
 		if (!isIgnited() && !isAirborne()) {
-			PropInteractionUtil.breakByPlayer(this, player, recoverCoating(new ItemStack(ModItems.FESTIVAL_FIREWORK.get())),
+			PropInteractionUtil.breakByPlayer(this, player, recoverCoating(new ItemStack(isRocket() ? Items.FIREWORK_ROCKET : ModItems.FESTIVAL_FIREWORK.get())),
 					ModBlocks.FESTIVAL_FIREWORK.get().defaultBlockState(), SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
 		}
 		return true;

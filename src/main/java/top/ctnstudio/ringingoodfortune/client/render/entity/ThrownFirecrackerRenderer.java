@@ -21,7 +21,11 @@ public class ThrownFirecrackerRenderer<State extends EntityRenderState & GeoRend
 	private static final Identifier WATER_TEXTURE = ModGeoResources.texture("water_firecracker");
 
 	public ThrownFirecrackerRenderer(EntityRendererProvider.Context context) {
-		super(context, new ThrownFirecrackerGeoModel(), 0.15F);
+		this(context, false);
+	}
+
+	public ThrownFirecrackerRenderer(EntityRendererProvider.Context context, boolean large) {
+		super(context, large ? new SimpleGeoModel<>("big_firecrackers") : new ThrownFirecrackerGeoModel(), 0.15F);
 	}
 
 	private static final DataTicket<Boolean> MATCH = DataTicket.create("ring_in_good_fortune:match", Boolean.class);

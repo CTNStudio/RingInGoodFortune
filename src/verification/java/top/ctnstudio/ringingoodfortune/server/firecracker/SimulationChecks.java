@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.server.firecracker;
 
+import top.ctnstudio.ringingoodfortune.client.decoration.FixtureChecks;
+import top.ctnstudio.ringingoodfortune.client.decoration.InkChecks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -18,6 +20,8 @@ public final class SimulationChecks {
 	public static void main(String[] args) throws java.io.IOException {
 		MixinChecks.run();
 		CreativeChecks.run();
+		InkChecks.run();
+		FixtureChecks.run();
 		checkRescheduling();
 		checkDeadlineUpdates();
 		checkCollisionGeometry();

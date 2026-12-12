@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.Ink;
 import com.mojang.serialization.Codec;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
@@ -33,6 +34,20 @@ public final class ModDataComponents {
 			COMPONENTS.registerComponentType("fuse", builder -> builder
 					.persistent(FuseState.CODEC)
 					.networkSynchronized(FuseState.STREAM_CODEC));
+
+	public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> ARTWORK =
+			COMPONENTS.registerComponentType("artwork", builder -> builder
+					.persistent(Codec.STRING)
+					.networkSynchronized(ByteBufCodecs.stringUtf8(Ink.MAX_DATA)));
+
+	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SPARKLER_REMAINING =
+			COMPONENTS.registerComponentType("sparkler_remaining", builder -> builder
+					.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> INCENSE_LIT =
+			COMPONENTS.registerComponentType("incense_lit", builder -> builder
+					.persistent(Codec.BOOL)
+					.networkSynchronized(ByteBufCodecs.BOOL));
 
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> HONEYCOMB_WATERPROOF =
 			COMPONENTS.registerComponentType("honeycomb_waterproof", builder -> builder

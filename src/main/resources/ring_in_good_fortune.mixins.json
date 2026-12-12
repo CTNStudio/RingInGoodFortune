@@ -14,10 +14,14 @@
     "entity.ServerPlayerTeleportSequenceAccessor",
     "entity.SplashWaterFuseMixin",
     "entity.ThrowableProjectileCollisionMixin",
+    "item.PaperPickMixin",
     "item.BucketEquipmentMixin"
   ],
   "client": [
     "client.creative.CreativeInventoryScreenMixin",
+    "client.BasinHeadLayerMixin",
+    "client.HeldArmMixin",
+    "client.HeldItemLayerMixin",
     "client.EntityRenderDispatcherMixin",
     "client.FuseWireSectionCompilerMixin",
     "client.SodiumFuseWireMeshingMixin"

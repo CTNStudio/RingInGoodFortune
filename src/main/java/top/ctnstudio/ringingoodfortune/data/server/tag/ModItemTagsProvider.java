@@ -37,7 +37,6 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
 				ModItems.FIRECRACKER.get(),
 				ModItems.WATER_FIRECRACKER.get(),
 				ModItems.MATCH_CRACKER.get(),
-				ModItems.SPARKLER.get(),
 				ModItems.FESTIVAL_FIREWORK.get(),
 				ModItems.BIG_FIREWORK.get(),
 				ModItems.TWO_STAGE_FIRECRACKER.get());
@@ -46,7 +45,6 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
 				ModItems.FIRECRACKER.get(),
 				ModItems.WATER_FIRECRACKER.get(),
 				ModItems.MATCH_CRACKER.get(),
-				ModItems.SPARKLER.get(),
 				ModItems.FESTIVAL_FIREWORK.get(),
 				ModItems.BIG_FIREWORK.get(),
 				ModItems.TWO_STAGE_FIRECRACKER.get());

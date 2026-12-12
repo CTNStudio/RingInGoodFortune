@@ -34,7 +34,6 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 		dropFirework(ModBlocks.FESTIVAL_FIREWORK.get());
 		dropFirework(ModBlocks.TWO_STAGE_FIRECRACKER.get());
 		dropFirework(ModBlocks.BIG_FIREWORK.get());
-		dropSelf(ModBlocks.LIGHTER.get());
 		dropSelf(ModBlocks.FIRECRACKER_STRING.get());
 		dropSelf(ModBlocks.EXPLOSIVE_BAMBOO.get());
 		dropSelf(ModBlocks.FUSE.get());
@@ -42,12 +41,13 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 		dropSelf(ModBlocks.STRONG_FUSE.get());
 		dropSelf(ModBlocks.BIG_RED_CRACKER.get());
 		dropSelf(ModBlocks.RED_LANTERN.get());
+		dropSelf(ModBlocks.INCENSE_BURNER.get());
+		dropSelf(ModBlocks.INCENSE.get());
 		dropSelf(ModBlocks.PAPER_CUT.get());
-		dropSelf(ModBlocks.COUPLET_UPPER.get());
-		dropSelf(ModBlocks.COUPLET_LOWER.get());
+		dropSelf(ModBlocks.VERTICAL_COUPLET.get());
 		dropSelf(ModBlocks.COUPLET_BANNER.get());
 		dropSelf(ModBlocks.FU.get());
-		dropSelf(ModBlocks.INVERTED_FU.get());
+		dropSelf(ModBlocks.DIAMOND_PAINTING.get());
 		dropSelf(ModBlocks.QIN_QIONG_PRINT.get());
 		dropSelf(ModBlocks.YUCHI_GONG_PRINT.get());
 		dropSelf(ModBlocks.ZHONG_KUI_PRINT.get());
