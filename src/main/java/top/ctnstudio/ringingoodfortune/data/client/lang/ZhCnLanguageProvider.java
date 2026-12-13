@@ -25,10 +25,14 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(RGFBlocks.CAISHEN_STATUE.get(), "财神像");
 		add(RGFBlocks.COUPLET_BANNER.get(), "横批");
 		add(RGFBlocks.VERTICAL_COUPLET.get(), "竖联");
-		add(RGFBlocks.EXPLOSIVE_BAMBOO.get(), "鞭炮");
+		add(RGFBlocks.EXPLOSIVE_BAMBOO.get(), "爆竹");
 		add(RGFBlocks.FAST_FUSE.get(), "快速引线");
-		add(RGFBlocks.FESTIVAL_FIREWORK.get(), "春节烟花");
+		add(RGFBlocks.FESTIVAL_FIREWORK.get(), "烟花");
 		add(RGFBlocks.FESTIVAL_LANTERN.get(), "灯笼");
+		add(RGFBlocks.MEDIUM_RED_LANTERN.get(), "中号灯笼");
+		add(RGFBlocks.LARGE_RED_LANTERN.get(), "大号灯笼");
+		add(RGFBlocks.MEDIUM_FESTIVAL_LANTERN.get(), "中号灯笼");
+		add(RGFBlocks.LARGE_FESTIVAL_LANTERN.get(), "大号灯笼");
 		add(RGFBlocks.FIRECRACKER.get(), "鞭炮");
 		add(RGFBlocks.FIRECRACKER_STRING.get(), "挂鞭");
 		add(RGFBlocks.FU.get(), "福");
@@ -45,7 +49,6 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(RGFBlocks.RICE_CAKE.get(), "年糕");
 		add(RGFBlocks.STRONG_FUSE.get(), "强力引线");
 		add(RGFBlocks.TWO_STAGE_FIRECRACKER.get(), "二踢脚");
-		add(RGFBlocks.WATER_FIRECRACKER.get(), "水雷鞭炮");
 		add(RGFBlocks.WHOLE_FISH.get(), "整鱼");
 		add(RGFBlocks.YUCHI_GONG_PRINT.get(), "尉迟恭门画");
 		add(RGFBlocks.ZHONG_KUI_PRINT.get(), "钟馗门画");
@@ -83,8 +86,8 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(RGFItems.WRITING_BRUSH.get(), "毛笔");
 		add(RGFItems.YUANXIAO.get(), "元宵");
 
-		add(RGFEntityTypes.EXPLOSIVE_BAMBOO.get(), "鞭炮");
-		add(RGFEntityTypes.FESTIVAL_FIREWORK.get(), "春节烟花");
+		add(RGFEntityTypes.EXPLOSIVE_BAMBOO.get(), "爆竹");
+		add(RGFEntityTypes.FESTIVAL_FIREWORK.get(), "烟花");
 		add(RGFEntityTypes.THROWN_FIRECRACKER.get(), "鞭炮");
 		add(RGFEntityTypes.FIRECRACKER_STRING.get(), "挂鞭");
 		add(RGFEntityTypes.FLYING_BASIN.get(), "铁盆");
@@ -115,13 +118,21 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.descriptionKey("sparkler_night"), "在手中点燃一根仙女棒");
 		add(ModAdvancementProvider.titleKey("sparkler_night"), "星火点岁");
 
+		add("screen.ring_in_good_fortune.paper.width", "笔刷大小 %s");
 		add("screen.ring_in_good_fortune.paper.undo", "撤销");
 		add("screen.ring_in_good_fortune.paper.redo", "重做");
 		add("screen.ring_in_good_fortune.paper.clear", "清空");
 		add("screen.ring_in_good_fortune.paper.cancel", "取消");
 		add("screen.ring_in_good_fortune.paper.save", "保存");
+		add("screen.ring_in_good_fortune.paper.save_failed", "无法保存，请检查纸张、毛笔和距离");
 		add("screen.ring_in_good_fortune.paper.help", "左键书写 · 右键擦除 · 中键平移 · 滚轮缩放 · Ctrl+Z/Y");
-		add("screen.ring_in_good_fortune.paper.full", "笔迹已满，可撤销或清空后继续");
+		add("screen.ring_in_good_fortune.paper.paint", "画笔");
+		add("screen.ring_in_good_fortune.paper.text", "文字");
+		add("screen.ring_in_good_fortune.paper.text_help", "回车换行 · 左拖移动 · 滚轮缩放 · 右拖旋转 · 拖入字体");
+		add("screen.ring_in_good_fortune.paper.opacity", "不透明度 %s%%");
+		add("screen.ring_in_good_fortune.paper.import", "滚轮选择字体 · 拖入 TTF / OTF 导入");
+		add("screen.ring_in_good_fortune.paper.invalid_font", "导入失败：请使用 24 MiB 以内的 TTF / OTF（最多 8 个）");
+		add("screen.ring_in_good_fortune.paper.limit", "最多输入 256 个字符、24 行");
 
 		add("tooltip.ring_in_good_fortune.drawn", "已绘制");
 		add(RGFItems.BIG_FIRECRACKERS.get(), "大鞭炮");
@@ -144,13 +155,12 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("item.ring_in_good_fortune.festival_guide.offer", "腊月祭灶 · 持糖瓜右键烟熏炉，向灶王献上供品。");
 		add("item.ring_in_good_fortune.festival_guide.prepare", "腊月备年 · 制作并品尝腊八粥或腊八蒜。");
 		add("jei.ring_in_good_fortune.world_waxing", "世界交互：上蜡 / 去蜡");
-		add("jei.ring_in_good_fortune.world_waxing.unwax_hint", "手持任意斧头右键已放置的实体");
-		add("jei.ring_in_good_fortune.world_waxing.wax_hint", "手持蜜脾右键已放置的实体");
+		add("jei.ring_in_good_fortune.world_waxing.unwax_hint", "手持任意斧头右键已放置的物品");
+		add("jei.ring_in_good_fortune.world_waxing.wax_hint", "手持蜜脾右键已放置的物品");
 		add("message.ring_in_good_fortune.offering.already_blessed", "你已经获得灶王赐福。");
 		add("message.ring_in_good_fortune.offering.blessed", "灶王收下了糖瓜，为你赐福。布新阶段已解锁。");
 		add("message.ring_in_good_fortune.offering.prepare_first", "先制作并品尝腊八粥或腊八蒜，再来祭灶。");
 		add(FirecrackerWaterproof.COATING_HINT, "可上蜡");
-		add(FirecrackerWaterproof.FLOATING_TOOLTIP, "可浮在水面");
 		add(FirecrackerWaterproof.COATED_TOOLTIP, "已上蜡");
 	}
 }

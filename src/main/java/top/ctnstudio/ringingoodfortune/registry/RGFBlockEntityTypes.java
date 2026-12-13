@@ -20,7 +20,6 @@ public final class RGFBlockEntityTypes {
 			BLOCK_ENTITIES.register("firecracker", () ->
 					BlockEntityType.Builder.of(FirecrackerBlockEntity::new,
 							RGFBlocks.FIRECRACKER.get(),
-							RGFBlocks.WATER_FIRECRACKER.get(),
 							RGFBlocks.MATCH_CRACKER.get()).build(null));
 
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GeoPropBlockEntity>> GEO_PROP =
@@ -50,6 +49,8 @@ public final class RGFBlockEntityTypes {
 			BLOCK_ENTITIES.register("festival_fixture", () ->
 					BlockEntityType.Builder.of(FestivalFixture.Display::new,
 							RGFBlocks.RED_LANTERN.get(), RGFBlocks.FESTIVAL_LANTERN.get(),
+							RGFBlocks.MEDIUM_RED_LANTERN.get(), RGFBlocks.LARGE_RED_LANTERN.get(),
+							RGFBlocks.MEDIUM_FESTIVAL_LANTERN.get(), RGFBlocks.LARGE_FESTIVAL_LANTERN.get(),
 							RGFBlocks.INCENSE_BURNER.get(),
 							RGFBlocks.INCENSE.get()).build(null));
 }

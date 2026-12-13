@@ -66,7 +66,8 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 		SNAP,
 		STRING_POP,
 		STRING_FINALE,
-		BAMBOO;
+		BAMBOO,
+		LAUNCH;
 
 		public static Style fromId(int id) {
 			Style[] values = values();

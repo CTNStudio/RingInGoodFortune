@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
 import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
 import net.minecraft.world.food.FoodProperties;
@@ -19,7 +20,6 @@ public final class RGFItems {
 	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RingInGoodFortune.MOD_ID);
 
 	public static final DeferredItem<FirecrackerItem> FIRECRACKER = registerFirecrackerBlockItem(RGFBlocks.FIRECRACKER);
-	public static final DeferredItem<FirecrackerItem> WATER_FIRECRACKER = registerFirecrackerBlockItem(RGFBlocks.WATER_FIRECRACKER);
 	public static final DeferredItem<FirecrackerItem> MATCH_CRACKER = registerFirecrackerBlockItem(RGFBlocks.MATCH_CRACKER);
 	public static final DeferredItem<BlockItem> TWO_STAGE_FIRECRACKER = registerFirecrackerPropItem(RGFBlocks.TWO_STAGE_FIRECRACKER);
 	public static final DeferredItem<SnapCrackerItem> SNAP_CRACKER =
@@ -100,6 +100,14 @@ public final class RGFItems {
 	public static final DeferredItem<BlockItem> CAISHEN_STATUE = ITEMS.registerSimpleBlockItem(RGFBlocks.CAISHEN_STATUE);
 	public static final DeferredItem<BlockItem> GUZHENG_STAND = ITEMS.registerSimpleBlockItem(RGFBlocks.GUZHENG_STAND);
 	public static final DeferredItem<BlockItem> FESTIVAL_LANTERN = ITEMS.registerSimpleBlockItem(RGFBlocks.FESTIVAL_LANTERN);
+	public static final DeferredItem<BlockItem> MEDIUM_RED_LANTERN = lanternItem(RGFBlocks.MEDIUM_RED_LANTERN);
+	public static final DeferredItem<BlockItem> LARGE_RED_LANTERN = lanternItem(RGFBlocks.LARGE_RED_LANTERN);
+	public static final DeferredItem<BlockItem> MEDIUM_FESTIVAL_LANTERN = lanternItem(RGFBlocks.MEDIUM_FESTIVAL_LANTERN);
+	public static final DeferredItem<BlockItem> LARGE_FESTIVAL_LANTERN = lanternItem(RGFBlocks.LARGE_FESTIVAL_LANTERN);
+
+	private static DeferredItem<BlockItem> lanternItem(DeferredBlock<? extends Block> block) {
+		return ITEMS.register(block.getId().getPath(), () -> new ClusterLantern.Placement(block.get(), new Item.Properties()));
+	}
 
 	private static DeferredItem<BlockItem> paperItem(DeferredBlock<? extends Block> block) {
 		return ITEMS.register(block.getId().getPath(), () -> new PaperItem(block.get(), new Item.Properties()));

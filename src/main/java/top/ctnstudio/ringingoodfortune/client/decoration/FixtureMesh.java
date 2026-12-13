@@ -53,13 +53,22 @@ final class FixtureMesh {
 		}
 	}
 
-	static FixtureMesh itemPart(ResourceLocation texture, JsonObject element) {
-		FixtureMesh mesh = new FixtureMesh(texture);
-		Vector3f start = vector(element, "from");
-		Vector3f size = vector(element, "to").sub(start);
-		Vector3f center = start.fma(0.5F, size).sub(8, 8, 8);
-		mesh.bakeBox(element.get("faces"), size, center, new Vector3f(), new Quaternionf(), 16, 16, 0, 0);
-		return mesh;
+	static Vector3f locator(JsonObject geometry, String group, String name) {
+		for (var entry : geometry.getAsJsonArray("bones")) {
+			var bone = entry.getAsJsonObject();
+			if (!group.equals(bone.get("name").getAsString())) continue;
+			var locators = bone.getAsJsonObject("locators");
+			if (locators != null && locators.has(name)) return vector(locators, name).div(16);
+		}
+		throw new IllegalArgumentException("Missing locator " + group + "/" + name);
+	}
+
+	static Vector3f pivot(JsonObject geometry, String group) {
+		for (var entry : geometry.getAsJsonArray("bones")) {
+			var bone = entry.getAsJsonObject();
+			if (group.equals(bone.get("name").getAsString())) return vector(bone, "pivot").div(16);
+		}
+		throw new IllegalArgumentException("Missing bone " + group);
 	}
 
 	void bake(JsonObject geometry, String group, float offsetY) {
@@ -135,14 +144,19 @@ final class FixtureMesh {
 	}
 
 	void draw(PoseStack poses, MultiBufferSource buffers, int light) {
-		draw(poses.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(texture)), light);
+		draw(poses, buffers, light, -1);
 	}
 
-	void draw(PoseStack.Pose pose, VertexConsumer output, int light) {
+	void draw(PoseStack poses, MultiBufferSource buffers, int light, int color) {
+		var type = color == -1 ? RenderType.entityCutoutNoCull(texture) : RenderType.entityTranslucent(texture);
+		draw(poses.last(), buffers.getBuffer(type), light, color);
+	}
+
+	private void draw(PoseStack.Pose pose, VertexConsumer output, int light, int color) {
 		for (Vertex vertex : vertices) {
 			var point = vertex.point;
 			var normal = vertex.normal;
-			output.addVertex(pose, point.x, point.y, point.z).setColor(-1).setUv(vertex.horizontal, vertex.vertical)
+			output.addVertex(pose, point.x, point.y, point.z).setColor(color).setUv(vertex.horizontal, vertex.vertical)
 					.setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, normal.x, normal.y, normal.z);
 		}
 	}

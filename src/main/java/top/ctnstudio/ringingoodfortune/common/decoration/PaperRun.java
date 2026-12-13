@@ -79,12 +79,19 @@ public final class PaperRun {
 		return true;
 	}
 
+	public static @Nullable PaperRun editable(Player player, BlockPos pos, int revision) {
+		Level level = player.level();
+		if (player.distanceToSqr(pos.getCenter()) > 64 || !level.hasChunkAt(pos)
+				|| !player.isHolding(RGFItems.WRITING_BRUSH.get())) return null;
+		PaperRun run = find(level, pos);
+		return run != null && run.revision() == revision && run.writable(level, player) ? run : null;
+	}
+
 	public static void save(Player player, BlockPos pos, int revision, String data) {
 		Level level = player.level();
-		if (level.isClientSide() || !level.hasChunkAt(pos) || player.distanceToSqr(pos.getCenter()) > 64
-				|| !player.isHolding(RGFItems.WRITING_BRUSH.get())) return;
-		PaperRun run = find(level, pos);
-		if (run == null || run.revision() != revision || !run.writable(level, player)) return;
+		if (level.isClientSide() || data.length() > Ink.MAX_DATA) return;
+		PaperRun run = editable(player, pos, revision);
+		if (run == null) return;
 		List<String> tiles = Ink.tiles(data);
 		if (tiles.size() != run.tiles.size()) return;
 		for (int index = 0; index < tiles.size(); index++) {

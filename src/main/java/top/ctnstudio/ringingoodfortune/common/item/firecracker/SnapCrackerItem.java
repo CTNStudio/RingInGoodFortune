@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
+import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 
 public class SnapCrackerItem extends Item {
 	private static final int THROW_COOLDOWN_TICKS = 6;
@@ -37,11 +38,12 @@ public class SnapCrackerItem extends Item {
 			projectile.setItem(stack.copyWithCount(1));
 			projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F,
 					THROW_SPEED, THROW_INACCURACY);
-			level.addFreshEntity(projectile);
+			if (level.addFreshEntity(projectile)) {
+				FuseIgnitionUtil.consumeLaunched(player, stack);
+			}
 		}
 
 		player.awardStat(Stats.ITEM_USED.get(this));
-		stack.consume(1, player);
 		return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
 	}
 }

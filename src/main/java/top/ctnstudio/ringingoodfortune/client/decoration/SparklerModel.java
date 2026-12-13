@@ -1,5 +1,8 @@
 package top.ctnstudio.ringingoodfortune.client.decoration;
 
+import com.google.gson.JsonObject;
+import org.joml.Vector3f;
+import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 
@@ -9,53 +12,64 @@ import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 
 public final class SparklerModel {
-	private static final float BASE = (6.0F - 8) / 16;
-	private static final float LENGTH = 9.0F / 16;
+	private static SparklerModel incense;
 	private static SparklerModel unlit;
 	private static SparklerModel burning;
 
 	private final FixtureMesh grip;
 	private final FixtureMesh coating;
 	private final FixtureMesh ember;
+	private final Vector3f pivot;
+	private final Vector3f spark;
 
 	public static void reload(ResourceManager resources) {
-		unlit = new SparklerModel(resources, "sparkler");
-		burning = new SparklerModel(resources, "sparkler_lit");
+		var rod = FixtureMesh.geometry(resources, "held_sparkler");
+		unlit = new SparklerModel(rod, "sparkler");
+		burning = new SparklerModel(rod, "sparkler_lit");
+		incense = new SparklerModel(FixtureMesh.geometry(resources, "held_incense"), "incense");
 	}
 
-	private SparklerModel(ResourceManager resources, String name) {
-		var texture = RingInGoodFortune.id("textures/item/" + name + ".png");
-		var location = RingInGoodFortune.id("models/festival/" + name + ".json");
-		var parts = FixtureMesh.readModel(resources, location).getAsJsonArray("elements");
-		grip = FixtureMesh.itemPart(texture, parts.get(0).getAsJsonObject());
-		coating = FixtureMesh.itemPart(texture, parts.get(1).getAsJsonObject());
-		ember = parts.size() > 2 ? FixtureMesh.itemPart(texture, parts.get(2).getAsJsonObject()) : null;
+	SparklerModel(JsonObject geometry, String name) {
+		boolean stick = name.equals("incense");
+		var texture = RingInGoodFortune.id("textures/" + (stick ? "block/" : "item/") + name + ".png");
+		grip = new FixtureMesh(texture);
+		grip.bake(geometry, stick ? "stick" : "grip", 0);
+		coating = stick ? null : new FixtureMesh(texture);
+		if (coating != null) coating.bake(geometry, "coating", 0);
+		ember = name.equals("sparkler_lit") ? new FixtureMesh(texture) : null;
+		if (ember != null) ember.bake(geometry, "ember", 0);
+		String group = stick ? "stick" : "coating";
+		pivot = FixtureMesh.pivot(geometry, group);
+		spark = FixtureMesh.locator(geometry, group, "spark");
 	}
 
-	static float tip(int remaining) {
-		return BASE + LENGTH * remaining / SparklerItem.BURN_DURATION;
-	}
-
-	static void shorten(PoseStack poses, int remaining) {
-		poses.translate(0, BASE, 0);
+	void shorten(PoseStack poses, int remaining) {
+		poses.translate(pivot.x, pivot.y, pivot.z);
 		poses.scale(1, (float) remaining / SparklerItem.BURN_DURATION, 1);
-		poses.translate(0, -BASE, 0);
+		poses.translate(-pivot.x, -pivot.y, -pivot.z);
 	}
 
-	static float render(ItemStack stack, long now, PoseStack poses, MultiBufferSource buffers, int light) {
+	Vector3f locate(PoseStack poses) {
+		return poses.last().pose().transformPosition(new Vector3f(spark));
+	}
+
+	static Vector3f render(ItemStack stack, long now, PoseStack poses, MultiBufferSource buffers, int light) {
+		if (stack.getItem() instanceof IncenseItem) {
+			incense.grip.draw(poses, buffers, light);
+			return incense.locate(poses);
+		}
 		var model = SparklerItem.isLit(stack) ? burning : unlit;
 		int remaining = SparklerItem.remaining(stack, now);
-		float tip = tip(remaining);
 		model.grip.draw(poses, buffers, light);
-		if (remaining > 0) {
-			poses.pushPose();
-			shorten(poses, remaining);
-			model.coating.draw(poses, buffers, light);
-			poses.popPose();
-		}
+		poses.pushPose();
+		model.shorten(poses, remaining);
+		if (remaining > 0) model.coating.draw(poses, buffers, light);
+		Vector3f tip = model.locate(poses);
+		poses.popPose();
 		if (model.ember != null) {
 			poses.pushPose();
-			poses.translate(0, tip - (BASE + LENGTH), 0);
+			poses.last().pose().setTranslation(tip);
+			poses.translate(-model.spark.x, -model.spark.y, -model.spark.z);
 			model.ember.draw(poses, buffers, 0xF000F0);
 			poses.popPose();
 		}

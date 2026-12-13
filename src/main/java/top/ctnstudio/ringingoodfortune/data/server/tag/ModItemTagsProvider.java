@@ -5,11 +5,13 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.ItemTagsProvider;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.registry.RGFItemTags;
 import top.ctnstudio.ringingoodfortune.registry.RGFItems;
+import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -26,32 +28,20 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
 	protected void addTags(HolderLookup.@NotNull Provider lookup) {
 		tag(RGFItemTags.FIRECRACKERS).add(
 				RGFItems.FIRECRACKER.get(),
-				RGFItems.WATER_FIRECRACKER.get(),
-				RGFItems.MATCH_CRACKER.get(),
+				RGFItems.BIG_FIRECRACKERS.get(),
+				RGFItems.BIG_RED_CRACKER.get(),
 				RGFItems.TWO_STAGE_FIRECRACKER.get(),
 				RGFItems.SNAP_CRACKER.get(),
-				RGFItems.FIRECRACKER_STRING.get(),
-				RGFItems.EXPLOSIVE_BAMBOO.get());
+				RGFItems.EXPLOSIVE_BAMBOO.get(),
+				RGFItems.MATCH_CRACKER.get(),
+				RGFItems.FIRECRACKER_STRING.get());
 
 		tag(RGFItemTags.FIREWORKS).add(
 				RGFItems.FESTIVAL_FIREWORK.get(),
-				RGFItems.BIG_FIREWORK.get(),
-				RGFItems.TWO_STAGE_FIRECRACKER.get());
+				RGFItems.BIG_FIREWORK.get());
 
-		tag(RGFItemTags.WAXABLE).add(
-				RGFItems.FIRECRACKER.get(),
-				RGFItems.WATER_FIRECRACKER.get(),
-				RGFItems.MATCH_CRACKER.get(),
-				RGFItems.FESTIVAL_FIREWORK.get(),
-				RGFItems.BIG_FIREWORK.get(),
-				RGFItems.TWO_STAGE_FIRECRACKER.get());
-
-		tag(RGFItemTags.UNWAXABLE).add(
-				RGFItems.FIRECRACKER.get(),
-				RGFItems.WATER_FIRECRACKER.get(),
-				RGFItems.MATCH_CRACKER.get(),
-				RGFItems.FESTIVAL_FIREWORK.get(),
-				RGFItems.BIG_FIREWORK.get(),
-				RGFItems.TWO_STAGE_FIRECRACKER.get());
+		Item[] coatable = FirecrackerWaterproof.coatableItems().toArray(Item[]::new);
+		tag(RGFItemTags.WAXABLE).add(coatable);
+		tag(RGFItemTags.UNWAXABLE).add(coatable);
 	}
 }

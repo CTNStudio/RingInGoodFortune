@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.client.render.geo;
 
+import top.ctnstudio.ringingoodfortune.client.effect.FuseSound;
 import top.ctnstudio.ringingoodfortune.client.effect.IgnitionSparks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -21,7 +22,6 @@ import java.util.WeakHashMap;
 public class FirecrackerBlockGeoRenderer extends GeoBlockRenderer<FirecrackerBlockEntity> {
 	private static final ResourceLocation MATCH_MODEL = ModGeoResources.model("match_cracker");
 	private static final ResourceLocation MATCH_TEXTURE = ModGeoResources.texture("match_cracker");
-	private static final ResourceLocation WATER_TEXTURE = ModGeoResources.texture("water_firecracker");
 
 	private final Map<FirecrackerBlockEntity, Long> lastSpark = new WeakHashMap<>();
 
@@ -47,6 +47,7 @@ public class FirecrackerBlockGeoRenderer extends GeoBlockRenderer<FirecrackerBlo
 
 		long now = level.getGameTime();
 		if (now % 3 == 0 && !Long.valueOf(now).equals(lastSpark.put(block, now))) {
+			FuseSound.sustain(block, Vec3.atCenterOf(block.getBlockPos()), false);
 			boolean match = block.getBlockState().is(RGFBlocks.MATCH_CRACKER.get());
 			Vec3 offset = match ? new Vec3(0.5, 0.16, 0.10)
 					: new Vec3(0.5, RGFEntityTypes.FIRECRACKER_BOUNDS.maxY, 0.5);
@@ -67,9 +68,6 @@ public class FirecrackerBlockGeoRenderer extends GeoBlockRenderer<FirecrackerBlo
 
 		@Override
 		public ResourceLocation getTextureResource(FirecrackerBlockEntity animatable) {
-			if (animatable.getBlockState().is(RGFBlocks.WATER_FIRECRACKER.get())) {
-				return WATER_TEXTURE;
-			}
 			return animatable.getBlockState().is(RGFBlocks.MATCH_CRACKER.get())
 					? MATCH_TEXTURE : super.getTextureResource(animatable);
 		}

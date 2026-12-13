@@ -11,7 +11,7 @@ import top.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEn
 import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
+import top.ctnstudio.ringingoodfortune.api.physics.PhysicsBody;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.ringingoodfortune.registry.RGFEntityTypes;
@@ -43,7 +43,7 @@ public final class EntityContactBoxes {
 		if (entity instanceof FlyingBasinEntity basin) {
 			return basinBox(basin, position, partialTick, true);
 		}
-		if (entity instanceof PhysicsPropEntity prop) {
+		if (entity instanceof PhysicsBody prop) {
 			AABB local = bodyBounds(prop);
 			if (local != null) {
 				Quaternionf rotation = rotation(prop, partialTick);
@@ -62,11 +62,11 @@ public final class EntityContactBoxes {
 		return OrientedBox.fromAabb(bounds);
 	}
 
-	public static Quaternionf rotation(PhysicsPropEntity prop, float partialTick) {
+	public static Quaternionf rotation(PhysicsBody prop, float partialTick) {
 		return prop.getPhysicsRotation(partialTick);
 	}
 
-	public static double pivotY(PhysicsPropEntity prop) {
+	public static double pivotY(PhysicsBody prop) {
 		if (prop instanceof FlyingBasinEntity basin) {
 			return basinHeight(basin) * basinScale(basin) * MODEL_UNIT * 0.5;
 		}
@@ -175,11 +175,11 @@ public final class EntityContactBoxes {
 				new OrientedBox(walls.add(axisX.scale(wallCenter)), sideWall, axisX, axisY, axisZ)));
 	}
 
-	public static Vec3 localToWorldPosition(PhysicsPropEntity prop, Vec3 local, float partialTick) {
+	public static <Body extends Entity & PhysicsBody> Vec3 localToWorldPosition(Body prop, Vec3 local, float partialTick) {
 		return transformPosition(local, position(prop, partialTick), pivotY(prop), rotation(prop, partialTick));
 	}
 
-	public static Vec3 localToWorldVector(PhysicsPropEntity prop, Vec3 local, float partialTick) {
+	public static Vec3 localToWorldVector(PhysicsBody prop, Vec3 local, float partialTick) {
 		return axis(rotation(prop, partialTick), new Vector3f((float) local.x, (float) local.y, (float) local.z));
 	}
 
@@ -192,7 +192,7 @@ public final class EntityContactBoxes {
 		return new Vec3(entity.xo, entity.yo, entity.zo).lerp(entity.position(), partialTick);
 	}
 
-	private static AABB bodyBounds(PhysicsPropEntity prop) {
+	private static AABB bodyBounds(PhysicsBody prop) {
 		return switch (prop) {
 			case ThrownFirecracker thrown -> thrown.isLarge() ? RGFEntityTypes.BIG_FIRECRACKER_BOUNDS
 					: thrown.isMatchCracker()

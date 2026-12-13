@@ -9,6 +9,7 @@ import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
 import org.jetbrains.annotations.NotNull;
@@ -28,7 +29,6 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 	@Override
 	protected void generate() {
 		dropFirecracker(RGFBlocks.FIRECRACKER.get(), RGFItems.FIRECRACKER.get());
-		dropFirecracker(RGFBlocks.WATER_FIRECRACKER.get(), RGFItems.WATER_FIRECRACKER.get());
 		dropFirecracker(RGFBlocks.MATCH_CRACKER.get(), RGFItems.MATCH_CRACKER.get());
 		dropFirework(RGFBlocks.FESTIVAL_FIREWORK.get());
 		dropFirework(RGFBlocks.TWO_STAGE_FIRECRACKER.get());
@@ -38,7 +38,7 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 		dropSelf(RGFBlocks.FUSE.get());
 		dropSelf(RGFBlocks.FAST_FUSE.get());
 		dropSelf(RGFBlocks.STRONG_FUSE.get());
-		dropSelf(RGFBlocks.BIG_RED_CRACKER.get());
+		dropCoatable(RGFBlocks.BIG_RED_CRACKER.get());
 		dropSelf(RGFBlocks.RED_LANTERN.get());
 		dropSelf(RGFBlocks.INCENSE_BURNER.get());
 		dropSelf(RGFBlocks.INCENSE.get());
@@ -58,6 +58,10 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 		dropSelf(RGFBlocks.CAISHEN_STATUE.get());
 		dropSelf(RGFBlocks.GUZHENG_STAND.get());
 		dropSelf(RGFBlocks.FESTIVAL_LANTERN.get());
+		dropSelf(RGFBlocks.MEDIUM_RED_LANTERN.get());
+		dropSelf(RGFBlocks.LARGE_RED_LANTERN.get());
+		dropSelf(RGFBlocks.MEDIUM_FESTIVAL_LANTERN.get());
+		dropSelf(RGFBlocks.LARGE_FESTIVAL_LANTERN.get());
 	}
 
 	private void dropFirecracker(Block block, Item item) {
@@ -71,10 +75,18 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 		add(block, createSingleItemTable(block)
 				.apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
 						.include(DataComponents.FIREWORKS))
-				.apply(SetComponentsFunction.setComponent(RGFDataComponents.HONEYCOMB_WATERPROOF.get(), true)
-						.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-								.setProperties(StatePropertiesPredicate.Builder.properties()
-										.hasProperty(FirecrackerWaterproof.COATED, true)))));
+				.apply(copyCoating(block)));
+	}
+
+	private void dropCoatable(Block block) {
+		add(block, createSingleItemTable(block).apply(copyCoating(block)));
+	}
+
+	private static LootItemFunction.Builder copyCoating(Block block) {
+		return SetComponentsFunction.setComponent(RGFDataComponents.HONEYCOMB_WATERPROOF.get(), true)
+				.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+						.setProperties(StatePropertiesPredicate.Builder.properties()
+								.hasProperty(FirecrackerWaterproof.COATED, true)));
 	}
 
 	@Override

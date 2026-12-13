@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -66,7 +65,7 @@ public final class PropPlacement {
 		if (!(player.level() instanceof ServerLevel server)) {
 			return InteractionResult.SUCCESS;
 		}
-		boolean slime = player.getOffhandItem().is(Items.SLIME_BALL) && !contact.water;
+		boolean slime = player.getOffhandItem().is(Items.SLIME_BALL);
 		if (slime || naturalHang(stack, contact)) {
 			boolean attached = contact.support == null
 					? prop.attachToBlock(contact.block, contact.point, contact.blockFace())
@@ -94,7 +93,8 @@ public final class PropPlacement {
 			player.getOffhandItem().shrink(1);
 		}
 		server.playSound(null, contact.point.x, contact.point.y, contact.point.z,
-				prop instanceof FlyingBasinEntity ? SoundEvents.LANTERN_PLACE : SoundEvents.BAMBOO_PLACE,
+				prop instanceof FlyingBasinEntity ? SoundEvents.LANTERN_PLACE
+						: prop.getType() == RGFEntityTypes.EXPLOSIVE_BAMBOO.get() ? SoundEvents.BAMBOO_PLACE : SoundEvents.WOOL_PLACE,
 				SoundSource.BLOCKS, 0.85F, 1.0F);
 		if (prop instanceof ThrownFirecracker cracker) {
 			cracker.checkFuse(server);
@@ -148,7 +148,7 @@ public final class PropPlacement {
 		}
 		Vec3 eye = player.getEyePosition(partialTick);
 		Vec3 view = player.getViewVector(partialTick);
-		if (stack.is(Items.BUCKET) || FirecrackerWaterproof.isFloating(stack)) {
+		if (stack.is(Items.BUCKET)) {
 			BlockHitResult fluidHit = level.clip(new ClipContext(eye, eye.add(view.scale(player.blockInteractionRange())),
 					ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
 			if (fluidHit.getType() == HitResult.Type.BLOCK && (hit.getType() == HitResult.Type.MISS
@@ -156,15 +156,9 @@ public final class PropPlacement {
 				BlockPos pos = fluidHit.getBlockPos();
 				var state = level.getBlockState(pos);
 				var fluid = level.getFluidState(pos);
-				if (stack.is(Items.BUCKET) && state.getBlock() instanceof BucketPickup
+				if (state.getBlock() instanceof BucketPickup
 						&& (fluid.isSource() || state.is(Blocks.POWDER_SNOW))) {
 					return null;
-				}
-				if (FirecrackerWaterproof.isFloating(stack) && fluid.isSource() && fluid.is(FluidTags.WATER)
-						&& state.getCollisionShape(level, pos).isEmpty()) {
-					Vec3 point = fluidHit.getLocation();
-					return new Contact(pos, new Vec3(point.x, pos.getY() + fluid.getHeight(level, pos), point.z),
-							WORLD_UP, null, true);
 				}
 			}
 		}
@@ -174,7 +168,7 @@ public final class PropPlacement {
 			if (stack.is(Items.BUCKET) && (state.getBlock() instanceof AbstractCauldronBlock || state.is(Blocks.POWDER_SNOW))) {
 				return null;
 			}
-			return new Contact(pos, block.getLocation(), Vec3.atLowerCornerOf(block.getDirection().getNormal()), null, false);
+			return new Contact(pos, block.getLocation(), Vec3.atLowerCornerOf(block.getDirection().getNormal()), null);
 		}
 		if (!(hit instanceof EntityHitResult entityHit)) {
 			return null;
@@ -189,11 +183,11 @@ public final class PropPlacement {
 		var surface = EntityContactBoxes.clip(EntityContactBoxes.at(support, partialTick), eye,
 				obstacle.getType() == HitResult.Type.MISS ? end : obstacle.getLocation());
 		return surface.map(face -> new Contact(BlockPos.containing(face.position()), face.position(), face.normal(),
-				support, false)).orElse(null);
+				support)).orElse(null);
 	}
 
 	private static boolean naturalHang(ItemStack stack, Contact contact) {
-		return stack.is(RGFItems.FIRECRACKER_STRING.get()) && contact.support == null && !contact.water && contact.normal.y < 0.5;
+		return stack.is(RGFItems.FIRECRACKER_STRING.get()) && contact.support == null && contact.normal.y < 0.5;
 	}
 
 	private static @Nullable Contact resolve(Player player, ItemStack stack, PhysicsPropEntity prop, Contact contact,
@@ -211,7 +205,7 @@ public final class PropPlacement {
 				&& !player.getOffhandItem().is(Items.SLIME_BALL) && FlyingBasinEntity.hasTntBasin(level, tnt)) {
 			return null;
 		}
-		boolean requiresGlue = (player.getOffhandItem().is(Items.SLIME_BALL) && !contact.water)
+		boolean requiresGlue = player.getOffhandItem().is(Items.SLIME_BALL)
 				|| naturalHang(stack, contact);
 		OrientedBox support = contact.support == null ? null : EntityContactBoxes.at(contact.support, partialTick);
 		if (onSurface(level, contact, support, requiresGlue)
@@ -313,10 +307,6 @@ public final class PropPlacement {
 	}
 
 	private static boolean onSurface(Level level, Contact contact, @Nullable OrientedBox support, boolean requiresGlue) {
-		if (contact.water) {
-			return contact.point.x >= contact.block.getX() && contact.point.x < contact.block.getX() + 1
-					&& contact.point.z >= contact.block.getZ() && contact.point.z < contact.block.getZ() + 1;
-		}
 		if (support == null) {
 			if (PhysicsPropEntity.hasGlueSurface(level, contact.block, contact.point, contact.blockFace())) {
 				return true;
@@ -430,7 +420,13 @@ public final class PropPlacement {
 	}
 
 	private static PhysicsPropEntity create(Player player, ItemStack stack) {
-		Level level = player.level();
+		return create(player.level(), stack, player);
+	}
+
+	public static PhysicsPropEntity create(Level level, ItemStack stack, @Nullable Player player) {
+		if (!isPlaceable(stack)) {
+			throw new IllegalArgumentException("Not a physical prop: " + stack);
+		}
 		if (isBasin(stack)) {
 			FlyingBasinEntity basin = new FlyingBasinEntity(RGFEntityTypes.FLYING_BASIN.get(), level);
 			basin.setBucket(stack.is(Items.BUCKET));
@@ -471,14 +467,14 @@ public final class PropPlacement {
 	private record Obstacle(OrientedBox shape, AABB bounds) {
 	}
 
-	private record Contact(BlockPos block, Vec3 point, Vec3 normal, @Nullable Entity support, boolean water) {
+	private record Contact(BlockPos block, Vec3 point, Vec3 normal, @Nullable Entity support) {
 
 		Direction blockFace() {
 			return Direction.getNearest(normal.x, normal.y, normal.z);
 		}
 
 		Contact at(Vec3 position) {
-			return new Contact(support == null ? block : BlockPos.containing(position), position, normal, support, water);
+			return new Contact(support == null ? block : BlockPos.containing(position), position, normal, support);
 		}
 	}
 }

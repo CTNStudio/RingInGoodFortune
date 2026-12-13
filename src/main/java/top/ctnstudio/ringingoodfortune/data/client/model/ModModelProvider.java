@@ -47,7 +47,6 @@ public final class ModModelProvider extends BlockStateProvider {
 	@Override
 	protected void registerStatesAndModels() {
 		registerGeoPropBlock(RGFBlocks.FIRECRACKER);
-		registerGeoPropBlock(RGFBlocks.WATER_FIRECRACKER);
 		registerGeoPropBlock(RGFBlocks.FESTIVAL_FIREWORK);
 		registerGeoPropBlock(RGFBlocks.TWO_STAGE_FIRECRACKER);
 		registerGeoPropBlock(RGFBlocks.BIG_FIREWORK);
@@ -63,6 +62,10 @@ public final class ModModelProvider extends BlockStateProvider {
 	private void registerPlannedBlocks() {
 		registerPlannedBlock(RGFBlocks.BIG_RED_CRACKER);
 		registerFixture(RGFBlocks.RED_LANTERN, "lantern_round");
+		registerFixture(RGFBlocks.MEDIUM_RED_LANTERN, "lantern_round");
+		registerFixture(RGFBlocks.LARGE_RED_LANTERN, "lantern_round");
+		registerFixture(RGFBlocks.MEDIUM_FESTIVAL_LANTERN, "festival_lantern");
+		registerFixture(RGFBlocks.LARGE_FESTIVAL_LANTERN, "festival_lantern");
 		registerPlannedBlock(RGFBlocks.PAPER_CUT);
 		registerPlannedBlock(RGFBlocks.QIN_QIONG_PRINT);
 		registerPlannedBlock(RGFBlocks.YUCHI_GONG_PRINT);
@@ -137,6 +140,10 @@ public final class ModModelProvider extends BlockStateProvider {
 				itemModels().withExistingParent(path, modLoc("festival/brush_handheld")).texture("layer0", modLoc("item/" + path));
 			} else if (item == RGFItems.BIG_FIRECRACKERS || item == RGFItems.INCENSE) {
 				heldModel(path);
+			} else if (item == RGFItems.MEDIUM_RED_LANTERN || item == RGFItems.LARGE_RED_LANTERN) {
+				itemModels().withExistingParent(path, modLoc("festival/red_lantern"));
+			} else if (item == RGFItems.MEDIUM_FESTIVAL_LANTERN || item == RGFItems.LARGE_FESTIVAL_LANTERN) {
+				itemModels().withExistingParent(path, modLoc("festival/festival_lantern"));
 			} else if (item == RGFItems.RED_LANTERN || item == RGFItems.FESTIVAL_LANTERN || item == RGFItems.INCENSE_BURNER) {
 				itemModels().withExistingParent(path, modLoc("festival/" + path));
 			} else if (itemModels().existingFileHelper.exists(modLoc("item/" + path), ModelProvider.TEXTURE)) {

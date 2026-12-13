@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.entity.firecracker;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -436,6 +437,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		if (!applyBlastImpulse(blastPos, power, 1.0F, 1.0F)) {
 			return false;
 		}
+		focusBlast(blastPos);
 		lastLaunchTick = level().getGameTime();
 		triedHeadTargets.clear();
 		recentImpactHits.clear();
@@ -449,6 +451,26 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 			launchRidersOnTop(server, getDeltaMovement(), formerCarrier);
 		}
 		return true;
+	}
+
+	private void focusBlast(Vec3 origin) {
+		Vec3 offset = getBoundingBox().getCenter().subtract(origin);
+		double proximity = Mth.clamp(1.0 - offset.length() / 2.5, 0.0, 1.0);
+		if (proximity == 0.0) return;
+		BlockPos center = BlockPos.containing(origin);
+		int walls = 0;
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			BlockPos neighbor = center.relative(side);
+			if (level().hasChunkAt(neighbor) && level().getBlockState(neighbor)
+					.isFaceSturdy(level(), neighbor, side.getOpposite())) walls++;
+		}
+		double boost = 1.0 + proximity * (0.45 + 0.16 * walls);
+		Vec3 impulse = getDeltaMovement().scale(boost);
+		if (offset.y > 0.0 && offset.horizontalDistance() <= getBbWidth() * 0.5 + offset.y) {
+			setDeltaMovement(impulse.x * 0.2, Math.min(2.6, impulse.length()), impulse.z * 0.2);
+		} else {
+			setDeltaMovement(impulse);
+		}
 	}
 
 	private void launchRidersOnTop(ServerLevel server, Vec3 launchVel, @Nullable FireworkCarrierEntity formerCarrier) {

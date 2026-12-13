@@ -13,6 +13,7 @@ public final class RingInGoodFortune {
 		RGFDataComponents.COMPONENTS.register(modBus);
 		RGFBlocks.BLOCKS.register(modBus);
 		RGFItems.ITEMS.register(modBus);
+		RGFSounds.SOUNDS.register(modBus);
 		RGFBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
 		RGFEntityTypes.ENTITIES.register(modBus);
 		RGFCriteriaTriggers.TRIGGERS.register(modBus);

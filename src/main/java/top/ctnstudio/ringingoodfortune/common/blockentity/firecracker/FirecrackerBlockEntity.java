@@ -200,12 +200,9 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 
 		UUID owner = fuse.owner();
 		boolean matchCracker = getBlockState().is(RGFBlocks.MATCH_CRACKER.get());
-		boolean waterCracker = getBlockState().is(RGFBlocks.WATER_FIRECRACKER.get());
 		if (server.removeBlock(worldPosition, false)) {
 			if (matchCracker) {
 				FirecrackerExplosion.burstLight(server, Vec3.atCenterOf(worldPosition), null, owner, Style.MATCH);
-			} else if (waterCracker) {
-				FirecrackerExplosion.burst(server, Vec3.atCenterOf(worldPosition), null, owner, Style.WATER);
 			} else {
 				FirecrackerExplosion.burst(server, Vec3.atCenterOf(worldPosition), null, owner, Style.STANDARD);
 			}

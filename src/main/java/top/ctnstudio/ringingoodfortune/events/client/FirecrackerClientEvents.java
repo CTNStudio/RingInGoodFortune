@@ -1,5 +1,8 @@
 package top.ctnstudio.ringingoodfortune.events.client;
 
+import top.ctnstudio.ringingoodfortune.client.decoration.HeldEffects;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.bus.api.EventPriority;
 import top.ctnstudio.ringingoodfortune.client.decoration.SparklerModel;
 import top.ctnstudio.ringingoodfortune.client.decoration.BasinHeadwear;
 import net.minecraft.client.Minecraft;
@@ -64,7 +67,12 @@ public class FirecrackerClientEvents {
 		FirecrackerWorldEvents.itemTicked(event);
 		FirecrackerEffects.tickSparks(event.getEntity());
 		IgnitionSparks.tick(event.getEntity());
-		FireworkEffects.tickDistantExhaust(event.getEntity());
+		FireworkEffects.tickFlightEffects(event.getEntity());
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public static void captureFieldOfView(ViewportEvent.ComputeFov event) {
+		HeldEffects.fieldOfView(event.usedConfiguredFov(), event.getFOV());
 	}
 
 	@SubscribeEvent
@@ -84,6 +92,7 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void renderPreviews(RenderLevelStageEvent event) {
+		FixtureRenderer.preview(event);
 		PaperRenderer.preview(event);
 		PropPlacementPreview.render(event);
 		FirecrackerTrajectoryPreview.render(event);
@@ -106,7 +115,6 @@ public class FirecrackerClientEvents {
 			return false;
 		};
 		event.register(RGFItems.FIRECRACKER.get(), fuseBar);
-		event.register(RGFItems.WATER_FIRECRACKER.get(), fuseBar);
 		event.register(RGFItems.MATCH_CRACKER.get(), fuseBar);
 		event.register(RGFItems.SPARKLER.get(), fuseBar);
 	}
@@ -119,10 +127,6 @@ public class FirecrackerClientEvents {
 		}
 		if (stack.getItem() instanceof PaperItem && !PaperItem.read(stack).isEmpty()) {
 			event.getToolTip().add(Component.translatable("tooltip.ring_in_good_fortune.drawn").withStyle(ChatFormatting.GOLD));
-		}
-		if (FirecrackerWaterproof.isFloating(stack)) {
-			event.getToolTip().add(Component.translatable(FirecrackerWaterproof.FLOATING_TOOLTIP)
-					.withStyle(ChatFormatting.AQUA));
 		}
 		if (FirecrackerWaterproof.canCoat(stack)) {
 			if (FirecrackerWaterproof.hasCoating(stack)) {

@@ -31,6 +31,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import top.ctnstudio.ringingoodfortune.api.firecracker.ChainIgnitable;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.events.SnapCrackerTickEvents;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
@@ -43,9 +44,8 @@ import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import java.util.List;
 import java.util.UUID;
 
-public class ThrownSnapCracker extends ThrowableItemProjectile {
+public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainIgnitable {
 	private static final float BLAST_RADIUS = 2.5F;
-	private static final double KNOCKBACK_STRENGTH = 0.28;
 	private static final int TICKS_PER_ROLL = 10;
 	private static final long UNSET_ROLL_START = Long.MIN_VALUE;
 	private static final String ROLL_START_TAG = "RollStartGameTime";
@@ -104,10 +104,14 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
 	}
 
 	public void armChainDetonation(ServerLevel server, @Nullable UUID owner) {
+		igniteForChainDetonation(server, owner);
+	}
+
+	@Override
+	public void armChainFuse(ServerLevel server, @Nullable UUID owner, long targetTick) {
 		if (getOwner() == null && owner != null) {
 			setOwner(server.getEntity(owner));
 		}
-		long targetTick = FuseState.now(server) + FuseState.DEFAULT_BLAST_DURATION;
 		if (chainDetonateTick == UNSET_CHAIN_DETONATE_TICK || targetTick < chainDetonateTick) {
 			chainDetonateTick = targetTick;
 		}
@@ -169,7 +173,7 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
 		Entity owner = getOwner();
 		DamageSource damageSource = server.damageSources().explosion(this, owner);
 		Explosion explosion = new Explosion(server, this, damageSource,
-				null, impact.x, impact.y, impact.z, 1.2F, false, Explosion.BlockInteraction.KEEP,
+				null, impact.x, impact.y, impact.z, FirecrackerExplosion.SNAP_POWER, false, Explosion.BlockInteraction.KEEP,
 				ParticleTypes.EXPLOSION, ParticleTypes.EXPLOSION, SoundEvents.GENERIC_EXPLODE);
 
 		if (EventHooks.onExplosionStart(server, explosion)) {
@@ -191,13 +195,13 @@ public class ThrownSnapCracker extends ThrowableItemProjectile {
 				double distance = Math.max(push.length(), 0.25);
 				double falloff = 1.0 - Math.min(distance / BLAST_RADIUS, 1.0);
 				if (falloff > 0.0) {
-					float damage = (float) (FirecrackerExplosion.DAMAGE_LIGHT * falloff);
+					float damage = (float) (FirecrackerExplosion.DAMAGE_SNAP * falloff);
 					if (damage > 0.0F) {
 						living.hurt(damageSource, damage);
 					}
 					if (living.isAlive()) {
-						Vec3 impulse = push.normalize().scale(KNOCKBACK_STRENGTH * falloff);
-						living.push(impulse.x, Math.max(impulse.y, 0.08 * falloff), impulse.z);
+						Vec3 impulse = push.normalize().scale(FirecrackerExplosion.SNAP_KNOCKBACK * falloff);
+						living.push(impulse.x, Math.max(impulse.y, FirecrackerExplosion.SNAP_LIFT * falloff), impulse.z);
 						living.hurtMarked = true;
 					}
 				}

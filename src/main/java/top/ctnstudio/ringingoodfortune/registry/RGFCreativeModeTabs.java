@@ -55,7 +55,7 @@ public final class RGFCreativeModeTabs {
 		static {
 			add(Section.FIREWORKS,
 					RGFItems.FIRECRACKER.get(), RGFItems.BIG_FIRECRACKERS.get(),
-					RGFItems.WATER_FIRECRACKER.get(), RGFItems.MATCH_CRACKER.get(),
+					RGFItems.MATCH_CRACKER.get(),
 					RGFItems.TWO_STAGE_FIRECRACKER.get(), RGFItems.SNAP_CRACKER.get(), RGFItems.SPARKLER.get(),
 					RGFItems.FESTIVAL_FIREWORK.get(), RGFItems.BIG_FIREWORK.get(), RGFItems.FIRECRACKER_STRING.get(),
 					RGFItems.EXPLOSIVE_BAMBOO.get(), RGFItems.BIG_RED_CRACKER.get(), RGFItems.FUSE.get(),
@@ -71,7 +71,9 @@ public final class RGFCreativeModeTabs {
 					RGFItems.WHOLE_FISH.get(), RGFItems.POON_CHOI.get(), RGFItems.RICE_CAKE.get());
 			add(Section.DECORATION,
 					RGFItems.INCENSE_BURNER.get(), RGFItems.INCENSE.get(),
-					RGFItems.RED_LANTERN.get(), RGFItems.FESTIVAL_LANTERN.get(), RGFItems.PAPER_CUT.get(),
+					RGFItems.RED_LANTERN.get(), RGFItems.FESTIVAL_LANTERN.get(),
+					RGFItems.MEDIUM_RED_LANTERN.get(), RGFItems.LARGE_RED_LANTERN.get(),
+					RGFItems.MEDIUM_FESTIVAL_LANTERN.get(), RGFItems.LARGE_FESTIVAL_LANTERN.get(), RGFItems.PAPER_CUT.get(),
 					RGFItems.VERTICAL_COUPLET.get(), RGFItems.COUPLET_BANNER.get(),
 					RGFItems.FU.get(), RGFItems.DIAMOND_PAINTING.get(), RGFItems.QIN_QIONG_PRINT.get(),
 					RGFItems.YUCHI_GONG_PRINT.get(), RGFItems.ZHONG_KUI_PRINT.get(), RGFItems.CAISHEN_PRINT.get(),

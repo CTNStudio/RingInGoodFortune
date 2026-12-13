@@ -3,80 +3,91 @@ package top.ctnstudio.ringingoodfortune.client.decoration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.decoration.Ink;
 
-import java.awt.AlphaComposite;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.geom.Path2D;
-import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferInt;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 final class InkTextures {
-	private static final int SIZE = 256;
-	private static final int CAPACITY = 96;
-	private static final BasicStroke PEN = new BasicStroke(4, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
-	private static final BasicStroke ERASER = new BasicStroke(22, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
+	private static final int SIZE = Ink.SIZE;
+	private static final int CAPACITY = 128;
+	private static final int MAX_VISIBLE = 1024;
 	private static final Map<String, ResourceLocation> PAPER = new LinkedHashMap<>();
-	private static final Map<String, ResourceLocation> CACHE = new LinkedHashMap<>(CAPACITY, 0.75F, true);
+	private static final Map<String, Slot> CACHE = new LinkedHashMap<>(CAPACITY, 0.75F, true);
+	private static long frame;
+
+	private static final class Slot {
+		private final ResourceLocation id;
+		private final DynamicTexture texture = new DynamicTexture(SIZE, SIZE, true);
+		private long lastUsed;
+
+		Slot(int index) {
+			id = RingInGoodFortune.id("ink/" + index);
+			Minecraft.getInstance().getTextureManager().register(id, texture);
+		}
+	}
 
 	static ResourceLocation paper(String name) {
 		return PAPER.computeIfAbsent(name, key -> RingInGoodFortune.id("textures/block/" + key + ".png"));
 	}
 
-	static ResourceLocation ink(String tile) {
-		ResourceLocation existing = CACHE.get(tile);
-		if (existing != null) return existing;
-		var manager = Minecraft.getInstance().getTextureManager();
-		ResourceLocation id;
-		if (CACHE.size() >= CAPACITY) {
-			var oldest = CACHE.keySet().iterator().next();
-			id = CACHE.remove(oldest);
-			manager.release(id);
-		} else {
-			id = RingInGoodFortune.id("ink/" + CACHE.size());
+	static void nextFrame() {
+		frame++;
+	}
+
+	static @Nullable ResourceLocation ink(String tile) {
+		Slot slot = CACHE.get(tile);
+		if (slot == null) {
+			if (CACHE.size() >= CAPACITY) {
+				var oldest = CACHE.entrySet().iterator().next();
+				if (frame - oldest.getValue().lastUsed > 1) slot = CACHE.remove(oldest.getKey());
+				else if (CACHE.size() >= MAX_VISIBLE) return null;
+			}
+			if (slot == null) slot = new Slot(CACHE.size());
+			upload(slot.texture, Ink.decode(tile));
+			CACHE.put(tile, slot);
 		}
-		var image = raster(tile);
-		int[] pixels = ((DataBufferInt) image.getRaster().getDataBuffer()).getData();
-		var texture = new DynamicTexture(SIZE, SIZE, true);
-		var nativeImage = texture.getPixels();
+		slot.lastUsed = frame;
+		return slot.id;
+	}
+
+	private static void upload(DynamicTexture texture, byte[] pixels) {
+		var image = texture.getPixels();
 		for (int row = 0; row < SIZE; row++) {
 			for (int column = 0; column < SIZE; column++) {
-				nativeImage.setPixelRGBA(column, row, pixels[row * SIZE + column]);
+				image.setPixelRGBA(column, row, pixels[row * SIZE + column] << 24);
 			}
 		}
 		texture.upload();
-		manager.register(id, texture);
-		CACHE.put(tile, id);
-		return id;
 	}
 
-	static BufferedImage raster(String tile) {
-		var image = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D graphics = image.createGraphics();
-		try {
-			graphics.setColor(Color.BLACK);
-			graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-			Path2D.Float path = new Path2D.Float();
-			Ink.visit(tile, (horizontal, vertical, start, erase) -> {
-				if (start) {
-					graphics.draw(path);
-					path.reset();
-					graphics.setComposite(erase ? AlphaComposite.Clear : AlphaComposite.SrcOver);
-					graphics.setStroke(erase ? ERASER : PEN);
-					path.moveTo(horizontal * SIZE, vertical * SIZE);
-				}
-				path.lineTo(horizontal * SIZE, vertical * SIZE);
-			});
-			graphics.draw(path);
-		} finally {
-			graphics.dispose();
+	static final class Preview {
+		private final ResourceLocation id;
+		private DynamicTexture texture;
+		private byte[] previous;
+
+		Preview(int index) {
+			id = RingInGoodFortune.id("ink/edit_" + index);
 		}
-		return image;
+
+		ResourceLocation update(byte[] pixels) {
+			if (texture == null) {
+				texture = new DynamicTexture(SIZE, SIZE, true);
+				Minecraft.getInstance().getTextureManager().register(id, texture);
+			}
+			if (pixels != previous) {
+				upload(texture, pixels);
+				previous = pixels;
+			}
+			return id;
+		}
+
+		void release() {
+			if (texture != null) Minecraft.getInstance().getTextureManager().release(id);
+			texture = null;
+			previous = null;
+		}
 	}
 }

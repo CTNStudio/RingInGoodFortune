@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.client.decoration;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -15,9 +17,7 @@ import top.ctnstudio.ringingoodfortune.common.decoration.PaperRun;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperSurface;
 import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
+import java.nio.file.Path;
 import java.util.List;
 
 public final class PaperScreen extends Screen {
@@ -26,23 +26,32 @@ public final class PaperScreen extends Screen {
 	private final PaperRun run;
 	private final boolean horizontal;
 	private final ResourceLocation[] paper;
-	private final ArrayDeque<List<String>> undo = new ArrayDeque<>();
-	private final ArrayDeque<List<String>> redo = new ArrayDeque<>();
-	private List<String> tiles;
-	private List<String> baseline;
-	private Ink.Stroke[] strokes;
-	private int dragging = -1;
+	private static final int TOP = 54;
+	private static final int FOOT = 34;
+	private static final int MAX_TEXT = 256;
+	private static final int MAX_LINES = 24;
+	private final PixelCanvas canvas;
+	private final PaperFonts fonts = new PaperFonts(Minecraft.getInstance().getResourceManager());
+	private final InkTextures.Preview[] previews;
 	private double left, top, scale, lastX, lastY;
-	private boolean full;
+	private int dragging = -1;
+	private int brushWidth = Ink.DEFAULT_WIDTH;
+	private boolean typing, choosing, sliding;
+	private int fontScroll;
+	private int caret;
+	private String notice;
 
 	public PaperScreen(BlockPos pos, PaperRun run) {
 		super(run.state.getBlock().getName());
 		this.pos = pos;
 		this.run = run;
-		this.tiles = run.tiles;
+		var tiles = run.tiles;
 		this.horizontal = run.state.is(RGFBlocks.COUPLET_BANNER.get());
+		canvas = new PixelCanvas(tiles, horizontal, run.state.is(RGFBlocks.DIAMOND_PAINTING.get()));
+		previews = new InkTextures.Preview[tiles.size()];
 		paper = new ResourceLocation[tiles.size()];
 		for (int index = 0; index < paper.length; index++) {
+			previews[index] = new InkTextures.Preview(index);
 			BlockState state = run.state;
 			if (state.hasProperty(PaperBlock.PART)) {
 				state = state.setValue(PaperBlock.PART, PaperBlock.part(index > 0, index + 1 < paper.length));
@@ -53,11 +62,13 @@ public final class PaperScreen extends Screen {
 
 	@Override
 	protected void init() {
+		finishGesture();
+		choosing = false;
 		int columns = horizontal ? paper.length : 1;
 		int rows = horizontal ? 1 : paper.length;
-		scale = Math.min((width - 36.0) / columns, (height - 76.0) / rows);
+		scale = Math.min((width - 36.0) / columns, (height - TOP - FOOT - 10.0) / rows);
 		left = (width - scale * columns) / 2;
-		top = (height - scale * rows) / 2;
+		top = (height - scale * rows) / 2 + 10;
 	}
 
 	@Override
@@ -68,7 +79,10 @@ public final class PaperScreen extends Screen {
 	@Override
 	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		graphics.fill(0, 0, width, height, 0xED20171A);
-		graphics.enableScissor(0, 30, width, height - 26);
+		var pixels = canvas.tiles(fonts);
+		graphics.enableScissor(0, TOP, width, height - FOOT);
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
 		for (int index = 0; index < paper.length; index++) {
 			int column = horizontal ? index : 0;
 			int row = horizontal ? 0 : index;
@@ -76,22 +90,88 @@ public final class PaperScreen extends Screen {
 			int startY = (int) Math.round(top + row * scale);
 			int tileWidth = (int) Math.round(left + (column + 1) * scale) - startX;
 			int tileHeight = (int) Math.round(top + (row + 1) * scale) - startY;
-			if (startX + tileWidth < 0 || startX >= width || startY + tileHeight < 30 || startY >= height - 26) continue;
+			if (startX + tileWidth < 0 || startX >= width || startY + tileHeight < TOP || startY >= height - FOOT) continue;
 			blit(graphics, paper[index], startX, startY, tileWidth, tileHeight);
-			String tile = tiles.get(index);
-			if (!tile.isEmpty()) blit(graphics, InkTextures.ink(tile), startX, startY, tileWidth, tileHeight);
+			blit(graphics, previews[index].update(pixels[index]), startX, startY, tileWidth, tileHeight);
 		}
+		RenderSystem.disableBlend();
 		graphics.disableScissor();
 		graphics.fill(0, 0, width, 29, 0xFF43232B);
 		graphics.fill(0, 28, width, 29, 0xFFBE9055);
 		graphics.drawString(font, title, 10, 10, 0xFFFFE3AF);
-		button(graphics, 0, "undo", !undo.isEmpty(), mouseX, mouseY);
-		button(graphics, 1, "redo", !redo.isEmpty(), mouseX, mouseY);
+		button(graphics, 0, "undo", canvas.available(false), mouseX, mouseY);
+		button(graphics, 1, "redo", canvas.available(true), mouseX, mouseY);
 		button(graphics, 2, "clear", true, mouseX, mouseY);
 		button(graphics, 3, "cancel", true, mouseX, mouseY);
 		button(graphics, 4, "save", true, mouseX, mouseY);
-		graphics.drawCenteredString(font, Component.translatable(KEY + (full ? "full" : "help")),
-				width / 2, height - 17, full ? 0xFFFF7777 : 0xFFECD7BD);
+		var layer = canvas.layer();
+		graphics.fill(0, 29, width, TOP - 1, 0xFF382028);
+		graphics.fill(6, 32, 54, 50, 0xFF87473E);
+		graphics.drawCenteredString(font, Component.translatable(KEY + (typing ? "paint" : "text")), 30, 37, 0xFFFFE3AF);
+		int value = typing ? layer.opacity : brushWidth;
+		int thumb = width - 96 + Math.round(86 * (typing ? value / 100.0F : (value - 1.0F) / (Ink.MAX_WIDTH - 1)));
+		graphics.drawCenteredString(font, Component.translatable(KEY + (typing ? "opacity" : "width"), value), width - 133, 37, 0xFFFFE3AF);
+		graphics.fill(width - 96, 40, width - 10, 43, 0xFF825357);
+		graphics.fill(width - 96, 40, thumb, 43, 0xFFBE9055);
+		graphics.fill(thumb - 3, 35, thumb + 4, 48, sliding ? -1 : 0xFFFFD591);
+		if (typing) {
+			graphics.fill(58, 32, width - 176, 50, 0xFF653C41);
+			graphics.drawString(font, font.plainSubstrByWidth(fonts.name(layer.font), width - 250), 62, 37, 0xFFFFE3AF);
+			graphics.drawString(font, choosing ? "^" : "v", width - 186, 37, 0xFFFFE3AF);
+			String input = layer.text.replace('\n', '↵');
+			String before = font.plainSubstrByWidth(input.substring(0, caret), width - 120, true);
+			String visible = font.plainSubstrByWidth(before + "|" + input.substring(caret), width - 110);
+			graphics.drawString(font, visible, 8, height - 30, 0xFFFFFFFF);
+			graphics.drawString(font, layer.size + " px  " + (int) layer.rotation + "°", width - 92, height - 30, 0xFFFFE3AF);
+			if (choosing) {
+				int rows = fontRows();
+				graphics.fill(58, TOP, width - 58, TOP + rows * 16, 0xFF382028);
+				for (int row = 0; row < rows; row++) {
+					int choice = fontScroll + row;
+					int line = TOP + row * 16;
+					if (choice == layer.font || mouseY >= line && mouseY < line + 16) {
+						graphics.fill(58, line, width - 58, line + 16, 0xFF87473E);
+					}
+					graphics.drawString(font, font.plainSubstrByWidth(fonts.name(choice), width - 128), 63, line + 4, 0xFFFFE3AF);
+				}
+			}
+		}
+		String hint = notice != null ? notice : choosing ? "import" : typing ? "text_help" : "help";
+		var message = hint.equals("save_failed") ? Component.translatableWithFallback(KEY + hint,
+				"Cannot save: check paper, brush and distance") : Component.translatable(KEY + hint);
+		graphics.drawCenteredString(font, message, width / 2, height - 15, 0xFFECD7BD);
+	}
+
+	private int fontRows() {
+		return Math.min(fonts.count(), Math.max(1, Math.min(8, (height - TOP - FOOT) / 16)));
+	}
+
+	@Override
+	public void onFilesDrop(List<Path> files) {
+		if (files.isEmpty()) return;
+		finishGesture();
+		fonts.discover();
+		int index = fonts.importFile(files.get(0));
+		if (index < 0) {
+			notice = "invalid_font";
+			return;
+		}
+		typing = true;
+		selectFont(index);
+	}
+
+	private void selectFont(int index) {
+		canvas.begin();
+		canvas.layer().font = index;
+		canvas.finish();
+		choosing = false;
+		notice = null;
+	}
+
+	@Override
+	public void removed() {
+		for (var preview : previews) preview.release();
+		super.removed();
 	}
 
 	private static void blit(GuiGraphics graphics, ResourceLocation image, int left, int top, int width, int height) {
@@ -113,98 +193,104 @@ public final class PaperScreen extends Screen {
 		graphics.drawCenteredString(font, Component.translatable(KEY + key), start + 21, 10, enabled ? 0xFFFFE3AF : 0xFF927A78);
 	}
 
-	private void history(ArrayDeque<List<String>> from, ArrayDeque<List<String>> to) {
-		if (from.isEmpty() || dragging != -1) return;
-		to.push(tiles);
-		tiles = from.pop();
-		full = false;
-	}
-
-	private void remember(List<String> previous) {
-		if (tiles.equals(previous)) return;
-		undo.push(previous);
-		if (undo.size() > 64) undo.removeLast();
-		redo.clear();
-	}
-
 	private void action(int index) {
+		notice = null;
 		switch (index) {
-			case 0 -> history(undo, redo);
-			case 1 -> history(redo, undo);
-			case 2 -> {
-				var previous = tiles;
-				tiles = Collections.nCopies(paper.length, "");
-				remember(previous);
-				full = false;
-			}
+			case 0, 1 -> canvas.history(index == 1);
+			case 2 -> canvas.clear();
 			case 3 -> onClose();
 			case 4 -> {
-				if (!tiles.equals(run.tiles)) {
-					PacketDistributor.sendToServer(new PaperPayload(pos, run.revision(), String.join(".", tiles)));
+				String data = canvas.save(fonts);
+				if (!data.equals(String.join(".", run.tiles))) {
+					var player = Minecraft.getInstance().player;
+					if (player == null || PaperRun.editable(player, pos, run.revision()) == null
+							|| Ink.tiles(data).size() != run.tiles.size()) {
+						notice = "save_failed";
+						return;
+					}
+					PacketDistributor.sendToServer(new PaperPayload(pos, run.revision(), data));
 				}
 				onClose();
 			}
 		}
+		caret = canvas.layer().text.length();
+	}
+
+	private void slide(double mouseX) {
+		double fraction = Math.max(0, Math.min(1, (mouseX - width + 96) / 86));
+		if (typing) {
+			canvas.layer().opacity = (int) Math.round(fraction * 100);
+			canvas.changed();
+		} else brushWidth = 1 + (int) Math.round(fraction * (Ink.MAX_WIDTH - 1));
 	}
 
 	@Override
 	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		if (dragging != -1) return false;
+		if (dragging != -1 || sliding) return false;
+		notice = null;
+		if (choosing) {
+			int row = (int) ((mouseY - TOP) / 16);
+			if (button == 0 && mouseX >= 58 && mouseX < width - 58 && mouseY >= TOP && row < fontRows()) {
+				selectFont(fontScroll + row);
+			}
+			choosing = false;
+			return true;
+		}
 		for (int index = 0; index < 5; index++) {
 			if (button == 0 && over(index, mouseX, mouseY)) {
 				action(index);
 				return true;
 			}
 		}
-		if (button < 0 || button > 2 || mouseY < 30 || mouseY >= height - 26) return false;
+		if (button == 0 && mouseY >= 30 && mouseY < TOP) {
+			if (mouseX >= 6 && mouseX < 54) {
+				typing = !typing;
+				if (typing) fonts.discover();
+			} else if (typing && mouseX >= 58 && mouseX < width - 176) {
+				choosing = true;
+				fontScroll = Math.min(canvas.layer().font, fonts.count() - fontRows());
+			} else if (mouseX >= width - 101) {
+				sliding = true;
+				if (typing) canvas.begin();
+				slide(mouseX);
+			}
+			return true;
+		}
+		if (button < 0 || button > 2 || mouseY < TOP || mouseY >= height - FOOT) return false;
 		dragging = button;
 		lastX = mouseX;
 		lastY = mouseY;
 		if (button != 2) {
-			baseline = tiles;
-			strokes = new Ink.Stroke[paper.length];
-			for (int index = 0; index < strokes.length; index++) strokes[index] = new Ink.Stroke(button == 1);
-			full = false;
-			draw(mouseX, mouseY);
+			canvas.begin();
+			if (!typing) paint(mouseX, mouseY);
 		}
 		return true;
 	}
 
-	private void draw(double mouseX, double mouseY) {
-		if (full) return;
-		double distance = Math.hypot(mouseX - lastX, mouseY - lastY);
-		int steps = Math.max(1, Math.min(1024, (int) Math.ceil(distance * 12 / scale)));
-		for (int step = 1; step <= steps; step++) {
-			double horizontalPos = (lastX + (mouseX - lastX) * step / steps - left) / scale;
-			double verticalPos = (lastY + (mouseY - lastY) * step / steps - top) / scale;
-			if (run.state.is(RGFBlocks.DIAMOND_PAINTING.get())
-					&& Math.abs(horizontalPos - 0.5) + Math.abs(verticalPos - 0.5) > 0.5) horizontalPos = -1;
-			for (int index = 0; index < strokes.length; index++) {
-				strokes[index].point(horizontalPos - (horizontal ? index : 0), verticalPos - (horizontal ? 0 : index));
-			}
-		}
-		List<String> next = new ArrayList<>(paper.length);
-		for (int index = 0; index < strokes.length; index++) {
-			String value = strokes[index].appendTo(baseline.get(index));
-			if (value == null) {
-				full = true;
-				tiles = baseline;
-				return;
-			}
-			next.add(value);
-		}
-		tiles = next;
+	private void paint(double mouseX, double mouseY) {
+		double ratio = Ink.SIZE / scale;
+		canvas.line((lastX - left) * ratio, (lastY - top) * ratio, (mouseX - left) * ratio,
+				(mouseY - top) * ratio, dragging == 1 ? Math.max(5, brushWidth) : brushWidth, dragging == 1);
 	}
 
 	@Override
 	public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+		if (sliding && button == 0) {
+			slide(mouseX);
+			return true;
+		}
 		if (dragging != button) return false;
 		if (button == 2) {
 			left += deltaX;
 			top += deltaY;
-		} else {
-			draw(mouseX, mouseY);
-		}
+		} else if (typing) {
+			var layer = canvas.layer();
+			if (button == 0) {
+				layer.centerX += deltaX * Ink.SIZE / scale;
+				layer.centerY += deltaY * Ink.SIZE / scale;
+			} else layer.rotation = (layer.rotation + deltaX * 1.5) % 360;
+			canvas.changed();
+		} else paint(mouseX, mouseY);
 		lastX = mouseX;
 		lastY = mouseY;
 		return true;
@@ -212,24 +298,85 @@ public final class PaperScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(double mouseX, double mouseY, int button) {
-		if (dragging != button) return false;
-		if (button != 2) remember(baseline);
-		dragging = -1;
+		if (sliding ? button != 0 : dragging != button) return false;
+		finishGesture();
 		return true;
+	}
+
+	private void finishGesture() {
+		canvas.finish();
+		sliding = false;
+		dragging = -1;
 	}
 
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-		if (dragging != -1) return false;
-		double next = Math.max(8, Math.min(1536, scale * Math.pow(1.2, scrollY)));
-		left = mouseX - (mouseX - left) * next / scale;
-		top = mouseY - (mouseY - top) * next / scale;
-		scale = next;
+		if (dragging != -1 || sliding) return false;
+		if (choosing) {
+			fontScroll = Math.max(0, Math.min(fonts.count() - fontRows(), fontScroll - (int) Math.signum(scrollY)));
+		} else if (typing) {
+			canvas.begin();
+			var layer = canvas.layer();
+			int delta = (int) Math.signum(scrollY) * Math.max(1, layer.size / 10);
+			layer.size = Math.min(256, Math.max(2, layer.size + delta));
+			canvas.finish();
+		} else {
+			double next = Math.max(4, Math.min(1536, scale * Math.pow(1.2, scrollY)));
+			left = mouseX - (mouseX - left) * next / scale;
+			top = mouseY - (mouseY - top) * next / scale;
+			scale = next;
+		}
+		return true;
+	}
+
+	private boolean insert(String value) {
+		if (!typing || choosing || dragging != -1 || sliding) return false;
+		var layer = canvas.layer();
+		String updated = layer.text.substring(0, caret) + value + layer.text.substring(caret);
+		if (updated.length() > MAX_TEXT || updated.chars().filter(code -> code == 10).count() >= MAX_LINES) {
+			notice = "limit";
+			return true;
+		}
+		canvas.begin();
+		layer.text = updated;
+		caret += value.length();
+		canvas.finish();
+		notice = null;
 		return true;
 	}
 
 	@Override
+	public boolean charTyped(char character, int modifiers) {
+		return !Character.isISOControl(character) && insert(String.valueOf(character));
+	}
+
+	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+		if (dragging != -1 || sliding) return true;
+		if (choosing && keyCode == GLFW.GLFW_KEY_ESCAPE) {
+			choosing = false;
+			return true;
+		}
+		if (typing && !choosing) {
+			var layer = canvas.layer();
+			if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) return insert("\n");
+			if (keyCode == GLFW.GLFW_KEY_LEFT && caret > 0) {
+				caret = layer.text.offsetByCodePoints(caret, -1);
+				return true;
+			}
+			if (keyCode == GLFW.GLFW_KEY_RIGHT && caret < layer.text.length()) {
+				caret = layer.text.offsetByCodePoints(caret, 1);
+				return true;
+			}
+			if (keyCode == GLFW.GLFW_KEY_BACKSPACE && caret > 0 || keyCode == GLFW.GLFW_KEY_DELETE && caret < layer.text.length()) {
+				int next = layer.text.offsetByCodePoints(caret, keyCode == GLFW.GLFW_KEY_BACKSPACE ? -1 : 1);
+				canvas.begin();
+				layer.text = layer.text.substring(0, Math.min(caret, next)) + layer.text.substring(Math.max(caret, next));
+				caret = Math.min(caret, next);
+				canvas.finish();
+				return true;
+			}
+		}
 		if ((modifiers & GLFW.GLFW_MOD_CONTROL) != 0 && (keyCode == GLFW.GLFW_KEY_Z || keyCode == GLFW.GLFW_KEY_Y)) {
 			action(keyCode == GLFW.GLFW_KEY_Z ? 0 : 1);
 			return true;

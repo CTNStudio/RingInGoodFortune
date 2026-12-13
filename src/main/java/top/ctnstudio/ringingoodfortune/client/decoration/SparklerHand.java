@@ -5,7 +5,6 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
@@ -33,14 +32,8 @@ public final class SparklerHand {
 		poses.mulPose(Axis.XP.rotationDegrees(-22 - 14 * swing - 6 * wave * wave));
 		poses.scale(0.64F, 0.64F, 0.64F);
 		poses.translate(0, 0.29, 0);
-		float height = HeldEffects.INCENSE_TIP;
-		if (sparkler) {
-			height = SparklerModel.render(stack, player.level().getGameTime(), poses, event.getMultiBufferSource(), event.getPackedLight());
-		} else {
-			minecraft.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(player, stack, ItemDisplayContext.FIXED,
-					left, poses, event.getMultiBufferSource(), event.getPackedLight());
-		}
-		if (lit) HeldEffects.firstPerson(player, left, sparkler, poses, height);
+		var tip = SparklerModel.render(stack, player.level().getGameTime(), poses, event.getMultiBufferSource(), event.getPackedLight());
+		if (lit) HeldEffects.firstPerson(player, left, sparkler, tip);
 		poses.popPose();
 	}
 }

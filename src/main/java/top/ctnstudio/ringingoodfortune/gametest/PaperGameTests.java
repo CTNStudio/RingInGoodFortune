@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.gametest;
 
+import java.util.Arrays;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.core.BlockPos;
@@ -67,13 +68,21 @@ public final class PaperGameTests {
 		BlockPos middle = start.below(6);
 		player.setPos(middle.getCenter());
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RGFItems.WRITING_BRUSH.get()));
-		Ink.Stroke stroke = new Ink.Stroke(false);
-		stroke.point(0.2, 0.5);
-		stroke.point(0.9, 0.5);
-		String ink = stroke.appendTo("");
+		byte[] pixels = new byte[Ink.PIXELS];
+		Arrays.fill(pixels, 32 * Ink.SIZE + 12, 32 * Ink.SIZE + 58, (byte) 255);
+		String ink = Ink.encode(pixels);
 		PaperRun run = PaperRun.find(level, middle);
 		helper.assertTrue(run != null && run.tiles.size() == 15 && run.start.equals(start), "Canvas extent");
 		String data = String.join(".", Collections.nCopies(15, ink));
+		PaperRun.save(player, middle, run.revision(), data + ".");
+		PaperRun.save(player, middle, run.revision(), data.substring(0, data.lastIndexOf('.') + 1) + "z:AA");
+		player.setPos(middle.getCenter().add(9, 0, 0));
+		PaperRun.save(player, middle, run.revision(), data);
+		player.setPos(middle.getCenter());
+		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		PaperRun.save(player, middle, run.revision(), data);
+		helper.assertTrue(PaperRun.find(level, middle).tiles.equals(run.tiles), "Rejected edits must not write partial ink");
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RGFItems.WRITING_BRUSH.get()));
 		PaperRun.save(player, middle, run.revision(), data);
 		PaperRun.save(player, middle, run.revision(), ".".repeat(14));
 		helper.assertTrue(PaperRun.find(level, middle).tiles.get(0).equals(ink), "Write or stale edit protection failed");
@@ -91,6 +100,10 @@ public final class PaperGameTests {
 		level.removeBlock(middle, false);
 		item.place(placement(player, start, Direction.SOUTH, artwork));
 		helper.assertTrue(PaperRun.find(level, middle).tiles.get(14).equals(ink), "Lost ink on placement");
+		PaperRun restored = PaperRun.find(level, middle);
+		PaperRun.save(player, middle, restored.revision(), ".".repeat(14));
+		helper.assertTrue(PaperRun.find(level, middle).tiles.equals(run.tiles), "Clear must preserve the entire blank strip");
+		PaperRun.save(player, middle, PaperRun.find(level, middle).revision(), data);
 		player.setShiftKeyDown(true);
 		breakPaper(level, middle, player);
 		helper.assertTrue(PaperRun.find(level, start).tiles.size() == 6 && PaperRun.find(level, middle.below()).tiles.size() == 8,

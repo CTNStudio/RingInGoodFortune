@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.blockentity.firecracker;
 
+import top.ctnstudio.ringingoodfortune.registry.RGFSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -9,8 +10,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -509,7 +508,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				if (!state.getValue(FirecrackerBlock.LIT)
 						&& server.getBlockEntity(pos) instanceof FirecrackerBlockEntity blockEntity) {
 					blockEntity.ignite(server, ownerUuid);
-					server.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.8F, 1.25F);
+					RGFSounds.ignite(server, pos);
 				}
 				return;
 			}
@@ -542,7 +541,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				}
 				firework.ignite(ownerUuid);
 				if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
-					server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 0.9F, 1.2F);
+					RGFSounds.ignite(server, pos);
 				}
 			}
 			case BigFireworkBlock bigFireworkBlock -> {
@@ -554,7 +553,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				}
 				firework.ignite(ownerUuid);
 				if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
-					server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.0F, 1.0F);
+					RGFSounds.ignite(server, pos);
 				}
 			}
 			case TwoStageFirecrackerBlock twoStageFirecrackerBlock -> {
@@ -567,7 +566,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				}
 				firecracker.ignite(ownerUuid);
 				if (firecracker.replaceBlockAndClaimBasin(server, pos, state)) {
-					server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 0.9F, 1.2F);
+					RGFSounds.ignite(server, pos);
 				}
 			}
 			default -> {
@@ -582,24 +581,20 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				lit.set(RGFDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, thrown.fuseDuration()));
 				thrown.setItem(lit);
 				thrown.checkFuse(server);
-				server.playSound(null, thrown.getX(), thrown.getY(), thrown.getZ(), SoundEvents.FLINTANDSTEEL_USE,
-						SoundSource.BLOCKS, 0.8F, thrown.isMatchCracker() ? 1.35F : 1.2F);
+				RGFSounds.ignite(server, thrown);
 			}
 			case SimpleFireworkEntity simple when !simple.isBurning() -> simple.ignite(server, ownerUuid);
 			case FestivalFireworkEntity festival when !festival.isIgnited() -> {
 				festival.ignite(ownerUuid);
-				server.playSound(null, festival.getX(), festival.getY(), festival.getZ(), SoundEvents.TNT_PRIMED,
-						SoundSource.BLOCKS, 0.9F, 1.2F);
+				RGFSounds.ignite(server, festival);
 			}
 			case RideableFireworkEntity rideable when !rideable.isIgnited() -> {
 				rideable.ignite(ownerUuid);
-				server.playSound(null, rideable.getX(), rideable.getY(), rideable.getZ(), SoundEvents.TNT_PRIMED,
-						SoundSource.BLOCKS, 1.0F, 1.0F);
+				RGFSounds.ignite(server, rideable);
 			}
 			case TwoStageFirecrackerEntity twoStage when !twoStage.isIgnited() -> {
 				twoStage.ignite(ownerUuid);
-				server.playSound(null, twoStage.getX(), twoStage.getY(), twoStage.getZ(), SoundEvents.TNT_PRIMED,
-						SoundSource.BLOCKS, 0.9F, 1.2F);
+				RGFSounds.ignite(server, twoStage);
 			}
 			case null, default -> {
 			}

@@ -53,6 +53,7 @@ public final class PaperRenderer implements BlockEntityRenderer<PaperEntity> {
 
 	public static void preview(RenderLevelStageEvent event) {
 		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+		InkTextures.nextFrame();
 		Minecraft minecraft = Minecraft.getInstance();
 		var player = minecraft.player;
 		if (player == null || player.isSpectator() || minecraft.options.hideGui
@@ -113,8 +114,9 @@ public final class PaperRenderer implements BlockEntityRenderer<PaperEntity> {
 			layer(poses, buffers, paper, light, color);
 		}
 		if (!ink.isEmpty()) {
+			var texture = InkTextures.ink(ink);
 			poses.translate(0, 0, 0.0015);
-			layer(poses, buffers, InkTextures.ink(ink), light, color);
+			if (texture != null) layer(poses, buffers, texture, light, color);
 		}
 		poses.popPose();
 	}

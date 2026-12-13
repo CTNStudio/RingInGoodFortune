@@ -17,6 +17,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.ringingoodfortune.api.tick.StackTicker;
 import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
@@ -24,6 +25,7 @@ import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
 import top.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
 
 import java.util.*;
+import java.util.function.BiConsumer;
 
 public class FirecrackerScheduler {
 	private static final Map<ServerLevel, LevelState> LEVELS = new HashMap<>();
@@ -112,6 +114,11 @@ public class FirecrackerScheduler {
 		}
 	}
 
+	static StackTicker fuseTicker(long now, Set<UUID> consumed, BiConsumer<ItemStack, FuseState> trigger) {
+		return (stack, replace) -> FuseStackUtil.consume(stack, FuseStackUtil.fuse(stack), now, consumed,
+				replace, fuse -> trigger.accept(stack, fuse));
+	}
+
 	private static void consumePlayer(
 			ServerLevel level,
 			ServerPlayer player,
@@ -125,6 +132,22 @@ public class FirecrackerScheduler {
 		Vec3 pos = player.position();
 		Inventory inventory = player.getInventory();
 		AbstractContainerMenu menu = player.containerMenu;
+		boolean[] scrambled = {false};
+		StackTicker ticker = fuseTicker(now, consumed, (stack, fuse) -> {
+			if (SparklerItem.isLit(stack)) {
+				bursts.add(() -> extinguishSparkler(level, pos));
+				return;
+			}
+			ItemStack snapshot = stack.copy();
+			bursts.add(() -> {
+				FirecrackerContainerIndex.detonateContainerExplosiveStack(level, pos, snapshot,
+						snapshot.getCount(), fuse.owner());
+				if (!scrambled[0]) {
+					scrambled[0] = true;
+					FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, snapshot.getCount());
+				}
+			});
+		});
 		boolean changed = false;
 
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
@@ -140,46 +163,19 @@ public class FirecrackerScheduler {
 			} else {
 				changed |= FuseExposure.clearEnvironmentExposure(held);
 			}
-			boolean sparkler = SparklerItem.isLit(held);
-			int index = slot;
-			changed |= FuseStackUtil.consume(held, FuseStackUtil.fuse(held), now, consumed,
-					stack -> inventory.setItem(index, stack),
-					fuse -> queuePlayerBurst(level, player, pos, held, sparkler, fuse, bursts));
+			changed |= ticker.tickSlot(inventory, slot);
 		}
 
 		ItemStack carried = menu.getCarried();
 		if (!carried.isEmpty() && carried.has(RGFDataComponents.FUSE.get())) {
 			changed |= FuseExposure.clearEnvironmentExposure(carried);
-			boolean carriedSparkler = SparklerItem.isLit(carried);
-			changed |= FuseStackUtil.consume(carried, FuseStackUtil.fuse(carried), now, consumed, menu::setCarried,
-					fuse -> queuePlayerBurst(level, player, pos, carried, carriedSparkler, fuse, bursts));
+			changed |= ticker.tickCarried(menu);
 		}
 
 		if (changed) {
 			inventory.setChanged();
 			menu.broadcastChanges();
 		}
-	}
-
-	private static void queuePlayerBurst(
-			ServerLevel level,
-			ServerPlayer player,
-			Vec3 pos,
-			ItemStack stack,
-			boolean sparkler,
-			FuseState fuse,
-			List<Runnable> bursts) {
-		if (sparkler) {
-			bursts.add(() -> extinguishSparkler(level, pos));
-			return;
-		}
-		ItemStack triggeredStack = stack.copy();
-		int stackCount = triggeredStack.getCount();
-		bursts.add(() -> {
-			FirecrackerContainerIndex.detonateContainerExplosiveStack(level, pos, triggeredStack,
-					stackCount, fuse.owner());
-			FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, stackCount);
-		});
 	}
 
 	private static void consumeDrops(
@@ -194,8 +190,7 @@ public class FirecrackerScheduler {
 				continue;
 			}
 			ItemStack stack = item.getItem();
-			FuseState fuse = FuseStackUtil.fuse(stack);
-			if (fuse == null) {
+			if (FuseStackUtil.fuse(stack) == null) {
 				state.drops.remove(id);
 				continue;
 			}
@@ -204,24 +199,19 @@ public class FirecrackerScheduler {
 			ItemStack exposed = FuseExposure.exposedCopy(level, stack, pos, item.getBoundingBox());
 			if (exposed != null) {
 				item.setItem(exposed);
-				stack = exposed;
-				fuse = FuseStackUtil.fuse(stack);
-				if (fuse == null) {
+				if (FuseStackUtil.fuse(exposed) == null) {
 					state.drops.remove(id);
 					continue;
 				}
 			}
-			boolean sparkler = SparklerItem.isLit(stack);
-			ItemStack triggeredStack = stack;
-			if (FuseStackUtil.consume(stack, fuse, now, consumed, replacement -> replaceDrop(item, replacement),
-					triggered -> {
-						ItemStack snapshot = triggeredStack.copy();
-						int stackCount = snapshot.getCount();
-						bursts.add(sparkler
-								? () -> extinguishSparkler(level, pos)
-								: () -> FirecrackerContainerIndex.detonateContainerExplosiveStack(level, pos,
-								snapshot, stackCount, triggered.owner()));
-					})) {
+			StackTicker ticker = fuseTicker(now, consumed, (triggered, expired) -> {
+				ItemStack snapshot = triggered.copy();
+				bursts.add(SparklerItem.isLit(snapshot)
+						? () -> extinguishSparkler(level, pos)
+						: () -> FirecrackerContainerIndex.detonateContainerExplosiveStack(level, pos,
+								snapshot, snapshot.getCount(), expired.owner()));
+			});
+			if (ticker.tickDrop(item)) {
 				state.drops.remove(id);
 			}
 		}
@@ -229,14 +219,6 @@ public class FirecrackerScheduler {
 
 	private static void extinguishSparkler(ServerLevel level, Vec3 pos) {
 		level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.35F, 1.8F);
-	}
-
-	private static void replaceDrop(ItemEntity item, ItemStack stack) {
-		if (stack.isEmpty()) {
-			item.discard();
-		} else {
-			item.setItem(stack);
-		}
 	}
 
 	static boolean inChunk(BlockPos pos, ChunkPos chunk) {

@@ -14,12 +14,10 @@ import top.ctnstudio.ringingoodfortune.client.render.geo.SimpleGeoModel;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
-import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 
 public class ThrownFirecrackerRenderer extends GeoEntityRenderer<ThrownFirecracker> {
 	private static final ResourceLocation MATCH_MODEL = ModGeoResources.model("match_cracker");
 	private static final ResourceLocation MATCH_TEXTURE = ModGeoResources.texture("match_cracker");
-	private static final ResourceLocation WATER_TEXTURE = ModGeoResources.texture("water_firecracker");
 
 	public ThrownFirecrackerRenderer(EntityRendererProvider.Context context) {
 		this(context, false);
@@ -73,9 +71,6 @@ public class ThrownFirecrackerRenderer extends GeoEntityRenderer<ThrownFirecrack
 
 		@Override
 		public ResourceLocation getTextureResource(ThrownFirecracker animatable) {
-			if (FirecrackerWaterproof.isFloating(animatable.getItem())) {
-				return WATER_TEXTURE;
-			}
 			return animatable.isMatchCracker() ? MATCH_TEXTURE : super.getTextureResource(animatable);
 		}
 	}

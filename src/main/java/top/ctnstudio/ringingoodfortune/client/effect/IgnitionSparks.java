@@ -47,6 +47,7 @@ public final class IgnitionSparks {
 		} else {
 			return;
 		}
+		FuseSound.sustain(entity, tip, false);
 		emit(entity.level(), tip);
 	}
 }

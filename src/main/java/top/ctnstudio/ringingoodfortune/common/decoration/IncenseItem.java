@@ -2,6 +2,7 @@ package top.ctnstudio.ringingoodfortune.common.decoration;
 
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
+import top.ctnstudio.ringingoodfortune.common.item.firecracker.LighterItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -32,7 +33,14 @@ public final class IncenseItem extends BlockItem {
 
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
-		return context.getPlayer() != null && context.getPlayer().isShiftKeyDown() ? super.useOn(context) : InteractionResult.PASS;
+		Player player = context.getPlayer();
+		if (player != null && player.isShiftKeyDown()) return super.useOn(context);
+		if (!isLit(context.getItemInHand())) return InteractionResult.PASS;
+		if (player != null && context.getHand() == InteractionHand.MAIN_HAND
+				&& player.getOffhandItem().getItem() instanceof IncenseItem && !isLit(player.getOffhandItem())) {
+			return InteractionResult.PASS;
+		}
+		return LighterItem.igniteBlock(context);
 	}
 
 	@Override
@@ -61,6 +69,11 @@ public final class IncenseItem extends BlockItem {
 		if (!(state.getBlock() instanceof FestivalFixture) || player.isSpectator() || !player.mayBuild()
 				|| !level.mayInteract(player, pos)) return false;
 		ItemStack held = player.getItemInHand(hand);
+		if (state.getBlock() instanceof ClusterLantern lantern) {
+			if (player.isShiftKeyDown() && !held.isEmpty()) return false;
+			if (!level.isClientSide()) lantern.toggle(level, pos, state);
+			return true;
+		}
 		if (state.getBlock() instanceof FestivalFixture.Lantern) {
 			if (player.isShiftKeyDown() && !held.isEmpty()) return false;
 			if (!level.isClientSide()) level.setBlockAndUpdate(pos, state.cycle(FestivalFixture.LIT));

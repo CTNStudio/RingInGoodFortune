@@ -23,7 +23,7 @@ public final class RGFDataComponents {
 
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> ARTWORK =
 			COMPONENTS.registerComponentType("artwork", builder -> builder
-					.persistent(Codec.STRING)
+					.persistent(Codec.STRING.xmap(data -> Ink.current(data) ? data : "", data -> data))
 					.networkSynchronized(ByteBufCodecs.stringUtf8(Ink.MAX_DATA)));
 
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SPARKLER_REMAINING =
