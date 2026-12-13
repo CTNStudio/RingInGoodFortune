@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.api.physics;
 
+import net.minecraft.world.level.Level;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -16,7 +17,13 @@ public interface PhysicsBody {
 
 	void setAirborne(boolean airborne);
 
-	boolean applyBlastImpulse(Vec3 blastPos, float power, float upwardScale, float spinScale);
+	Level level();
+
+	boolean applyBlastImpulse(BlastField field, float upwardScale, float spinScale);
+
+	default boolean applyBlastImpulse(Vec3 blastPos, float power, float upwardScale, float spinScale) {
+		return applyBlastImpulse(new BlastField(level(), blastPos, power, 1.0F), upwardScale, spinScale);
+	}
 
 	default void launchWithSpin(Vec3 velocity, RandomSource random, float spread) {
 		setDeltaMovement(velocity);
