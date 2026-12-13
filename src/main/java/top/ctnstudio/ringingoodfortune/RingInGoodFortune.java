@@ -15,6 +15,7 @@ public final class RingInGoodFortune {
 		ModDataComponents.COMPONENTS.register(modBus);
 		ModBlocks.BLOCKS.register(modBus);
 		ModItems.ITEMS.register(modBus);
+		ModSounds.SOUNDS.register(modBus);
 		ModBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
 		ModEntityTypes.ENTITIES.register(modBus);
 		ModCriteriaTriggers.TRIGGERS.register(modBus);

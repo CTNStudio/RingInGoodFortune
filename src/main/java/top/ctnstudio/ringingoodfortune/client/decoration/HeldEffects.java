@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.client.decoration;
 
+import org.joml.Quaternionf;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.CameraType;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -25,7 +26,6 @@ public final class HeldEffects {
 	private enum Effect { INCENSE, SPARKLER, CRACKER }
 
 	private static final Map<Player, long[]> LAST_EMISSION = new WeakHashMap<>();
-	static final float INCENSE_TIP = 6.5F / 16;
 
 	public static void pose(ModelPart arm, ItemStack stack, boolean left, float time) {
 		if (!(stack.getItem() instanceof SparklerItem) && !(stack.getItem() instanceof IncenseItem)) return;
@@ -45,39 +45,40 @@ public final class HeldEffects {
 
 	public static boolean thirdPerson(Player player, ItemStack stack, HumanoidArm arm, PoseStack poses,
 	                                  SubmitNodeCollector buffers, int light) {
-		if (stack.getItem() instanceof SparklerItem) {
+		boolean sparkler = stack.getItem() instanceof SparklerItem;
+		if (sparkler || stack.getItem() instanceof IncenseItem) {
 			poses.translate(0, 5.0F / 16, 1.0F / 16);
 			poses.scale(0.85F, 0.85F, 0.85F);
-			float height = SparklerModel.render(stack, player.level().getGameTime(), poses, buffers, light);
-			if (SparklerItem.isLit(stack)) {
-				Vector3f tip = poses.last().pose().transformPosition(new Vector3f(0, height, 0));
-				emit(player, arm, tip, Effect.SPARKLER, false);
+			var tip = SparklerModel.render(stack, player.level().getGameTime(), poses, buffers, light);
+			if (SparklerItem.isLit(stack) || IncenseItem.isLit(stack)) {
+				emit(player, arm, tip, sparkler ? Effect.SPARKLER : Effect.INCENSE, false);
 			}
 			return true;
 		}
-		boolean incense = IncenseItem.isLit(stack);
+		if (!stack.has(ModDataComponents.FUSE.get())) return false;
 		Vector3f tip;
-		if (incense) {
-			tip = new Vector3f(0, 5.0F / 16 + 0.85F * INCENSE_TIP, 1.0F / 16);
-		} else {
-			if (!stack.has(ModDataComponents.FUSE.get())) return false;
-			if (stack.is(ModItems.BIG_FIRECRACKERS.get())) {
-				tip = new Vector3f(0, 0.25F + 0.375F * 7 / 16, 0);
-			} else if (stack.getItem() instanceof FirecrackerItem) {
-				tip = new Vector3f(0.55F * 4.5F / 16, (3 + 0.55F * 6.5F) / 16, 1.0F / 16);
-			} else return false;
-		}
+		if (stack.is(ModItems.BIG_FIRECRACKERS.get())) {
+			tip = new Vector3f(0, 0.25F + 0.375F * 7 / 16, 0);
+		} else if (stack.getItem() instanceof FirecrackerItem) {
+			tip = new Vector3f(0.55F * 4.5F / 16, (3 + 0.55F * 6.5F) / 16, 1.0F / 16);
+		} else return false;
 		poses.last().pose().transformPosition(tip);
-		emit(player, arm, tip, incense ? Effect.INCENSE : Effect.CRACKER, false);
+		emit(player, arm, tip, Effect.CRACKER, false);
 		return false;
 	}
 
-	static void firstPerson(Player player, boolean left, boolean sparkler, PoseStack poses, float height) {
-		Vector3f tip = new Vector3f(0, height, 0);
-		poses.last().pose().transformPosition(tip);
-		float ratio = (float) (Math.tan(Math.toRadians(Minecraft.getInstance().options.fov().get() * 0.5)) / Math.tan(Math.toRadians(35)));
-		tip.mul(ratio, ratio, 1);
+	static void firstPerson(Player player, boolean left, boolean sparkler, Vector3f tip) {
+		var camera = Minecraft.getInstance().gameRenderer.getGameRenderState().levelRenderState.cameraRenderState;
+		float scale = (float) (1.0 / Math.tan(Math.toRadians(camera.hudFov) * 0.5)) / camera.projectionMatrix.m11();
+		var rotation = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+		toCameraOffset(tip, rotation, scale);
 		emit(player, left ? HumanoidArm.LEFT : HumanoidArm.RIGHT, tip, sparkler ? Effect.SPARKLER : Effect.INCENSE, true);
+	}
+
+	static void toCameraOffset(Vector3f tip, Quaternionf rotation, float scale) {
+		rotation.transformInverse(tip);
+		tip.mul(scale, scale, 1);
+		rotation.transform(tip);
 	}
 
 	private static void emit(Player player, HumanoidArm arm, Vector3f tip, Effect effect, boolean firstPerson) {
@@ -85,7 +86,6 @@ public final class HeldEffects {
 		if (minecraft.isPaused() || minecraft.level != player.level() || !matchesView(minecraft, player, firstPerson)) return;
 		if (!firstPerson && player == minecraft.player && minecraft.screen != null) return;
 		var camera = minecraft.gameRenderer.getMainCamera();
-		if (firstPerson) tip.rotate(camera.rotation());
 		Vec3 position = camera.position().add(tip.x, tip.y, tip.z);
 		if (player.distanceToSqr(position) > 16) return;
 		long now = player.level().getGameTime();

@@ -21,7 +21,8 @@ public final class PaperItem extends BlockItem {
 	}
 
 	public static String read(ItemStack stack) {
-		return stack.getOrDefault(ModDataComponents.ARTWORK.get(), "");
+		String data = stack.getOrDefault(ModDataComponents.ARTWORK.get(), "");
+		return Ink.current(data) ? data : "";
 	}
 
 	static void write(ItemStack stack, String data) {

@@ -33,7 +33,6 @@ public enum BasinHeadwear {
 		});
 	}
 
-	private static final float RIM_ABOVE_NECK = 5.0F / 16;
 	private final String name;
 	private final int height;
 	private final float widthScale;
@@ -67,7 +66,8 @@ public enum BasinHeadwear {
 	}
 
 	void alignRim(PoseStack poses) {
-		poses.translate(0, -RIM_ABOVE_NECK - height / 16.0F, 0);
+		float rim = this == BUCKET ? 3 : 5;
+		poses.translate(0, -(rim + height) / 16.0F, 0);
 		poses.scale(widthScale, 1, widthScale);
 	}
 

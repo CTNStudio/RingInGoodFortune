@@ -33,15 +33,6 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_gunpowder", has(Items.GUNPOWDER))
 				.save(output);
 
-		shapeless(RecipeCategory.MISC, ModItems.WATER_FIRECRACKER.get())
-				.requires(Items.PAPER)
-				.requires(Items.RED_DYE)
-				.requires(Items.BAMBOO)
-				.requires(Items.GUNPOWDER)
-				.requires(Items.DRIED_KELP)
-				.unlockedBy("has_dried_kelp", has(Items.DRIED_KELP))
-				.save(output);
-
 		shapeless(RecipeCategory.MISC, ModItems.MATCH_CRACKER.get(), 2)
 				.requires(Items.PAPER)
 				.requires(Items.RED_DYE)

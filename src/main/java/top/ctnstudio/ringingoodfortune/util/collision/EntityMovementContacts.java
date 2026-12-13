@@ -335,6 +335,8 @@ public final class EntityMovementContacts {
 	}
 
 	private static boolean canCollide(Entity mover, Entity target, boolean sleepingContact) {
+		if (mover instanceof ThrownFirecracker launched && launched.ignoresLaunchContact(target)
+				|| target instanceof ThrownFirecracker incoming && incoming.ignoresLaunchContact(mover)) return false;
 		if ((mover instanceof PhysicsPropEntity prop && prop.hasTopSupport(target))
 				|| (target instanceof PhysicsPropEntity supported && supported.hasTopSupport(mover))) {
 			return false;

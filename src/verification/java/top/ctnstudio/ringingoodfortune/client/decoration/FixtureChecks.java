@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.client.decoration;
 
+import org.joml.Quaternionf;
 import javax.imageio.ImageIO;
 import net.minecraft.client.CameraType;
 import top.ctnstudio.ringingoodfortune.client.render.hud.BasinOverlay;
@@ -19,6 +20,7 @@ public final class FixtureChecks {
 
 	public static void run() throws IOException {
 		checkHeadwear();
+		checkSounds();
 		checkSparkler();
 		for (var camera : CameraType.values()) {
 			boolean first = camera == CameraType.FIRST_PERSON;
@@ -101,36 +103,42 @@ public final class FixtureChecks {
 		}
 		for (String hand : List.of("righthand", "lefthand")) {
 			int sign = hand.equals("righthand") ? 1 : -1;
-			if (display.getAsJsonObject("firstperson_" + hand).getAsJsonArray("rotation").get(2).getAsInt() != sign * 115
-					|| display.getAsJsonObject("thirdperson_" + hand).getAsJsonArray("rotation").get(2).getAsInt() != sign * 145) {
+			if (display.getAsJsonObject("firstperson_" + hand).getAsJsonArray("rotation").get(2).getAsInt() != sign * -65
+					|| display.getAsJsonObject("thirdperson_" + hand).getAsJsonArray("rotation").get(2).getAsInt() != sign * -35) {
 				throw new AssertionError("Incorrect quarter turn for brush: " + hand);
 			}
 		}
 	}
 
 	private static void checkSparkler() throws IOException {
-		for (String name : List.of("sparkler", "sparkler_lit")) {
+		var camera = new Quaternionf().rotationYXZ(1.7F, -0.8F, 0);
+		var hand = new Vector3f(0.2F, -0.4F, -0.6F);
+		var expected = camera.transform(new Vector3f(hand).mul(1.4F, 1.4F, 1));
+		camera.transform(hand);
+		HeldEffects.toCameraOffset(hand, camera, 1.4F);
+		if (hand.distance(expected) > 0.00001F) throw new AssertionError("First-person camera rotation applied twice");
+		for (String name : List.of("incense", "sparkler", "sparkler_lit")) {
+			boolean incense = name.equals("incense");
+			var model = read("fixtures/held_" + (incense ? "incense" : "sparkler") + ".geo");
+			var rod = new SparklerModel(model.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject(), name);
 			var parts = read("models/festival/" + name).getAsJsonArray("elements");
-			if (parts.size() != (name.equals("sparkler_lit") ? 3 : 2)) throw new AssertionError("Missing part: " + name);
-			var texture = RingInGoodFortune.identifier("textures/item/" + name + ".png");
-			for (var part : parts) FixtureMesh.itemPart(texture, part.getAsJsonObject());
-			var grip = parts.get(0).getAsJsonObject();
-			var rod = parts.get(1).getAsJsonObject();
-			float base = (grip.getAsJsonArray("to").get(1).getAsFloat() - 8) / 16;
-			float top = (rod.getAsJsonArray("to").get(1).getAsFloat() - 8) / 16;
-			float radius = (rod.getAsJsonArray("to").get(0).getAsFloat() - 8) / 16;
-			float previous = base;
-			for (int ticks = 1; ticks <= 300; ticks++) {
+			var part = parts.get(incense ? 0 : 1).getAsJsonObject();
+			float base = (part.getAsJsonArray("from").get(1).getAsFloat() - 8) / 16;
+			float top = (part.getAsJsonArray("to").get(1).getAsFloat() - 8) / 16;
+			float radius = (part.getAsJsonArray("to").get(0).getAsFloat() - 8) / 16;
+			for (int ticks = incense ? 300 : 1; ticks <= 300; ticks++) {
 				var poses = new PoseStack();
-				SparklerModel.shorten(poses, ticks);
+				poses.mulPose(camera);
+				if (!incense) rod.shorten(poses, ticks);
 				var matrix = poses.last().pose();
 				var joint = matrix.transformPosition(new Vector3f(radius, base, radius));
 				var end = matrix.transformPosition(new Vector3f(radius, top, radius));
-				if (joint.distance(radius, base, radius) > 0.00001F || end.y <= previous
-						|| end.distance(radius, SparklerModel.tip(ticks), radius) > 0.00001F) {
-					throw new AssertionError("Sparkler grip, width or tip mismatch at " + ticks);
+				var tip = rod.locate(poses);
+				var expectedTip = camera.transform(new Vector3f(0, base + (top - base) * ticks / 300, 0));
+				if (joint.distance(camera.transform(new Vector3f(radius, base, radius))) > 0.00001F
+						|| tip.distance(expectedTip) > 0.00001F || Math.abs(end.distance(tip) - radius * Math.sqrt(2)) > 0.00001F) {
+					throw new AssertionError("Held locator, joint or width mismatch at " + ticks);
 				}
-				previous = end.y;
 			}
 		}
 	}
@@ -166,13 +174,28 @@ public final class FixtureChecks {
 				}
 			}
 			var edge = poses.last().pose().transformPosition(new Vector3f(0, rim / 16, 0));
-			if (Math.abs(edge.y + 5.0F / 16) > 0.0001F || handle != bucket) {
+			if (Math.abs(edge.y + (bucket ? 3.0F : 5.0F) / 16) > 0.0001F || handle != bucket) {
 				throw new AssertionError("Headwear does not fit the player head: " + name);
 			}
 			if (bucket) {
 				BasinHeadwear.foldHandle(poses);
 				var grip = poses.last().pose().transformPosition(new Vector3f(0, 4.5F / 16, 0));
 				if (grip.z <= 4.5F / 16) throw new AssertionError("Bucket handle must clear the back of the head");
+			}
+		}
+	}
+
+	private static void checkSounds() throws IOException {
+		var definitions = read("sounds");
+		for (String name : List.of("ignite", "burn", "sparkler")) {
+			var sound = definitions.getAsJsonObject(name).getAsJsonArray("sounds").get(0).getAsString();
+			if (!sound.equals(RingInGoodFortune.MOD_ID + ":" + name)) {
+				throw new AssertionError("Wrong sound reference: " + name);
+			}
+			try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "sounds/" + name + ".ogg")) {
+				if (input == null || !new String(input.readNBytes(4), StandardCharsets.US_ASCII).equals("OggS")) {
+					throw new AssertionError("Missing or invalid Ogg: " + name);
+				}
 			}
 		}
 	}

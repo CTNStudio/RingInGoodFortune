@@ -2,6 +2,7 @@ package top.ctnstudio.ringingoodfortune.common.item.firecracker;
 
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -37,11 +38,12 @@ public class SnapCrackerItem extends Item {
 			projectile.setItem(stack.copyWithCount(1));
 			projectile.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F,
 					THROW_SPEED, THROW_INACCURACY);
-			level.addFreshEntity(projectile);
+			if (level.addFreshEntity(projectile)) {
+				FuseIgnitionUtil.consumeLaunched(player, stack);
+			}
 		}
 
 		player.awardStat(Stats.ITEM_USED.get(this));
-		stack.consume(1, player);
 		return InteractionResult.SUCCESS;
 	}
 }

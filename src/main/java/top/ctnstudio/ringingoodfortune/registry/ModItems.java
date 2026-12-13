@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
 import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
@@ -21,7 +22,6 @@ public final class ModItems {
 	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RingInGoodFortune.MOD_ID);
 
 	public static final DeferredItem<FirecrackerItem> FIRECRACKER = registerFirecrackerBlockItem(ModBlocks.FIRECRACKER);
-	public static final DeferredItem<FirecrackerItem> WATER_FIRECRACKER = registerFirecrackerBlockItem(ModBlocks.WATER_FIRECRACKER);
 	public static final DeferredItem<FirecrackerItem> MATCH_CRACKER = registerFirecrackerBlockItem(ModBlocks.MATCH_CRACKER);
 	public static final DeferredItem<BlockItem> TWO_STAGE_FIRECRACKER = registerFirecrackerPropItem(ModBlocks.TWO_STAGE_FIRECRACKER);
 	public static final DeferredItem<SnapCrackerItem> SNAP_CRACKER =
@@ -102,6 +102,15 @@ public final class ModItems {
 	public static final DeferredItem<BlockItem> CAISHEN_STATUE = ITEMS.registerSimpleBlockItem(ModBlocks.CAISHEN_STATUE);
 	public static final DeferredItem<BlockItem> GUZHENG_STAND = ITEMS.registerSimpleBlockItem(ModBlocks.GUZHENG_STAND);
 	public static final DeferredItem<BlockItem> FESTIVAL_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.FESTIVAL_LANTERN);
+	public static final DeferredItem<BlockItem> MEDIUM_RED_LANTERN = lanternItem(ModBlocks.MEDIUM_RED_LANTERN);
+	public static final DeferredItem<BlockItem> LARGE_RED_LANTERN = lanternItem(ModBlocks.LARGE_RED_LANTERN);
+	public static final DeferredItem<BlockItem> MEDIUM_FESTIVAL_LANTERN = lanternItem(ModBlocks.MEDIUM_FESTIVAL_LANTERN);
+	public static final DeferredItem<BlockItem> LARGE_FESTIVAL_LANTERN = lanternItem(ModBlocks.LARGE_FESTIVAL_LANTERN);
+
+	private static DeferredItem<BlockItem> lanternItem(DeferredBlock<? extends Block> block) {
+		return ITEMS.register(block.getId().getPath(), id -> new ClusterLantern.Placement(block.get(),
+				new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix()));
+	}
 
 	private static DeferredItem<BlockItem> paperItem(DeferredBlock<? extends Block> block) {
 		return ITEMS.register(block.getId().getPath(), id -> new PaperItem(block.get(),
@@ -109,10 +118,12 @@ public final class ModItems {
 	}
 
 	private static DeferredItem<FirecrackerItem> registerFirecrackerBlockItem(DeferredBlock<FirecrackerBlock> block) {
-		return ITEMS.register(block.getId().getPath(), id -> new FirecrackerItem(block.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
+		return ITEMS.register(block.getId().getPath(), id -> new FirecrackerItem(block.get(),
+				new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix()));
 	}
 
 	private static DeferredItem<BlockItem> registerFirecrackerPropItem(DeferredBlock<? extends Block> block) {
-		return ITEMS.register(block.getId().getPath(), id -> new FirecrackerPropItem(block.get(), new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
+		return ITEMS.register(block.getId().getPath(), id -> new FirecrackerPropItem(block.get(),
+				new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).useBlockDescriptionPrefix()));
 	}
 }

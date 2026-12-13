@@ -1,21 +1,17 @@
 package top.ctnstudio.ringingoodfortune.common.item.firecracker;
 
+import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
-import top.ctnstudio.ringingoodfortune.common.gameplay.placement.PropPlacement;
 import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import top.ctnstudio.ringingoodfortune.registry.ModItems;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerTrajectoryUtil;
-import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.*;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.SlotAccess;
@@ -26,12 +22,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.NotNull;
 
 @SuppressWarnings("deprecation")
@@ -50,14 +43,12 @@ public class FirecrackerItem extends FirecrackerPropItem {
 	public static boolean igniteStack(ItemStack stack, Player player) {
 		if (!(stack.getItem() instanceof FirecrackerItem) || stack.has(ModDataComponents.FUSE.get())) return false;
 		int duration = isMatchCracker(stack) ? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
-		float pitch = isMatchCracker(stack) ? 1.35F : 1.2F;
 		if (player.level() instanceof ServerLevel server) {
 			stack.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), duration));
-			server.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FLINTANDSTEEL_USE,
-					SoundSource.PLAYERS, 0.85F, pitch);
+			ModSounds.ignite(server, player);
 		} else if (player.getAbilities().instabuild) {
 			stack.set(ModDataComponents.FUSE.get(), FuseState.igniteAt(player.level().getGameTime(), player.getUUID(), duration));
-			player.playSound(SoundEvents.FLINTANDSTEEL_USE, 0.85F, pitch);
+			player.playSound(ModSounds.IGNITE.get(), 0.85F, 1.0F);
 		}
 		return true;
 	}
@@ -108,17 +99,6 @@ public class FirecrackerItem extends FirecrackerPropItem {
 		}
 	}
 
-	private static InteractionResult placeOnWater(Level level, Player player, InteractionHand hand) {
-		BlockHitResult hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
-		if (hit.getType() != HitResult.Type.BLOCK) {
-			return InteractionResult.PASS;
-		}
-		var fluid = level.getFluidState(hit.getBlockPos());
-		return fluid.isSource() && fluid.is(FluidTags.WATER)
-				? PropPlacement.place(player, hand, hit)
-				: InteractionResult.PASS;
-	}
-
 	public static float throwSpeed(int chargeTicks) {
 		return FirecrackerTrajectoryUtil.throwSpeed(chargeTicks);
 	}
@@ -156,13 +136,6 @@ public class FirecrackerItem extends FirecrackerPropItem {
 			Player player,
 			@NotNull InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
-		if (FirecrackerWaterproof.isFloating(stack)) {
-			InteractionResult placement = placeOnWater(level, player, hand);
-			if (placement != InteractionResult.PASS) {
-				return placement;
-			}
-		}
-
 		if (stack.has(ModDataComponents.FUSE.get())) {
 			player.startUsingItem(hand);
 			return InteractionResult.CONSUME;
@@ -179,8 +152,6 @@ public class FirecrackerItem extends FirecrackerPropItem {
 				if (FuseIgnitionUtil.igniteInHand(server, player, hand, stack, FuseState.MATCH_CRACKER_DURATION)) {
 					return InteractionResult.FAIL;
 				}
-				server.playSound(null, player.getX(), player.getY(), player.getZ(),
-						SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 0.9F, 1.35F);
 			}
 			return InteractionResult.SUCCESS;
 		}
@@ -236,7 +207,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 				FirecrackerTrajectoryUtil.throwSpeed(USE_TICKS - timeLeft), 0.0F);
 
 		if (server.addFreshEntity(thrown)) {
-			stack.shrink(1);
+			FuseIgnitionUtil.consumeLaunched(player, stack);
 			thrown.checkFuse(server);
 			return true;
 		}

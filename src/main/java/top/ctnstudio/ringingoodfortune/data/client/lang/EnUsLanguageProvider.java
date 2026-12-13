@@ -27,8 +27,12 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(ModBlocks.VERTICAL_COUPLET.get(), "Vertical Couplet");
 		add(ModBlocks.EXPLOSIVE_BAMBOO.get(), "Bamboo Firecracker");
 		add(ModBlocks.FAST_FUSE.get(), "Fast Fuse");
-		add(ModBlocks.FESTIVAL_FIREWORK.get(), "Festival Firework");
+		add(ModBlocks.FESTIVAL_FIREWORK.get(), "Firework");
 		add(ModBlocks.FESTIVAL_LANTERN.get(), "Lantern");
+		add(ModBlocks.MEDIUM_RED_LANTERN.get(), "Medium Lantern");
+		add(ModBlocks.LARGE_RED_LANTERN.get(), "Large Lantern");
+		add(ModBlocks.MEDIUM_FESTIVAL_LANTERN.get(), "Medium Lantern");
+		add(ModBlocks.LARGE_FESTIVAL_LANTERN.get(), "Large Lantern");
 		add(ModBlocks.FIRECRACKER.get(), "Firecracker");
 		add(ModBlocks.FIRECRACKER_STRING.get(), "Hanging Firecrackers");
 		add(ModBlocks.FU.get(), "Fu");
@@ -45,7 +49,6 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(ModBlocks.RICE_CAKE.get(), "Rice Cake");
 		add(ModBlocks.STRONG_FUSE.get(), "Strong Fuse");
 		add(ModBlocks.TWO_STAGE_FIRECRACKER.get(), "Two-Stage Firecracker");
-		add(ModBlocks.WATER_FIRECRACKER.get(), "Water Mine Firecracker");
 		add(ModBlocks.WHOLE_FISH.get(), "Whole Fish");
 		add(ModBlocks.YUCHI_GONG_PRINT.get(), "Yuchi Gong Door Print");
 		add(ModBlocks.ZHONG_KUI_PRINT.get(), "Zhong Kui Door Print");
@@ -84,7 +87,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(ModItems.YUANXIAO.get(), "Yuanxiao");
 
 		add(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), "Bamboo Firecracker");
-		add(ModEntityTypes.FESTIVAL_FIREWORK.get(), "Festival Firework");
+		add(ModEntityTypes.FESTIVAL_FIREWORK.get(), "Firework");
 		add(ModEntityTypes.THROWN_FIRECRACKER.get(), "Firecracker");
 		add(ModEntityTypes.FIRECRACKER_STRING.get(), "Hanging Firecrackers");
 		add(ModEntityTypes.FLYING_BASIN.get(), "Iron Basin");
@@ -115,13 +118,21 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(ModAdvancementProvider.descriptionKey("sparkler_night"), "Ignite a sparkler in your hand");
 		add(ModAdvancementProvider.titleKey("sparkler_night"), "Sparkler Night");
 
+		add("screen.ring_in_good_fortune.paper.width", "Brush size %s");
 		add("screen.ring_in_good_fortune.paper.undo", "Undo");
 		add("screen.ring_in_good_fortune.paper.redo", "Redo");
 		add("screen.ring_in_good_fortune.paper.clear", "Clear");
 		add("screen.ring_in_good_fortune.paper.cancel", "Cancel");
 		add("screen.ring_in_good_fortune.paper.save", "Save");
+		add("screen.ring_in_good_fortune.paper.save_failed", "Cannot save: check paper, brush and distance");
 		add("screen.ring_in_good_fortune.paper.help", "Draw LMB · Erase RMB · Pan MMB · Zoom wheel · Ctrl+Z/Y");
-		add("screen.ring_in_good_fortune.paper.full", "Stroke limit reached. Undo or clear to continue.");
+		add("screen.ring_in_good_fortune.paper.paint", "Draw");
+		add("screen.ring_in_good_fortune.paper.text", "Text");
+		add("screen.ring_in_good_fortune.paper.text_help", "Enter: new line · Drag: move · Wheel: size · RMB: rotate");
+		add("screen.ring_in_good_fortune.paper.opacity", "Opacity %s%%");
+		add("screen.ring_in_good_fortune.paper.import", "Scroll fonts · Drop a TTF / OTF file here");
+		add("screen.ring_in_good_fortune.paper.invalid_font", "Use TTF / OTF under 24 MiB (up to 8 fonts)");
+		add("screen.ring_in_good_fortune.paper.limit", "Limit: 256 characters, 24 lines");
 
 		add("tooltip.ring_in_good_fortune.drawn", "Painted");
 		add(ModItems.BIG_FIRECRACKERS.get(), "Large Firecracker");
@@ -144,13 +155,12 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("item.ring_in_good_fortune.festival_guide.offer", "Kitchen God Offering · Use Kitchen God Candy on a smoker.");
 		add("item.ring_in_good_fortune.festival_guide.prepare", "New Year Preparations · Make and taste Laba porridge or Laba garlic.");
 		add("jei.ring_in_good_fortune.world_waxing", "World Waxing & Unwaxing");
-		add("jei.ring_in_good_fortune.world_waxing.unwax_hint", "Right-click placed entity with any Axe");
-		add("jei.ring_in_good_fortune.world_waxing.wax_hint", "Right-click placed entity with Honeycomb");
+		add("jei.ring_in_good_fortune.world_waxing.unwax_hint", "Right-click placed item with any Axe");
+		add("jei.ring_in_good_fortune.world_waxing.wax_hint", "Right-click placed item with Honeycomb");
 		add("message.ring_in_good_fortune.offering.already_blessed", "You have already received the Kitchen God's blessing.");
 		add("message.ring_in_good_fortune.offering.blessed", "The Kitchen God accepted your candy and blessed you. You can now begin decorating.");
 		add("message.ring_in_good_fortune.offering.prepare_first", "Make and taste Laba porridge or Laba garlic before making an offering.");
 		add(FirecrackerWaterproof.COATING_HINT, "Waxable");
-		add(FirecrackerWaterproof.FLOATING_TOOLTIP, "Floats on water");
 		add(FirecrackerWaterproof.COATED_TOOLTIP, "Waxed");
 	}
 }

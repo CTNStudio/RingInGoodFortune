@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.client.render.geo;
 
+import top.ctnstudio.ringingoodfortune.client.effect.FuseSound;
 import top.ctnstudio.ringingoodfortune.client.effect.IgnitionSparks;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.GeoBlockRenderer;
@@ -21,7 +22,6 @@ import java.util.WeakHashMap;
 public class FirecrackerBlockGeoRenderer<State extends BlockEntityRenderState & GeoRenderState> extends GeoBlockRenderer<FirecrackerBlockEntity, State> {
 	private static final Identifier MATCH_MODEL = ModGeoResources.model("match_cracker");
 	private static final Identifier MATCH_TEXTURE = ModGeoResources.texture("match_cracker");
-	private static final Identifier WATER_TEXTURE = ModGeoResources.texture("water_firecracker");
 
 	private final Map<FirecrackerBlockEntity, Long> lastSpark = new WeakHashMap<>();
 
@@ -30,13 +30,11 @@ public class FirecrackerBlockGeoRenderer<State extends BlockEntityRenderState & 
 	}
 
 	private static final DataTicket<Boolean> MATCH = DataTicket.create("ring_in_good_fortune:match", Boolean.class);
-	private static final DataTicket<Boolean> WATER = DataTicket.create("ring_in_good_fortune:water", Boolean.class);
 
 	@Override
 	public void addRenderData(FirecrackerBlockEntity block, Void unused, State state, float partialTick) {
 		super.addRenderData(block, unused, state, partialTick);
 		state.addGeckolibData(MATCH, block.getBlockState().is(ModBlocks.MATCH_CRACKER.get()));
-		state.addGeckolibData(WATER, block.getBlockState().is(ModBlocks.WATER_FIRECRACKER.get()));
 
 		Level level = block.getLevel();
 		if (level == null || !block.getBlockState().getValue(FirecrackerBlock.LIT)) {
@@ -45,6 +43,7 @@ public class FirecrackerBlockGeoRenderer<State extends BlockEntityRenderState & 
 
 		long now = level.getGameTime();
 		if (now % 3 == 0 && !Long.valueOf(now).equals(lastSpark.put(block, now))) {
+			FuseSound.sustain(block, Vec3.atCenterOf(block.getBlockPos()), false);
 			boolean match = block.getBlockState().is(ModBlocks.MATCH_CRACKER.get());
 			Vec3 offset = match ? new Vec3(0.5, 0.16, 0.10)
 					: new Vec3(0.5, ModEntityTypes.FIRECRACKER_BOUNDS.maxY, 0.5);
@@ -64,7 +63,6 @@ public class FirecrackerBlockGeoRenderer<State extends BlockEntityRenderState & 
 
 		@Override
 		public Identifier getTextureResource(GeoRenderState state) {
-			if (state.getOrDefaultGeckolibData(WATER, false)) return WATER_TEXTURE;
 			return state.getOrDefaultGeckolibData(MATCH, false) ? MATCH_TEXTURE : super.getTextureResource(state);
 		}
 	}

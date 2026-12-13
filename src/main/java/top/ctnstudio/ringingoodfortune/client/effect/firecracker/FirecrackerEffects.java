@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.client.effect.firecracker;
 
+import top.ctnstudio.ringingoodfortune.client.effect.FuseSound;
+import top.ctnstudio.ringingoodfortune.client.effect.firework.FireworkEffects;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.ringingoodfortune.registry.ModItems;
 import net.minecraft.client.Minecraft;
@@ -37,13 +39,19 @@ public class FirecrackerEffects {
 		}
 		Style resolved = style == null ? Style.STANDARD : style;
 		switch (resolved) {
-			case WATER -> burstWater(level, pos);
 			case MATCH -> burstMatch(level, pos);
 			case SNAP -> burstSnap(level, pos);
 			case STRING_POP -> burstString(level, pos, false);
 			case STRING_FINALE -> burstString(level, pos, true);
+			case LAUNCH -> FireworkEffects.launchSmoke(level, pos);
 			case BAMBOO -> burstBamboo(level, pos);
-			case STANDARD -> burstStandard(level, pos);
+			case STANDARD, WATER -> {
+				if (level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER)) {
+					burstWater(level, pos);
+				} else {
+					burstStandard(level, pos);
+				}
+			}
 		}
 	}
 
@@ -57,21 +65,15 @@ public class FirecrackerEffects {
 	}
 
 	private static void burstWater(Level level, Vec3 pos) {
-		boolean inWater = level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER);
 		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
-				SoundSource.BLOCKS, 1.25F, inWater ? 1.15F : 1.45F, false);
+				SoundSource.BLOCKS, 1.25F, 1.15F, false);
 		flash(level, pos.add(0.0, 0.1, 0.0));
 		FestivalParticles.emit(level, pos, ModParticleEffects.WATER_FIRECRACKER_BURST);
-		if (inWater) {
-			level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.GENERIC_SPLASH,
-					SoundSource.BLOCKS, 1.1F, 1.15F, false);
-			scatter(level, pos.add(0.0, 0.15, 0.0), ParticleTypes.SPLASH, 22, 0.35, 0.18, 0.24);
-			scatter(level, pos, ParticleTypes.BUBBLE, 16, 0.35, 0.12, 0.12);
-			scatter(level, pos.add(0.0, 0.1, 0.0), ParticleTypes.CLOUD, 6, 0.2, 0.06, 0.08);
-		} else {
-			FestivalParticles.emit(level, pos, ModParticleEffects.FIRECRACKER_SPARK);
-			scatter(level, pos, ParticleTypes.SMOKE, 6, 0.14, 0.04, 0.04);
-		}
+		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.GENERIC_SPLASH,
+				SoundSource.BLOCKS, 1.1F, 1.15F, false);
+		scatter(level, pos.add(0.0, 0.15, 0.0), ParticleTypes.SPLASH, 22, 0.35, 0.18, 0.24);
+		scatter(level, pos, ParticleTypes.BUBBLE, 16, 0.35, 0.12, 0.12);
+		scatter(level, pos.add(0.0, 0.1, 0.0), ParticleTypes.CLOUD, 6, 0.2, 0.06, 0.08);
 	}
 
 	private static void burstMatch(Level level, Vec3 pos) {
@@ -146,10 +148,17 @@ public class FirecrackerEffects {
 
 		if (entity instanceof ItemEntity drop && entity.tickCount % 2 == 0) {
 			if (lit(drop.getItem()) || SparklerItem.isLit(drop.getItem())) {
+				FuseSound.sustain(drop, drop.position(), SparklerItem.isLit(drop.getItem()));
 				IgnitionSparks.emit(level, drop.position().add(0, 0.20, 0));
 			}
-		} else if (entity instanceof Player player && !player.isSpectator() && entity.tickCount % 2 == 0
-				&& player == Minecraft.getInstance().player && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+		} else if (entity instanceof Player player && !player.isSpectator() && entity.tickCount % 2 == 0) {
+			if (SparklerItem.isLit(player.getMainHandItem()) || SparklerItem.isLit(player.getOffhandItem())) {
+				FuseSound.sustain(player, player.position(), true);
+			}
+			if (lit(player.getMainHandItem()) || lit(player.getOffhandItem())) {
+				FuseSound.sustain(player, player.position(), false);
+			}
+			if (player != Minecraft.getInstance().player || !Minecraft.getInstance().options.getCameraType().isFirstPerson()) return;
 			if (lit(player.getMainHandItem())) {
 				IgnitionSparks.emit(level, HandParticlePositionUtil.position(player, InteractionHand.MAIN_HAND, 0.65, -0.35, 0.26));
 			}

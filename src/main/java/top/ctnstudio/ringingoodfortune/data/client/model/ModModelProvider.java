@@ -61,7 +61,6 @@ public final class ModModelProvider extends ModelProvider {
 	private void registerGeoPropBlocks(BlockModelGenerators blockModels) {
 		for (var block : List.of(
 				ModBlocks.FIRECRACKER,
-				ModBlocks.WATER_FIRECRACKER,
 				ModBlocks.FESTIVAL_FIREWORK,
 				ModBlocks.TWO_STAGE_FIRECRACKER,
 				ModBlocks.BIG_FIREWORK,
@@ -89,10 +88,16 @@ public final class ModModelProvider extends ModelProvider {
 				ModBlocks.KITCHEN_GOD_ALTAR,
 				ModBlocks.CAISHEN_STATUE,
 				ModBlocks.GUZHENG_STAND,
+				ModBlocks.MEDIUM_RED_LANTERN, ModBlocks.LARGE_RED_LANTERN,
+				ModBlocks.MEDIUM_FESTIVAL_LANTERN, ModBlocks.LARGE_FESTIVAL_LANTERN,
 				ModBlocks.FESTIVAL_LANTERN, ModBlocks.INCENSE_BURNER, ModBlocks.INCENSE)) {
 			Identifier model = blockModel(block);
 			if (block.get() instanceof FestivalFixture) {
-				Identifier particle = block == ModBlocks.RED_LANTERN ? RingInGoodFortune.identifier("block/lantern_round") : model;
+				Identifier particle = switch (block.getId().getPath()) {
+					case "red_lantern", "medium_red_lantern", "large_red_lantern" -> RingInGoodFortune.identifier("block/lantern_round");
+					case "medium_festival_lantern", "large_festival_lantern" -> RingInGoodFortune.identifier("block/festival_lantern");
+					default -> model;
+				};
 				blockModels.modelOutput.accept(model, particleOnlyModel(particle));
 			} else {
 				blockModels.modelOutput.accept(model, texturedModel("minecraft:block/cube_all", "all", PLACEHOLDER));
@@ -157,6 +162,12 @@ public final class ModModelProvider extends ModelProvider {
 				continue;
 			}
 			Identifier model = RingInGoodFortune.identifier("item/" + item.getId().getPath());
+			if (item == ModItems.MEDIUM_RED_LANTERN || item == ModItems.LARGE_RED_LANTERN
+					|| item == ModItems.MEDIUM_FESTIVAL_LANTERN || item == ModItems.LARGE_FESTIVAL_LANTERN) {
+				blockModels.modelOutput.accept(model, fixtureItem(item.getId().getPath().replaceFirst("^(medium|large)_", "")));
+				itemModels.itemModelOutput.accept(item.get(), ItemModelUtils.plainModel(model));
+				continue;
+			}
 			if (item == ModItems.BIG_FIRECRACKERS || item == ModItems.RED_LANTERN || item == ModItems.FESTIVAL_LANTERN
 					|| item == ModItems.INCENSE_BURNER || item == ModItems.INCENSE) {
 				blockModels.modelOutput.accept(model, fixtureItem(item.getId().getPath()));

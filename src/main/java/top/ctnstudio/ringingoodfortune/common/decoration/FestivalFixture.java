@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.decoration;
 
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.redstone.Orientation;
 import com.mojang.serialization.MapCodec;
@@ -65,7 +66,7 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 			}
 		} else {
 			Direction face = state.getValue(BlockStateProperties.FACING);
-			ember(level, pos, face, face == Direction.UP ? 0 : -0.13, face == Direction.UP ? 0.8125 : 0.89);
+			ember(level, pos, face, face == Direction.UP ? 0 : -0.13 - Stick.WALL_INSET, face == Direction.UP ? 0.8125 : 0.89);
 		}
 	}
 
@@ -79,6 +80,13 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 	public static final class Display extends BlockEntity {
 		public Display(BlockPos pos, BlockState state) {
 			super(ModBlockEntityTypes.FESTIVAL_FIXTURE.get(), pos, state);
+		}
+
+		public AABB bounds() {
+			var box = new AABB(getBlockPos());
+			if (!(getBlockState().getBlock() instanceof ClusterLantern cluster)) return box;
+			int reach = cluster.size - 1;
+			return box.expandTowards(1, 0, 1).expandTowards(1 - reach, -reach, 1 - reach).inflate(0.35);
 		}
 	}
 
@@ -175,12 +183,13 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 	}
 
 	public static final class Stick extends FestivalFixture {
+		public static final double WALL_INSET = 1.0 / 16.0;
 		private static final MapCodec<Stick> CODEC = simpleCodec(Stick::new);
 		private static final VoxelShape UPRIGHT = box(6, 0, 6, 10, 13, 10);
-		private static final VoxelShape NORTH = box(6, 2, 9, 10, 16, 16);
-		private static final VoxelShape SOUTH = box(6, 2, 0, 10, 16, 7);
-		private static final VoxelShape EAST = box(0, 2, 6, 7, 16, 10);
-		private static final VoxelShape WEST = box(9, 2, 6, 16, 16, 10);
+		private static final VoxelShape NORTH = box(6, 2, 9, 10, 16, 16).move(0, 0, WALL_INSET);
+		private static final VoxelShape SOUTH = box(6, 2, 0, 10, 16, 7).move(0, 0, -WALL_INSET);
+		private static final VoxelShape EAST = box(0, 2, 6, 7, 16, 10).move(-WALL_INSET, 0, 0);
+		private static final VoxelShape WEST = box(9, 2, 6, 16, 16, 10).move(WALL_INSET, 0, 0);
 
 		public Stick(Properties properties) {
 			super(properties);

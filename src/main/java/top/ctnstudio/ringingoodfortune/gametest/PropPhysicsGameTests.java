@@ -59,6 +59,7 @@ public final class PropPhysicsGameTests {
 		FUNCTIONS.register("paper_faces", () -> PaperGameTests::paperFaces);
 		FUNCTIONS.register("lantern_and_incense", () -> FestivalGameTests::lanternAndIncense);
 		FUNCTIONS.register("new_physical_forms", () -> FestivalGameTests::newPhysicalForms);
+		FUNCTIONS.register("physics_item_ejection", () -> PhysicsItemGameTests::physicsItemEjection);
 		FUNCTIONS.register(bus);
 		TICKETS.register(bus);
 		bus.addListener(PropPhysicsGameTests::registerTests);

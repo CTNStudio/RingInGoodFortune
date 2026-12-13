@@ -1,9 +1,11 @@
 package top.ctnstudio.ringingoodfortune.common.entity.firework;
 
+import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.util.GeckoLibUtil;
+import top.ctnstudio.ringingoodfortune.api.firecracker.ChainIgnitable;
 import top.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock.Kind;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
@@ -15,6 +17,7 @@ import top.ctnstudio.ringingoodfortune.registry.ModItems;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import top.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
+import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
@@ -23,7 +26,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -41,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-public final class SimpleFireworkEntity extends PhysicsPropEntity implements GeoEntity {
+public final class SimpleFireworkEntity extends PhysicsPropEntity implements GeoEntity, ChainIgnitable {
 	public static final int STRING_CRACKER_COUNT = 8;
 	private static final int STRING_POP_INTERVAL_TICKS = 3;
 	private static final double[] STRING_CRACKER_Y = {
@@ -54,6 +56,7 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 			13.0 / 16.0,
 			14.0 / 16.0
 	};
+	private static final String ITEM_TAG = "Item";
 	private static final String BURNING_TAG = "Burning";
 	private static final String POPPED_COUNT_TAG = "PoppedCount";
 	private static final String NEXT_POP_DELAY_TAG = "NextPopDelay";
@@ -61,6 +64,8 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 	private static final long UNSET_CHAIN_TRIGGER_TICK = Long.MIN_VALUE;
 	private static final String CHAIN_TRIGGER_TICK_TAG = "ChainTriggerTick";
 
+	private static final EntityDataAccessor<ItemStack> ITEM = SynchedEntityData.defineId(
+			SimpleFireworkEntity.class, EntityDataSerializers.ITEM_STACK);
 	private static final EntityDataAccessor<Boolean> BURNING = SynchedEntityData.defineId(
 			SimpleFireworkEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Integer> POPPED_COUNT = SynchedEntityData.defineId(
@@ -79,12 +84,15 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 	public static SimpleFireworkEntity create(Level level, ItemStack stack) {
 		EntityType<SimpleFireworkEntity> type = stack.is(ModItems.FIRECRACKER_STRING.get())
 				? ModEntityTypes.FIRECRACKER_STRING.get() : ModEntityTypes.EXPLOSIVE_BAMBOO.get();
-		return new SimpleFireworkEntity(type, level);
+		SimpleFireworkEntity entity = new SimpleFireworkEntity(type, level);
+		entity.setItem(stack);
+		return entity;
 	}
 
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
+		builder.define(ITEM, ItemStack.EMPTY);
 		builder.define(BURNING, false);
 		builder.define(POPPED_COUNT, 0);
 	}
@@ -114,7 +122,15 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 		return new Vec3(0.0, modelHeight(), 0.0);
 	}
 
+	private void setItem(ItemStack stack) {
+		entityData.set(ITEM, stack.copyWithCount(1));
+	}
+
 	public ItemStack recoveryStack() {
+		ItemStack item = entityData.get(ITEM);
+		if (!item.isEmpty()) {
+			return item.copyWithCount(1);
+		}
 		return new ItemStack(kind() == Kind.FIRECRACKER_STRING
 				? ModItems.FIRECRACKER_STRING.get() : ModItems.EXPLOSIVE_BAMBOO.get());
 	}
@@ -131,12 +147,18 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 			return;
 		}
 		this.burnOwner = owner;
+		ModSounds.ignite(server, this);
 		entityData.set(BURNING, true);
 		entityData.set(POPPED_COUNT, 0);
 		this.nextPopDelay = 0;
 	}
 
 	public void igniteForChain(ServerLevel server, @Nullable UUID owner) {
+		igniteForChainDetonation(server, owner);
+	}
+
+	@Override
+	public void armChainFuse(ServerLevel server, @Nullable UUID owner, long targetTick) {
 		boolean string = kind() == Kind.FIRECRACKER_STRING;
 		if (isRemoved() || (string && isBurning())) {
 			return;
@@ -149,7 +171,6 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 			entityData.set(POPPED_COUNT, 0);
 			nextPopDelay = 0;
 		}
-		long targetTick = FuseState.now(server) + FuseState.DEFAULT_BLAST_DURATION;
 		if (chainTriggerTick == UNSET_CHAIN_TRIGGER_TICK || targetTick < chainTriggerTick) {
 			chainTriggerTick = targetTick;
 		}
@@ -190,8 +211,6 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 		}
 		if (!isBurning() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
 			ignite(server, burnOwner);
-			server.playSound(null, getX(), getY(), getZ(), SoundEvents.FLINTANDSTEEL_USE,
-					SoundSource.BLOCKS, 0.85F, 1.25F);
 		}
 		if (!isBurning() || kind() != Kind.FIRECRACKER_STRING) {
 			return;
@@ -211,7 +230,7 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 		Vec3 popPos = EntityContactBoxes.localToWorldPosition(this, new Vec3(jitterX, localY, jitterZ), 1.0F);
 		boolean finale = popped == STRING_CRACKER_COUNT - 1;
 		entityData.set(POPPED_COUNT, popped + 1);
-		FirecrackerExplosion.burst(server, popPos, this, burnOwner, finale ? Style.STRING_FINALE : Style.STRING_POP);
+		FirecrackerExplosion.burstLight(server, popPos, this, burnOwner, finale ? Style.STRING_FINALE : Style.STRING_POP);
 		if (finale) {
 			discard();
 		} else {
@@ -248,6 +267,13 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 			return InteractionResult.PASS;
 		}
 		ItemStack stack = player.getItemInHand(hand);
+		ItemStack item = recoveryStack();
+		InteractionResult waxing = PropInteractionUtil.tryWaxOrUnwax(this, player, hand,
+				FirecrackerWaterproof.hasCoating(item), coated -> setItem(coated
+						? FirecrackerWaterproof.applyCoating(item) : FirecrackerWaterproof.removeCoating(item)));
+		if (waxing.consumesAction()) {
+			return waxing;
+		}
 		if (FuseIgnitionUtil.isIgniter(stack)) {
 			if (level() instanceof ServerLevel server) {
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
@@ -258,13 +284,14 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 		if (PropInteractionUtil.hasPendingOffhandIgnition(player, hand)) {
 			return InteractionResult.PASS;
 		}
-		return PropInteractionUtil.recover(this, player, hand, recoveryStack(), SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
+		return PropInteractionUtil.recover(this, player, hand, item, SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput values) {
 		super.readAdditionalSaveData(values);
 		CompoundTag tag = values.read("simple_firework_entity", CompoundTag.CODEC).orElseGet(CompoundTag::new);
+		values.read(ITEM_TAG, ItemStack.CODEC).ifPresent(this::setItem);
 		entityData.set(BURNING, tag.getBooleanOr(BURNING_TAG, false));
 		entityData.set(POPPED_COUNT, tag.getIntOr(POPPED_COUNT_TAG, 0));
 		nextPopDelay = tag.getIntOr(NEXT_POP_DELAY_TAG, 0);
@@ -277,6 +304,7 @@ public final class SimpleFireworkEntity extends PhysicsPropEntity implements Geo
 	protected void addAdditionalSaveData(ValueOutput values) {
 		super.addAdditionalSaveData(values);
 		CompoundTag tag = new CompoundTag();
+		values.store(ITEM_TAG, ItemStack.CODEC, recoveryStack());
 		tag.putBoolean(BURNING_TAG, isBurning());
 		tag.putInt(POPPED_COUNT_TAG, getPoppedCount());
 		tag.putInt(NEXT_POP_DELAY_TAG, nextPopDelay);

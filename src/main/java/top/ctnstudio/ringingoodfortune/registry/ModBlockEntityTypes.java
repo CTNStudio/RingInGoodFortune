@@ -20,7 +20,6 @@ public final class ModBlockEntityTypes {
 			BLOCK_ENTITIES.register("firecracker", () ->
 					new BlockEntityType<>(FirecrackerBlockEntity::new,
 							ModBlocks.FIRECRACKER.get(),
-							ModBlocks.WATER_FIRECRACKER.get(),
 							ModBlocks.MATCH_CRACKER.get()));
 
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GeoPropBlockEntity>> GEO_PROP =
@@ -50,6 +49,8 @@ public final class ModBlockEntityTypes {
 			BLOCK_ENTITIES.register("festival_fixture", () ->
 					new BlockEntityType<>(FestivalFixture.Display::new,
 							ModBlocks.RED_LANTERN.get(), ModBlocks.FESTIVAL_LANTERN.get(),
+							ModBlocks.MEDIUM_RED_LANTERN.get(), ModBlocks.LARGE_RED_LANTERN.get(),
+							ModBlocks.MEDIUM_FESTIVAL_LANTERN.get(), ModBlocks.LARGE_FESTIVAL_LANTERN.get(),
 							ModBlocks.INCENSE_BURNER.get(),
 							ModBlocks.INCENSE.get()));
 }

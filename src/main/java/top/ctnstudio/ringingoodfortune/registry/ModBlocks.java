@@ -1,8 +1,11 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
+import net.minecraft.world.level.material.PushReaction;
 import top.ctnstudio.ringingoodfortune.common.decoration.FestivalFixture;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperBlock;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import top.ctnstudio.ringingoodfortune.common.block.firecracker.BigRedCrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FuseWireBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firework.BigFireworkBlock;
@@ -23,8 +26,6 @@ public final class ModBlocks {
 
 	public static final DeferredBlock<FirecrackerBlock> FIRECRACKER = BLOCKS.register(
 			"firecracker", id -> new FirecrackerBlock(bambooProperties(0.2F).setId(ResourceKey.create(Registries.BLOCK, id))));
-	public static final DeferredBlock<FirecrackerBlock> WATER_FIRECRACKER = BLOCKS.register(
-			"water_firecracker", id -> new FirecrackerBlock(bambooProperties(0.2F).setId(ResourceKey.create(Registries.BLOCK, id))));
 	public static final DeferredBlock<FirecrackerBlock> MATCH_CRACKER = BLOCKS.register(
 			"match_cracker", id -> new FirecrackerBlock(bambooProperties(0.2F).setId(ResourceKey.create(Registries.BLOCK, id))));
 
@@ -58,6 +59,18 @@ public final class ModBlocks {
 	public static final DeferredBlock<FestivalFixture.Lantern> FESTIVAL_LANTERN = BLOCKS.register(
 			"festival_lantern", id -> new FestivalFixture.Lantern(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id))
 					.lightLevel(FestivalFixture::light)));
+	public static final DeferredBlock<ClusterLantern.Medium> MEDIUM_RED_LANTERN = BLOCKS.register(
+			"medium_red_lantern", id -> new ClusterLantern.Medium(fuseProperties().pushReaction(PushReaction.BLOCK).setId(ResourceKey.create(Registries.BLOCK, id))
+					.lightLevel(FestivalFixture::light)));
+	public static final DeferredBlock<ClusterLantern.Large> LARGE_RED_LANTERN = BLOCKS.register(
+			"large_red_lantern", id -> new ClusterLantern.Large(fuseProperties().pushReaction(PushReaction.BLOCK).setId(ResourceKey.create(Registries.BLOCK, id))
+					.lightLevel(FestivalFixture::light)));
+	public static final DeferredBlock<ClusterLantern.Medium> MEDIUM_FESTIVAL_LANTERN = BLOCKS.register(
+			"medium_festival_lantern", id -> new ClusterLantern.Medium(fuseProperties().pushReaction(PushReaction.BLOCK).setId(ResourceKey.create(Registries.BLOCK, id))
+					.lightLevel(FestivalFixture::light)));
+	public static final DeferredBlock<ClusterLantern.Large> LARGE_FESTIVAL_LANTERN = BLOCKS.register(
+			"large_festival_lantern", id -> new ClusterLantern.Large(fuseProperties().pushReaction(PushReaction.BLOCK).setId(ResourceKey.create(Registries.BLOCK, id))
+					.lightLevel(FestivalFixture::light)));
 	public static final DeferredBlock<FestivalFixture.Burner> INCENSE_BURNER = BLOCKS.register(
 			"incense_burner", id -> new FestivalFixture.Burner(blockProperties(0.5F, SoundType.STONE).setId(ResourceKey.create(Registries.BLOCK, id))
 					.lightLevel(FestivalFixture::light)));
@@ -65,7 +78,9 @@ public final class ModBlocks {
 			"incense", id -> new FestivalFixture.Stick(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id))
 					.lightLevel(FestivalFixture::light)));
 
-	public static final DeferredBlock<Block> BIG_RED_CRACKER = planned("big_red_cracker");
+	public static final DeferredBlock<Block> BIG_RED_CRACKER = BLOCKS.register(
+			"big_red_cracker", id -> new BigRedCrackerBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
+					.strength(0.3F).noOcclusion()));
 	public static final DeferredBlock<Block> PAPER_CUT = planned("paper_cut");
 	public static final DeferredBlock<PaperBlock> VERTICAL_COUPLET = BLOCKS.register(
 			"vertical_couplet", id -> new PaperBlock.Strip(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));

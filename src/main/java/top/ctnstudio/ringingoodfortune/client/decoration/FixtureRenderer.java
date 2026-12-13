@@ -1,5 +1,12 @@
 package top.ctnstudio.ringingoodfortune.client.decoration;
 
+import net.minecraft.world.phys.AABB;
+import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -18,8 +25,8 @@ import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
 import java.util.List;
 
 public final class FixtureRenderer implements BlockEntityRenderer<FestivalFixture.Display, FixtureRenderer.State> {
-	private final FixtureMesh lantern = new FixtureMesh("festival_lantern");
-	private final FixtureMesh redLantern = new FixtureMesh("lantern_round");
+	private static FixtureMesh lantern;
+	private static FixtureMesh redLantern;
 	private final FixtureMesh burner = new FixtureMesh("incense_burner");
 	private final FixtureMesh ash = new FixtureMesh("incense");
 	private final FixtureMesh stick = new FixtureMesh("incense");
@@ -27,6 +34,8 @@ public final class FixtureRenderer implements BlockEntityRenderer<FestivalFixtur
 
 	public FixtureRenderer() {
 		var resources = Minecraft.getInstance().getResourceManager();
+		lantern = new FixtureMesh("festival_lantern");
+		redLantern = new FixtureMesh("lantern_round");
 		lantern.bake(FixtureMesh.geometry(resources, "festival_lantern"), "bb_main", 0);
 		redLantern.bake(FixtureMesh.geometry(resources, "red_lantern"), "bb_main", 0);
 		var model = FixtureMesh.geometry(resources, "incense_burner");
@@ -62,22 +71,62 @@ public final class FixtureRenderer implements BlockEntityRenderer<FestivalFixtur
 		draw(state.fixture, state.sway, poses, buffers, state.lightCoords);
 	}
 
+	@Override
+	public AABB getRenderBoundingBox(FestivalFixture.Display display) {
+		return display.bounds();
+	}
+
+	public static void preview(SubmitCustomGeometryEvent event) {
+		Minecraft minecraft = Minecraft.getInstance();
+		var player = minecraft.player;
+		if (player == null || player.isSpectator() || minecraft.options.hideGui
+				|| !(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+		var hand = player.getMainHandItem().getItem() instanceof ClusterLantern.Placement
+				? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+		var stack = player.getItemInHand(hand);
+		if (!(stack.getItem() instanceof ClusterLantern.Placement item)) return;
+		var context = new BlockPlaceContext(player, hand, stack, hit);
+		var state = item.getBlock().getStateForPlacement(context);
+		int color = state == null ? 0xACFF3030 : 0x90FFFFFF;
+		if (state == null) state = item.getBlock().defaultBlockState()
+				.setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
+		var pos = context.getClickedPos();
+		var camera = event.getLevelRenderState().cameraRenderState.pos;
+		var poses = event.getPoseStack();
+		poses.pushPose();
+		poses.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
+		drawLantern(state, 0, poses, event.getSubmitNodeCollector(), 0xF000F0, color);
+		poses.popPose();
+	}
+
+	private static void drawLantern(BlockState state, float sway, PoseStack poses, SubmitNodeCollector buffers, int light, int color) {
+		int size = state.getBlock() instanceof ClusterLantern cluster ? cluster.size : 1;
+		double center = size == 2 ? 1.0 : 0.5;
+		poses.translate(center, 1, center);
+		rotate(poses, state.getValue(BlockStateProperties.HORIZONTAL_FACING));
+		poses.mulPose(Axis.ZP.rotationDegrees(sway));
+		poses.scale(size, size, size);
+		poses.translate(0, -1, 0);
+		boolean round = state.is(ModBlocks.RED_LANTERN.get()) || state.is(ModBlocks.MEDIUM_RED_LANTERN.get())
+				|| state.is(ModBlocks.LARGE_RED_LANTERN.get());
+		(round ? redLantern : lantern).draw(poses, buffers, state.getValue(FestivalFixture.LIT) ? 0xF000F0 : light, color);
+	}
+
 	private static float angle(FestivalFixture.Display display, float partialTick) {
-		if (display.getLevel() == null || !(display.getBlockState().getBlock() instanceof FestivalFixture.Lantern)) return 0;
+		if (display.getLevel() == null || !display.getBlockState().hasProperty(FestivalFixture.POWERED)) return 0;
 		double time = display.getLevel().getGameTime() + partialTick + (display.getBlockPos().asLong() & 255);
 		return (float) (Math.sin(time * 0.065) * 4 + Math.sin(time * 0.031) * 1.5);
 	}
 
 	private void draw(BlockState state, float sway, PoseStack poses, SubmitNodeCollector buffers, int light) {
 		poses.pushPose();
+		if (state.hasProperty(FestivalFixture.POWERED)) {
+			drawLantern(state, sway, poses, buffers, light, -1);
+			poses.popPose();
+			return;
+		}
 		poses.translate(0.5, 0, 0.5);
-		if (state.getBlock() instanceof FestivalFixture.Lantern) {
-			rotate(poses, state.getValue(BlockStateProperties.HORIZONTAL_FACING));
-			poses.translate(0, 1, 0);
-			poses.mulPose(Axis.ZP.rotationDegrees(sway));
-			poses.translate(0, -1, 0);
-			(state.is(ModBlocks.RED_LANTERN.get()) ? redLantern : lantern).draw(poses, buffers, state.getValue(FestivalFixture.LIT) ? 0xF000F0 : light);
-		} else if (state.getBlock() instanceof FestivalFixture.Burner) {
+		if (state.getBlock() instanceof FestivalFixture.Burner) {
 			rotate(poses, state.getValue(BlockStateProperties.HORIZONTAL_FACING));
 			burner.draw(poses, buffers, light);
 			ash.draw(poses, buffers, light);
@@ -88,7 +137,7 @@ public final class FixtureRenderer implements BlockEntityRenderer<FestivalFixtur
 			Direction face = state.getValue(BlockStateProperties.FACING);
 			if (face != Direction.UP) {
 				rotate(poses, face);
-				poses.translate(0, 0.15, -0.46);
+				poses.translate(0, 0.15, -0.46 - FestivalFixture.Stick.WALL_INSET);
 				poses.mulPose(Axis.XP.rotationDegrees(24));
 			}
 			stick.draw(poses, buffers, light);

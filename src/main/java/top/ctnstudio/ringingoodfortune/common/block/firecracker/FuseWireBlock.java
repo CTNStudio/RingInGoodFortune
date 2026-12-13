@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.block.firecracker;
 
+import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -13,8 +14,6 @@ import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
@@ -318,7 +317,7 @@ public final class FuseWireBlock extends BaseEntityBlock {
 			float hitZ = Mth.clamp((float) (loc.z - pos.getZ()), 0.05F, 0.95F);
 			if (igniteAtPoint(server, pos, hitX, hitZ, player.getUUID())) {
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
-				server.playSound(null, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.85F, 1.3F);
+				ModSounds.ignite(server, pos);
 			}
 		} else if (level.getBlockEntity(pos) instanceof FuseWireBlockEntity wire) {
 			wire.startBurningClientLocal(null);

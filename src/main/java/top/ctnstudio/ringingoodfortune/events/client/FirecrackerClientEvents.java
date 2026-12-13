@@ -55,7 +55,7 @@ public class FirecrackerClientEvents {
 		FirecrackerWorldEvents.itemTicked(event);
 		FirecrackerEffects.tickSparks(event.getEntity());
 		IgnitionSparks.tick(event.getEntity());
-		FireworkEffects.tickDistantExhaust(event.getEntity());
+		FireworkEffects.tickFlightEffects(event.getEntity());
 	}
 
 	@SubscribeEvent
@@ -75,6 +75,7 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void renderPreviews(SubmitCustomGeometryEvent event) {
+		FixtureRenderer.preview(event);
 		PaperRenderer.preview(event);
 		PropPlacementPreview.render(event);
 		FirecrackerTrajectoryPreview.render(event);
@@ -97,7 +98,6 @@ public class FirecrackerClientEvents {
 			return false;
 		};
 		event.register(ModItems.FIRECRACKER.get(), fuseBar);
-		event.register(ModItems.WATER_FIRECRACKER.get(), fuseBar);
 		event.register(ModItems.MATCH_CRACKER.get(), fuseBar);
 		event.register(ModItems.SPARKLER.get(), fuseBar);
 	}
@@ -110,10 +110,6 @@ public class FirecrackerClientEvents {
 		}
 		if (stack.getItem() instanceof PaperItem && !PaperItem.read(stack).isEmpty()) {
 			event.getToolTip().add(Component.translatable("tooltip.ring_in_good_fortune.drawn").withStyle(ChatFormatting.GOLD));
-		}
-		if (FirecrackerWaterproof.isFloating(stack)) {
-			event.getToolTip().add(Component.translatable(FirecrackerWaterproof.FLOATING_TOOLTIP)
-					.withStyle(ChatFormatting.AQUA));
 		}
 		if (FirecrackerWaterproof.canCoat(stack)) {
 			if (FirecrackerWaterproof.hasCoating(stack)) {
