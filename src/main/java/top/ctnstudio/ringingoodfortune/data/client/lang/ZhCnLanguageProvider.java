@@ -128,7 +128,9 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("screen.ring_in_good_fortune.paper.help", "左键书写 · 右键擦除 · 中键平移 · 滚轮缩放 · Ctrl+Z/Y");
 		add("screen.ring_in_good_fortune.paper.paint", "画笔");
 		add("screen.ring_in_good_fortune.paper.text", "文字");
-		add("screen.ring_in_good_fortune.paper.text_help", "回车换行 · 左拖移动 · 滚轮缩放 · 右拖旋转 · 拖入字体");
+		add("screen.ring_in_good_fortune.paper.text_help", "回车换行 · 左拖移动 · 拖角旋转 · 滚轮缩放");
+		add("screen.ring_in_good_fortune.paper.input", "输入文字");
+		add("screen.ring_in_good_fortune.paper.local_font", "选择本地字体…");
 		add("screen.ring_in_good_fortune.paper.opacity", "不透明度 %s%%");
 		add("screen.ring_in_good_fortune.paper.import", "滚轮选择字体 · 拖入 TTF / OTF 导入");
 		add("screen.ring_in_good_fortune.paper.invalid_font", "导入失败：请使用 24 MiB 以内的 TTF / OTF（最多 8 个）");
