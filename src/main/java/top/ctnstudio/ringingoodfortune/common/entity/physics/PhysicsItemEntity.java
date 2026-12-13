@@ -1,19 +1,17 @@
 package top.ctnstudio.ringingoodfortune.common.entity.physics;
 
+import top.ctnstudio.ringingoodfortune.api.physics.BlastField;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -25,7 +23,6 @@ import top.ctnstudio.ringingoodfortune.api.physics.PhysicsBody;
 import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import top.ctnstudio.ringingoodfortune.util.collision.PropPoseUtil;
 
-import java.util.List;
 
 public final class PhysicsItemEntity extends ItemEntity implements PhysicsBody {
 	private static final EntityDataAccessor<Quaternionfc> ROTATION = SynchedEntityData.defineId(
@@ -68,36 +65,18 @@ public final class PhysicsItemEntity extends ItemEntity implements PhysicsBody {
 		return PhysicsBody.interpolateRotation(previousRotation, rotation, partialTick);
 	}
 
-	public static void pushFromBlast(ServerLevel level, Vec3 center, double range, float power, float impulseScale, List<Entity> affected) {
-		double rangeSquared = range * range;
-		List<PhysicsItemEntity> drops = level.getEntitiesOfClass(PhysicsItemEntity.class,
-				new AABB(center, center).inflate(range),
-				drop -> drop.isAlive() && drop.position().distanceToSqr(center) <= rangeSquared);
-		if (drops.isEmpty()) {
-			return;
-		}
-		affected.removeIf(entity -> entity instanceof PhysicsItemEntity && entity.position().distanceToSqr(center) <= rangeSquared);
-		for (PhysicsItemEntity drop : drops) {
-			drop.applyBlastImpulse(center, power, 1.0F, 1.2F, impulseScale);
-		}
-	}
-
 	@Override
-	public boolean applyBlastImpulse(Vec3 blastPos, float power, float upwardScale, float spinScale) {
-		return applyBlastImpulse(blastPos, power, upwardScale, spinScale, 1.0F);
-	}
-
-	private boolean applyBlastImpulse(Vec3 blastPos, float power, float upwardScale, float spinScale, float impulseScale) {
+	public boolean applyBlastImpulse(BlastField field, float upwardScale, float spinScale) {
 		long now = level().getGameTime();
 		if (level().isClientSide() || isRemoved() || now - lastBlastTick <= 1L) {
 			return false;
 		}
 		lastBlastTick = now;
-		Vec3 offset = position().subtract(blastPos);
-		Vec3 horizontal = new Vec3(offset.x, 0.0, offset.z).normalize();
-		float strength = Math.min(2.2F, Math.max(0.55F, power * 0.5F)) * impulseScale;
-		Vec3 impulse = horizontal.scale(0.25 * strength).add(0.0, 0.38 * strength * upwardScale, 0.0);
-		launchWithSpin(impulse, random, 32.0F * strength * spinScale);
+		Vec3 velocity = field.impulse(getBoundingBox(), upwardScale);
+		Vec3 angular = field.spin(velocity, spinScale);
+		setDeltaMovement(velocity);
+		setAngularVelocity((float) angular.x, (float) angular.y, (float) angular.z);
+		setAirborne(true);
 		needsSync = true;
 		hurtMarked = true;
 		return true;

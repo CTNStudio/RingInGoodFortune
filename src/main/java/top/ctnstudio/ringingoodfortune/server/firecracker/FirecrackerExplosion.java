@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.server.firecracker;
 
+import top.ctnstudio.ringingoodfortune.api.physics.BlastField;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload.Style;
 import top.ctnstudio.ringingoodfortune.registry.ModCriteriaTriggers;
@@ -86,17 +87,17 @@ public class FirecrackerExplosion {
 	}
 
 	private static final class Burst extends ServerExplosion {
-		private final float impulseScale;
+		private final BlastField field;
 
 		private Burst(ServerLevel level, @Nullable Entity directSource, DamageSource damageSource, Vec3 pos,
 		              float explosionRadius, float impulseScale) {
 			super(level, directSource, damageSource, null, pos, explosionRadius, false, Explosion.BlockInteraction.KEEP);
-			this.impulseScale = impulseScale;
+			this.field = new BlastField(level, pos, explosionRadius, impulseScale);
 		}
 	}
 
-	public static float impulseScale(Explosion explosion) {
-		return explosion instanceof Burst burst ? burst.impulseScale : 1.0F;
+	public static BlastField fieldFor(Explosion explosion, ServerLevel level, Vec3 center, float power) {
+		return explosion instanceof Burst burst ? burst.field : new BlastField(level, center, power, 1.0F);
 	}
 
 	public static void burstLargeCracker(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
@@ -133,8 +134,8 @@ public class FirecrackerExplosion {
 		for (Entity entity : affected) {
 			if (entity instanceof LivingEntity living && living.level() == level
 					&& canKnockback(living, pos, knockbackRadius)) {
-				applyBlastImpact(living, pos, damageSource, knockbackRadius, knockbackStrength * impulseScale,
-						knockbackMinLift * impulseScale, inWater && living instanceof AbstractFish ? 0.0F : maxDamage);
+				applyBlastImpact(living, explosion.field, damageSource, knockbackRadius, knockbackStrength,
+						knockbackMinLift, inWater && living instanceof AbstractFish ? 0.0F : maxDamage);
 			}
 			if (entity instanceof PathfinderMob mob && mob.level() == level && canRetreat(mob, pos)) {
 				Vec3 destination = DefaultRandomPos.getPosAway(mob, RETREAT_DISTANCE, RETREAT_HEIGHT, pos);
@@ -192,10 +193,11 @@ public class FirecrackerExplosion {
 
 	private static void applyBlastImpact(
 			LivingEntity living,
-			Vec3 pos,
+			BlastField field,
 			DamageSource damageSource,
 			double knockbackRadius, double knockbackStrength,
 			double knockbackMinLift, float maxDamage) {
+		Vec3 pos = field.origin();
 		double distance = Math.sqrt(living.distanceToSqr(pos));
 		double falloff = 1.0 - distance / knockbackRadius;
 		if (falloff <= 0.0) {
@@ -216,7 +218,8 @@ public class FirecrackerExplosion {
 		double pushX = length > 1.0E-4 ? (delta.x / length) * strength : 0.0;
 		double pushY = Math.max(knockbackMinLift * falloff, length > 1.0E-4 ? (delta.y / length) * strength : 0.0);
 		double pushZ = length > 1.0E-4 ? (delta.z / length) * strength : 0.0;
-		living.push(pushX, pushY, pushZ);
+		Vec3 impulse = field.focus(living.getBoundingBox(), new Vec3(pushX, pushY, pushZ));
+		living.push(impulse.x, impulse.y, impulse.z);
 		living.hurtMarked = true;
 	}
 }

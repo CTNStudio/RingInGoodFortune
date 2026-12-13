@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.events;
 
+import top.ctnstudio.ringingoodfortune.api.physics.PhysicsBody;
+import top.ctnstudio.ringingoodfortune.api.physics.BlastField;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import net.minecraft.world.level.block.TrapDoorBlock;
@@ -21,7 +23,6 @@ import top.ctnstudio.ringingoodfortune.common.blockentity.geo.GeoPropBlockEntity
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.*;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
@@ -218,17 +219,17 @@ public class FirecrackerWorldEvents {
 			FlyingBasinEntity.updateTntBasins(server, tnt);
 		}
 		Vec3 center = explosion.center();
-		float impulseScale = FirecrackerExplosion.impulseScale(explosion);
 		float power = Math.max(FirecrackerExplosion.SNAP_POWER, explosion.radius());
 		double range = Math.max(3.5, explosion.radius() * 1.4);
 		double rangeSqr = range * range;
 		ServerPlayer launcher = explosion.getIndirectSourceEntity() instanceof ServerPlayer player ? player : null;
 
-		List<FlyingBasinEntity> basins = server.getEntitiesOfClass(FlyingBasinEntity.class,
-				new AABB(center, center).inflate(range),
-				basin -> basin.isAlive() && basin.position().distanceToSqr(center) <= rangeSqr);
-
-		for (FlyingBasinEntity basin : basins) {
+		BlastField field = FirecrackerExplosion.fieldFor(explosion, server, center, power);
+		List<Entity> bodies = server.getEntities((Entity) null, new AABB(center, center).inflate(range),
+				entity -> entity instanceof PhysicsBody && entity.isAlive() && entity.position().distanceToSqr(center) <= rangeSqr);
+		event.getAffectedEntities().removeIf(entity -> entity instanceof PhysicsItemEntity && entity.position().distanceToSqr(center) <= rangeSqr);
+		for (Entity body : bodies) {
+			if (!(body instanceof FlyingBasinEntity basin)) continue;
 			OrientedBox basinBox = EntityContactBoxes.at(basin);
 			if (center.subtract(BasinHeadLandingUtil.topCenter(basinBox)).dot(BasinHeadLandingUtil.upAxis(basinBox)) <= 0.1) {
 				OrientedBox riderZone = BasinHeadLandingUtil.riderZone(basinBox, 0.25, 0.8);
@@ -240,27 +241,22 @@ public class FirecrackerWorldEvents {
 		if (explosion.getDirectSourceEntity() instanceof FireworkCarrierEntity carrier) {
 			FlyingBasinEntity carried = carrier.carriedBasin();
 			if (carried != null) {
-				carried.releaseFromFireworkBlast(center, launcher, power);
+				carried.releaseFromFireworkBlast(field, launcher);
 			}
 		}
 
-		for (FlyingBasinEntity basin : basins) {
-			basin.launchFromBlast(center, launcher, power, impulseScale);
-		}
-
-		List<PhysicsPropEntity> otherProps = server.getEntitiesOfClass(PhysicsPropEntity.class,
-				new AABB(center, center).inflate(range),
-				prop -> !(prop instanceof FlyingBasinEntity) && prop.isAlive()
-						&& !(prop instanceof FireworkCarrierEntity && prop == explosion.getDirectSourceEntity())
-						&& prop.position().distanceToSqr(center) <= rangeSqr);
-		for (PhysicsPropEntity prop : otherProps) {
-			if (prop.applyBlastImpulse(center, power, 1.0F, 1.2F, impulseScale)
-					&& prop instanceof FireworkCarrierEntity firework && explosion.getDirectSourceEntity() instanceof PrimedTnt tnt) {
+		for (Entity body : bodies) {
+			if (body instanceof FlyingBasinEntity basin) {
+				basin.launchFromBlast(field, launcher);
+				continue;
+			}
+			if (body == explosion.getDirectSourceEntity() || !(body instanceof PhysicsBody prop)) continue;
+			boolean pushed = prop.applyBlastImpulse(field, 1.0F, 1.2F);
+			if (pushed && body instanceof FireworkCarrierEntity firework && explosion.getDirectSourceEntity() instanceof PrimedTnt tnt) {
 				firework.markTntImpulse(tnt);
 			}
 		}
 
-		PhysicsItemEntity.pushFromBlast(server, center, range, power, impulseScale, event.getAffectedEntities());
 		triggerExplosionChainReaction(server, event, explosion, center, launcher);
 	}
 

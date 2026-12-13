@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.common.entity.physics;
 
+import net.minecraft.world.entity.player.Player;
+import top.ctnstudio.ringingoodfortune.api.physics.BlastField;
 import top.ctnstudio.ringingoodfortune.api.physics.PhysicsBody;
 import top.ctnstudio.ringingoodfortune.events.EntityGlueTickEvents;
 import top.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
@@ -49,25 +51,22 @@ import java.util.*;
 @SuppressWarnings("deprecation")
 public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 	private static final int MAX_CACHED_BLOCKS = 16;
-	private static final double SETTLE_SPEED_Y = 0.14;
-	private static final double GROUND_IMPACT_SPEED_Y = 0.08;
-	private static final double SETTLE_SPEED_HORIZ_SQR = 0.0025;
+	static final double SETTLE_SPEED_Y = 0.14;
+	static final double GROUND_IMPACT_SPEED_Y = 0.08;
+	static final double SETTLE_SPEED_HORIZ_SQR = 0.0025;
 	private static final double PROP_RESTITUTION = 0.10;
 	private static final double PROP_CONTACT_FRICTION = 0.30;
 	private static final double MAX_CONTACT_SEPARATION = 0.20;
 	private static final double SUPPORT_REACH = 0.06;
 	private static final double SUPPORT_STEP = 0.16;
-	private static final int MAX_SUB_STEPS = 4;
 	private static final int MAX_BLOCK_SOLVE_ITERATIONS = 3;
-	private static final double MIN_HALF_EXTENT_FLOOR = 0.05;
-	private static final double SUB_STEP_EXTENT_RATIO = 0.75;
 	private static final double BLOCK_TOP_GUARD_MARGIN = 0.15;
 	private static final double BLOCK_MTV_SKIN = 1.0E-4;
 	private static final float SLEEP_SPIN_SQR = 0.25F;
 	private static final double CONTACT_TORQUE_SCALE = 0.55;
 	private static final double IMPACT_IMPULSE_FACTOR = 0.6;
-	private static final double MAX_CONTACT_TORQUE_DEG = 20.0;
-	private static final float MAX_ANGULAR_SPEED_DEG = 45.0F;
+	static final double MAX_CONTACT_TORQUE_DEG = 20.0;
+	static final float MAX_ANGULAR_SPEED_DEG = 45.0F;
 	private static final double STATIC_EQUILIBRIUM_LEVER_SQR = 1.0E-4;
 	private static final double UPWARD_NORMAL_RATIO = 0.5;
 	private static final double CARRY_PROBE_DEPTH = 0.12;
@@ -166,19 +165,6 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 			}
 		}
 		return false;
-	}
-
-	private static double getBlastHorizontalScale(double power) {
-		if (power <= 1.5) {
-			return Mth.lerp(Mth.clamp(power / 1.5, 0.0, 1.0), 0.25, 0.38);
-		}
-		if (power <= 3.0) {
-			return Mth.lerp((power - 1.5) / 1.5, 0.38, 1.15);
-		}
-		if (power <= 4.0) {
-			return Mth.lerp(power - 3.0, 1.15, 2.35);
-		}
-		return Math.min(2.8, 2.35 + (power - 4.0) * 0.2);
 	}
 
 	private static boolean hasSpin(float angX, float angY, float angZ) {
@@ -824,57 +810,23 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		return isInvulnerableToBase(source);
 	}
 
-	public boolean applyBlastImpulse(Vec3 blastPos, float power, float upwardScale, float spinScale) {
-		return applyBlastImpulse(blastPos, power, upwardScale, spinScale, 1.0F);
-	}
-
-	public boolean applyBlastImpulse(Vec3 blastPos, float power, float upwardScale, float spinScale, float impulseScale) {
-		long gameTime = level().getGameTime();
-		if (gameTime - lastBlastTick <= 1L) {
-			return false;
-		}
-		lastBlastTick = gameTime;
+	@Override
+	public boolean applyBlastImpulse(BlastField field, float upwardScale, float spinScale) {
+		long now = level().getGameTime();
+		if (level().isClientSide() || isRemoved() || now - lastBlastTick <= 1L) return false;
+		lastBlastTick = now;
 		wakePhysics();
-		Vec3 delta = position().subtract(blastPos);
-		double horizDist = Math.hypot(delta.x, delta.z);
-		double dirX = horizDist > 1.0E-4 ? delta.x / horizDist : 0.0;
-		double dirZ = horizDist > 1.0E-4 ? delta.z / horizDist : 0.0;
-
-		double horizScale = getBlastHorizontalScale(power);
-		double horizSpeed = (0.14 + random.nextDouble() * 0.12) * horizScale;
-		double vx = dirX * horizSpeed + (random.nextDouble() - 0.5) * 0.14 * horizScale;
-		double vy = getBlastVerticalSpeed(power, upwardScale);
-		double vz = dirZ * horizSpeed + (random.nextDouble() - 0.5) * 0.14 * horizScale;
-
-		setDeltaMovement(vx * impulseScale, vy * impulseScale, vz * impulseScale);
 		setTopSupport(null);
+		Vec3 velocity = field.impulse(getBoundingBox(), upwardScale);
+		Vec3 angular = field.spin(velocity, spinScale);
+		setDeltaMovement(velocity);
+		setAngularVelocity((float) angular.x, (float) angular.y, (float) angular.z);
 		setOnGround(false);
+		setAirborne(true);
 		this.needsSync = true;
 		this.hurtMarked = true;
-		setAirborne(true);
-
-		double spinPower = Mth.clamp(power / 2.0, 0.55, 2.2) * impulseScale;
-		float angX = (float) ((dirZ * 18.0 + (random.nextDouble() - 0.5) * 26.0) * spinPower * spinScale);
-		float angY = (float) (((random.nextDouble() - 0.5) * 32.0) * spinPower * spinScale);
-		float angZ = (float) ((-dirX * 18.0 + (random.nextDouble() - 0.5) * 26.0) * spinPower * spinScale);
-		setAngularVelocity(angX, angY, angZ);
 		syncContactRotation();
 		return true;
-	}
-
-	protected double getBlastVerticalSpeed(double power, float upwardScale) {
-		double base;
-		if (power <= 1.5) {
-			base = Mth.lerp(Mth.clamp(power / 1.5, 0.0, 1.0), 0.20, 0.24);
-		} else if (power <= 3.0) {
-			base = Mth.lerp((power - 1.5) / 1.5, 0.24, 0.55);
-		} else if (power <= 4.0) {
-			base = Mth.lerp(power - 3.0, 0.55, 1.12);
-		} else {
-			base = Math.min(1.20, 1.12 + (power - 4.0) * 0.04);
-		}
-		double jitter = (random.nextDouble() - 0.5) * 0.04;
-		return Math.max(0.18, base + jitter) * upwardScale;
 	}
 
 	@Override
@@ -1082,201 +1034,69 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 			}
 		}
 
-		Vec3 halfExtents = currentObb.halfExtents();
-		double minExtent = Math.min(Math.min(halfExtents.x, halfExtents.y), halfExtents.z);
-		double minHalf = Math.max(MIN_HALF_EXTENT_FLOOR, minExtent);
-		double maxStepDist = minHalf * SUB_STEP_EXTENT_RATIO;
-		double speed = Math.sqrt(vx * vx + vy * vy + vz * vz);
-		int steps = Mth.clamp((int) Math.ceil(speed / maxStepDist), 1, MAX_SUB_STEPS);
-
-		double startY = getY();
-		double curVx = vx;
-		double curVy = vy;
-		double curVz = vz;
-		float curAngX = angX;
-		float curAngY = angY;
-		float curAngZ = angZ;
-		boolean hitWall = false;
-		boolean hitGround = false;
-		boolean hitCeiling = false;
-		boolean blockGrounded = false;
-		boolean bouncedOffGround = false;
-		double restitution = getBounceRestitution();
-
-		for (int step = 0; step < steps; step++) {
-			double stepPrevBottom = EntityContactBoxes.at(this).bounds().minY;
-			Vec3 travel = new Vec3(curVx / steps, curVy / steps, curVz / steps);
-			Vec3 clipped = EntityMovementContacts.clipHollowPropMotion(this, travel);
-			if (clipped.x != travel.x || clipped.y != travel.y || clipped.z != travel.z) {
-				curVx = clipped.x * steps;
-				curVy = clipped.y * steps;
-				curVz = clipped.z * steps;
-			}
-			setPos(getX() + clipped.x, getY() + clipped.y, getZ() + clipped.z);
-			advanceRotation(curAngX / steps, curAngY / steps, curAngZ / steps);
-			refreshContactBoundingBox();
-
-			BlockContactSummary contacts = resolveObbBlockContacts(stepPrevBottom, new Vec3(curVx, curVy, curVz), steps);
-			if (contacts.hasTorque) {
-				curAngX = clampAngularSpeed(curAngX + (float) Mth.clamp(contacts.torqueX, -MAX_CONTACT_TORQUE_DEG, MAX_CONTACT_TORQUE_DEG));
-				curAngY = clampAngularSpeed(curAngY + (float) Mth.clamp(contacts.torqueY, -MAX_CONTACT_TORQUE_DEG, MAX_CONTACT_TORQUE_DEG));
-				curAngZ = clampAngularSpeed(curAngZ + (float) Mth.clamp(contacts.torqueZ, -MAX_CONTACT_TORQUE_DEG, MAX_CONTACT_TORQUE_DEG));
-			}
-			if (contacts.hasWall) {
-				Vec3 vel = new Vec3(curVx, curVy, curVz);
-				Vec3 wallNormal = contacts.wallNormal.normalize();
-				double vn = vel.dot(wallNormal);
-				if (vn < -0.04) {
-					Vec3 tangent = vel.subtract(wallNormal.scale(vn)).scale(getTangentDamping());
-					Vec3 reflected = tangent.subtract(wallNormal.scale(vn * restitution));
-					curVx = reflected.x;
-					curVy = reflected.y;
-					curVz = reflected.z;
-					curAngX *= 0.72F;
-					curAngY *= 0.72F;
-					curAngZ *= 0.72F;
-					hitWall = true;
-				} else if (vn < 0.0) {
-					Vec3 slid = vel.subtract(wallNormal.scale(vn));
-					curVx = slid.x;
-					curVy = slid.y;
-					curVz = slid.z;
-				}
-			}
-
-			if (contacts.hasCeiling && curVy > 0.0) {
-				if (curVy > 0.04) {
-					curVy = -curVy * restitution;
-					curAngX *= 0.72F;
-					curAngY *= 0.72F;
-					curAngZ *= 0.72F;
-					hitWall = true;
-				} else {
-					curVy = 0.0;
-				}
-				hitCeiling = true;
-			}
-
-			if (contacts.hasGround) {
-				blockGrounded = true;
-				if (curVy < 0.0) {
-					double impactSpeedY = Math.abs(prevVel.y);
-					double friction = getGroundFriction();
-					if (impactSpeedY > SETTLE_SPEED_Y) {
-						double bounceY = impactSpeedY * restitution;
-						if (bounceY > 0.04) {
-							curVx *= friction;
-							curVz *= friction;
-							curVy = bounceY;
-							curAngX *= 0.55F;
-							curAngY *= 0.55F;
-							curAngZ *= 0.55F;
-							hitGround = true;
-							bouncedOffGround = true;
-							blockGrounded = false;
-							break;
-						}
-						curVx *= friction;
-						curVz *= friction;
-						curVy = 0.0;
-						hitGround = true;
-						break;
-					}
-					if (impactSpeedY > GROUND_IMPACT_SPEED_Y) {
-						hitGround = true;
-					}
-					curVx *= friction;
-					curVz *= friction;
-					curVy = 0.0;
-					break;
-				}
-			}
-		}
-
-		boolean entityGrounded = false;
-		if (!blockGrounded && !bouncedOffGround && curVy <= 0.0) {
-			Entity landingSupport = landOnEntity(startY);
-			entityGrounded = landingSupport != null;
-			if (landingSupport != null) {
-				double impactSpeedY = Math.max(0.0, landingSupport.getDeltaMovement().y - curVy);
-				Vec3 entityTorque = computeContactTorqueDeg(EntityContactBoxes.at(this), new Vec3(0.0, 1.0, 0.0),
-						getPhysicsGravity() + impactSpeedY * IMPACT_IMPULSE_FACTOR);
-				curAngX = clampAngularSpeed(curAngX + (float) Mth.clamp(entityTorque.x, -MAX_CONTACT_TORQUE_DEG, MAX_CONTACT_TORQUE_DEG));
-				curAngY = clampAngularSpeed(curAngY + (float) Mth.clamp(entityTorque.y, -MAX_CONTACT_TORQUE_DEG, MAX_CONTACT_TORQUE_DEG));
-				curAngZ = clampAngularSpeed(curAngZ + (float) Mth.clamp(entityTorque.z, -MAX_CONTACT_TORQUE_DEG, MAX_CONTACT_TORQUE_DEG));
-				double friction = getGroundFriction();
-				if (impactSpeedY > SETTLE_SPEED_Y) {
-					double bounceY = impactSpeedY * (landingSupport instanceof PhysicsPropEntity ? PROP_RESTITUTION : restitution);
-					if (bounceY > 0.04) {
-						setTopSupport(null);
-						curVx *= friction;
-						curVz *= friction;
-						curVy = bounceY;
-						curAngX *= 0.55F;
-						curAngY *= 0.55F;
-						curAngZ *= 0.55F;
-						hitGround = true;
-						entityGrounded = false;
-					} else {
-						curVx *= friction;
-						curVz *= friction;
-						curVy = 0.0;
-						hitGround = true;
-					}
-				} else {
-					if (impactSpeedY > GROUND_IMPACT_SPEED_Y) {
-						hitGround = true;
-					}
-					curVx *= friction;
-					curVz *= friction;
-					curVy = 0.0;
-				}
-			}
-		}
-
-		boolean groundedNow = blockGrounded || entityGrounded;
-		if (blockGrounded) {
+		FreeMotion motion = new FreeMotion(new Vec3(vx, vy, vz), new Vec3(angX, angY, angZ),
+				getBounceRestitution(), getTangentDamping(), getGroundFriction());
+		integrateMotion(motion, currentObb);
+		boolean grounded = motion.supported && (motion.contactAtEnd || hasBlockSupport());
+		if (grounded) {
 			setTopSupport(null);
-		}
-
-		this.horizontalCollision = hitWall;
-		this.verticalCollision = blockGrounded || hitCeiling;
-		this.setOnGround(groundedNow);
-
-		if (groundedNow) {
-			boolean stoppedHoriz = curVx * curVx + curVz * curVz < SETTLE_SPEED_HORIZ_SQR;
-			if (stoppedHoriz) {
-				curVx = 0.0;
-				curVz = 0.0;
+		} else if (motion.velocity.y <= 0.0) {
+			Entity supportEntity = landOnEntity(prevPos.y);
+			if (supportEntity != null) {
+				double closing = Math.max(0.0, supportEntity.getDeltaMovement().y - motion.velocity.y);
+				Vec3 torque = computeContactTorqueDeg(EntityContactBoxes.at(this), new Vec3(0.0, 1.0, 0.0),
+						getPhysicsGravity() + closing * IMPACT_IMPULSE_FACTOR);
+				motion.torque(torque.x, torque.y, torque.z);
+				motion.land(closing, supportEntity instanceof PhysicsPropEntity ? PROP_RESTITUTION : getBounceRestitution());
+				grounded = motion.supported;
+				if (!grounded) setTopSupport(null);
 			}
-			float angularDrag = stoppedHoriz ? 0.50F : 0.65F;
-			curAngX *= angularDrag;
-			curAngY *= angularDrag;
-			curAngZ *= angularDrag;
-
-			if (stoppedHoriz && spinSpeedSqr(curAngX, curAngY, curAngZ) < SLEEP_SPIN_SQR
+		}
+		horizontalCollision = motion.hitWall;
+		verticalCollision = grounded || motion.hitCeiling;
+		setOnGround(grounded);
+		if (grounded) {
+			motion.settle();
+			if (motion.velocity.horizontalDistanceSqr() == 0.0 && motion.spin.lengthSqr() < SLEEP_SPIN_SQR
 					&& isInStaticEquilibrium(EntityContactBoxes.at(this))) {
-				curAngX = 0.0F;
-				curAngY = 0.0F;
-				curAngZ = 0.0F;
+				motion.spin = Vec3.ZERO;
 				setAirborne(false);
 			}
 		}
-
-		setDeltaMovement(curVx, curVy, curVz);
-		setAngularVelocity(curAngX, curAngY, curAngZ);
-
+		setDeltaMovement(motion.velocity);
+		setAngularVelocity((float) motion.spin.x, (float) motion.spin.y, (float) motion.spin.z);
 		if (supportsPropTop()) {
 			Vec3 delta = position().subtract(prevPos);
-			if (delta.lengthSqr() > 1.0E-10) {
-				carryTopEntities(currentObb, delta);
-			}
+			if (delta.lengthSqr() > 1.0E-10) carryTopEntities(currentObb, delta);
 		}
-
-		if (hitGround || hitWall) {
+		if (motion.hitGround || motion.hitWall) {
 			syncContactRotation();
-			this.hurtMarked = true;
-			onPhysicsImpact(prevVel, getDeltaMovement(), hitGround, hitWall);
+			hurtMarked = true;
+			onPhysicsImpact(prevVel, getDeltaMovement(), motion.hitGround, motion.hitWall);
+		}
+	}
+
+	private void integrateMotion(FreeMotion motion, OrientedBox initial) {
+		int steps = motion.steps(initial.halfExtents());
+		double fraction = 1.0 / steps;
+		for (int step = 0; step < steps; step++) {
+			double bottom = getBoundingBox().minY;
+			Vec3 travel = motion.velocity.scale(fraction);
+			Vec3 clipped = EntityMovementContacts.clipHollowPropMotion(this, travel);
+			if (!clipped.equals(travel)) motion.velocity = clipped.scale(steps);
+			setPos(position().add(clipped));
+			advanceRotation((float) (motion.spin.x * fraction), (float) (motion.spin.y * fraction),
+					(float) (motion.spin.z * fraction));
+			refreshContactBoundingBox();
+			BlockContactSummary contacts = resolveObbBlockContacts(bottom, motion.velocity, steps);
+			if (contacts.hasTorque) motion.torque(contacts.torqueX, contacts.torqueY, contacts.torqueZ);
+			if (contacts.hasWall) motion.wall(contacts.wallNormal.normalize());
+			if (contacts.hasCeiling) motion.ceiling();
+			motion.contactAtEnd = contacts.hasGround;
+			if (contacts.hasGround && motion.velocity.y < 0.0) {
+				motion.land(-motion.velocity.y, getBounceRestitution());
+			}
+			if (motion.supported && motion.velocity.lengthSqr() < 1.0E-10 && motion.spin.lengthSqr() < 1.0E-8) break;
 		}
 	}
 
@@ -1541,7 +1361,7 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 						&& !isPassengerOfSameVehicle(entity));
 		for (Entity rider : candidates) {
 			AABB riderBox = rider.getBoundingBox();
-			if (riderBox.minY < prevBounds.minY) {
+			if (riderBox.minY < prevBounds.minY || rider instanceof Player && !rider.onGround() && rider.getDeltaMovement().y > 0.0) {
 				continue;
 			}
 			OrientedBox probe = OrientedBox.fromAabb(riderBox.move(0.0, -CARRY_PROBE_DEPTH, 0.0));
@@ -1607,6 +1427,14 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 				}
 				movable = prop.glueBlock == null && prop.respondsToPhysics();
 			}
+			if (other instanceof Player && EntityMovementContacts.yieldsToOrdinaryEntities(this)) {
+				Vec3 away = contactBox.center().subtract(otherContact.center());
+				Vec3 horizontal = new Vec3(away.x, 0.0, away.z);
+				if (horizontal.lengthSqr() < 1.0E-8) horizontal = contactVelocity(other).multiply(1.0, 0.0, 1.0);
+				if (horizontal.lengthSqr() < 1.0E-8) continue;
+				normal = horizontal.normalize();
+				mtv = normal.scale(Math.min(0.08, mtv.length()));
+			}
 			Vec3 separation = limitLength(mtv, MAX_CONTACT_SEPARATION).scale(movable ? 0.5 : 1.0);
 			separateContact(separation, contactBox);
 			if (movable) {
@@ -1648,16 +1476,23 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		resolveObbBlockContacts(box.bounds().minY, Vec3.ZERO, 1);
 	}
 
+	private static Vec3 contactVelocity(Entity other) {
+		if (!(other instanceof Player player)) return other.getDeltaMovement();
+		Vec3 travel = player.position().subtract(player.xo, player.yo, player.zo);
+		if (travel.lengthSqr() > 1.0) return Vec3.ZERO;
+		return limitLength(travel, 0.38);
+	}
+
 	private void resolveContactImpulse(
 			Entity other,
 			@Nullable PhysicsPropEntity movable,
 			OrientedBox box,
 			OrientedBox otherBox,
 			Vec3 normal) {
-		Vec3 point = box.deepestContactPoint(normal).lerp(otherBox.deepestContactPoint(normal.scale(-1.0)), 0.5);
+		Vec3 point = box.sharedContactPoint(otherBox, normal);
 		Vec3 lever = point.subtract(box.center());
 		Vec3 otherLever = point.subtract(otherBox.center());
-		Vec3 relative = getDeltaMovement().subtract(other.getDeltaMovement())
+		Vec3 relative = getDeltaMovement().subtract(contactVelocity(other))
 				.add(angularVelocity().scale(Math.PI / 180.0).cross(lever));
 		double inverseInertia = contactInverseInertia(box);
 		double otherInverseInertia = 0.0;
@@ -1673,7 +1508,7 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		}
 		double normalMass = inverseMass + lever.cross(normal).lengthSqr() * inverseInertia
 				+ otherLever.cross(normal).lengthSqr() * otherInverseInertia;
-		double restitution = -closing > GROUND_IMPACT_SPEED_Y ? PROP_RESTITUTION : 0.0;
+		double restitution = !(other instanceof Player) && -closing > GROUND_IMPACT_SPEED_Y ? PROP_RESTITUTION : 0.0;
 		double magnitude = -(1.0 + restitution) * closing / normalMass;
 		Vec3 tangent = relative.subtract(normal.scale(closing));
 		Vec3 tangentDirection = tangent.normalize();
