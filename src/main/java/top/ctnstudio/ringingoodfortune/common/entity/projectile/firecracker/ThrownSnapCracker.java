@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker;
 
+import top.ctnstudio.ringingoodfortune.api.physics.BlastField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -187,6 +188,7 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 						&& entity.distanceToSqr(impact) <= BLAST_RADIUS * BLAST_RADIUS);
 		ForgeEventFactory.onExplosionDetonate(server, explosion, affected, BLAST_RADIUS);
 
+		BlastField field = new BlastField(server, impact, FirecrackerExplosion.SNAP_POWER, 1.0F);
 		for (Entity entity : affected) {
 			if (entity instanceof LivingEntity living && living.isAlive() && !living.isSpectator()) {
 				Vec3 push = living.position().subtract(impact);
@@ -199,7 +201,9 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 					}
 					if (living.isAlive()) {
 						Vec3 impulse = push.normalize().scale(FirecrackerExplosion.SNAP_KNOCKBACK * falloff);
-						living.push(impulse.x, Math.max(impulse.y, FirecrackerExplosion.SNAP_LIFT * falloff), impulse.z);
+						Vec3 focused = field.focus(living.getBoundingBox(), new Vec3(impulse.x,
+								Math.max(impulse.y, FirecrackerExplosion.SNAP_LIFT * falloff), impulse.z));
+						living.push(focused.x, focused.y, focused.z);
 						living.hurtMarked = true;
 					}
 				}

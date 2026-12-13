@@ -1,6 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.entity.firecracker;
 
-import net.minecraft.core.Direction;
+import top.ctnstudio.ringingoodfortune.api.physics.BlastField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -341,7 +341,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		}
 	}
 
-	public void releaseFromFireworkBlast(Vec3 center, @Nullable ServerPlayer launcher, float power) {
+	public void releaseFromFireworkBlast(BlastField field, @Nullable ServerPlayer launcher) {
 		Entity support = topSupport() == null ? getVehicle() : topSupport();
 		if (!(support instanceof FireworkCarrierEntity carrier)) {
 			return;
@@ -350,7 +350,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		if (hasTopSupport(carrier)) {
 			setTopSupport(null);
 			releaseTick = level().getGameTime();
-			if (!tryLaunchFromBlast(center, launcher, power, carrier, 1.0F)) {
+			if (!tryLaunchFromBlast(field, launcher, carrier)) {
 				inheritFireworkVelocity(velocity);
 			}
 			return;
@@ -361,7 +361,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		} finally {
 			releasingForBlast = false;
 		}
-		if (!isFireworkCarried() && !tryLaunchFromBlast(center, launcher, power, carrier, 1.0F)) {
+		if (!isFireworkCarried() && !tryLaunchFromBlast(field, launcher, carrier)) {
 			inheritFireworkVelocity(velocity);
 		}
 	}
@@ -416,10 +416,10 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 	}
 
 	public void launchFromBlast(Vec3 blastPos, @Nullable ServerPlayer launcher, float power) {
-		launchFromBlast(blastPos, launcher, power, 1.0F);
+		launchFromBlast(new BlastField(level(), blastPos, power, 1.0F), launcher);
 	}
 
-	public void launchFromBlast(Vec3 blastPos, @Nullable ServerPlayer launcher, float power, float impulseScale) {
+	public void launchFromBlast(BlastField field, @Nullable ServerPlayer launcher) {
 		if (getVehicle() instanceof PrimedTnt tnt) {
 			stopRiding();
 			if (getVehicle() == tnt) {
@@ -428,19 +428,13 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		}
 		if (!(getVehicle() instanceof FireworkCarrierEntity) && !wasReleasedThisTick()) {
 			clearTntSupport();
-			tryLaunchFromBlast(blastPos, launcher, power, null, impulseScale);
+			tryLaunchFromBlast(field, launcher, null);
 		}
 	}
 
-	private boolean tryLaunchFromBlast(
-			Vec3 blastPos,
-			@Nullable ServerPlayer launcher,
-			float power,
-			@Nullable FireworkCarrierEntity formerCarrier, float impulseScale) {
-		if (!applyBlastImpulse(blastPos, power, 1.0F, 1.0F, impulseScale)) {
-			return false;
-		}
-		focusBlast(blastPos, impulseScale);
+	private boolean tryLaunchFromBlast(BlastField field, @Nullable ServerPlayer launcher,
+	                                   @Nullable FireworkCarrierEntity formerCarrier) {
+		if (!applyBlastImpulse(field, 1.0F, 1.0F)) return false;
 		lastLaunchTick = level().getGameTime();
 		triedHeadTargets.clear();
 		recentImpactHits.clear();
@@ -454,26 +448,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 			launchRidersOnTop(server, getDeltaMovement(), formerCarrier);
 		}
 		return true;
-	}
-
-	private void focusBlast(Vec3 origin, float impulseScale) {
-		Vec3 offset = getBoundingBox().getCenter().subtract(origin);
-		double proximity = Mth.clamp(1.0 - offset.length() / 2.5, 0.0, 1.0);
-		if (proximity == 0.0) return;
-		BlockPos center = BlockPos.containing(origin);
-		int walls = 0;
-		for (Direction side : Direction.Plane.HORIZONTAL) {
-			BlockPos neighbor = center.relative(side);
-			if (level().hasChunkAt(neighbor) && level().getBlockState(neighbor)
-					.isFaceSturdy(level(), neighbor, side.getOpposite())) walls++;
-		}
-		double boost = 1.0 + proximity * (0.45 + 0.16 * walls);
-		Vec3 impulse = getDeltaMovement().scale(boost);
-		if (offset.y > 0.0 && offset.horizontalDistance() <= getBbWidth() * 0.5 + offset.y) {
-			setDeltaMovement(impulse.x * 0.2, Math.min(2.6 * impulseScale, impulse.length()), impulse.z * 0.2);
-		} else {
-			setDeltaMovement(impulse);
-		}
 	}
 
 	private void launchRidersOnTop(ServerLevel server, Vec3 launchVel, @Nullable FireworkCarrierEntity formerCarrier) {

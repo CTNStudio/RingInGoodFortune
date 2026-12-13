@@ -206,7 +206,9 @@ public final class EntityMovementContacts {
 		double clippedX = dx;
 		double clippedZ = dz;
 		double liftY = 0.0;
-		double maxStep = mover.maxUpStep();
+		boolean player = mover instanceof Player;
+		boolean canStep = !player || (motion.y <= EPSILON && (mover.onGround() || vertical > motion.y + EPSILON));
+		double maxStep = canStep ? mover.maxUpStep() : 0.0;
 		for (int iter = 0; iter < MAX_SLIDE_ITERATIONS; iter++) {
 			boolean adjusted = false;
 			OrientedBox trial = translate(moving, new Vec3(dx, liftY, dz));
@@ -220,16 +222,16 @@ public final class EntityMovementContacts {
 					continue;
 				}
 
-				if (mtv.y > UPWARD_SLOPE_RATIO * mtvLen) {
+				if (mtv.y > UPWARD_SLOPE_RATIO * mtvLen && (!player || canStep && dx * dx + dz * dz > EPSILON * EPSILON)) {
 					double slopeLift = (mtvLen * mtvLen) / mtv.y;
 					double allowedLift = Shapes.collide(Axis.Y, box.move(dx, liftY, dz), shapes, slopeLift);
-					if (allowedLift >= slopeLift - EPSILON) {
+					if (allowedLift >= slopeLift - EPSILON && (!player || liftY + slopeLift <= maxStep + EPSILON)) {
 						liftY += slopeLift;
 						trial = translate(moving, new Vec3(dx, liftY, dz));
 						adjusted = true;
 						continue;
 					}
-				} else if (mtv.y >= -UPWARD_SLOPE_RATIO * mtvLen && maxStep > 0.0) {
+				} else if (mtv.y >= -UPWARD_SLOPE_RATIO * mtvLen && maxStep > 0.0 && (dx != 0.0 || dz != 0.0)) {
 					double topY = actualContactTopY(trial, target);
 					double stepRise = topY - trial.bounds().minY;
 					if (stepRise > 0.0 && liftY + stepRise <= maxStep + EPSILON) {
@@ -245,8 +247,14 @@ public final class EntityMovementContacts {
 				}
 
 				if (mtv.x != 0.0 || mtv.z != 0.0) {
-					dx += mtv.x;
-					dz += mtv.z;
+					double correction = 1.0;
+					if (player) {
+						double inward = -(dx * mtv.x + dz * mtv.z);
+						if (inward <= EPSILON * EPSILON) continue;
+						correction = Math.min(1.0, inward / mtv.horizontalDistanceSqr());
+					}
+					dx += mtv.x * correction;
+					dz += mtv.z * correction;
 					AABB liftedBox = box.move(0.0, liftY, 0.0);
 					boolean zFirst = Math.abs(dx) < Math.abs(dz);
 					if (zFirst) {
