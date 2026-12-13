@@ -102,7 +102,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 
 	public void burst(ServerLevel server, Vec3 pos, @Nullable UUID owner) {
 		if (isLarge()) {
-			FirecrackerExplosion.burst(server, pos, this, owner, FirecrackerExplosion.DAMAGE_LARGE_CRACKER);
+			FirecrackerExplosion.burstLargeCracker(server, pos, this, owner);
 		} else if (isMatchCracker()) {
 			FirecrackerExplosion.burstLight(server, pos, this, owner, Style.MATCH);
 		} else {

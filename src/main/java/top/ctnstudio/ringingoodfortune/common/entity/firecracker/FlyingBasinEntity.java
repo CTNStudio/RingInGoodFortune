@@ -350,7 +350,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		if (hasTopSupport(carrier)) {
 			setTopSupport(null);
 			releaseTick = level().getGameTime();
-			if (!tryLaunchFromBlast(center, launcher, power, carrier)) {
+			if (!tryLaunchFromBlast(center, launcher, power, carrier, 1.0F)) {
 				inheritFireworkVelocity(velocity);
 			}
 			return;
@@ -361,7 +361,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		} finally {
 			releasingForBlast = false;
 		}
-		if (!isFireworkCarried() && !tryLaunchFromBlast(center, launcher, power, carrier)) {
+		if (!isFireworkCarried() && !tryLaunchFromBlast(center, launcher, power, carrier, 1.0F)) {
 			inheritFireworkVelocity(velocity);
 		}
 	}
@@ -416,6 +416,10 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 	}
 
 	public void launchFromBlast(Vec3 blastPos, @Nullable ServerPlayer launcher, float power) {
+		launchFromBlast(blastPos, launcher, power, 1.0F);
+	}
+
+	public void launchFromBlast(Vec3 blastPos, @Nullable ServerPlayer launcher, float power, float impulseScale) {
 		if (getVehicle() instanceof PrimedTnt tnt) {
 			stopRiding();
 			if (getVehicle() == tnt) {
@@ -424,7 +428,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		}
 		if (!(getVehicle() instanceof FireworkCarrierEntity) && !wasReleasedThisTick()) {
 			clearTntSupport();
-			tryLaunchFromBlast(blastPos, launcher, power, null);
+			tryLaunchFromBlast(blastPos, launcher, power, null, impulseScale);
 		}
 	}
 
@@ -432,11 +436,11 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 			Vec3 blastPos,
 			@Nullable ServerPlayer launcher,
 			float power,
-			@Nullable FireworkCarrierEntity formerCarrier) {
-		if (!applyBlastImpulse(blastPos, power, 1.0F, 1.0F)) {
+			@Nullable FireworkCarrierEntity formerCarrier, float impulseScale) {
+		if (!applyBlastImpulse(blastPos, power, 1.0F, 1.0F, impulseScale)) {
 			return false;
 		}
-		focusBlast(blastPos);
+		focusBlast(blastPos, impulseScale);
 		lastLaunchTick = level().getGameTime();
 		triedHeadTargets.clear();
 		recentImpactHits.clear();
@@ -452,7 +456,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		return true;
 	}
 
-	private void focusBlast(Vec3 origin) {
+	private void focusBlast(Vec3 origin, float impulseScale) {
 		Vec3 offset = getBoundingBox().getCenter().subtract(origin);
 		double proximity = Mth.clamp(1.0 - offset.length() / 2.5, 0.0, 1.0);
 		if (proximity == 0.0) return;
@@ -466,7 +470,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		double boost = 1.0 + proximity * (0.45 + 0.16 * walls);
 		Vec3 impulse = getDeltaMovement().scale(boost);
 		if (offset.y > 0.0 && offset.horizontalDistance() <= getBbWidth() * 0.5 + offset.y) {
-			setDeltaMovement(impulse.x * 0.2, Math.min(2.6, impulse.length()), impulse.z * 0.2);
+			setDeltaMovement(impulse.x * 0.2, Math.min(2.6 * impulseScale, impulse.length()), impulse.z * 0.2);
 		} else {
 			setDeltaMovement(impulse);
 		}

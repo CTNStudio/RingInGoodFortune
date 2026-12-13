@@ -66,7 +66,7 @@ public class FirecrackerExplosion {
 	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner,
 	                         float maxDamage, Style style) {
 		burst(level, pos, source, owner, RETREAT_RADIUS / 2.0F, KNOCKBACK_RADIUS,
-				KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, maxDamage, style);
+				KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, maxDamage, style, 1.0F);
 	}
 
 	public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
@@ -76,11 +76,31 @@ public class FirecrackerExplosion {
 	public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
 		if (style == Style.SNAP || style == Style.STRING_POP || style == Style.STRING_FINALE) {
 			burst(level, pos, source, owner, SNAP_POWER, LIGHT_KNOCKBACK_RADIUS,
-					SNAP_KNOCKBACK, SNAP_LIFT, DAMAGE_SNAP, style);
+					SNAP_KNOCKBACK, SNAP_LIFT, DAMAGE_SNAP, style, 1.0F);
 			return;
 		}
 		burst(level, pos, source, owner, LIGHT_BLAST_RADIUS, LIGHT_KNOCKBACK_RADIUS,
-				LIGHT_KNOCKBACK_STRENGTH, LIGHT_KNOCKBACK_MIN_LIFT, DAMAGE_LIGHT, style);
+				LIGHT_KNOCKBACK_STRENGTH, LIGHT_KNOCKBACK_MIN_LIFT, DAMAGE_LIGHT, style, 1.0F);
+	}
+
+	private static final class Burst extends Explosion {
+		private final float impulseScale;
+
+		private Burst(ServerLevel level, @Nullable Entity directSource, DamageSource damageSource, Vec3 pos,
+		              float explosionRadius, float impulseScale) {
+			super(level, directSource, damageSource,
+					null, pos.x, pos.y, pos.z, explosionRadius, false, Explosion.BlockInteraction.KEEP);
+			this.impulseScale = impulseScale;
+		}
+	}
+
+	public static float impulseScale(Explosion explosion) {
+		return explosion instanceof Burst burst ? burst.impulseScale : 1.0F;
+	}
+
+	public static void burstLargeCracker(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
+		burst(level, pos, source, owner, RETREAT_RADIUS / 2.0F, KNOCKBACK_RADIUS,
+				KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, DAMAGE_LARGE_CRACKER, Style.STANDARD, 2.0F);
 	}
 
 	private static void burst(
@@ -91,12 +111,11 @@ public class FirecrackerExplosion {
 			float explosionRadius,
 			double knockbackRadius, double knockbackStrength,
 			double knockbackMinLift, float maxDamage,
-			Style style) {
+			Style style, float impulseScale) {
 		Entity igniter = owner == null ? null : level.getEntity(owner);
 		Entity directSource = source == null ? igniter : source;
 		DamageSource damageSource = level.damageSources().explosion(directSource, igniter);
-		Explosion explosion = new Explosion(level, directSource, damageSource,
-				null, pos.x, pos.y, pos.z, explosionRadius, false, Explosion.BlockInteraction.KEEP);
+		var explosion = new Burst(level, directSource, damageSource, pos, explosionRadius, impulseScale);
 
 		if (ForgeEventFactory.onExplosionStart(level, explosion)) {
 			return;
@@ -113,8 +132,8 @@ public class FirecrackerExplosion {
 		for (Entity entity : affected) {
 			if (entity instanceof LivingEntity living && living.level() == level
 					&& canKnockback(living, pos, knockbackRadius)) {
-				applyBlastImpact(living, pos, damageSource, knockbackRadius, knockbackStrength,
-						knockbackMinLift, inWater && living instanceof AbstractFish ? 0.0F : maxDamage);
+				applyBlastImpact(living, pos, damageSource, knockbackRadius, knockbackStrength * impulseScale,
+						knockbackMinLift * impulseScale, inWater && living instanceof AbstractFish ? 0.0F : maxDamage);
 			}
 			if (entity instanceof PathfinderMob mob && mob.level() == level && canRetreat(mob, pos)) {
 				Vec3 destination = DefaultRandomPos.getPosAway(mob, RETREAT_DISTANCE, RETREAT_HEIGHT, pos);

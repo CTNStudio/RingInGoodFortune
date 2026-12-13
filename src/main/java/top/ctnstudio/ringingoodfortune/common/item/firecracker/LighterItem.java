@@ -48,6 +48,7 @@ public class LighterItem extends Item {
 			level.setBlock(clickedPos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL_IMMEDIATE);
 			level.gameEvent(player, GameEvent.BLOCK_CHANGE, clickedPos);
 		} else {
+			if (!(stack.getItem() instanceof LighterItem)) return InteractionResult.PASS;
 			BlockPos firePos = clickedPos.relative(context.getClickedFace());
 			if (!BaseFireBlock.canBePlacedAt(level, firePos, context.getHorizontalDirection())) return InteractionResult.FAIL;
 			level.playSound(player, firePos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS,

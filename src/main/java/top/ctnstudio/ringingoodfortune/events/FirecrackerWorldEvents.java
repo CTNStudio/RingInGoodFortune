@@ -213,6 +213,7 @@ public class FirecrackerWorldEvents {
 			FlyingBasinEntity.updateTntBasins(server, tnt);
 		}
 		Vec3 center = explosion.getPosition();
+		float impulseScale = FirecrackerExplosion.impulseScale(explosion);
 		float power = Math.max(FirecrackerExplosion.SNAP_POWER, ((ExplosionAccess) explosion).ringInGoodFortune$radius());
 		double range = Math.max(3.5, ((ExplosionAccess) explosion).ringInGoodFortune$radius() * 1.4);
 		double rangeSqr = range * range;
@@ -239,7 +240,7 @@ public class FirecrackerWorldEvents {
 		}
 
 		for (FlyingBasinEntity basin : basins) {
-			basin.launchFromBlast(center, launcher, power);
+			basin.launchFromBlast(center, launcher, power, impulseScale);
 		}
 
 		List<PhysicsPropEntity> otherProps = server.getEntitiesOfClass(PhysicsPropEntity.class,
@@ -248,14 +249,14 @@ public class FirecrackerWorldEvents {
 						&& !(prop instanceof FireworkCarrierEntity && prop == explosion.getDirectSourceEntity())
 						&& prop.position().distanceToSqr(center) <= rangeSqr);
 		for (PhysicsPropEntity prop : otherProps) {
-			if (prop.applyBlastImpulse(center, power, 1.0F, 1.2F)
+			if (prop.applyBlastImpulse(center, power, 1.0F, 1.2F, impulseScale)
 					&& prop instanceof FireworkCarrierEntity firework && explosion.getDirectSourceEntity() instanceof PrimedTnt tnt) {
 				firework.markTntImpulse(tnt);
 				event.getAffectedEntities().remove(firework);
 			}
 		}
 
-		PhysicsItemEntity.pushFromBlast(server, center, range, power, event.getAffectedEntities());
+		PhysicsItemEntity.pushFromBlast(server, center, range, power, impulseScale, event.getAffectedEntities());
 		triggerExplosionChainReaction(server, event, explosion, center, launcher);
 	}
 
