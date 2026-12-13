@@ -37,7 +37,7 @@ public class FirecrackerExplosion {
 	public static final double SNAP_KNOCKBACK = 0.14;
 	public static final double SNAP_LIFT = 0.04;
 	public static final float DAMAGE_STANDARD = 3.0F;
-	public static final float DAMAGE_LARGE_CRACKER = DAMAGE_STANDARD * 5.0F;
+	public static final float DAMAGE_LARGE_CRACKER = DAMAGE_STANDARD * 2.0F;
 	public static final float DAMAGE_HEAVY = 4.0F;
 	public static final float DAMAGE_PEAK = 5.0F;
 	private static final float RETREAT_RADIUS = 6.0F;

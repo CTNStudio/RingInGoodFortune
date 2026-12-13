@@ -303,12 +303,13 @@ final class PaperFonts {
 		return face;
 	}
 
-	void draw(Graphics2D graphics, int index, String text, int size) {
+	int draw(Graphics2D graphics, int index, String text, int size) {
 		var face = face(index);
 		var fonts = new HashMap<Font, Font>();
 		String[] lines = text.split("\n", -1);
 		int spacing = Math.round(size * 1.15F);
-		int top = -((lines.length - 1) * spacing + size) / 2;
+		int extent = (lines.length - 1) * spacing + size;
+		int top = -extent / 2;
 		for (String line : lines) {
 			int[] codes = line.codePoints().toArray();
 			int[] advances = new int[codes.length];
@@ -320,6 +321,7 @@ final class PaperFonts {
 						: graphics.getFontMetrics(fonts.computeIfAbsent(glyph.font, font -> font.deriveFont((float) size))).charWidth(code);
 				total += advances[offset];
 			}
+			extent = Math.max(extent, total);
 			int left = -total / 2;
 			for (int offset = 0; offset < codes.length; offset++) {
 				int code = codes[offset];
@@ -334,5 +336,6 @@ final class PaperFonts {
 			}
 			top += spacing;
 		}
+		return extent;
 	}
 }

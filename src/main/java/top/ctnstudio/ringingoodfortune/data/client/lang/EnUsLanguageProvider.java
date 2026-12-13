@@ -128,7 +128,9 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("screen.ring_in_good_fortune.paper.help", "Draw LMB · Erase RMB · Pan MMB · Zoom wheel · Ctrl+Z/Y");
 		add("screen.ring_in_good_fortune.paper.paint", "Draw");
 		add("screen.ring_in_good_fortune.paper.text", "Text");
-		add("screen.ring_in_good_fortune.paper.text_help", "Enter: new line · Drag: move · Wheel: size · RMB: rotate");
+		add("screen.ring_in_good_fortune.paper.text_help", "Enter: newline · Drag: move · Drag corners: rotate · Wheel: size");
+		add("screen.ring_in_good_fortune.paper.input", "Enter text");
+		add("screen.ring_in_good_fortune.paper.local_font", "Choose local font...");
 		add("screen.ring_in_good_fortune.paper.opacity", "Opacity %s%%");
 		add("screen.ring_in_good_fortune.paper.import", "Scroll fonts · Drop a TTF / OTF file here");
 		add("screen.ring_in_good_fortune.paper.invalid_font", "Use TTF / OTF under 24 MiB (up to 8 fonts)");
