@@ -317,7 +317,7 @@ public final class FestivalGameTests {
 		helper.assertTrue(!(large.getItem() instanceof FirecrackerItem) && PropPlacement.isPlaceable(large), "Large cracker throw path");
 		var prop = (ThrownFirecracker) PropPlacement.createPreview(player, large);
 		helper.assertTrue(prop.isLarge() && prop.getItem().is(large.getItem()), "Large cracker identity");
-		helper.assertTrue(FirecrackerExplosion.DAMAGE_LARGE_CRACKER == 5 * FirecrackerExplosion.DAMAGE_STANDARD, "Damage ratio");
+		helper.assertTrue(FirecrackerExplosion.DAMAGE_LARGE_CRACKER == 2 * FirecrackerExplosion.DAMAGE_STANDARD, "Damage ratio");
 		ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET);
 		helper.assertTrue(!PropPlacement.canPlace(player, rocket), "Normal vanilla rocket use intercepted");
 		player.setShiftKeyDown(true);

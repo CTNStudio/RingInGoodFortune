@@ -23,6 +23,7 @@ final class PixelCanvas {
 	private State baseline;
 	private State state;
 	private boolean dirty = true;
+	private int textExtent;
 	final int width;
 	final int height;
 
@@ -139,10 +140,14 @@ final class PixelCanvas {
 		changed();
 	}
 
+	int textExtent() {
+		return textExtent;
+	}
+
 	byte[][] tiles(PaperFonts fonts) {
 		if (!dirty) return rendered;
 		for (int index = 0; index < colors.length; index++) colors[index] = state.ink[index] << 24;
-		if (!state.text.isEmpty() && state.opacity > 0) {
+		if (!state.text.isEmpty()) {
 			var graphics = composite.createGraphics();
 			try {
 				graphics.translate(state.centerX, state.centerY);
@@ -150,7 +155,7 @@ final class PixelCanvas {
 				graphics.setComposite(AlphaComposite.SrcOver.derive(state.opacity / 100.0F));
 				graphics.setColor(Color.BLACK);
 				graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-				fonts.draw(graphics, state.font, state.text, state.size);
+				textExtent = fonts.draw(graphics, state.font, state.text, state.size);
 			} finally {
 				graphics.dispose();
 			}
