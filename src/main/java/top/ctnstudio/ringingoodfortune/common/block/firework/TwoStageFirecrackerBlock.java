@@ -1,10 +1,9 @@
 package top.ctnstudio.ringingoodfortune.common.block.firework;
 
+import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -126,7 +125,7 @@ public class TwoStageFirecrackerBlock extends Block implements EntityBlock {
 			firecracker.ignite(player.getUUID());
 			if (firecracker.replaceBlockAndClaimBasin(server, pos, state)) {
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
-				server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 0.9F, 1.2F);
+				ModSounds.ignite(server, pos);
 			}
 		}
 

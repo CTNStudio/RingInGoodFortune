@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
+import net.minecraft.world.level.material.PushReaction;
 import top.ctnstudio.ringingoodfortune.common.decoration.FestivalFixture;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperBlock;
 import net.minecraft.core.registries.Registries;
@@ -9,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
+import top.ctnstudio.ringingoodfortune.common.block.firecracker.BigRedCrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FuseWireBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firework.BigFireworkBlock;
@@ -22,8 +25,6 @@ public final class ModBlocks {
 
 	public static final RegistryObject<FirecrackerBlock> FIRECRACKER = BLOCKS.register(
 			"firecracker", () -> new FirecrackerBlock(bambooProperties(0.2F)));
-	public static final RegistryObject<FirecrackerBlock> WATER_FIRECRACKER = BLOCKS.register(
-			"water_firecracker", () -> new FirecrackerBlock(bambooProperties(0.2F)));
 	public static final RegistryObject<FirecrackerBlock> MATCH_CRACKER = BLOCKS.register(
 			"match_cracker", () -> new FirecrackerBlock(bambooProperties(0.2F)));
 
@@ -57,6 +58,18 @@ public final class ModBlocks {
 	public static final RegistryObject<FestivalFixture.Lantern> FESTIVAL_LANTERN = BLOCKS.register(
 			"festival_lantern", () -> new FestivalFixture.Lantern(fuseProperties()
 					.lightLevel(FestivalFixture::light)));
+	public static final RegistryObject<ClusterLantern.Medium> MEDIUM_RED_LANTERN = BLOCKS.register(
+			"medium_red_lantern", () -> new ClusterLantern.Medium(fuseProperties().pushReaction(PushReaction.BLOCK)
+					.lightLevel(FestivalFixture::light)));
+	public static final RegistryObject<ClusterLantern.Large> LARGE_RED_LANTERN = BLOCKS.register(
+			"large_red_lantern", () -> new ClusterLantern.Large(fuseProperties().pushReaction(PushReaction.BLOCK)
+					.lightLevel(FestivalFixture::light)));
+	public static final RegistryObject<ClusterLantern.Medium> MEDIUM_FESTIVAL_LANTERN = BLOCKS.register(
+			"medium_festival_lantern", () -> new ClusterLantern.Medium(fuseProperties().pushReaction(PushReaction.BLOCK)
+					.lightLevel(FestivalFixture::light)));
+	public static final RegistryObject<ClusterLantern.Large> LARGE_FESTIVAL_LANTERN = BLOCKS.register(
+			"large_festival_lantern", () -> new ClusterLantern.Large(fuseProperties().pushReaction(PushReaction.BLOCK)
+					.lightLevel(FestivalFixture::light)));
 	public static final RegistryObject<FestivalFixture.Burner> INCENSE_BURNER = BLOCKS.register(
 			"incense_burner", () -> new FestivalFixture.Burner(blockProperties(0.5F, SoundType.STONE)
 					.lightLevel(FestivalFixture::light)));
@@ -64,7 +77,9 @@ public final class ModBlocks {
 			"incense", () -> new FestivalFixture.Stick(fuseProperties()
 					.lightLevel(FestivalFixture::light)));
 
-	public static final RegistryObject<Block> BIG_RED_CRACKER = planned("big_red_cracker");
+	public static final RegistryObject<Block> BIG_RED_CRACKER = BLOCKS.register(
+			"big_red_cracker", () -> new BigRedCrackerBlock(BlockBehaviour.Properties.of()
+					.strength(0.3F).noOcclusion()));
 	public static final RegistryObject<Block> PAPER_CUT = planned("paper_cut");
 	public static final RegistryObject<PaperBlock> VERTICAL_COUPLET = BLOCKS.register(
 			"vertical_couplet", () -> new PaperBlock.Strip(fuseProperties().dynamicShape()));

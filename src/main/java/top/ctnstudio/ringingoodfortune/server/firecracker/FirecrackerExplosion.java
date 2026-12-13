@@ -29,6 +29,10 @@ import java.util.UUID;
 
 public class FirecrackerExplosion {
 	public static final float DAMAGE_LIGHT = 1.0F;
+	public static final float DAMAGE_SNAP = DAMAGE_LIGHT * 0.5F;
+	public static final float SNAP_POWER = 0.6F;
+	public static final double SNAP_KNOCKBACK = 0.14;
+	public static final double SNAP_LIFT = 0.04;
 	public static final float DAMAGE_STANDARD = 3.0F;
 	public static final float DAMAGE_LARGE_CRACKER = DAMAGE_STANDARD * 5.0F;
 	public static final float DAMAGE_HEAVY = 4.0F;
@@ -70,6 +74,11 @@ public class FirecrackerExplosion {
 	}
 
 	public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
+		if (style == Style.SNAP || style == Style.STRING_POP || style == Style.STRING_FINALE) {
+			burst(level, pos, source, owner, SNAP_POWER, LIGHT_KNOCKBACK_RADIUS,
+					SNAP_KNOCKBACK, SNAP_LIFT, DAMAGE_SNAP, style);
+			return;
+		}
 		burst(level, pos, source, owner, LIGHT_BLAST_RADIUS, LIGHT_KNOCKBACK_RADIUS,
 				LIGHT_KNOCKBACK_STRENGTH, LIGHT_KNOCKBACK_MIN_LIFT, DAMAGE_LIGHT, style);
 	}

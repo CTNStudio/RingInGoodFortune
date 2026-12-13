@@ -55,7 +55,7 @@ public final class ModCreativeModeTabs {
 		static {
 			add(Section.FIREWORKS,
 					ModItems.FIRECRACKER.get(), ModItems.BIG_FIRECRACKERS.get(),
-					ModItems.WATER_FIRECRACKER.get(), ModItems.MATCH_CRACKER.get(),
+					ModItems.MATCH_CRACKER.get(),
 					ModItems.TWO_STAGE_FIRECRACKER.get(), ModItems.SNAP_CRACKER.get(), ModItems.SPARKLER.get(),
 					ModItems.FESTIVAL_FIREWORK.get(), ModItems.BIG_FIREWORK.get(), ModItems.FIRECRACKER_STRING.get(),
 					ModItems.EXPLOSIVE_BAMBOO.get(), ModItems.BIG_RED_CRACKER.get(), ModItems.FUSE.get(),
@@ -71,7 +71,9 @@ public final class ModCreativeModeTabs {
 					ModItems.WHOLE_FISH.get(), ModItems.POON_CHOI.get(), ModItems.RICE_CAKE.get());
 			add(Section.DECORATION,
 					ModItems.INCENSE_BURNER.get(), ModItems.INCENSE.get(),
-					ModItems.RED_LANTERN.get(), ModItems.FESTIVAL_LANTERN.get(), ModItems.PAPER_CUT.get(),
+					ModItems.RED_LANTERN.get(), ModItems.FESTIVAL_LANTERN.get(),
+					ModItems.MEDIUM_RED_LANTERN.get(), ModItems.LARGE_RED_LANTERN.get(),
+					ModItems.MEDIUM_FESTIVAL_LANTERN.get(), ModItems.LARGE_FESTIVAL_LANTERN.get(), ModItems.PAPER_CUT.get(),
 					ModItems.VERTICAL_COUPLET.get(), ModItems.COUPLET_BANNER.get(),
 					ModItems.FU.get(), ModItems.DIAMOND_PAINTING.get(), ModItems.QIN_QIONG_PRINT.get(),
 					ModItems.YUCHI_GONG_PRINT.get(), ModItems.ZHONG_KUI_PRINT.get(), ModItems.CAISHEN_PRINT.get(),

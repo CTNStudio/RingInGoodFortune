@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.entity.firework;
 
+import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -99,7 +100,8 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		claimBasin();
 	}
 
-	public void igniteForChainDetonation(ServerLevel server, @Nullable UUID owner) {
+	@Override
+	public void armChainFuse(ServerLevel server, @Nullable UUID owner, long deadline) {
 		if (isRemoved()) {
 			return;
 		}
@@ -113,7 +115,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 				setFuseTicks(2);
 			}
 		}
-		armChainDetonation(server);
+		armChainDetonation(deadline);
 	}
 
 	@Override
@@ -125,6 +127,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		entityData.set(FUSE_TICKS, Math.max(0, fuseTicks));
 	}
 
+	@Override
 	public int getFlightTicks() {
 		return entityData.get(FLIGHT_TICKS);
 	}
@@ -197,8 +200,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 			if (level() instanceof ServerLevel server) {
 				ignite(player.getUUID());
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
-				server.playSound(null, getX(), getY(), getZ(), SoundEvents.TNT_PRIMED,
-						SoundSource.BLOCKS, 0.9F, 1.2F);
+				ModSounds.ignite(server, this);
 			}
 			return InteractionResult.sidedSuccess(level().isClientSide);
 		}
@@ -250,8 +252,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 			}
 			if (!isIgnited() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
 				ignite(ownerUuid);
-				server.playSound(null, getX(), getY(), getZ(), SoundEvents.TNT_PRIMED,
-						SoundSource.BLOCKS, 0.9F, 1.2F);
+				ModSounds.ignite(server, this);
 			}
 		}
 		if (!isIgnited()) {
@@ -333,8 +334,6 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		for (int i = 0; i < 2; i++) {
 			addLocalParticle(ParticleTypes.FIREWORK, bottom, exhaust.add(exhaustSpread(0.025)));
 		}
-		addLocalParticle(ParticleTypes.SMOKE, bottom, FireworkFlightUtil.exhaust(axis, 0.12));
-		addLocalParticle(ParticleTypes.FLAME, bottom, FireworkFlightUtil.exhaust(axis, 0.18));
 	}
 
 	@Override

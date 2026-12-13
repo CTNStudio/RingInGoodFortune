@@ -1,38 +1,37 @@
 package top.ctnstudio.ringingoodfortune.common.entity.physics;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import top.ctnstudio.ringingoodfortune.api.physics.PhysicsBody;
 import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
+import top.ctnstudio.ringingoodfortune.util.collision.PropPoseUtil;
 
 import java.util.List;
 
-public final class PhysicsItemEntity extends PhysicsPropEntity {
-	private static final String ITEM_TAG = "Item";
-	private static final String PICKUP_DELAY_TAG = "PickupDelay";
-	private static final String AGE_TAG = "Age";
-	private static final int MAX_LIFETIME_TICKS = 6000;
-	private static final double PICKUP_INFLATE = 0.35;
-
-	private static final EntityDataAccessor<ItemStack> DATA_ITEM_STACK = SynchedEntityData.defineId(
-			PhysicsItemEntity.class, EntityDataSerializers.ITEM_STACK);
-
-	private int pickupDelay;
-	private int age;
+public final class PhysicsItemEntity extends ItemEntity implements PhysicsBody {
+	private static final EntityDataAccessor<Quaternionf> ROTATION = SynchedEntityData.defineId(
+			PhysicsItemEntity.class, EntityDataSerializers.QUATERNION);
+	private final Quaternionf previousRotation = new Quaternionf();
+	private final Quaternionf rotation = new Quaternionf();
+	private final Vector3f spin = new Vector3f();
+	private long lastBlastTick = -10L;
 
 	public PhysicsItemEntity(EntityType<? extends PhysicsItemEntity> type, Level level) {
 		super(type, level);
@@ -40,142 +39,131 @@ public final class PhysicsItemEntity extends PhysicsPropEntity {
 
 	public static PhysicsItemEntity create(Level level, ItemStack stack, int pickupDelay) {
 		PhysicsItemEntity entity = new PhysicsItemEntity(ModEntityTypes.PHYSICS_ITEM.get(), level);
-		entity.setItem(stack);
-		entity.setPickupDelay(pickupDelay);
+		entity.setItem(stack.copy());
+		entity.lifespan = stack.getEntityLifespan(level);
+		entity.setPickUpDelay(Math.max(0, pickupDelay));
 		return entity;
 	}
 
 	@Override
 	protected void defineSynchedData() {
 		super.defineSynchedData();
-		entityData.define(DATA_ITEM_STACK, ItemStack.EMPTY);
-	}
-
-	public ItemStack getItem() {
-		return entityData.get(DATA_ITEM_STACK);
-	}
-
-	public void setItem(ItemStack stack) {
-		entityData.set(DATA_ITEM_STACK, stack == null ? ItemStack.EMPTY : stack.copy());
-	}
-
-	public void setPickupDelay(int ticks) {
-		this.pickupDelay = Math.max(0, ticks);
+		entityData.define(ROTATION, new Quaternionf());
 	}
 
 	@Override
-	protected @NotNull Component getTypeName() {
-		ItemStack stack = getItem();
-		return stack.isEmpty() ? super.getTypeName() : stack.getHoverName();
+	public void setAirborne(boolean airborne) {
+		setOnGround(!airborne);
 	}
 
 	@Override
-	protected double getPhysicsGravity() {
-		return 0.045;
+	public void setAngularVelocity(float pitch, float yaw, float roll) {
+		spin.set(pitch, yaw, roll);
 	}
 
 	@Override
-	protected double getBounceRestitution() {
-		return 0.24;
+	public Quaternionf getPhysicsRotation(float partialTick) {
+		return PhysicsBody.interpolateRotation(previousRotation, rotation, partialTick);
 	}
 
-	@Override
-	protected double getGroundFriction() {
-		return 0.68;
-	}
-
-	@Override
-	public boolean hurt(@NotNull DamageSource source, float amount) {
-		return false;
-	}
-
-	@Override
-	public ItemStack getPickedResult(@NotNull HitResult target) {
-		ItemStack stack = getItem();
-		return stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
-	}
-
-	@Override
-	public void tick() {
-		super.tick();
-		if (isRemoved() || !(level() instanceof ServerLevel server)) {
+	public static void pushFromBlast(ServerLevel level, Vec3 center, double range, float power, List<Entity> affected) {
+		double rangeSquared = range * range;
+		List<PhysicsItemEntity> drops = level.getEntitiesOfClass(PhysicsItemEntity.class,
+				new AABB(center, center).inflate(range),
+				drop -> drop.isAlive() && drop.position().distanceToSqr(center) <= rangeSquared);
+		if (drops.isEmpty()) {
 			return;
 		}
-		ItemStack stack = getItem();
-		if (stack.isEmpty()) {
-			discard();
-			return;
-		}
-		age++;
-		if (age >= MAX_LIFETIME_TICKS) {
-			discard();
-			return;
-		}
-		if (pickupDelay > 0) {
-			pickupDelay--;
-			return;
-		}
-		List<Player> players = server.getEntitiesOfClass(Player.class,
-				getBoundingBox().inflate(PICKUP_INFLATE),
-				player -> player.isAlive() && !player.isSpectator());
-		for (Player player : players) {
-			if (tryGiveToPlayer(server, player)) {
-				return;
-			}
+		affected.removeIf(entity -> entity instanceof PhysicsItemEntity && entity.position().distanceToSqr(center) <= rangeSquared);
+		for (PhysicsItemEntity drop : drops) {
+			drop.applyBlastImpulse(center, power, 1.0F, 1.2F);
 		}
 	}
 
 	@Override
-	public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
-		if (isRemoved() || player.isSpectator()) {
-			return InteractionResult.PASS;
-		}
-		if (level() instanceof ServerLevel server) {
-			return tryGiveToPlayer(server, player) ? InteractionResult.CONSUME : InteractionResult.PASS;
-		}
-		return InteractionResult.SUCCESS;
-	}
-
-	private boolean tryGiveToPlayer(ServerLevel server, Player player) {
-		ItemStack stack = getItem().copy();
-		if (stack.isEmpty()) {
-			discard();
-			return true;
-		}
-		int before = stack.getCount();
-		player.getInventory().add(stack);
-		if (stack.getCount() == before) {
+	public boolean applyBlastImpulse(Vec3 blastPos, float power, float upwardScale, float spinScale) {
+		long now = level().getGameTime();
+		if (level().isClientSide() || isRemoved() || now - lastBlastTick <= 1L) {
 			return false;
 		}
-		server.playSound(null, player.getX(), player.getY(), player.getZ(),
-				SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.25F,
-				((random.nextFloat() - random.nextFloat()) * 0.7F + 1.0F) * 2.0F);
-		if (stack.isEmpty()) {
-			discard();
-		} else {
-			setItem(stack);
-		}
+		lastBlastTick = now;
+		Vec3 offset = position().subtract(blastPos);
+		Vec3 horizontal = new Vec3(offset.x, 0.0, offset.z).normalize();
+		float strength = Math.min(2.2F, Math.max(0.55F, power * 0.5F));
+		Vec3 impulse = horizontal.scale(0.25 * strength).add(0.0, 0.38 * strength * upwardScale, 0.0);
+		launchWithSpin(impulse, random, 32.0F * strength * spinScale);
+		hasImpulse = true;
+		hurtMarked = true;
 		return true;
 	}
 
 	@Override
-	protected void addAdditionalSaveData(CompoundTag tag) {
-		super.addAdditionalSaveData(tag);
-		ItemStack stack = getItem();
-		if (!stack.isEmpty()) {
-			tag.put(ITEM_TAG, stack.save(new CompoundTag()));
+	public void tick() {
+		double fallingSpeed = -getDeltaMovement().y;
+		boolean grounded = onGround();
+		super.tick();
+		if (isRemoved()) {
+			return;
 		}
-		tag.putInt(PICKUP_DELAY_TAG, pickupDelay);
-		tag.putInt(AGE_TAG, age);
+		previousRotation.set(rotation);
+		if (level().isClientSide()) {
+			rotation.set(entityData.get(ROTATION));
+			return;
+		}
+		if (!grounded && onGround() && fallingSpeed > 0.2 && getDeltaMovement().y < fallingSpeed * 0.24) {
+			setDeltaMovement(getDeltaMovement().x, fallingSpeed * 0.24, getDeltaMovement().z);
+			setOnGround(false);
+		}
+		if (spin.lengthSquared() > 0.001F) {
+			rotation.premul(PropPoseUtil.fromDegrees(spin.x, spin.y, spin.z)).normalize();
+			entityData.set(ROTATION, new Quaternionf(rotation));
+			spin.mul(onGround() ? 0.68F : 0.98F);
+		}
 	}
 
 	@Override
-	protected void readAdditionalSaveData(CompoundTag tag) {
-		super.readAdditionalSaveData(tag);
-		if (tag.contains(ITEM_TAG)) {
-			setItem(ItemStack.of(tag.getCompound(ITEM_TAG)));
+	public boolean isPickable() {
+		return isAlive();
+	}
+
+	@Override
+	public ItemStack getPickedResult(@NotNull HitResult target) {
+		return getItem().copyWithCount(1);
+	}
+
+	@Override
+	public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
+		if (isRemoved() || player.isSpectator() || hasPickUpDelay()) {
+			return InteractionResult.PASS;
 		}
-		pickupDelay = Math.max(0, tag.getInt(PICKUP_DELAY_TAG));
-		age = Math.max(0, tag.getInt(AGE_TAG));
+		if (level().isClientSide()) {
+			return InteractionResult.SUCCESS;
+		}
+		int before = getItem().getCount();
+		playerTouch(player);
+		return isRemoved() || getItem().getCount() < before ? InteractionResult.CONSUME : InteractionResult.PASS;
+	}
+
+	@Override
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putFloat("AngVelX", spin.x);
+		tag.putFloat("AngVelY", spin.y);
+		tag.putFloat("AngVelZ", spin.z);
+		tag.putFloat("RotX", rotation.x);
+		tag.putFloat("RotY", rotation.y);
+		tag.putFloat("RotZ", rotation.z);
+		tag.putFloat("RotW", rotation.w);
+	}
+
+	@Override
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		spin.set(tag.getFloat("AngVelX"), tag.getFloat("AngVelY"), tag.getFloat("AngVelZ"));
+		if (tag.contains("RotW")) {
+			rotation.set(tag.getFloat("RotX"), tag.getFloat("RotY"), tag.getFloat("RotZ"), tag.getFloat("RotW")).normalize();
+			previousRotation.set(rotation);
+			entityData.set(ROTATION, new Quaternionf(rotation));
+		}
 	}
 }

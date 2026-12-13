@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.client.render.blockentity;
 
+import top.ctnstudio.ringingoodfortune.client.effect.FuseSound;
 import top.ctnstudio.ringingoodfortune.client.effect.IgnitionSparks;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -30,6 +31,7 @@ public class FirecrackerBlockEntityRenderer implements BlockEntityRenderer<Firec
 
 		long now = level.getGameTime();
 		if (now % 3 == 0 && !Long.valueOf(now).equals(lastSpark.put(block, now))) {
+			FuseSound.sustain(block, Vec3.atCenterOf(block.getBlockPos()), false);
 			IgnitionSparks.emit(level, Vec3.atLowerCornerOf(block.getBlockPos()).add(0.5, 0.16, 0.10));
 		}
 	}

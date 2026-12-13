@@ -20,7 +20,8 @@ public final class PaperItem extends BlockItem {
 	}
 
 	public static String read(ItemStack stack) {
-		return stack.hasTag() ? stack.getTag().getString("Artwork") : "";
+		String data = stack.hasTag() ? stack.getTag().getString("Artwork") : "";
+		return Ink.current(data) ? data : "";
 	}
 
 	static void write(ItemStack stack, String data) {

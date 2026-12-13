@@ -16,6 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.GameEvent;
 import org.jetbrains.annotations.NotNull;
+import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 
 public class LighterItem extends Item {
 	public static final int MAX_DURABILITY = 64;
@@ -26,26 +27,29 @@ public class LighterItem extends Item {
 
 	@Override
 	public @NotNull InteractionResult useOn(UseOnContext context) {
-		Player player = context.getPlayer();
+		return igniteBlock(context);
+	}
 
+	public static InteractionResult igniteBlock(UseOnContext context) {
+		Player player = context.getPlayer();
 		Level level = context.getLevel();
 		BlockPos clickedPos = context.getClickedPos();
 		BlockState state = level.getBlockState(clickedPos);
 		ItemStack stack = context.getItemInHand();
 
-		if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state)) {
+		if (state.getBlock() instanceof TntBlock tnt && !context.isSecondaryUseActive()) {
+			if (!level.isClientSide()) {
+				tnt.onCaughtFire(state, level, clickedPos, context.getClickedFace(), player);
+				level.removeBlock(clickedPos, false);
+			}
+		} else if (CampfireBlock.canLight(state) || CandleBlock.canLight(state) || CandleCakeBlock.canLight(state)) {
 			level.playSound(player, clickedPos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS,
 					0.85F, level.getRandom().nextFloat() * 0.4F + 0.9F);
 			level.setBlock(clickedPos, state.setValue(BlockStateProperties.LIT, true), Block.UPDATE_ALL_IMMEDIATE);
 			level.gameEvent(player, GameEvent.BLOCK_CHANGE, clickedPos);
-			if (player != null) {
-				stack.hurtAndBreak(1, player, owner -> owner.broadcastBreakEvent(context.getHand()));
-			}
-			return InteractionResult.sidedSuccess(level.isClientSide);
-		}
-
-		BlockPos firePos = clickedPos.relative(context.getClickedFace());
-		if (BaseFireBlock.canBePlacedAt(level, firePos, context.getHorizontalDirection())) {
+		} else {
+			BlockPos firePos = clickedPos.relative(context.getClickedFace());
+			if (!BaseFireBlock.canBePlacedAt(level, firePos, context.getHorizontalDirection())) return InteractionResult.FAIL;
 			level.playSound(player, firePos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS,
 					0.85F, level.getRandom().nextFloat() * 0.4F + 0.9F);
 			BlockState fireState = BaseFireBlock.getState(level, firePos);
@@ -54,12 +58,8 @@ public class LighterItem extends Item {
 			if (player instanceof ServerPlayer serverPlayer) {
 				CriteriaTriggers.PLACED_BLOCK.trigger(serverPlayer, firePos, stack);
 			}
-			if (player != null) {
-				stack.hurtAndBreak(1, player, owner -> owner.broadcastBreakEvent(context.getHand()));
-			}
-			return InteractionResult.sidedSuccess(level.isClientSide);
 		}
-
-		return InteractionResult.PASS;
+		if (player != null && !level.isClientSide()) FuseIgnitionUtil.consumeIgniter(player, context.getHand(), stack);
+		return InteractionResult.sidedSuccess(level.isClientSide);
 	}
 }

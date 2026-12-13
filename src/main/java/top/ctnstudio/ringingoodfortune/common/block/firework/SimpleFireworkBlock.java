@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.block.firework;
 
+import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -56,6 +57,7 @@ public class SimpleFireworkBlock extends GeoPropBlock {
 	}
 
 	public static void trigger(Kind kind, ServerLevel server, Vec3 origin, UUID owner) {
+		ModSounds.ignite(server, origin);
 		switch (kind) {
 			case FIRECRACKER_STRING -> triggerFirecrackerString(server, origin, owner);
 			case EXPLOSIVE_BAMBOO -> triggerExplosiveBamboo(server, origin, owner);
@@ -72,7 +74,7 @@ public class SimpleFireworkBlock extends GeoPropBlock {
 				double jitterY = -0.35 + (popIndex / (double) (STRING_POP_COUNT - 1)) * 0.80;
 				double jitterZ = (server.random.nextDouble() - 0.5) * (finale ? 0.2 : 0.42);
 				Vec3 popPos = origin.add(jitterX, jitterY, jitterZ);
-				FirecrackerExplosion.burst(server, popPos, null, owner,
+				FirecrackerExplosion.burstLight(server, popPos, null, owner,
 						finale ? Style.STRING_FINALE : Style.STRING_POP);
 			});
 		}

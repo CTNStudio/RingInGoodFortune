@@ -8,6 +8,7 @@
     "container.FirecrackerHopperMixin",
     "container.LootTableAccess",
     "entity.EntityMovementCollisionMixin",
+    "entity.FireworkRocketInvoker",
     "entity.EntityTickMixin",
     "entity.ExplosionAccess",
     "entity.PhysicsPropTrackingMixin",

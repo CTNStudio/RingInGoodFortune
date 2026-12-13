@@ -1,5 +1,13 @@
 package top.ctnstudio.ringingoodfortune.gametest;
 
+import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
+import net.minecraft.world.phys.Vec3;
+import top.ctnstudio.ringingoodfortune.common.gameplay.firework.Fireworks;
+import net.minecraft.world.item.FireworkRocketItem;
+import it.unimi.dsi.fastutil.ints.IntList;
+import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
@@ -101,6 +109,7 @@ public final class FestivalGameTests {
 				&& IncenseItem.isLit(player.getItemInHand(hand)), "Incense failed to light one stick in the other hand");
 		player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
 		checkWorldIgnition(helper, player, litIncense, pos.above(4));
+		checkClusters(helper, player, pos.above(14));
 		player.setItemInHand(hand, litIncense.copy());
 		player.setShiftKeyDown(true);
 		var support = pos.below();
@@ -123,10 +132,67 @@ public final class FestivalGameTests {
 			helper.assertTrue(IncenseItem.interact(level, target, player, hand) && IncenseItem.isLit(player.getItemInHand(hand)),
 					"Placed incense failed to light held incense");
 			helper.assertTrue(!IncenseItem.interact(level, target, player, hand), "Relit burning incense");
+			for (var item : List.of(ModItems.BIG_FIRECRACKERS.get(), ModItems.TWO_STAGE_FIRECRACKER.get(),
+					ModItems.FIRECRACKER_STRING.get(), ModItems.EXPLOSIVE_BAMBOO.get(), ModItems.BIG_FIREWORK.get(),
+					ModItems.FESTIVAL_FIREWORK.get(), Items.FIREWORK_ROCKET)) {
+				var prop = PropPlacement.createPreview(player, new ItemStack(item));
+				prop.setPos(target.getCenter());
+				helper.assertTrue(FuseIgnitionUtil.isTouchingFireHazard(level, prop), "Incense contact missed " + item);
+			}
 			checkIgnition(helper, player, target, litIncense);
 			player.setItemInHand(hand, new ItemStack(incense));
 		}
 		helper.succeed();
+	}
+
+	private static void checkClusters(GameTestHelper helper, Player player, BlockPos origin) {
+		var level = helper.getLevel();
+		var hand = InteractionHand.MAIN_HAND;
+		var support = origin.above();
+		var hit = new BlockHitResult(support.getCenter(), Direction.DOWN, support, false);
+		for (var cell : BlockPos.betweenClosed(origin.offset(-1, -2, -1), origin.offset(2, 0, 1))) {
+			level.removeBlock(cell, false);
+		}
+		for (ClusterLantern lantern : List.of(ModBlocks.MEDIUM_RED_LANTERN.get(), ModBlocks.LARGE_RED_LANTERN.get(),
+				ModBlocks.MEDIUM_FESTIVAL_LANTERN.get(), ModBlocks.LARGE_FESTIVAL_LANTERN.get())) {
+			var stack = new ItemStack(lantern, 2);
+			player.setItemInHand(hand, stack);
+			var item = (BlockItem) stack.getItem();
+			var corner = origin.offset(1, 1 - lantern.size, 1);
+			var low = corner.offset(1 - lantern.size, 0, 1 - lantern.size);
+			var high = origin.offset(1, 0, 1);
+			level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState());
+			level.setBlockAndUpdate(corner, Blocks.STONE.defaultBlockState());
+			var blocked = new BlockPlaceContext(player, hand, stack, hit);
+			helper.assertTrue(level.isEmptyBlock(origin) && level.getBlockState(corner).is(Blocks.STONE), "Invalid test space " + origin);
+			helper.assertTrue(lantern.getStateForPlacement(blocked) == null, "Preview ignored obstruction " + lantern);
+			item.place(blocked);
+			helper.assertTrue(level.isEmptyBlock(origin), "Obstructed lantern placed " + level.getBlockState(origin));
+			helper.assertTrue(stack.getCount() == 2, "Obstructed placement consumed item " + stack);
+			level.removeBlock(corner, false);
+			item.place(new BlockPlaceContext(player, hand, stack, hit));
+			helper.assertTrue(stack.getCount() == 1 && level.getBlockEntity(origin) instanceof FestivalFixture.Display, "Missing cluster anchor");
+			helper.assertTrue(IncenseItem.interact(level, corner, player, hand), "Corner switch failed");
+			for (var cell : BlockPos.betweenClosed(low, high)) {
+				var state = level.getBlockState(cell);
+				helper.assertTrue(state.is(lantern) && lantern.anchor(cell, state).equals(origin) && FestivalFixture.light(state) == 15,
+						"Incorrect lantern cell " + cell);
+				helper.assertTrue((level.getBlockEntity(cell) != null) == origin.equals(cell), "Duplicate renderer host");
+			}
+			IncenseItem.interact(level, origin, player, hand);
+			level.setBlockAndUpdate(corner.east(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+			helper.assertTrue(FestivalFixture.light(level.getBlockState(origin)) == 15, "Corner power missed");
+			level.removeBlock(corner.east(), false);
+			helper.assertTrue(FestivalFixture.light(level.getBlockState(low)) == 0, "Stale cluster power");
+			level.destroyBlock(corner, true);
+			for (var cell : BlockPos.betweenClosed(low, high)) helper.assertTrue(level.isEmptyBlock(cell), "Orphan part " + cell);
+			var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(origin).inflate(4), drop -> drop.getItem().is(item));
+			helper.assertTrue(drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "Expected a single lantern drop");
+			item.place(new BlockPlaceContext(player, hand, stack, hit));
+			helper.assertTrue(level.getBlockState(corner).is(lantern), "Re-placement failed");
+			level.removeBlock(support, false);
+			for (var cell : BlockPos.betweenClosed(low, high)) helper.assertTrue(level.isEmptyBlock(cell), "Floating part " + cell);
+		}
 	}
 
 	private static void checkWorldIgnition(GameTestHelper helper, Player player, ItemStack incense, BlockPos pos) {
@@ -179,7 +245,7 @@ public final class FestivalGameTests {
 		var hand = InteractionHand.MAIN_HAND;
 		long now = FuseState.now(level);
 		player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-		for (var item : List.of(ModItems.FIRECRACKER.get(), ModItems.WATER_FIRECRACKER.get(), ModItems.MATCH_CRACKER.get())) {
+		for (var item : List.of(ModItems.FIRECRACKER.get(), ModItems.MATCH_CRACKER.get())) {
 			ItemStack stack = new ItemStack(item, 3);
 			player.setItemInHand(hand, stack);
 			helper.assertTrue(FuseIgnitionUtil.canIgnite(stack, incense), "Hand incense rejected " + item);
@@ -222,7 +288,29 @@ public final class FestivalGameTests {
 	@GameTest(templateNamespace = "minecraft", template = "bastion/mobs/empty", batch = "festival")
 	public static void newPhysicalForms(GameTestHelper helper) {
 		Player player = helper.makeMockSurvivalPlayer();
+		var shooter = new ArmorStand(helper.getLevel(), 0, 0, 0);
+		var release = helper.absolutePos(new BlockPos(0, 28, 0)).getCenter();
+		var center = BlockPos.containing(release);
+		for (var empty : BlockPos.betweenClosed(center.offset(-1, -1, -1), center.offset(3, 2, 1))) {
+			helper.getLevel().setBlockAndUpdate(empty, Blocks.AIR.defaultBlockState());
+		}
+		shooter.setPos(release);
+		helper.assertTrue(helper.getLevel().addFreshEntity(shooter) && helper.getLevel().getEntity(shooter.getId()) == shooter,
+				"Missing launch test entity");
+		var thrown = (ThrownFirecracker) PropPlacement.createPreview(player, new ItemStack(ModItems.FIRECRACKER.get()));
+		thrown.setPos(release.add(0, 0.8, 0));
+		thrown.shootFromRotation(shooter, 0, 0, 0, 0.01F, 0);
+		helper.assertTrue(thrown.ignoresLaunchContact(shooter) && !thrown.ignoresLaunchContact(player), "Incorrect launch exclusion");
+		thrown.tick();
+		helper.assertTrue(thrown.ignoresLaunchContact(shooter), "Throw collision enabled while overlapping: " + thrown.position() + " / " + release);
+		thrown.setPos(release.add(2, 0.8, 0));
+		thrown.tick();
+		thrown.setPos(release.add(0, 0.8, 0));
+		helper.assertTrue(!thrown.ignoresLaunchContact(shooter), "Return collision still suppressed");
+		shooter.discard();
 		checkHeadArmor(helper);
+		FestivalInteractionChecks.verify(helper);
+		checkBasinImpulse(helper, player, center);
 		ItemStack lighter = new ItemStack(ModItems.LIGHTER.get());
 		helper.assertTrue(!(lighter.getItem() instanceof BlockItem) && FuseIgnitionUtil.isIgniter(lighter), "Lighter is a tool only");
 		ItemStack large = new ItemStack(ModItems.BIG_FIRECRACKERS.get());
@@ -236,6 +324,41 @@ public final class FestivalGameTests {
 		helper.assertTrue(PropPlacement.canPlace(player, rocket), "Sneak placement unavailable");
 		var carrier = (FestivalFireworkEntity) PropPlacement.createPreview(player, rocket);
 		helper.assertTrue(carrier.isRocket() && carrier.getPickedResult(new EntityHitResult(carrier)).is(Items.FIREWORK_ROCKET), "Wrong rocket recovered");
+		carrier.setPos(helper.absolutePos(new BlockPos(0, 32, 0)).getCenter());
+		carrier.detonateNow(helper.getLevel(), null);
+		helper.assertTrue(carrier.isRemoved(), "Vanilla burst left the carrier alive");
+		var star = Fireworks.effect(FireworkRocketItem.Shape.STAR, IntList.of(0xFFE049), IntList.of(0xF03A31), true, true);
+		var payload = new Fireworks(2, List.of(star));
+		ModDataComponents.FIREWORKS.set(rocket, payload);
+		var decorated = (FestivalFireworkEntity) PropPlacement.createPreview(player, rocket);
+		helper.assertTrue(payload.equals(decorated.getFireworks()), "Rocket lost flight duration or custom star");
+		decorated.setPos(helper.absolutePos(new BlockPos(0, 60, 0)).getCenter());
+		decorated.detonateNow(helper.getLevel(), null);
+		helper.assertTrue(decorated.isRemoved(), "Custom star burst left the carrier alive");
 		helper.succeed();
+	}
+
+	private static void checkBasinImpulse(GameTestHelper helper, Player player, BlockPos center) {
+		for (var item : List.of(ModItems.IRON_BASIN.get(), Items.BUCKET)) {
+			var stack = new ItemStack(item);
+			var origin = center.getCenter();
+			var open = launchBasin(player, stack, origin);
+			helper.assertTrue(open.y > 3 * open.horizontalDistance(), "Impulse from underneath should lift the basin");
+			for (var side : Direction.Plane.HORIZONTAL) {
+				helper.getLevel().setBlockAndUpdate(center.relative(side), Blocks.STONE.defaultBlockState());
+			}
+			var enclosed = launchBasin(player, stack, origin);
+			helper.assertTrue(enclosed.y > open.y, "Surrounding walls did not increase lift");
+			for (var side : Direction.Plane.HORIZONTAL) {
+				helper.getLevel().removeBlock(center.relative(side), false);
+			}
+		}
+	}
+
+	private static Vec3 launchBasin(Player player, ItemStack stack, Vec3 origin) {
+		var basin = (FlyingBasinEntity) PropPlacement.createPreview(player, stack);
+		basin.setPos(origin.add(0, 0.5, 0));
+		basin.launchFromBlast(origin, null, 3.0F);
+		return basin.getDeltaMovement();
 	}
 }

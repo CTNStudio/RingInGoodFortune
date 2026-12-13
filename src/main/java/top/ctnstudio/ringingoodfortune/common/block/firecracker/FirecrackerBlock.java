@@ -1,11 +1,10 @@
 package top.ctnstudio.ringingoodfortune.common.block.firecracker;
 
+import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -174,7 +173,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 			if (level instanceof ServerLevel server
 					&& level.getBlockEntity(position) instanceof FirecrackerBlockEntity blockEntity
 					&& blockEntity.ignite(server, player.getUUID())) {
-				server.playSound(null, position, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 0.9F, 1.35F);
+				ModSounds.ignite(server, position);
 			}
 			return InteractionResult.sidedSuccess(level.isClientSide);
 		}
@@ -185,6 +184,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 
 		if (level instanceof ServerLevel server && level.getBlockEntity(position) instanceof FirecrackerBlockEntity blockEntity
 				&& blockEntity.ignite(server, player.getUUID())) {
+			ModSounds.ignite(server, position);
 			FuseIgnitionUtil.consumeIgniter(player, hand, stack);
 		}
 

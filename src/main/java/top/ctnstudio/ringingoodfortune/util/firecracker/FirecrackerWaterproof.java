@@ -6,6 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraftforge.common.ToolActions;
 import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
+import top.ctnstudio.ringingoodfortune.registry.ModItemTags;
 import top.ctnstudio.ringingoodfortune.registry.ModItems;
 
 import java.util.List;
@@ -13,27 +14,18 @@ import java.util.List;
 public final class FirecrackerWaterproof {
 	public static final BooleanProperty COATED = BooleanProperty.create("honeycomb_waterproof");
 	public static final String COATED_TOOLTIP = "tooltip.ring_in_good_fortune.firecracker.honeycomb_waterproof";
-	public static final String FLOATING_TOOLTIP = "tooltip.ring_in_good_fortune.firecracker.floating";
 	public static final String COATING_HINT = "tooltip.ring_in_good_fortune.firecracker.coating_hint";
-
-	public static boolean isFloating(ItemStack stack) {
-		return stack.is(ModItems.WATER_FIRECRACKER.get());
-	}
 
 	public static boolean isWaterproof(ItemStack stack) {
 		return hasCoating(stack);
 	}
 
 	public static boolean canCoat(ItemStack stack) {
-		return stack.is(ModItems.FIRECRACKER.get())
-				|| isFloating(stack)
-				|| stack.is(ModItems.MATCH_CRACKER.get())
-				|| stack.is(ModItems.FESTIVAL_FIREWORK.get()) || stack.is(ModItems.BIG_FIREWORK.get())
-				|| stack.is(ModItems.TWO_STAGE_FIRECRACKER.get());
+		return stack.is(ModItemTags.WAXABLE);
 	}
 
 	public static boolean hasCoating(ItemStack stack) {
-		return !stack.is(ModItems.SPARKLER.get()) && Boolean.TRUE.equals(ModDataComponents.HONEYCOMB_WATERPROOF.get(stack));
+		return canCoat(stack) && Boolean.TRUE.equals(ModDataComponents.HONEYCOMB_WATERPROOF.get(stack));
 	}
 
 	public static ItemStack applyCoating(ItemStack stack) {
@@ -56,9 +48,9 @@ public final class FirecrackerWaterproof {
 	}
 
 	public static List<Item> coatableItems() {
-		return List.of(ModItems.FIRECRACKER.get(), ModItems.WATER_FIRECRACKER.get(), ModItems.MATCH_CRACKER.get(),
-				ModItems.FESTIVAL_FIREWORK.get(), ModItems.BIG_FIREWORK.get(),
-				ModItems.TWO_STAGE_FIRECRACKER.get());
+		return List.of(ModItems.FIRECRACKER.get(), ModItems.BIG_FIRECRACKERS.get(), ModItems.BIG_RED_CRACKER.get(),
+				ModItems.TWO_STAGE_FIRECRACKER.get(), ModItems.EXPLOSIVE_BAMBOO.get(), ModItems.MATCH_CRACKER.get(),
+				ModItems.FIRECRACKER_STRING.get(), ModItems.FESTIVAL_FIREWORK.get(), ModItems.BIG_FIREWORK.get());
 	}
 
 	public static List<Item> worldCoatableItems() {

@@ -31,6 +31,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import top.ctnstudio.ringingoodfortune.api.physics.PhysicsBody;
 import top.ctnstudio.ringingoodfortune.events.EntityGlueTickEvents;
 import top.ctnstudio.ringingoodfortune.events.EntityMotionEvents;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
@@ -41,7 +42,7 @@ import top.ctnstudio.ringingoodfortune.util.collision.PropPoseUtil;
 import java.util.*;
 
 @SuppressWarnings("deprecation")
-public abstract class PhysicsPropEntity extends Entity {
+public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 	private static final int MAX_CACHED_BLOCKS = 16;
 	private static final double SETTLE_SPEED_Y = 0.14;
 	private static final double GROUND_IMPACT_SPEED_Y = 0.08;
@@ -283,6 +284,7 @@ public abstract class PhysicsPropEntity extends Entity {
 		return entityData.get(ANG_VEL_Z);
 	}
 
+	@Override
 	public void setAngularVelocity(float velX, float velY, float velZ) {
 		if (physicsSleeping && hasSpin(velX, velY, velZ)) {
 			wakePhysics();
@@ -300,6 +302,7 @@ public abstract class PhysicsPropEntity extends Entity {
 		return entityData.get(AIRBORNE);
 	}
 
+	@Override
 	public void setAirborne(boolean airborne) {
 		entityData.set(AIRBORNE, airborne);
 	}
@@ -316,8 +319,9 @@ public abstract class PhysicsPropEntity extends Entity {
 		return (float) Math.toDegrees(getPhysicsRotation(partialTick).getEulerAnglesYXZ(new Vector3f()).z);
 	}
 
+	@Override
 	public Quaternionf getPhysicsRotation(float partialTick) {
-		return previousRotation.slerp(rotation, partialTick, new Quaternionf());
+		return PhysicsBody.interpolateRotation(previousRotation, rotation, partialTick);
 	}
 
 	public final Quaternionf copyPhysicsRotation(Quaternionf destination) {
@@ -798,8 +802,13 @@ public abstract class PhysicsPropEntity extends Entity {
 		return !isRemoved();
 	}
 
+	public boolean ignoresLaunchContact(Entity other) {
+		return false;
+	}
+
 	@Override
 	public boolean canCollideWith(Entity other) {
+		if (ignoresLaunchContact(other)) return false;
 		return (other.canBeCollidedWith() || other.isPushable()) && !isPassengerOfSameVehicle(other);
 	}
 
@@ -1510,7 +1519,7 @@ public abstract class PhysicsPropEntity extends Entity {
 	}
 
 	private boolean canStandOn(Entity entity) {
-		return entity != this
+		return entity != this && !ignoresLaunchContact(entity)
 				&& entity.level() == level()
 				&& entity.isAlive()
 				&& !isPassengerOfSameVehicle(entity)
@@ -1556,7 +1565,7 @@ public abstract class PhysicsPropEntity extends Entity {
 		for (Entity other : nearby) {
 			PhysicsPropEntity prop = other instanceof PhysicsPropEntity otherProp ? otherProp : null;
 			boolean movable = prop != null && prop.glueBlock == null && prop.respondsToPhysics();
-			if (hasTopSupport(other)
+			if (ignoresLaunchContact(other) || hasTopSupport(other)
 					|| (prop != null
 					&& (prop.hasTopSupport(this)
 					|| !prop.participatesInObbContact()))

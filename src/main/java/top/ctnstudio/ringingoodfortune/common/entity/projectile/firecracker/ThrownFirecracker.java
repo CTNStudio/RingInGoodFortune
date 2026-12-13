@@ -1,5 +1,8 @@
 package top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker;
 
+import top.ctnstudio.ringingoodfortune.registry.ModSounds;
+import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
+import top.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -8,9 +11,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -21,7 +21,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
@@ -51,6 +50,8 @@ import java.util.UUID;
 public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	private static final String ITEM_TAG = "Item";
 	private static final String OWNER_TAG = "Owner";
+	private static final EntityDataAccessor<Integer> LAUNCHER = SynchedEntityData.defineId(
+			ThrownFirecracker.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<ItemStack> DATA_ITEM_STACK = SynchedEntityData.defineId(
 			ThrownFirecracker.class, EntityDataSerializers.ITEM_STACK);
 	private final AnimatableInstanceCache animatableCache = GeckoLibUtil.createInstanceCache(this);
@@ -65,6 +66,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	@Override
 	protected void defineSynchedData() {
 		super.defineSynchedData();
+		entityData.define(LAUNCHER, -1);
 		entityData.define(DATA_ITEM_STACK, new ItemStack(ModItems.FIRECRACKER.get()));
 	}
 
@@ -103,8 +105,6 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 			FirecrackerExplosion.burst(server, pos, this, owner, FirecrackerExplosion.DAMAGE_LARGE_CRACKER);
 		} else if (isMatchCracker()) {
 			FirecrackerExplosion.burstLight(server, pos, this, owner, Style.MATCH);
-		} else if (FirecrackerWaterproof.isFloating(getItem())) {
-			FirecrackerExplosion.burst(server, pos, this, owner, Style.WATER);
 		} else {
 			FirecrackerExplosion.burst(server, pos, this, owner, Style.STANDARD);
 		}
@@ -122,7 +122,24 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 		ownerUuid = owner != null ? owner.getUUID() : null;
 	}
 
+	@Override
+	public boolean ignoresLaunchContact(Entity other) {
+		return entityData.get(LAUNCHER) == other.getId();
+	}
+
+	private boolean overlapsLauncher(Entity launcher) {
+		return launcher != null && launcher.isAlive() && launcher.level() == level()
+				&& getBoundingBox().intersects(launcher.getBoundingBox())
+				&& EntityContactBoxes.at(this).intersects(OrientedBox.fromAabb(launcher.getBoundingBox()));
+	}
+
+	private void updateLaunchContact() {
+		int id = entityData.get(LAUNCHER);
+		if (id != -1 && !overlapsLauncher(level().getEntity(id))) entityData.set(LAUNCHER, -1);
+	}
+
 	public void shootFromRotation(Entity shooter, float xRot, float yRot, float roll, float velocity, float inaccuracy) {
+		entityData.set(LAUNCHER, overlapsLauncher(shooter) ? shooter.getId() : -1);
 		float dirX = -Mth.sin(yRot * Mth.DEG_TO_RAD) * Mth.cos(xRot * Mth.DEG_TO_RAD);
 		float dirY = -Mth.sin((xRot + roll) * Mth.DEG_TO_RAD);
 		float dirZ = Mth.cos(yRot * Mth.DEG_TO_RAD) * Mth.cos(xRot * Mth.DEG_TO_RAD);
@@ -153,11 +170,6 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	}
 
 	@Override
-	protected @Nullable TagKey<Fluid> floatingFluid() {
-		return FirecrackerWaterproof.isFloating(getItem()) ? FluidTags.WATER : null;
-	}
-
-	@Override
 	protected double getAirDrag() {
 		return isInWater() ? 0.8 : 0.99;
 	}
@@ -169,7 +181,9 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 
 	@Override
 	public void tick() {
+		if (!level().isClientSide()) updateLaunchContact();
 		super.tick();
+		if (!level().isClientSide()) updateLaunchContact();
 		if (!isRemoved() && level() instanceof ServerLevel server) {
 			if (FuseIgnitionUtil.isInLavaHazard(server, this)) {
 				FuseState fuse = ModDataComponents.FUSE.get(getItem());
@@ -183,8 +197,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 				ItemStack lit = getItem().copyWithCount(1);
 				ModDataComponents.FUSE.set(lit, FuseState.ignite(server, ownerUuid, fuseDuration()));
 				setItem(lit);
-				server.playSound(null, getX(), getY(), getZ(), SoundEvents.FLINTANDSTEEL_USE,
-						SoundSource.BLOCKS, 0.8F, isMatchCracker() ? 1.35F : 1.2F);
+				ModSounds.ignite(server, this);
 			}
 			FuseExposure.tickThrown(server, this);
 			checkFuse(server);
@@ -234,8 +247,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 				ModDataComponents.FUSE.set(lit, FuseState.ignite(server, player.getUUID(), FuseState.MATCH_CRACKER_DURATION));
 				setItem(lit);
 				ownerUuid = player.getUUID();
-				server.playSound(null, getX(), getY(), getZ(), SoundEvents.FLINTANDSTEEL_USE,
-						SoundSource.BLOCKS, 0.9F, 1.35F);
+				ModSounds.ignite(server, this);
 				checkFuse(server);
 			}
 			return InteractionResult.sidedSuccess(level().isClientSide);
@@ -248,8 +260,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 				setItem(lit);
 				ownerUuid = player.getUUID();
 				FuseIgnitionUtil.consumeIgniter(player, hand, held);
-				server.playSound(null, getX(), getY(), getZ(), SoundEvents.FLINTANDSTEEL_USE,
-						SoundSource.BLOCKS, 0.8F, isMatchCracker() ? 1.35F : 1.2F);
+				ModSounds.ignite(server, this);
 				checkFuse(server);
 			}
 			return InteractionResult.sidedSuccess(level().isClientSide);

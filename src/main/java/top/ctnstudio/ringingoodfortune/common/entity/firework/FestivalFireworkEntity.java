@@ -1,5 +1,8 @@
 package top.ctnstudio.ringingoodfortune.common.entity.firework;
 
+import top.ctnstudio.ringingoodfortune.registry.ModSounds;
+import top.ctnstudio.ringingoodfortune.mixin.entity.FireworkRocketInvoker;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import net.minecraft.world.item.Items;
 import net.minecraft.core.particles.ParticleTypes;
@@ -89,7 +92,8 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 		claimBasin();
 	}
 
-	public void igniteForChainDetonation(ServerLevel server, @Nullable UUID owner) {
+	@Override
+	public void armChainFuse(ServerLevel server, @Nullable UUID owner, long deadline) {
 		if (isRemoved()) {
 			return;
 		}
@@ -103,7 +107,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 				setFuseTicks(2);
 			}
 		}
-		armChainDetonation(server);
+		armChainDetonation(deadline);
 	}
 
 	public int getFuseTicks() {
@@ -114,6 +118,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 		entityData.set(FUSE_TICKS, Math.max(0, fuseTicks));
 	}
 
+	@Override
 	public int getFlightTicks() {
 		return entityData.get(FLIGHT_TICKS);
 	}
@@ -169,8 +174,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 			if (level() instanceof ServerLevel server) {
 				ignite(player.getUUID());
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
-				server.playSound(null, getX(), getY(), getZ(), SoundEvents.TNT_PRIMED,
-						SoundSource.BLOCKS, 0.9F, 1.2F);
+				ModSounds.ignite(server, this);
 			}
 			return InteractionResult.sidedSuccess(level().isClientSide);
 		}
@@ -219,8 +223,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 			}
 			if (!isIgnited() && FuseIgnitionUtil.isTouchingFireHazard(server, this)) {
 				ignite(ownerUuid);
-				server.playSound(null, getX(), getY(), getZ(), SoundEvents.TNT_PRIMED,
-						SoundSource.BLOCKS, 0.9F, 1.2F);
+				ModSounds.ignite(server, this);
 			}
 		}
 		if (!isIgnited()) {
@@ -259,6 +262,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 	}
 
 	private void launch(ServerLevel server) {
+		sendLaunchVisual(server, position());
 		detachGlue();
 		setDeltaMovement(flightDirection().scale(LAUNCH_SPEED));
 		this.hasImpulse = true;
@@ -275,6 +279,17 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 	}
 
 	private void explode(ServerLevel server) {
+		if (isRocket()) {
+			ItemStack payload = recoverCoating(new ItemStack(Items.FIREWORK_ROCKET));
+			var owner = ownerUuid == null ? null : server.getEntity(ownerUuid);
+			var rocket = new FireworkRocketEntity(server, owner, getX(), getY(), getZ(), payload);
+			rocket.setDeltaMovement(getDeltaMovement());
+			if (server.addFreshEntity(rocket)) {
+				((FireworkRocketInvoker) rocket).ringInGoodFortune$burst();
+			}
+			discard();
+			return;
+		}
 		Vec3 pos = position();
 		server.playSound(null, pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST,
 				SoundSource.AMBIENT, 4.0F, 0.95F + random.nextFloat() * 0.1F);
@@ -303,7 +318,6 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 		for (int i = 0; i < 2; i++) {
 			addLocalParticle(ParticleTypes.FIREWORK, bottom, exhaust.add(exhaustSpread(0.025)));
 		}
-		addLocalParticle(ParticleTypes.FLAME, bottom, FireworkFlightUtil.exhaust(axis, 0.15));
 	}
 
 	@Override

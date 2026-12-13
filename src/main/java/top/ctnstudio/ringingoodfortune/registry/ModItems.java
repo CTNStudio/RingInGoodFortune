@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
 import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
 import net.minecraft.core.registries.Registries;
@@ -20,7 +21,6 @@ public final class ModItems {
 	public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, RingInGoodFortune.MOD_ID);
 
 	public static final RegistryObject<FirecrackerItem> FIRECRACKER = registerFirecrackerBlockItem(ModBlocks.FIRECRACKER);
-	public static final RegistryObject<FirecrackerItem> WATER_FIRECRACKER = registerFirecrackerBlockItem(ModBlocks.WATER_FIRECRACKER);
 	public static final RegistryObject<FirecrackerItem> MATCH_CRACKER = registerFirecrackerBlockItem(ModBlocks.MATCH_CRACKER);
 	public static final RegistryObject<BlockItem> TWO_STAGE_FIRECRACKER = registerFirecrackerPropItem(ModBlocks.TWO_STAGE_FIRECRACKER);
 	public static final RegistryObject<SnapCrackerItem> SNAP_CRACKER =
@@ -101,9 +101,17 @@ public final class ModItems {
 	public static final RegistryObject<BlockItem> CAISHEN_STATUE = blockItem(ModBlocks.CAISHEN_STATUE);
 	public static final RegistryObject<BlockItem> GUZHENG_STAND = blockItem(ModBlocks.GUZHENG_STAND);
 	public static final RegistryObject<BlockItem> FESTIVAL_LANTERN = blockItem(ModBlocks.FESTIVAL_LANTERN);
+	public static final RegistryObject<BlockItem> MEDIUM_RED_LANTERN = lanternItem(ModBlocks.MEDIUM_RED_LANTERN);
+	public static final RegistryObject<BlockItem> LARGE_RED_LANTERN = lanternItem(ModBlocks.LARGE_RED_LANTERN);
+	public static final RegistryObject<BlockItem> MEDIUM_FESTIVAL_LANTERN = lanternItem(ModBlocks.MEDIUM_FESTIVAL_LANTERN);
+	public static final RegistryObject<BlockItem> LARGE_FESTIVAL_LANTERN = lanternItem(ModBlocks.LARGE_FESTIVAL_LANTERN);
 
 	private static RegistryObject<BlockItem> blockItem(RegistryObject<? extends Block> block) {
 		return ITEMS.register(block.getId().getPath(), () -> new BlockItem(block.get(), new Item.Properties()));
+	}
+
+	private static RegistryObject<BlockItem> lanternItem(RegistryObject<? extends Block> block) {
+		return ITEMS.register(block.getId().getPath(), () -> new ClusterLantern.Placement(block.get(), new Item.Properties()));
 	}
 
 	private static RegistryObject<BlockItem> paperItem(RegistryObject<? extends Block> block) {

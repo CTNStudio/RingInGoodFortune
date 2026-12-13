@@ -1,10 +1,9 @@
 package top.ctnstudio.ringingoodfortune.common.block.firework;
 
+import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -125,7 +124,7 @@ public class BigFireworkBlock extends Block implements EntityBlock {
 			firework.ignite(player.getUUID());
 			if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
-				server.playSound(null, pos, SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 1.0F, 1.0F);
+				ModSounds.ignite(server, pos);
 			}
 		}
 

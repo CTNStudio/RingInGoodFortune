@@ -1,5 +1,8 @@
 package top.ctnstudio.ringingoodfortune.events.client;
 
+import top.ctnstudio.ringingoodfortune.client.decoration.HeldEffects;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import top.ctnstudio.ringingoodfortune.client.decoration.SparklerModel;
 import top.ctnstudio.ringingoodfortune.client.decoration.BasinHeadwear;
 import top.ctnstudio.ringingoodfortune.client.decoration.FixtureRenderer;
@@ -54,7 +57,12 @@ public class FirecrackerClientEvents {
 	public static void entityTick(Entity entity) {
 		FirecrackerEffects.tickSparks(entity);
 		IgnitionSparks.tick(entity);
-		FireworkEffects.tickDistantExhaust(entity);
+		FireworkEffects.tickFlightEffects(entity);
+	}
+
+	@SubscribeEvent(priority = EventPriority.LOWEST)
+	public static void captureFieldOfView(ViewportEvent.ComputeFov event) {
+		HeldEffects.fieldOfView(event.usedConfiguredFov(), event.getFOV());
 	}
 
 	@SubscribeEvent
@@ -74,6 +82,7 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void renderPreviews(RenderLevelStageEvent event) {
+		FixtureRenderer.preview(event);
 		PaperRenderer.preview(event);
 		PropPlacementPreview.render(event);
 		FirecrackerTrajectoryPreview.render(event);
@@ -99,10 +108,6 @@ public class FirecrackerClientEvents {
 		}
 		if (stack.getItem() instanceof PaperItem && !PaperItem.read(stack).isEmpty()) {
 			event.getToolTip().add(Component.translatable("tooltip.ring_in_good_fortune.drawn").withStyle(ChatFormatting.GOLD));
-		}
-		if (FirecrackerWaterproof.isFloating(stack)) {
-			event.getToolTip().add(Component.translatable(FirecrackerWaterproof.FLOATING_TOOLTIP)
-					.withStyle(ChatFormatting.AQUA));
 		}
 		if (FirecrackerWaterproof.canCoat(stack)) {
 			if (FirecrackerWaterproof.hasCoating(stack)) {
@@ -138,7 +143,6 @@ public class FirecrackerClientEvents {
 				return false;
 			};
 			event.register(ModItems.FIRECRACKER.get(), fuseBar);
-			event.register(ModItems.WATER_FIRECRACKER.get(), fuseBar);
 			event.register(ModItems.MATCH_CRACKER.get(), fuseBar);
 			event.register(ModItems.SPARKLER.get(), fuseBar);
 		}

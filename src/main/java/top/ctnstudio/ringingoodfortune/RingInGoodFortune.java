@@ -16,6 +16,7 @@ public final class RingInGoodFortune {
 		IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
 		ModBlocks.BLOCKS.register(modBus);
 		ModItems.ITEMS.register(modBus);
+		ModSounds.SOUNDS.register(modBus);
 		ModBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
 		ModEntityTypes.ENTITIES.register(modBus);
 		modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(ModCriteriaTriggers::register));

@@ -14,7 +14,6 @@ import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.ringingoodfortune.client.effect.FestivalParticles;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firework.Fireworks;
 import top.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
@@ -47,19 +46,23 @@ public final class FireworkEffects {
 					true,
 					true));
 
-	public static void tickDistantExhaust(Entity entity) {
+	public static void launchSmoke(Level level, Vec3 center) {
+		if (cameraDistanceSquared(center) > VANILLA_RANGE_SQUARED) return;
+		FestivalParticles.emit(level, center, ModParticleEffects.TWO_STAGE_SMOKE);
+	}
+
+	public static void tickFlightEffects(Entity entity) {
 		if (!entity.level().isClientSide()
 				|| !(entity instanceof FireworkCarrierEntity firework)
 				|| !firework.isIgnited()
-				|| firework.getFuseTicks() != 0
-				|| (firework.tickCount + firework.getId()) % 4 != 0) {
+				|| firework.getFuseTicks() != 0) {
 			return;
 		}
+		if ((firework.tickCount + firework.getId()) % 4 != 0) return;
 		boolean large = firework instanceof RideableFireworkEntity;
 		Vec3 bottom = EntityContactBoxes.localToWorldPosition(firework, new Vec3(0.0, large ? -0.06 : -0.04, 0.0), 1.0F);
-		if (!inDistantRange(cameraDistanceSquared(bottom))) {
-			return;
-		}
+		double distance = cameraDistanceSquared(bottom);
+		if (!inDistantRange(distance)) return;
 		Vec3 axis = FireworkFlightUtil.direction(EntityContactBoxes.rotation(firework, 1.0F));
 		Vec3 velocity = FireworkFlightUtil.exhaust(axis, large ? 0.43 : 0.32);
 		firework.level().addParticle(ParticleTypes.FIREWORK, true, bottom.x, bottom.y, bottom.z,
@@ -76,7 +79,7 @@ public final class FireworkEffects {
 		}
 		if (!aerial) {
 			FestivalParticles.emit(level, center, ModParticleEffects.TWO_STAGE_FLASH_1);
-			FestivalParticles.emit(level, center, ModParticleEffects.TWO_STAGE_SMOKE);
+			launchSmoke(level, center);
 			return;
 		}
 		FestivalParticles.emit(level, center, ModParticleEffects.TWO_STAGE_FLASH_2);

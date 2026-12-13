@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.entity.firework;
 
+import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.nbt.CompoundTag;
@@ -24,6 +25,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.ringingoodfortune.api.firecracker.ChainIgnitable;
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
@@ -44,7 +46,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
-public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
+public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements ChainIgnitable {
 	private static final double CONTACT_MARGIN = 0.1;
 	private static final double MOUTH_CONTACT_DEPTH = 0.04;
 	private static final String FUSE_EXPOSED_TAG = "FuseEnvironmentExposed";
@@ -85,6 +87,8 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
 	public abstract boolean isIgnited();
 
 	public abstract int getFuseTicks();
+
+	public abstract int getFlightTicks();
 
 	public final boolean isWaterproof() {
 		return entityData.get(WATERPROOF);
@@ -136,8 +140,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
 		fuseEnvironmentExposed = false;
 	}
 
-	protected final void armChainDetonation(ServerLevel server) {
-		long targetTick = FuseState.now(server) + FuseState.DEFAULT_BLAST_DURATION;
+	protected final void armChainDetonation(long targetTick) {
 		if (!isChainDetonationScheduled() || targetTick < chainDetonateTick) {
 			chainDetonateTick = targetTick;
 		}
@@ -247,6 +250,11 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity {
 	protected final Vec3 exhaustSpread(double amount) {
 		return EntityContactBoxes.localToWorldVector(this,
 				new Vec3(random.nextGaussian() * amount, 0.0, random.nextGaussian() * amount), 1.0F);
+	}
+
+	protected final void sendLaunchVisual(ServerLevel server, Vec3 position) {
+		FirecrackerPayloadEvents.send(server, new ChunkPos(BlockPos.containing(position)),
+				new FirecrackerBurstPayload(position, FirecrackerBurstPayload.Style.LAUNCH));
 	}
 
 	protected final void sendBurstVisual(ServerLevel server, Vec3 position, boolean large) {

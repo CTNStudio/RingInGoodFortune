@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.events;
 
+import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
+import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
 import net.minecraft.world.level.block.DoorBlock;
@@ -58,6 +60,7 @@ import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FuseWireBl
 import top.ctnstudio.ringingoodfortune.common.blockentity.geo.GeoPropBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.*;
+import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
@@ -76,6 +79,7 @@ import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import top.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import top.ctnstudio.ringingoodfortune.util.entity.BasinHeadLandingUtil;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
+import top.ctnstudio.ringingoodfortune.util.firecracker.FuseIgnitionUtil;
 import top.ctnstudio.ringingoodfortune.util.server.firecracker.FuseStackUtil;
 
 import java.util.ArrayList;
@@ -117,11 +121,10 @@ public class FirecrackerWorldEvents {
 			if (FirecrackerItem.isMatchCracker(ammo)) {
 				ModDataComponents.FUSE.set(ammo,
 						FuseState.ignite(server, player.getUUID(), FuseState.MATCH_CRACKER_DURATION));
-				server.playSound(null, player.getX(), player.getY(), player.getZ(),
-						SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 0.75F, 1.35F);
 			} else if (EnchantmentHelper.getItemEnchantmentLevel(flame, event.getBow()) > 0) {
 				ModDataComponents.FUSE.set(ammo, FuseState.ignite(server, player.getUUID()));
 			}
+			if (ModDataComponents.FUSE.has(ammo)) ModSounds.ignite(server, player);
 		}
 
 		boolean spawned;
@@ -147,9 +150,7 @@ public class FirecrackerWorldEvents {
 		}
 
 		if (spawned) {
-			if (!player.getAbilities().instabuild) {
-				offhand.shrink(1);
-			}
+			FuseIgnitionUtil.consumeLaunched(player, offhand);
 			EquipmentSlot bowSlot = player.getMainHandItem() == event.getBow()
 					? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 			event.getBow().hurtAndBreak(1, player, owner -> owner.broadcastBreakEvent(bowSlot));
@@ -212,7 +213,7 @@ public class FirecrackerWorldEvents {
 			FlyingBasinEntity.updateTntBasins(server, tnt);
 		}
 		Vec3 center = explosion.getPosition();
-		float power = Math.max(1.2F, ((ExplosionAccess) explosion).ringInGoodFortune$radius());
+		float power = Math.max(FirecrackerExplosion.SNAP_POWER, ((ExplosionAccess) explosion).ringInGoodFortune$radius());
 		double range = Math.max(3.5, ((ExplosionAccess) explosion).ringInGoodFortune$radius() * 1.4);
 		double rangeSqr = range * range;
 		ServerPlayer launcher = explosion.getIndirectSourceEntity() instanceof ServerPlayer player ? player : null;
@@ -254,6 +255,7 @@ public class FirecrackerWorldEvents {
 			}
 		}
 
+		PhysicsItemEntity.pushFromBlast(server, center, range, power, event.getAffectedEntities());
 		triggerExplosionChainReaction(server, event, explosion, center, launcher);
 	}
 

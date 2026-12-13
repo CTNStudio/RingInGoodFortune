@@ -1,5 +1,10 @@
 package top.ctnstudio.ringingoodfortune.util.firecracker;
 
+import top.ctnstudio.ringingoodfortune.registry.ModSounds;
+import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
+import top.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SnapCrackerItem;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
@@ -44,13 +49,28 @@ public final class FuseIgnitionUtil {
 			return true;
 		}
 		BlockPos feet = entity.blockPosition();
-		boolean incense = entity instanceof ThrownFirecracker thrown && thrown.getItem().getItem() instanceof FirecrackerItem
+		boolean incense = entity instanceof ThrownFirecracker || entity instanceof FireworkCarrierEntity
+				|| entity instanceof SimpleFireworkEntity
 				|| entity instanceof ItemEntity drop && drop.getItem().getItem() instanceof FirecrackerItem;
 		if (isFireHazardBlock(server, feet, incense) || isFireHazardBlock(server, feet.below(), incense)) {
 			return true;
 		}
 		BlockPos under = BlockPos.containing(entity.getX(), entity.getBoundingBox().minY - 0.05, entity.getZ());
-		return !under.equals(feet) && !under.equals(feet.below()) && isFireHazardBlock(server, under, incense);
+		if (!under.equals(feet) && !under.equals(feet.below()) && isFireHazardBlock(server, under, incense)) return true;
+		if (!incense) return false;
+		var bounds = entity.getBoundingBox();
+		if (bounds.minX >= feet.getX() && bounds.maxX <= feet.getX() + 1
+				&& bounds.minZ >= feet.getZ() && bounds.maxZ <= feet.getZ() + 1
+				&& bounds.minY >= feet.getY() && bounds.maxY <= feet.getY() + 1) return false;
+		for (var pos : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
+				BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ))) {
+			if (pos.equals(feet) || !server.hasChunkAt(pos)) continue;
+			var state = server.getBlockState(pos);
+			if (!IncenseItem.isSource(state)) continue;
+			var shape = state.getShape(server, pos);
+			if (!shape.isEmpty() && EntityContactBoxes.at(entity).intersects(OrientedBox.fromAabb(shape.bounds().move(pos)))) return true;
+		}
+		return false;
 	}
 
 	private static boolean isFireHazardBlock(ServerLevel server, BlockPos pos, boolean incense) {
@@ -89,6 +109,12 @@ public final class FuseIgnitionUtil {
 				|| IncenseItem.isLit(stack);
 	}
 
+	public static void consumeLaunched(Player player, ItemStack stack) {
+		if (!player.getAbilities().instabuild || ModDataComponents.FUSE.has(stack)) {
+			stack.shrink(1);
+		}
+	}
+
 	public static void consumeIgniter(Player player, InteractionHand hand, ItemStack stack) {
 		if (player.getAbilities().instabuild) {
 			return;
@@ -120,12 +146,12 @@ public final class FuseIgnitionUtil {
 			}
 
 			stack.shrink(1);
-			return false;
+		} else {
+			stack.shrink(1);
+			player.setItemInHand(hand, lit);
+			returnUnlitRemainder(player.getInventory(), stack);
 		}
-
-		stack.shrink(1);
-		player.setItemInHand(hand, lit);
-		returnUnlitRemainder(player.getInventory(), stack);
+		ModSounds.ignite(server, player);
 		return false;
 	}
 
