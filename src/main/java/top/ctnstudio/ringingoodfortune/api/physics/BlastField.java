@@ -9,6 +9,10 @@ import net.minecraft.world.phys.Vec3;
 
 public final class BlastField {
 	private static final double CLOSE_RANGE = 2.5;
+	private static final double NEAR_BONUS = 0.10;
+	private static final double WALL_BONUS = 0.05;
+	private static final double BELOW_BONUS = 0.20;
+	private static final double LIVING_RESPONSE = 0.5;
 	private final Level level;
 	private final Vec3 origin;
 	private final double scale;
@@ -23,11 +27,11 @@ public final class BlastField {
 		this.scale = scale;
 		if (power <= 1.2F) {
 			radialSpeed = 0.06 * power;
-			liftSpeed = 0.20 * power;
+			liftSpeed = power <= 0.6F ? 0.17 * (power / 0.6F) : Mth.lerp((power - 0.6) / 0.6, 0.17, 0.31);
 		} else if (power <= 3.0F) {
 			double fraction = (power - 1.2) / 1.8;
 			radialSpeed = Mth.lerp(fraction, 0.072, 0.23);
-			liftSpeed = Mth.lerp(fraction, 0.24, 0.55);
+			liftSpeed = Mth.lerp(fraction, 0.31, 0.55);
 		} else {
 			radialSpeed = Math.min(0.56, 0.23 + (power - 3.0) * 0.24);
 			liftSpeed = Math.min(1.20, 0.55 + (power - 3.0) * 0.57);
@@ -42,12 +46,16 @@ public final class BlastField {
 	public Vec3 impulse(AABB target, float upwardScale) {
 		Vec3 offset = target.getCenter().subtract(origin);
 		double length = offset.horizontalDistance();
-		double radial = length > 1.0E-6 ? radialSpeed / length : 0.0;
+		double radial = radialSpeed / Math.max(0.25, length);
 		Vec3 base = new Vec3(offset.x * radial, liftSpeed * upwardScale, offset.z * radial);
-		return upwardScale > 0 ? focus(target, base) : base.scale(scale);
+		return upwardScale > 0 ? focus(target, base, 1.0) : base.scale(scale);
 	}
 
 	public Vec3 focus(AABB target, Vec3 base) {
+		return focus(target, base, LIVING_RESPONSE);
+	}
+
+	private Vec3 focus(AABB target, Vec3 base, double response) {
 		Vec3 offset = target.getCenter().subtract(origin);
 		double proximity = Math.max(0.0, 1.0 - offset.length() / CLOSE_RANGE);
 		if (proximity == 0.0) return base.scale(scale);
@@ -55,11 +63,11 @@ public final class BlastField {
 		double gapZ = Math.max(0.0, Math.abs(offset.z) - target.getZsize() * 0.5);
 		double height = Math.max(0.0, offset.y);
 		double below = Math.min(1.0, height * 8.0) * height / (Math.max(0.125, height) + Math.hypot(gapX, gapZ));
-		double weight = proximity * below;
-		double gain = scale * (1.0 + proximity * (0.45 + 0.16 * walls()));
-		double lateral = 1.0 - 0.85 * weight;
+		double bonus = NEAR_BONUS + WALL_BONUS * walls() + BELOW_BONUS * below;
+		double gain = scale * (1.0 + proximity * response * bonus);
+		double lateral = 1.0 - 0.85 * proximity * response * below;
 		double lift = Math.sqrt(base.y * base.y + base.horizontalDistanceSqr() * (1.0 - lateral * lateral));
-		return new Vec3(base.x * lateral, lift * (1.0 + 0.85 * weight), base.z * lateral).scale(gain);
+		return new Vec3(base.x * lateral, lift, base.z * lateral).scale(gain);
 	}
 
 	public Vec3 spin(Vec3 velocity, float spinScale) {
