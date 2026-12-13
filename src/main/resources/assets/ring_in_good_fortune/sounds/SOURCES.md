@@ -5,4 +5,4 @@
 - `ignite.ogg` and `sparkler.ogg` use separate excerpts from `tnt_ignite.ogg`, originally [sparkler_fuse_nm.wav by theneedle.tv](https://freesound.org/s/316682/).
 - `burn.ogg` uses `tnt_gunpowder_burning.ogg`, originally [road flare ignite burns.wav by frankelmedico](https://freesound.org/s/348767/).
 
-Edited for the game with short fades and encoded as mono 44.1 kHz Vorbis.
+The ignition cue uses short fades. The two looping sounds are mixed before encoding: the final 10% overlaps the next pass's first 10% with equal-power fades. Each loop starts after that overlapped head. The fuse uses a 100 ms overlap and the sparkler uses 280 ms. All clips are mono 44.1 kHz Vorbis.

@@ -257,7 +257,7 @@ public class FestivalFireworkEntity extends FireworkCarrierEntity implements Geo
 			int nextFlight = getFlightTicks() + 1;
 			setFlightTicks(nextFlight);
 			int maxFlight = MAX_FLIGHT_TICKS + flightDurationBonusTicks(10);
-			if (nextFlight >= maxFlight || ((horizontalCollision || verticalCollision) && !caughtBasin)) {
+			if (nextFlight >= maxFlight || (!isRocket() && !caughtBasin && (horizontalCollision || verticalCollision))) {
 				explode(server);
 			}
 		}
