@@ -144,12 +144,18 @@ public final class FestivalInteractionChecks {
 		player.setItemInHand(MAIN, stack);
 		level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
 		level.setBlockAndUpdate(pos.above(), Blocks.STONE.defaultBlockState());
-		helper.assertTrue(click(player, pos, Direction.UP) == InteractionResult.FAIL && stack.getDamageValue() == 0
+		boolean incense = IncenseItem.isLit(stack);
+		var blocked = incense ? InteractionResult.PASS : InteractionResult.FAIL;
+		helper.assertTrue(click(player, pos, Direction.UP) == blocked && stack.getDamageValue() == 0
 				&& level.getBlockState(pos.above()).is(Blocks.STONE), "Blocked ignition used " + stack);
 		level.removeBlock(pos.above(), false);
-		helper.assertTrue(click(player, pos, Direction.UP).consumesAction() && level.getBlockState(pos.above()).is(Blocks.FIRE),
-				"No fire above stone: " + stack);
-		level.removeBlock(pos.above(), false);
+		var ignition = click(player, pos, Direction.UP);
+		if (incense) {
+			helper.assertTrue(ignition == InteractionResult.PASS && level.isEmptyBlock(pos.above()), "Incense placed fire");
+		} else {
+			helper.assertTrue(ignition.consumesAction() && level.getBlockState(pos.above()).is(Blocks.FIRE), "Lighter did not place fire");
+			level.removeBlock(pos.above(), false);
+		}
 		for (var block : List.of(Blocks.CAMPFIRE, Blocks.CANDLE)) {
 			level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(BlockStateProperties.LIT, false));
 			helper.assertTrue(click(player, pos, Direction.UP).consumesAction() && level.getBlockState(pos).getValue(BlockStateProperties.LIT)

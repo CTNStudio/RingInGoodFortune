@@ -821,6 +821,10 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 	}
 
 	public boolean applyBlastImpulse(Vec3 blastPos, float power, float upwardScale, float spinScale) {
+		return applyBlastImpulse(blastPos, power, upwardScale, spinScale, 1.0F);
+	}
+
+	public boolean applyBlastImpulse(Vec3 blastPos, float power, float upwardScale, float spinScale, float impulseScale) {
 		long gameTime = level().getGameTime();
 		if (gameTime - lastBlastTick <= 1L) {
 			return false;
@@ -838,14 +842,14 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		double vy = getBlastVerticalSpeed(power, upwardScale);
 		double vz = dirZ * horizSpeed + (random.nextDouble() - 0.5) * 0.14 * horizScale;
 
-		setDeltaMovement(vx, vy, vz);
+		setDeltaMovement(vx * impulseScale, vy * impulseScale, vz * impulseScale);
 		setTopSupport(null);
 		setOnGround(false);
 		this.hasImpulse = true;
 		this.hurtMarked = true;
 		setAirborne(true);
 
-		double spinPower = Mth.clamp(power / 2.0, 0.55, 2.2);
+		double spinPower = Mth.clamp(power / 2.0, 0.55, 2.2) * impulseScale;
 		float angX = (float) ((dirZ * 18.0 + (random.nextDouble() - 0.5) * 26.0) * spinPower * spinScale);
 		float angY = (float) (((random.nextDouble() - 0.5) * 32.0) * spinPower * spinScale);
 		float angZ = (float) ((-dirX * 18.0 + (random.nextDouble() - 0.5) * 26.0) * spinPower * spinScale);

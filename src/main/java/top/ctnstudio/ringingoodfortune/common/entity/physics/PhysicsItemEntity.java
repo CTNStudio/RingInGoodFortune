@@ -66,7 +66,7 @@ public final class PhysicsItemEntity extends ItemEntity implements PhysicsBody {
 		return PhysicsBody.interpolateRotation(previousRotation, rotation, partialTick);
 	}
 
-	public static void pushFromBlast(ServerLevel level, Vec3 center, double range, float power, List<Entity> affected) {
+	public static void pushFromBlast(ServerLevel level, Vec3 center, double range, float power, float impulseScale, List<Entity> affected) {
 		double rangeSquared = range * range;
 		List<PhysicsItemEntity> drops = level.getEntitiesOfClass(PhysicsItemEntity.class,
 				new AABB(center, center).inflate(range),
@@ -76,12 +76,16 @@ public final class PhysicsItemEntity extends ItemEntity implements PhysicsBody {
 		}
 		affected.removeIf(entity -> entity instanceof PhysicsItemEntity && entity.position().distanceToSqr(center) <= rangeSquared);
 		for (PhysicsItemEntity drop : drops) {
-			drop.applyBlastImpulse(center, power, 1.0F, 1.2F);
+			drop.applyBlastImpulse(center, power, 1.0F, 1.2F, impulseScale);
 		}
 	}
 
 	@Override
 	public boolean applyBlastImpulse(Vec3 blastPos, float power, float upwardScale, float spinScale) {
+		return applyBlastImpulse(blastPos, power, upwardScale, spinScale, 1.0F);
+	}
+
+	private boolean applyBlastImpulse(Vec3 blastPos, float power, float upwardScale, float spinScale, float impulseScale) {
 		long now = level().getGameTime();
 		if (level().isClientSide() || isRemoved() || now - lastBlastTick <= 1L) {
 			return false;
@@ -89,7 +93,7 @@ public final class PhysicsItemEntity extends ItemEntity implements PhysicsBody {
 		lastBlastTick = now;
 		Vec3 offset = position().subtract(blastPos);
 		Vec3 horizontal = new Vec3(offset.x, 0.0, offset.z).normalize();
-		float strength = Math.min(2.2F, Math.max(0.55F, power * 0.5F));
+		float strength = Math.min(2.2F, Math.max(0.55F, power * 0.5F)) * impulseScale;
 		Vec3 impulse = horizontal.scale(0.25 * strength).add(0.0, 0.38 * strength * upwardScale, 0.0);
 		launchWithSpin(impulse, random, 32.0F * strength * spinScale);
 		hasImpulse = true;

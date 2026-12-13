@@ -111,7 +111,7 @@ public class FirecrackerContainerIndex {
 			ItemStack stack,
 			int count, @Nullable UUID owner) {
 		if (stack.is(RGFItems.BIG_FIRECRACKERS.get())) {
-			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_LARGE_CRACKER);
+			FirecrackerExplosion.burstLargeCracker(level, center, null, owner);
 		} else if (stack.getItem() instanceof FirecrackerItem) {
 			detonateStackBurst(level, center, count, FirecrackerItem.isMatchCracker(stack), owner);
 		} else if (stack.getItem() instanceof SnapCrackerItem) {
