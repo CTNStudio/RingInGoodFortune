@@ -21,6 +21,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 
 
+import top.ctnstudio.ringingoodfortune.common.decoration.DoorPrintBlock;
 import top.ctnstudio.ringingoodfortune.common.decoration.Ink;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperBlock;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperEntity;
@@ -109,6 +110,73 @@ public final class PaperGameTests {
 		helper.succeed();
 	}
 
+	public static void doorPrints(GameTestHelper helper) {
+		var level = helper.getLevel();
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BlockPos relative = new BlockPos(0, 20, 0);
+		BlockPos lower = helper.absolutePos(relative);
+		BlockPos upper = lower.above();
+		BlockPos back = lower.south();
+		for (BlockPos pos : List.of(lower, upper, upper.above(), back.above(2))) level.removeBlock(pos, false);
+		level.setBlockAndUpdate(lower.below(), Blocks.STONE.defaultBlockState());
+		var print = (PaperItem) ModItems.QIN_QIONG_PRINT.get();
+		level.setBlockAndUpdate(back, Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(back.above(), Blocks.STONE.defaultBlockState());
+		ItemStack stack = new ItemStack(print);
+		print.place(placement(player, back.above(2), Direction.UP, stack));
+		helper.assertTrue(!stack.isEmpty() && level.isEmptyBlock(back.above(2)), "Print placed on floor");
+		level.setBlockAndUpdate(upper, Blocks.STONE.defaultBlockState());
+		print.place(placement(player, lower, Direction.NORTH, stack));
+		helper.assertTrue(level.isEmptyBlock(lower) && !stack.isEmpty(), "Blocked print partially placed");
+		level.removeBlock(upper, false);
+		print.place(placement(player, upper, Direction.NORTH, stack));
+		for (BlockPos pos : List.of(lower, upper)) {
+			var state = level.getBlockState(pos);
+			helper.assertTrue(state.is(print.getBlock()) && !state.getValue(PaperBlock.SPECIAL) && !state.getValue(DoorPrintBlock.FLIPPED)
+					&& state.getValue(DoorBlock.HALF) == (pos.equals(lower) ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER), "Wall alignment");
+			helper.assertTrue(state.getShape(level, pos).bounds().equals(new AABB(0.25, 0.25, 0.875, 0.75, 0.75, 1)), "Print outline");
+			helper.assertTrue(PaperRun.find(level, pos) == null, "Print opened as a canvas");
+		}
+		helper.useBlock(relative.above(), player);
+		helper.assertTrue(level.getBlockState(lower).getValue(DoorPrintBlock.FLIPPED)
+				&& level.getBlockState(upper).getValue(DoorPrintBlock.FLIPPED), "Upper flip split the print");
+		breakPaper(level, upper, player);
+		helper.assertTrue(level.isEmptyBlock(lower) && level.isEmptyBlock(upper), "Upper break left lower half");
+		var area = new AABB(lower.getCenter(), upper.getCenter()).inflate(2);
+		var drops = level.getEntitiesOfClass(ItemEntity.class, area, entity -> entity.getItem().is(print));
+		helper.assertTrue(drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "Upper break must drop one print");
+		drops.get(0).discard();
+		print.place(placement(player, lower, Direction.NORTH, new ItemStack(print)));
+		breakPaper(level, lower, player);
+		drops = level.getEntitiesOfClass(ItemEntity.class, area, entity -> entity.getItem().is(print));
+		helper.assertTrue(level.isEmptyBlock(upper) && drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "Lower break must drop one print");
+		drops.get(0).discard();
+		print.place(placement(player, lower, Direction.NORTH, new ItemStack(print)));
+		Player creative = helper.makeMockPlayer(GameType.CREATIVE);
+		print.getBlock().playerWillDestroy(level, upper, level.getBlockState(upper), creative);
+		level.removeBlock(upper, false);
+		helper.assertTrue(level.isEmptyBlock(lower) && level.getEntitiesOfClass(ItemEntity.class, area, entity -> entity.getItem().is(print)).isEmpty(),
+				"Creative upper break dropped a print");
+		level.setBlockAndUpdate(back.below(), Blocks.STONE.defaultBlockState());
+		var door = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH);
+		level.setBlock(back, door, 18);
+		level.setBlock(back.above(), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 18);
+		level.setBlockAndUpdate(back.above(2), Blocks.STONE.defaultBlockState());
+		var second = (PaperItem) ModItems.YUCHI_GONG_PRINT.get();
+		second.place(placement(player, upper, Direction.NORTH, new ItemStack(second)));
+		helper.assertTrue(level.getBlockState(lower).is(second.getBlock()) && level.getBlockState(upper).getValue(PaperBlock.SPECIAL), "Upper door alignment");
+		var paper = (PaperEntity) level.getBlockEntity(upper);
+		var closed = paper.surface();
+		level.setBlockAndUpdate(back, door.setValue(DoorBlock.OPEN, true));
+		helper.useBlock(relative, player);
+		helper.assertTrue(paper.surface().normal != closed.normal && paper.surface().flipped, "Moving door did not follow lower flip");
+		level.removeBlock(back.above(), false);
+		helper.assertTrue(level.isEmptyBlock(lower) && level.isEmptyBlock(upper), "Unsupported print survived");
+		drops = level.getEntitiesOfClass(ItemEntity.class, area, entity -> entity.getItem().is(second));
+		helper.assertTrue(drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "Support removal must drop one print");
+		helper.succeed();
+	}
+
 	public static void paperFaces(GameTestHelper helper) {
 		var level = helper.getLevel();
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
@@ -125,11 +193,17 @@ public final class PaperGameTests {
 			var state = level.getBlockState(pos);
 			helper.assertTrue(state.is(fu.getBlock()) && PaperBlock.face(state) == face, "Face " + face);
 			helper.assertTrue(state.getCollisionShape(level, pos).isEmpty() && !state.getShape(level, pos).isEmpty(), "Paper collision");
+			var bounds = state.getShape(level, pos).bounds();
+			helper.assertTrue(bounds.getXsize() * bounds.getYsize() * bounds.getZsize() == 0.03125, "Expected 8x8x2 outline");
 			for (int turn = 0; turn < 4; turn++) {
 				helper.assertTrue(level.getBlockState(pos).getValue(PaperBlock.TURN) == turn,
 						"Expected rotation " + turn + " on " + face + ", got " + level.getBlockState(pos));
 				helper.useBlock(relativeCenter.relative(face), player);
 			}
+			level.removeBlock(pos, false);
+			var diamond = (PaperItem) ModItems.DIAMOND_PAINTING.get();
+			diamond.place(placement(player, pos, face, new ItemStack(diamond)));
+			helper.assertTrue(level.getBlockState(pos).getShape(level, pos).bounds().equals(bounds), "Diamond outline " + face);
 			level.removeBlock(pos, false);
 		}
 		banner.place(placement(player, center.above(), Direction.UP, new ItemStack(banner)));

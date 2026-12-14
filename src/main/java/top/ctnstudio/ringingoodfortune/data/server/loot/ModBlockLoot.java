@@ -48,8 +48,8 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 		dropSelf(ModBlocks.COUPLET_BANNER.get());
 		dropSelf(ModBlocks.FU.get());
 		dropSelf(ModBlocks.DIAMOND_PAINTING.get());
-		dropSelf(ModBlocks.QIN_QIONG_PRINT.get());
-		dropSelf(ModBlocks.YUCHI_GONG_PRINT.get());
+		add(ModBlocks.QIN_QIONG_PRINT.get(), this::createDoorTable);
+		add(ModBlocks.YUCHI_GONG_PRINT.get(), this::createDoorTable);
 		dropSelf(ModBlocks.ZHONG_KUI_PRINT.get());
 		dropSelf(ModBlocks.CAISHEN_PRINT.get());
 		dropSelf(ModBlocks.WHOLE_FISH.get());

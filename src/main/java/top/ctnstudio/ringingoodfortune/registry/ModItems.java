@@ -91,8 +91,8 @@ public final class ModItems {
 	public static final DeferredItem<BlockItem> COUPLET_BANNER = paperItem(ModBlocks.COUPLET_BANNER);
 	public static final DeferredItem<BlockItem> FU = paperItem(ModBlocks.FU);
 	public static final DeferredItem<BlockItem> DIAMOND_PAINTING = paperItem(ModBlocks.DIAMOND_PAINTING);
-	public static final DeferredItem<BlockItem> QIN_QIONG_PRINT = ITEMS.registerSimpleBlockItem(ModBlocks.QIN_QIONG_PRINT);
-	public static final DeferredItem<BlockItem> YUCHI_GONG_PRINT = ITEMS.registerSimpleBlockItem(ModBlocks.YUCHI_GONG_PRINT);
+	public static final DeferredItem<BlockItem> QIN_QIONG_PRINT = paperItem(ModBlocks.QIN_QIONG_PRINT);
+	public static final DeferredItem<BlockItem> YUCHI_GONG_PRINT = paperItem(ModBlocks.YUCHI_GONG_PRINT);
 	public static final DeferredItem<BlockItem> ZHONG_KUI_PRINT = ITEMS.registerSimpleBlockItem(ModBlocks.ZHONG_KUI_PRINT);
 	public static final DeferredItem<BlockItem> CAISHEN_PRINT = ITEMS.registerSimpleBlockItem(ModBlocks.CAISHEN_PRINT);
 	public static final DeferredItem<BlockItem> WHOLE_FISH = ITEMS.registerSimpleBlockItem(ModBlocks.WHOLE_FISH);

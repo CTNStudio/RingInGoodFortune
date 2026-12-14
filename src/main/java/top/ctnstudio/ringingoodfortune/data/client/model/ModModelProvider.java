@@ -78,8 +78,6 @@ public final class ModModelProvider extends ModelProvider {
 				ModBlocks.BIG_RED_CRACKER,
 				ModBlocks.RED_LANTERN,
 				ModBlocks.PAPER_CUT,
-				ModBlocks.QIN_QIONG_PRINT,
-				ModBlocks.YUCHI_GONG_PRINT,
 				ModBlocks.ZHONG_KUI_PRINT,
 				ModBlocks.CAISHEN_PRINT,
 				ModBlocks.WHOLE_FISH,

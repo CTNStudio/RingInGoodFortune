@@ -3,6 +3,7 @@ package top.ctnstudio.ringingoodfortune.registry;
 import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
 import net.minecraft.world.level.material.PushReaction;
 import top.ctnstudio.ringingoodfortune.common.decoration.FestivalFixture;
+import top.ctnstudio.ringingoodfortune.common.decoration.DoorPrintBlock;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperBlock;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.BigRedCrackerBlock;
@@ -90,8 +91,10 @@ public final class ModBlocks {
 			"fu", id -> new PaperBlock(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
 	public static final DeferredBlock<PaperBlock> DIAMOND_PAINTING = BLOCKS.register(
 			"diamond_painting", id -> new PaperBlock(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
-	public static final DeferredBlock<Block> QIN_QIONG_PRINT = planned("qin_qiong_print");
-	public static final DeferredBlock<Block> YUCHI_GONG_PRINT = planned("yuchi_gong_print");
+	public static final DeferredBlock<DoorPrintBlock> QIN_QIONG_PRINT = BLOCKS.register(
+			"qin_qiong_print", id -> new DoorPrintBlock(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
+	public static final DeferredBlock<DoorPrintBlock> YUCHI_GONG_PRINT = BLOCKS.register(
+			"yuchi_gong_print", id -> new DoorPrintBlock(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
 	public static final DeferredBlock<Block> ZHONG_KUI_PRINT = planned("zhong_kui_print");
 	public static final DeferredBlock<Block> CAISHEN_PRINT = planned("caishen_print");
 	public static final DeferredBlock<Block> WHOLE_FISH = planned("whole_fish");
