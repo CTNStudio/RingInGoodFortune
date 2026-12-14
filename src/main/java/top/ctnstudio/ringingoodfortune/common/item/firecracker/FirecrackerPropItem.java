@@ -1,9 +1,9 @@
 package top.ctnstudio.ringingoodfortune.common.item.firecracker;
 
+import top.ctnstudio.ringingoodfortune.registry.ModCommonItemTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
@@ -19,7 +19,7 @@ public class FirecrackerPropItem extends BlockItem {
 	@Override
 	public final @NotNull InteractionResult useOn(UseOnContext context) {
 		Player player = context.getPlayer();
-		if (player == null || player.isShiftKeyDown() || player.getOffhandItem().is(Items.SLIME_BALL)) {
+		if (player == null || player.isShiftKeyDown() || player.getOffhandItem().is(ModCommonItemTags.SLIME_BALLS)) {
 			return InteractionResult.PASS;
 		}
 

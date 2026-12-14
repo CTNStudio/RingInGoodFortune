@@ -15,10 +15,10 @@
       "item": "ring_in_good_fortune:fuse"
     },
     {
-      "item": "minecraft:redstone"
+      "tag": "c:dusts/redstone"
     },
     {
-      "item": "minecraft:gunpowder"
+      "tag": "c:gunpowders"
     }
   ],
   "result": {

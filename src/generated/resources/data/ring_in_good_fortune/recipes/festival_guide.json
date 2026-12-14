@@ -6,7 +6,7 @@
       "item": "minecraft:book"
     },
     {
-      "item": "minecraft:red_dye"
+      "tag": "c:dyes/red"
     }
   ],
   "result": {

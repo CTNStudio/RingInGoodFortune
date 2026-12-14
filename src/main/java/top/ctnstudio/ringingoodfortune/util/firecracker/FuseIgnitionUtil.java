@@ -28,7 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
+import top.ctnstudio.ringingoodfortune.registry.ModItemTags;
 
 @SuppressWarnings("deprecation")
 public final class FuseIgnitionUtil {
@@ -101,12 +101,8 @@ public final class FuseIgnitionUtil {
 	}
 
 	public static boolean isIgniter(ItemStack stack) {
-		return stack.is(Items.TORCH)
-				|| stack.is(Items.SOUL_TORCH)
-				|| stack.is(Items.FLINT_AND_STEEL)
-				|| stack.is(Items.FIRE_CHARGE)
-				|| stack.is(ModItems.LIGHTER.get())
-				|| IncenseItem.isLit(stack);
+		if (stack.getItem() instanceof IncenseItem) return IncenseItem.isLit(stack);
+		return stack.is(ModItemTags.IGNITERS);
 	}
 
 	public static void consumeLaunched(Player player, ItemStack stack) {
@@ -120,7 +116,7 @@ public final class FuseIgnitionUtil {
 			return;
 		}
 
-		if (stack.is(Items.FLINT_AND_STEEL) || stack.is(ModItems.LIGHTER.get())) {
+		if (stack.isDamageableItem() && stack.is(ModItemTags.IGNITERS)) {
 			EquipmentSlot slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 			stack.hurtAndBreak(1, player, owner -> owner.broadcastBreakEvent(slot));
 		} else if (stack.is(Items.FIRE_CHARGE)) {

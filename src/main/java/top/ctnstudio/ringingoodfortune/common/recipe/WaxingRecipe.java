@@ -33,7 +33,7 @@ public final class WaxingRecipe extends CustomRecipe {
 					return false;
 				}
 				hasHoneycomb = true;
-			} else if (stack.is(ModItemTags.WAXABLE) && !FirecrackerWaterproof.hasCoating(stack)) {
+			} else if (stack.is(ModItemTags.WAXABLE_ITEMS) && !FirecrackerWaterproof.hasCoating(stack)) {
 				if (hasTarget) {
 					return false;
 				}
@@ -59,7 +59,7 @@ public final class WaxingRecipe extends CustomRecipe {
 					return ItemStack.EMPTY;
 				}
 				hasHoneycomb = true;
-			} else if (stack.is(ModItemTags.WAXABLE) && !FirecrackerWaterproof.hasCoating(stack)) {
+			} else if (stack.is(ModItemTags.WAXABLE_ITEMS) && !FirecrackerWaterproof.hasCoating(stack)) {
 				if (!target.isEmpty()) {
 					return ItemStack.EMPTY;
 				}

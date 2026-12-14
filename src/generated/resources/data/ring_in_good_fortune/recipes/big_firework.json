@@ -9,13 +9,13 @@
       "item": "ring_in_good_fortune:festival_firework"
     },
     "G": {
-      "item": "minecraft:gunpowder"
+      "tag": "c:gunpowders"
     },
     "P": {
       "item": "minecraft:paper"
     },
     "R": {
-      "item": "minecraft:red_dye"
+      "tag": "c:dyes/red"
     }
   },
   "pattern": [
