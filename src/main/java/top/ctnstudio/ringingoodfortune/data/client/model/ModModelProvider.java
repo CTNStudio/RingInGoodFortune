@@ -67,8 +67,6 @@ public final class ModModelProvider extends BlockStateProvider {
 		registerFixture(RGFBlocks.MEDIUM_FESTIVAL_LANTERN, "festival_lantern");
 		registerFixture(RGFBlocks.LARGE_FESTIVAL_LANTERN, "festival_lantern");
 		registerPlannedBlock(RGFBlocks.PAPER_CUT);
-		registerPlannedBlock(RGFBlocks.QIN_QIONG_PRINT);
-		registerPlannedBlock(RGFBlocks.YUCHI_GONG_PRINT);
 		registerPlannedBlock(RGFBlocks.ZHONG_KUI_PRINT);
 		registerPlannedBlock(RGFBlocks.CAISHEN_PRINT);
 		registerPlannedBlock(RGFBlocks.WHOLE_FISH);

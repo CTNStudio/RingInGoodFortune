@@ -47,8 +47,8 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 		dropSelf(RGFBlocks.COUPLET_BANNER.get());
 		dropSelf(RGFBlocks.FU.get());
 		dropSelf(RGFBlocks.DIAMOND_PAINTING.get());
-		dropSelf(RGFBlocks.QIN_QIONG_PRINT.get());
-		dropSelf(RGFBlocks.YUCHI_GONG_PRINT.get());
+		add(RGFBlocks.QIN_QIONG_PRINT.get(), this::createDoorTable);
+		add(RGFBlocks.YUCHI_GONG_PRINT.get(), this::createDoorTable);
 		dropSelf(RGFBlocks.ZHONG_KUI_PRINT.get());
 		dropSelf(RGFBlocks.CAISHEN_PRINT.get());
 		dropSelf(RGFBlocks.WHOLE_FISH.get());

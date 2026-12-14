@@ -2,10 +2,12 @@ package top.ctnstudio.ringingoodfortune.common.decoration;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.phys.Vec3;
@@ -16,15 +18,21 @@ public final class PaperSurface {
 	public final Direction normal;
 	public final Vec3 center;
 	public final int turn;
+	public final boolean flipped;
 
 	private PaperSurface(BlockState state, Direction normal, Vec3 center) {
 		this.state = state;
 		this.normal = normal;
 		this.center = center;
 		this.turn = state.hasProperty(PaperBlock.TURN) ? state.getValue(PaperBlock.TURN) : 0;
+		this.flipped = state.hasProperty(DoorPrintBlock.FLIPPED) && state.getValue(DoorPrintBlock.FLIPPED);
 	}
 
 	public static String texture(BlockState state) {
+		if (state.getBlock() instanceof DoorPrintBlock) {
+			return BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath() + "_"
+					+ state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF).getSerializedName();
+		}
 		if (state.is(RGFBlocks.FU.get())) return "fu";
 		if (state.is(RGFBlocks.DIAMOND_PAINTING.get())) return "diamond_painting";
 		String name = state.is(RGFBlocks.VERTICAL_COUPLET.get()) ? "vertical_couplet" : "couplet_banner";

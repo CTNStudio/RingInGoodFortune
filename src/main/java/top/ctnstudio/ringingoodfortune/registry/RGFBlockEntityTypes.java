@@ -42,6 +42,7 @@ public final class RGFBlockEntityTypes {
 			BLOCK_ENTITIES.register("paper", () ->
 					BlockEntityType.Builder.of(PaperEntity::new,
 							RGFBlocks.FU.get(), RGFBlocks.DIAMOND_PAINTING.get(),
+							RGFBlocks.QIN_QIONG_PRINT.get(), RGFBlocks.YUCHI_GONG_PRINT.get(),
 							RGFBlocks.VERTICAL_COUPLET.get(),
 							RGFBlocks.COUPLET_BANNER.get()).build(null));
 

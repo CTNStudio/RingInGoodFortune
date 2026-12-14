@@ -69,7 +69,7 @@ public class PaperBlock extends Block implements EntityBlock {
 	}
 
 	private Property<Direction> facing() {
-		return this instanceof Strip ? BlockStateProperties.HORIZONTAL_FACING : BlockStateProperties.FACING;
+		return this instanceof Strip || this instanceof DoorPrintBlock ? BlockStateProperties.HORIZONTAL_FACING : BlockStateProperties.FACING;
 	}
 
 	public static Direction face(BlockState state) {
@@ -125,6 +125,9 @@ public class PaperBlock extends Block implements EntityBlock {
 	@Override
 	public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level,
 	                              BlockPos pos, BlockPos neighborPos) {
+		if (this instanceof DoorPrintBlock && direction == DoorPrintBlock.partnerDirection(state)) {
+			return DoorPrintBlock.updatePartner(state, neighbor);
+		}
 		if (direction == face(state).getOpposite()) {
 			if (!canSurvive(state, level, pos)) return Blocks.AIR.defaultBlockState();
 			if (level.getBlockEntity(pos) instanceof PaperEntity paper) paper.invalidateSurface();
@@ -136,6 +139,14 @@ public class PaperBlock extends Block implements EntityBlock {
 
 	@Override
 	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		if (!(this instanceof Strip)) return switch (face(state)) {
+			case NORTH -> box(4, 4, 14, 12, 12, 16);
+			case SOUTH -> box(4, 4, 0, 12, 12, 2);
+			case WEST -> box(14, 4, 4, 16, 12, 12);
+			case EAST -> box(0, 4, 4, 2, 12, 12);
+			case UP -> box(4, 0, 4, 12, 2, 12);
+			case DOWN -> box(4, 14, 4, 12, 16, 12);
+		};
 		return switch (face(state)) {
 			case NORTH -> box(0, 0, 14, 16, 16, 16);
 			case SOUTH -> box(0, 0, 0, 16, 16, 2);
@@ -153,14 +164,18 @@ public class PaperBlock extends Block implements EntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (!state.hasProperty(TURN) || !player.getMainHandItem().isEmpty() || !player.mayBuild()) return InteractionResult.PASS;
+		if (!player.getMainHandItem().isEmpty() || !player.mayBuild()) return InteractionResult.PASS;
+		if (this instanceof DoorPrintBlock) return DoorPrintBlock.flip(state, level, pos, player);
+		if (!state.hasProperty(TURN)) return InteractionResult.PASS;
 		if (!level.isClientSide()) level.setBlockAndUpdate(pos, state.setValue(TURN, (state.getValue(TURN) + 1) % 4));
 		return InteractionResult.SUCCESS;
 	}
 
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (player.isCreative() && !player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof PaperEntity paper) {
+		if (player.isCreative() && this instanceof DoorPrintBlock) {
+			DoorPrintBlock.preventCreativeDrop(level, pos, state);
+		} else if (player.isCreative() && !player.isShiftKeyDown() && level.getBlockEntity(pos) instanceof PaperEntity paper) {
 			PaperRun.collect(level, pos, state, paper, player);
 		}
 		return super.playerWillDestroy(level, pos, state, player);

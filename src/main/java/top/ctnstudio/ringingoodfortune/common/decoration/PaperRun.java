@@ -28,7 +28,8 @@ public final class PaperRun {
 	}
 
 	public static @Nullable PaperRun find(Level level, BlockPos pos) {
-		if (!(level.getBlockEntity(pos) instanceof PaperEntity paper) || paper.getBlockState().is(RGFBlocks.FU.get())) return null;
+		if (!(level.getBlockEntity(pos) instanceof PaperEntity paper) || paper.getBlockState().is(RGFBlocks.FU.get())
+				|| paper.getBlockState().getBlock() instanceof DoorPrintBlock) return null;
 		return scan(level, pos, paper.getBlockState(), paper);
 	}
 
@@ -100,7 +101,7 @@ public final class PaperRun {
 	}
 
 	static boolean collect(Level level, BlockPos pos, BlockState state, PaperEntity paper, Player player) {
-		if (level.isClientSide() || state.is(RGFBlocks.FU.get())) return false;
+		if (level.isClientSide() || state.is(RGFBlocks.FU.get()) || state.getBlock() instanceof DoorPrintBlock) return false;
 		PaperRun run = player.isShiftKeyDown() ? null : scan(level, pos, state, paper);
 		if (run == null || !run.writable(level, player)) run = new PaperRun(pos, state, List.of(paper.ink()));
 		if (run.tiles.stream().allMatch(String::isEmpty)) return false;

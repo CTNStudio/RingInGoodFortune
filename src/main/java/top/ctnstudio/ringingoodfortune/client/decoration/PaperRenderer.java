@@ -111,29 +111,27 @@ public final class PaperRenderer implements BlockEntityRenderer<PaperEntity> {
 		int color = preview ? valid ? 0x94FFFFFF : 0xBEFF3030 : 0xFFFFFFFF;
 		if (preview || surface.state.getValue(PaperBlock.SPECIAL)) {
 			ResourceLocation paper = InkTextures.paper(PaperSurface.texture(surface.state));
-			layer(poses, buffers, paper, light, color);
+			layer(poses, buffers, paper, light, color, surface.flipped);
 		}
 		if (!ink.isEmpty()) {
 			var texture = InkTextures.ink(ink);
 			poses.translate(0, 0, 0.0015);
-			if (texture != null) layer(poses, buffers, texture, light, color);
+			if (texture != null) layer(poses, buffers, texture, light, color, false);
 		}
 		poses.popPose();
 	}
 
-	private static void layer(PoseStack poses, MultiBufferSource buffers, ResourceLocation image, int light, int color) {
-		quad(poses.last(), buffers.getBuffer(RenderType.entityTranslucent(image)), light, color);
+	private static void layer(PoseStack poses, MultiBufferSource buffers, ResourceLocation image, int light, int color, boolean flipped) {
+		var pose = poses.last();
+		var vertices = buffers.getBuffer(RenderType.entityTranslucent(image));
+		vertex(pose, vertices, light, color, 0, 0, flipped);
+		vertex(pose, vertices, light, color, 0, 1, flipped);
+		vertex(pose, vertices, light, color, 1, 1, flipped);
+		vertex(pose, vertices, light, color, 1, 0, flipped);
 	}
 
-	private static void quad(PoseStack.Pose pose, VertexConsumer vertices, int light, int color) {
-		vertex(pose, vertices, light, color, 0, 0);
-		vertex(pose, vertices, light, color, 0, 1);
-		vertex(pose, vertices, light, color, 1, 1);
-		vertex(pose, vertices, light, color, 1, 0);
-	}
-
-	private static void vertex(PoseStack.Pose pose, VertexConsumer vertices, int light, int color, float column, float row) {
-		vertices.addVertex(pose, column - 0.5F, 0.5F - row, 0).setColor(color).setUv(column, row)
+	private static void vertex(PoseStack.Pose pose, VertexConsumer vertices, int light, int color, float column, float row, boolean flipped) {
+		vertices.addVertex(pose, column - 0.5F, 0.5F - row, 0).setColor(color).setUv(flipped ? 1 - column : column, row)
 				.setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0, 0, 1);
 	}
 }

@@ -1,7 +1,70 @@
 {
   "variants": {
-    "": {
-      "model": "ring_in_good_fortune:block/yuchi_gong_print"
+    "half=lower,special=false,flipped=false,facing=east": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_lower",
+      "y": 270
+    },
+    "half=lower,special=false,flipped=false,facing=north": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_lower",
+      "y": 180
+    },
+    "half=lower,special=false,flipped=false,facing=south": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_lower"
+    },
+    "half=lower,special=false,flipped=false,facing=west": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_lower",
+      "y": 90
+    },
+    "half=lower,special=false,flipped=true,facing=east": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_lower_flipped",
+      "y": 270
+    },
+    "half=lower,special=false,flipped=true,facing=north": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_lower_flipped",
+      "y": 180
+    },
+    "half=lower,special=false,flipped=true,facing=south": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_lower_flipped"
+    },
+    "half=lower,special=false,flipped=true,facing=west": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_lower_flipped",
+      "y": 90
+    },
+    "half=lower,special=true": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_lower_special"
+    },
+    "half=upper,special=false,flipped=false,facing=east": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_upper",
+      "y": 270
+    },
+    "half=upper,special=false,flipped=false,facing=north": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_upper",
+      "y": 180
+    },
+    "half=upper,special=false,flipped=false,facing=south": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_upper"
+    },
+    "half=upper,special=false,flipped=false,facing=west": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_upper",
+      "y": 90
+    },
+    "half=upper,special=false,flipped=true,facing=east": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_upper_flipped",
+      "y": 270
+    },
+    "half=upper,special=false,flipped=true,facing=north": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_upper_flipped",
+      "y": 180
+    },
+    "half=upper,special=false,flipped=true,facing=south": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_upper_flipped"
+    },
+    "half=upper,special=false,flipped=true,facing=west": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_upper_flipped",
+      "y": 90
+    },
+    "half=upper,special=true": {
+      "model": "ring_in_good_fortune:block/yuchi_gong_print_upper_special"
     }
   }
 }

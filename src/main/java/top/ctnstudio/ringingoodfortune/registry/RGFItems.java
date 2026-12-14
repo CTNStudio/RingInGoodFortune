@@ -89,8 +89,8 @@ public final class RGFItems {
 	public static final DeferredItem<BlockItem> COUPLET_BANNER = paperItem(RGFBlocks.COUPLET_BANNER);
 	public static final DeferredItem<BlockItem> FU = paperItem(RGFBlocks.FU);
 	public static final DeferredItem<BlockItem> DIAMOND_PAINTING = paperItem(RGFBlocks.DIAMOND_PAINTING);
-	public static final DeferredItem<BlockItem> QIN_QIONG_PRINT = ITEMS.registerSimpleBlockItem(RGFBlocks.QIN_QIONG_PRINT);
-	public static final DeferredItem<BlockItem> YUCHI_GONG_PRINT = ITEMS.registerSimpleBlockItem(RGFBlocks.YUCHI_GONG_PRINT);
+	public static final DeferredItem<BlockItem> QIN_QIONG_PRINT = paperItem(RGFBlocks.QIN_QIONG_PRINT);
+	public static final DeferredItem<BlockItem> YUCHI_GONG_PRINT = paperItem(RGFBlocks.YUCHI_GONG_PRINT);
 	public static final DeferredItem<BlockItem> ZHONG_KUI_PRINT = ITEMS.registerSimpleBlockItem(RGFBlocks.ZHONG_KUI_PRINT);
 	public static final DeferredItem<BlockItem> CAISHEN_PRINT = ITEMS.registerSimpleBlockItem(RGFBlocks.CAISHEN_PRINT);
 	public static final DeferredItem<BlockItem> WHOLE_FISH = ITEMS.registerSimpleBlockItem(RGFBlocks.WHOLE_FISH);
