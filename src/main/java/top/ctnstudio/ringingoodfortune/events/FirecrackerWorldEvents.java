@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.events;
 
+import net.neoforged.neoforge.common.Tags;
 import top.ctnstudio.ringingoodfortune.api.physics.PhysicsBody;
 import top.ctnstudio.ringingoodfortune.api.physics.BlastField;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
@@ -25,7 +26,6 @@ import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -185,7 +185,7 @@ public class FirecrackerWorldEvents {
 		}
 		Player player = event.getEntity();
 		if (event.getItemStack().getItem() instanceof FirecrackerPropItem && !player.isShiftKeyDown()
-				&& !player.getOffhandItem().is(Items.SLIME_BALL)) {
+				&& !player.getOffhandItem().is(Tags.Items.SLIME_BALLS)) {
 			return;
 		}
 		InteractionResult result = PropPlacement.place(player, event.getHand(), event.getHitVec());

@@ -194,9 +194,26 @@
 
 环境接触涵盖手持、地面掉落、投掷实体、点燃待发的烟花和已放置鞭炮。鞭炮、摔炮和实体烟花进入熔岩时立刻爆炸。可引燃品种接触火或已点燃营火时点燃引信，摔炮不接受主动点燃。防水涂层保护引信，不提供浮力。普通鞭炮在水下爆响时会产生水花和气泡。铁盆与空铁桶在熔岩表面上下浮动。
 
-**物品标签与上蜡。** `firecrackers` 包含鞭炮、大鞭炮、大地红、二踢脚、摔炮、爆竹、擦炮、挂鞭；`fireworks` 只包含烟花和大烟花。除摔炮外，以上九种物品同时属于 `waxable` 和 `unwaxable`。在 2×2 或 3×3 合成栏中加蜜脾上蜡、加斧头去蜡，也可手持相应物品右键未点燃的已放置道具。上蜡和去蜡都保留原物品的其他组件，放置后回收保留当前蜡层状态。
+**物品标签与上蜡。** `#ring_in_good_fortune:waxable_items` 引用可放置鞭炮与烟花筒，默认共九种，不含摔炮。`#ring_in_good_fortune:unwaxable_items` 默认引用上蜡标签。在 2×2 或 3×3 合成栏中加蜜脾上蜡、加斧头去蜡，也可手持相应物品右键未点燃的已放置道具。上蜡和去蜡都保留原物品的其他组件，放置后回收保留当前蜡层状态。
 
-**版本迁移。** Java 版已移除 `water_firecracker` 物品、方块及配方，没有旧存档转换。升级前请备份存档。网易版保留独立资源。
+**数据包分类。** 四个跨模组分类使用 `c` 命名空间，其余未标明命名空间的标签属于 `ring_in_good_fortune`。物品、方块、实体类型按注册表分别定义，同名不表示成员相同。旧数据包请将四个分类改用 `c:`，并将 `waxable` 和 `unwaxable` 分别改为 `waxable_items` 和 `unwaxable_items`。
+
+| 标签 | 注册表 | 默认成员或用途 |
+| --- | --- | --- |
+| `c:firecrackers` | 物品、方块、实体类型 | 8 种物品、6 种方块、6 种实体类型。普通鞭炮和擦炮共用实体，二踢脚归鞭炮。 |
+| `c:fireworks` | 物品、方块、实体类型 | 烟花、大烟花。仅实体标签另含模组 `firework_rocket`，不含原版火箭。 |
+| `c:pyrotechnics` | 物品、方块、实体类型 | 各自注册表的 `#c:firecrackers` 与 `#c:fireworks` 并集。 |
+| `c:lanterns` | 物品、方块 | 两款普通灯笼和 `multiblock_lanterns` 中的四款中、大号灯笼。 |
+| `fuses` | 物品、方块 | 三档引线。 |
+| `writable_papers`、`paper_decorations` | 物品、方块 | 竖联、横批、菱形字画可书写；纸饰另含福和窗花。 |
+| `chargeable_firecrackers` | 物品 | 鞭炮、擦炮。`throwable_firecrackers` 在此基础上加入摔炮，`placeable_firecrackers` 在此基础上加入大鞭炮、大地红、二踢脚、爆竹和挂鞭。两组共同组成 `c:firecrackers`。 |
+| `firework_tubes` | 物品 | 可继承烟花数据的烟花筒，供 `c:fireworks`、上蜡、烟花继承及 JEI 使用。其他模组仅加入通用分类不会自动参与继承配方。 |
+| `igniters` | 物品 | 火把、灵魂火把、火焰弹、打火机和 `#c:tools/igniter`。香仍单独检查点燃状态。 |
+| `physics_bodies` | 实体类型 | 引用 `physical_firecrackers` 和 `physical_fireworks`，另含盆桶和物理掉落物，不含摔炮投射物。 |
+
+**接入其他模组。** 通用材料读取 NeoForge `c` 标签。配方使用 `gunpowders`、`strings`、`rods/wooden`、`dyes/red`、`sands/colorless`、`ingots/iron`、`nuggets/gold`、`dusts/redstone`、`crops/wheat` 和 `crops/beetroot`。烟花继承也使用 `#c:gunpowders`，粘附的预览、放置和扣除使用 `#c:slime_balls`。Forge 1.20.1 转换时将这些标签接到同义的 `forge` 标签，点火工具默认含原版打火石。分类标签本身不会为外部实体添加物理实现。
+
+**版本迁移。** Java 和网易版已移除 `water_firecracker` 及其配方，没有旧存档转换。升级前请备份存档。
 
 **历史验证记录。** 以下结果属于此前版本，其中的木棍定向操作仅为当时的测试步骤。
 

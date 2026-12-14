@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.recipe;
 
+import net.neoforged.neoforge.common.Tags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
@@ -28,7 +29,7 @@ public final class FireworkInheritanceRecipe extends CustomRecipe {
 	}
 
 	public static boolean isInheritableFirework(ItemStack stack) {
-		return stack.is(RGFItemTags.FIREWORKS);
+		return stack.is(RGFItemTags.FIREWORK_TUBES);
 	}
 
 	@Override
@@ -46,7 +47,7 @@ public final class FireworkInheritanceRecipe extends CustomRecipe {
 					return false;
 				}
 				target = stack;
-			} else if (stack.is(Items.GUNPOWDER)) {
+			} else if (stack.is(Tags.Items.GUNPOWDERS)) {
 				gunpowderCount++;
 				if (gunpowderCount > MAX_FLIGHT_DURATION) {
 					return false;
@@ -79,7 +80,7 @@ public final class FireworkInheritanceRecipe extends CustomRecipe {
 				rockets.add(stack);
 			} else if (stack.is(Items.FIREWORK_STAR)) {
 				stars.add(stack);
-			} else if (stack.is(Items.GUNPOWDER)) {
+			} else if (stack.is(Tags.Items.GUNPOWDERS)) {
 				gunpowderCount++;
 				if (gunpowderCount > MAX_FLIGHT_DURATION) {
 					return ItemStack.EMPTY;

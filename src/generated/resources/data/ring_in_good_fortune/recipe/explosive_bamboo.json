@@ -9,7 +9,7 @@
       "item": "minecraft:bamboo"
     },
     {
-      "item": "minecraft:gunpowder"
+      "tag": "c:gunpowders"
     }
   ],
   "result": {

@@ -29,6 +29,26 @@ public final class PortResources {
 				writeNeoForge(output.resolve("26.1.2"), path, data);
 			}
 		}
+		writeForgeCommonTags(output.resolve("1.20.1/data/c/tags/items"));
+	}
+
+	private static void writeForgeCommonTags(Path output) throws IOException {
+		for (String path : new String[]{"gunpowders", "slime_balls", "strings", "sands/colorless", "tools/igniter",
+				"rods/wooden", "dyes/red", "dusts/redstone", "ingots/iron", "nuggets/gold", "crops/wheat", "crops/beetroot"}) {
+			String source = switch (path) {
+				case "gunpowders" -> "#forge:gunpowder";
+				case "slime_balls" -> "#forge:slimeballs";
+				case "strings" -> "#forge:string";
+				case "sands/colorless" -> "#forge:sand/colorless";
+				case "tools/igniter" -> "minecraft:flint_and_steel";
+				default -> "#forge:" + path;
+			};
+			JsonArray values = new JsonArray();
+			values.add(source);
+			JsonObject tag = new JsonObject();
+			tag.add("values", values);
+			write(output.resolve(path + ".json"), tag);
+		}
 	}
 
 	private static void writeForge(Path output, String path, JsonObject data) throws IOException {
@@ -52,6 +72,7 @@ public final class PortResources {
 		}
 		String legacyPath = path.replace("/advancement/", "/advancements/").replace("/recipe/", "/recipes/")
 				.replace("/loot_table/", "/loot_tables/").replace("/tags/item/", "/tags/items/")
+				.replace("/tags/block/", "/tags/blocks/")
 				.replace("/tags/entity_type/", "/tags/entity_types/");
 		write(output.resolve(legacyPath), data);
 	}

@@ -12,7 +12,7 @@
       "item": "ring_in_good_fortune:firecracker"
     },
     {
-      "item": "minecraft:string"
+      "tag": "c:strings"
     }
   ],
   "result": {

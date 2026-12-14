@@ -6,10 +6,10 @@
       "item": "minecraft:flint"
     },
     "I": {
-      "item": "minecraft:iron_ingot"
+      "tag": "c:ingots/iron"
     },
     "R": {
-      "item": "minecraft:red_dye"
+      "tag": "c:dyes/red"
     }
   },
   "pattern": [

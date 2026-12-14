@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
-import top.ctnstudio.ringingoodfortune.registry.RGFItems;
+import top.ctnstudio.ringingoodfortune.registry.RGFItemTags;
 
 @SuppressWarnings("deprecation")
 public final class FuseIgnitionUtil {
@@ -100,12 +100,8 @@ public final class FuseIgnitionUtil {
 	}
 
 	public static boolean isIgniter(ItemStack stack) {
-		return stack.is(Items.TORCH)
-				|| stack.is(Items.SOUL_TORCH)
-				|| stack.is(Items.FLINT_AND_STEEL)
-				|| stack.is(Items.FIRE_CHARGE)
-				|| stack.is(RGFItems.LIGHTER.get())
-				|| IncenseItem.isLit(stack);
+		if (stack.getItem() instanceof IncenseItem) return IncenseItem.isLit(stack);
+		return stack.is(RGFItemTags.IGNITERS);
 	}
 
 	public static void consumeLaunched(Player player, ItemStack stack) {
@@ -119,7 +115,7 @@ public final class FuseIgnitionUtil {
 			return;
 		}
 
-		if (stack.is(Items.FLINT_AND_STEEL) || stack.is(RGFItems.LIGHTER.get())) {
+		if (stack.isDamageableItem() && stack.is(RGFItemTags.IGNITERS)) {
 			EquipmentSlot slot = hand == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
 			stack.hurtAndBreak(1, player, slot);
 		} else if (stack.is(Items.FIRE_CHARGE)) {

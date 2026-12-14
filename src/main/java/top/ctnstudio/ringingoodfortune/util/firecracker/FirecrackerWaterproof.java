@@ -1,15 +1,11 @@
 package top.ctnstudio.ringingoodfortune.util.firecracker;
 
 import net.minecraft.tags.ItemTags;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.neoforged.neoforge.common.ItemAbilities;
 import top.ctnstudio.ringingoodfortune.registry.RGFDataComponents;
 import top.ctnstudio.ringingoodfortune.registry.RGFItemTags;
-import top.ctnstudio.ringingoodfortune.registry.RGFItems;
-
-import java.util.List;
 
 public final class FirecrackerWaterproof {
 	public static final BooleanProperty COATED = BooleanProperty.create("honeycomb_waterproof");
@@ -21,7 +17,7 @@ public final class FirecrackerWaterproof {
 	}
 
 	public static boolean canCoat(ItemStack stack) {
-		return stack.is(RGFItemTags.WAXABLE);
+		return stack.is(RGFItemTags.WAXABLE_ITEMS);
 	}
 
 	public static boolean hasCoating(ItemStack stack) {
@@ -45,15 +41,5 @@ public final class FirecrackerWaterproof {
 
 	public static boolean isUnwaxTool(ItemStack stack) {
 		return stack.is(ItemTags.AXES) || stack.canPerformAction(ItemAbilities.AXE_WAX_OFF);
-	}
-
-	public static List<Item> coatableItems() {
-		return List.of(RGFItems.FIRECRACKER.get(), RGFItems.BIG_FIRECRACKERS.get(), RGFItems.BIG_RED_CRACKER.get(),
-				RGFItems.TWO_STAGE_FIRECRACKER.get(), RGFItems.EXPLOSIVE_BAMBOO.get(), RGFItems.MATCH_CRACKER.get(),
-				RGFItems.FIRECRACKER_STRING.get(), RGFItems.FESTIVAL_FIREWORK.get(), RGFItems.BIG_FIREWORK.get());
-	}
-
-	public static List<Item> worldCoatableItems() {
-		return coatableItems();
 	}
 }
