@@ -3,9 +3,9 @@
   "category": "misc",
   "key": {
     "B": "minecraft:bamboo",
-    "G": "minecraft:gunpowder",
+    "G": "#c:gunpowders",
     "P": "minecraft:paper",
-    "R": "minecraft:red_dye"
+    "R": "#c:dyes/red"
   },
   "pattern": [
     "PRP",

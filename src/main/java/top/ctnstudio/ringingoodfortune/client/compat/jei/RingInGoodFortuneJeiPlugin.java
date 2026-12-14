@@ -67,7 +67,7 @@ public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
 	}
 
 	private static List<Item> coatingItems() {
-		return Stream.concat(taggedItems(ModItemTags.WAXABLE), taggedItems(ModItemTags.UNWAXABLE)).distinct().toList();
+		return Stream.concat(taggedItems(ModItemTags.WAXABLE_ITEMS), taggedItems(ModItemTags.UNWAXABLE_ITEMS)).distinct().toList();
 	}
 
 	private static ItemStack displayTarget(DynamicTagCraftingRecipe.Mode mode, ItemStack source) {
@@ -150,28 +150,27 @@ public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
 	@Override
 	public void registerRecipes(IRecipeRegistration registration) {
 		List<RecipeHolder<CraftingRecipe>> craftingRecipes = new ArrayList<>();
-		addDynamicRecipe(craftingRecipes, "waxing/tag", DynamicTagCraftingRecipe.Mode.WAX, ModItemTags.WAXABLE,
-				taggedIngredient(ModItemTags.WAXABLE), Ingredient.of(Items.HONEYCOMB));
+		addDynamicRecipe(craftingRecipes, "waxing/tag", DynamicTagCraftingRecipe.Mode.WAX, ModItemTags.WAXABLE_ITEMS,
+				taggedIngredient(ModItemTags.WAXABLE_ITEMS), Ingredient.of(Items.HONEYCOMB));
 		Ingredient axes = taggedIngredient(ItemTags.AXES);
-		addDynamicRecipe(craftingRecipes, "unwaxing/tag", DynamicTagCraftingRecipe.Mode.UNWAX, ModItemTags.UNWAXABLE,
-				taggedIngredient(ModItemTags.UNWAXABLE), axes);
-		Ingredient fireworks = taggedIngredient(ModItemTags.FIREWORKS);
+		addDynamicRecipe(craftingRecipes, "unwaxing/tag", DynamicTagCraftingRecipe.Mode.UNWAX, ModItemTags.UNWAXABLE_ITEMS,
+				taggedIngredient(ModItemTags.UNWAXABLE_ITEMS), axes);
+		Ingredient fireworks = taggedIngredient(ModItemTags.FIREWORK_TUBES);
 		Ingredient firstRocket = DataComponentIngredient.of(false, withFireworks(exampleFireworks()));
 		FireworkExplosion blueWhite = new FireworkExplosion(FireworkExplosion.Shape.STAR,
 				IntList.of(0x3C44AA, 0xF9FFFE), IntList.of(), false, false);
 		Ingredient secondRocket = DataComponentIngredient.of(false,
 				withFireworks(new Fireworks(1, List.of(blueWhite))));
 		addDynamicRecipe(craftingRecipes, "firework_inheritance/replace", DynamicTagCraftingRecipe.Mode.FIREWORK_REPLACE,
-				ModItemTags.FIREWORKS, fireworks, firstRocket);
+				ModItemTags.FIREWORK_TUBES, fireworks, firstRocket);
 		addDynamicRecipe(craftingRecipes, "firework_inheritance/multi", DynamicTagCraftingRecipe.Mode.FIREWORK_MULTI,
-				ModItemTags.FIREWORKS, fireworks, firstRocket, secondRocket);
+				ModItemTags.FIREWORK_TUBES, fireworks, firstRocket, secondRocket);
 		addDynamicRecipe(craftingRecipes, "firework_inheritance/unload", DynamicTagCraftingRecipe.Mode.FIREWORK_UNLOAD,
-				ModItemTags.FIREWORKS, fireworks);
+				ModItemTags.FIREWORK_TUBES, fireworks);
 		registration.addRecipes(RecipeTypes.CRAFTING, craftingRecipes);
 
-		List<Item> worldCoatable = FirecrackerWaterproof.worldCoatableItems();
-		List<ItemStack> worldItems = Stream.concat(taggedItems(ModItemTags.FIRECRACKERS), taggedItems(ModItemTags.FIREWORKS))
-				.distinct().filter(worldCoatable::contains).map(ItemStack::new).toList();
+		List<ItemStack> worldItems = taggedItems(ModItemTags.PYROTECHNICS)
+				.map(ItemStack::new).filter(FirecrackerWaterproof::canCoat).toList();
 		if (!worldItems.isEmpty()) {
 			List<ItemStack> waxedWorldItems = worldItems.stream().map(FirecrackerWaterproof::applyCoating).toList();
 			registration.addRecipes(WorldWaxingCategory.RECIPE_TYPE, List.of(

@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "minecraft:string",
-    "minecraft:gunpowder",
+    "#c:strings",
+    "#c:gunpowders",
     "minecraft:paper"
   ],
   "result": {

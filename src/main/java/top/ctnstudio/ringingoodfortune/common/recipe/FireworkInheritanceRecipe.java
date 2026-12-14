@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.recipe;
 
+import net.neoforged.neoforge.common.Tags;
 import top.ctnstudio.ringingoodfortune.registry.ModItemTags;
 import top.ctnstudio.ringingoodfortune.registry.ModRecipeSerializers;
 import net.minecraft.core.NonNullList;
@@ -22,7 +23,7 @@ public final class FireworkInheritanceRecipe extends CustomRecipe {
 	private static final int MAX_FLIGHT_DURATION = 3;
 
 	public static boolean isInheritableFirework(ItemStack stack) {
-		return stack.is(ModItemTags.FIREWORKS);
+		return stack.is(ModItemTags.FIREWORK_TUBES);
 	}
 
 	@Override
@@ -40,7 +41,7 @@ public final class FireworkInheritanceRecipe extends CustomRecipe {
 					return false;
 				}
 				target = stack;
-			} else if (stack.is(Items.GUNPOWDER)) {
+			} else if (stack.is(Tags.Items.GUNPOWDERS)) {
 				gunpowderCount++;
 				if (gunpowderCount > MAX_FLIGHT_DURATION) {
 					return false;
@@ -73,7 +74,7 @@ public final class FireworkInheritanceRecipe extends CustomRecipe {
 				rockets.add(stack);
 			} else if (stack.is(Items.FIREWORK_STAR)) {
 				stars.add(stack);
-			} else if (stack.is(Items.GUNPOWDER)) {
+			} else if (stack.is(Tags.Items.GUNPOWDERS)) {
 				gunpowderCount++;
 				if (gunpowderCount > MAX_FLIGHT_DURATION) {
 					return ItemStack.EMPTY;

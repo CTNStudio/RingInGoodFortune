@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.gameplay.placement;
 
+import net.neoforged.neoforge.common.Tags;
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.*;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
@@ -65,7 +66,7 @@ public final class PropPlacement {
 		if (!(player.level() instanceof ServerLevel server)) {
 			return InteractionResult.SUCCESS;
 		}
-		boolean slime = player.getOffhandItem().is(Items.SLIME_BALL);
+		boolean slime = player.getOffhandItem().is(Tags.Items.SLIME_BALLS);
 		if (slime || naturalHang(stack, contact)) {
 			boolean attached = contact.support == null
 					? prop.attachToBlock(contact.block, contact.point, contact.blockFace())
@@ -113,7 +114,7 @@ public final class PropPlacement {
 			PhysicsPropEntity prop,
 			float partialTick) {
 		if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK && !isBasin(stack)
-				&& !player.isShiftKeyDown() && !player.getOffhandItem().is(Items.SLIME_BALL)
+				&& !player.isShiftKeyDown() && !player.getOffhandItem().is(Tags.Items.SLIME_BALLS)
 				&& usesBlockFirst(player.level(), block.getBlockPos())) {
 			return null;
 		}
@@ -141,7 +142,7 @@ public final class PropPlacement {
 			return null;
 		}
 		Level level = player.level();
-		boolean slime = player.getOffhandItem().is(Items.SLIME_BALL);
+		boolean slime = player.getOffhandItem().is(Tags.Items.SLIME_BALLS);
 		if (stack.getItem() instanceof FirecrackerItem && !player.isShiftKeyDown() && !slime
 				&& (stack.has(ModDataComponents.FUSE.get()) || FuseIgnitionUtil.canIgnite(stack, player.getOffhandItem()))) {
 			return null;
@@ -202,10 +203,10 @@ public final class PropPlacement {
 			return null;
 		}
 		if (contact.support instanceof PrimedTnt tnt && isBasin(stack) && contact.normal.y > 0.99
-				&& !player.getOffhandItem().is(Items.SLIME_BALL) && FlyingBasinEntity.hasTntBasin(level, tnt)) {
+				&& !player.getOffhandItem().is(Tags.Items.SLIME_BALLS) && FlyingBasinEntity.hasTntBasin(level, tnt)) {
 			return null;
 		}
-		boolean requiresGlue = player.getOffhandItem().is(Items.SLIME_BALL)
+		boolean requiresGlue = player.getOffhandItem().is(Tags.Items.SLIME_BALLS)
 				|| naturalHang(stack, contact);
 		OrientedBox support = contact.support == null ? null : EntityContactBoxes.at(contact.support, partialTick);
 		if (onSurface(level, contact, support, requiresGlue)

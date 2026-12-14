@@ -3,8 +3,8 @@
   "category": "misc",
   "ingredients": [
     "minecraft:paper",
-    "minecraft:sand",
-    "minecraft:gunpowder"
+    "#c:sands/colorless",
+    "#c:gunpowders"
   ],
   "result": {
     "count": 4,

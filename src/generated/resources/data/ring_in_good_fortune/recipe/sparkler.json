@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "G": "minecraft:gunpowder",
-    "N": "minecraft:gold_nugget",
-    "S": "minecraft:stick"
+    "G": "#c:gunpowders",
+    "N": "#c:nuggets/gold",
+    "S": "#c:rods/wooden"
   },
   "pattern": [
     " G ",

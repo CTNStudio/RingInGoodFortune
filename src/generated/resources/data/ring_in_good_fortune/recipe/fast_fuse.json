@@ -6,8 +6,8 @@
     "ring_in_good_fortune:fuse",
     "ring_in_good_fortune:fuse",
     "ring_in_good_fortune:fuse",
-    "minecraft:redstone",
-    "minecraft:gunpowder"
+    "#c:dusts/redstone",
+    "#c:gunpowders"
   ],
   "result": {
     "count": 4,

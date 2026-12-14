@@ -3,9 +3,9 @@
   "category": "misc",
   "ingredients": [
     "minecraft:paper",
-    "minecraft:red_dye",
+    "#c:dyes/red",
     "minecraft:bamboo",
-    "minecraft:gunpowder"
+    "#c:gunpowders"
   ],
   "result": {
     "id": "ring_in_good_fortune:firecracker"

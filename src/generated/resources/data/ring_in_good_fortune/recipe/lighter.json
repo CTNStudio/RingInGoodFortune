@@ -3,8 +3,8 @@
   "category": "equipment",
   "key": {
     "F": "minecraft:flint",
-    "I": "minecraft:iron_ingot",
-    "R": "minecraft:red_dye"
+    "I": "#c:ingots/iron",
+    "R": "#c:dyes/red"
   },
   "pattern": [
     "IF",

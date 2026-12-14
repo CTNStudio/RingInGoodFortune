@@ -3,7 +3,7 @@
   "category": "misc",
   "ingredients": [
     "minecraft:book",
-    "minecraft:red_dye"
+    "#c:dyes/red"
   ],
   "result": {
     "id": "ring_in_good_fortune:festival_guide"

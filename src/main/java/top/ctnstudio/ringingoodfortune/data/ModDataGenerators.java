@@ -1,6 +1,5 @@
 package top.ctnstudio.ringingoodfortune.data;
 
-import top.ctnstudio.ringingoodfortune.data.client.model.PaperModels;
 import net.minecraft.data.advancements.AdvancementProvider;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -8,9 +7,11 @@ import net.neoforged.neoforge.data.event.GatherDataEvent;
 import top.ctnstudio.ringingoodfortune.data.client.lang.EnUsLanguageProvider;
 import top.ctnstudio.ringingoodfortune.data.client.lang.ZhCnLanguageProvider;
 import top.ctnstudio.ringingoodfortune.data.client.model.ModModelProvider;
+import top.ctnstudio.ringingoodfortune.data.client.model.PaperModels;
 import top.ctnstudio.ringingoodfortune.data.server.advancement.ModAdvancementProvider;
 import top.ctnstudio.ringingoodfortune.data.server.loot.ModBlockLoot;
 import top.ctnstudio.ringingoodfortune.data.server.recipe.ModRecipeProvider;
+import top.ctnstudio.ringingoodfortune.data.server.tag.ModBlockTagsProvider;
 import top.ctnstudio.ringingoodfortune.data.server.tag.ModEntityTypeTagsProvider;
 import top.ctnstudio.ringingoodfortune.data.server.tag.ModItemTagsProvider;
 
@@ -32,6 +33,7 @@ public final class ModDataGenerators {
 		var registries = event.getLookupProvider();
 
 		event.addProvider(new ModEntityTypeTagsProvider(output, registries));
+		event.addProvider(new ModBlockTagsProvider(output, registries));
 		event.addProvider(new ModItemTagsProvider(output, registries));
 		event.addProvider(new ModRecipeProvider.Runner(output, registries));
 		event.addProvider(new AdvancementProvider(output, registries, List.of(new ModAdvancementProvider())));

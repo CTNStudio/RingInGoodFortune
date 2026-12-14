@@ -5,7 +5,7 @@
     "ring_in_good_fortune:firecracker",
     "ring_in_good_fortune:firecracker",
     "ring_in_good_fortune:firecracker",
-    "minecraft:string"
+    "#c:strings"
   ],
   "result": {
     "id": "ring_in_good_fortune:firecracker_string"

@@ -4,9 +4,9 @@
   "key": {
     "B": "minecraft:bamboo",
     "F": "ring_in_good_fortune:festival_firework",
-    "G": "minecraft:gunpowder",
+    "G": "#c:gunpowders",
     "P": "minecraft:paper",
-    "R": "minecraft:red_dye"
+    "R": "#c:dyes/red"
   },
   "pattern": [
     "GRG",

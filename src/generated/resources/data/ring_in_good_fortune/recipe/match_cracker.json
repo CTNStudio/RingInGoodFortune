@@ -3,9 +3,9 @@
   "category": "misc",
   "ingredients": [
     "minecraft:paper",
-    "minecraft:red_dye",
-    "minecraft:stick",
-    "minecraft:gunpowder"
+    "#c:dyes/red",
+    "#c:rods/wooden",
+    "#c:gunpowders"
   ],
   "result": {
     "count": 2,

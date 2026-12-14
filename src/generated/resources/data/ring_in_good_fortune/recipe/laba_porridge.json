@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "minecraft:wheat",
-    "minecraft:beetroot",
+    "#c:crops/wheat",
+    "#c:crops/beetroot",
     "minecraft:bowl"
   ],
   "result": {
