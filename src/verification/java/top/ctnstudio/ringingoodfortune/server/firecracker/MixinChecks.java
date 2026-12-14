@@ -16,24 +16,68 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.jar.JarFile;
 
 final class MixinChecks {
 	private final List<String> failures = new ArrayList<>();
 
-	static void run() throws IOException {
-		JsonObject config;
-		try (InputStream input = Objects.requireNonNull(resource("ring_in_good_fortune.mixins.json"))) {
-			config = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
-		}
+	static void run(String releasePath) throws IOException {
 		MixinChecks checks = new MixinChecks();
-		String prefix = config.get("package").getAsString() + ".";
-		for (String side : List.of("mixins", "client")) {
-			for (var entry : config.getAsJsonArray(side)) {
-				checks.checkMixin(readClass(prefix + entry.getAsString()));
+		try (JarFile release = new JarFile(releasePath)) {
+			JsonObject config = json(release, "ring_in_good_fortune.mixins.json");
+			if (!config.has("refmap")) throw new AssertionError("Missing refmap in release Mixin config: " + releasePath);
+			JsonObject mappings = json(release, config.get("refmap").getAsString()).getAsJsonObject("mappings");
+			String prefix = config.get("package").getAsString() + ".";
+			for (String side : List.of("mixins", "client")) {
+				for (var entry : config.getAsJsonArray(side)) {
+					ClassNode mixin = readClass(prefix + entry.getAsString());
+					checks.checkMixin(mixin);
+					checks.checkRelease(release, mixin, mappings.getAsJsonObject(mixin.name));
+				}
 			}
 		}
 		if (!checks.failures.isEmpty()) {
 			throw new AssertionError(String.join("\n", checks.failures));
+		}
+	}
+
+	private static JsonObject json(JarFile release, String path) throws IOException {
+		var entry = Objects.requireNonNull(release.getJarEntry(path), "Missing release resource: " + path);
+		try (var reader = new InputStreamReader(release.getInputStream(entry), StandardCharsets.UTF_8)) {
+			return JsonParser.parseReader(reader).getAsJsonObject();
+		}
+	}
+
+	private void checkRelease(JarFile release, ClassNode mixin, JsonObject mappings) throws IOException {
+		if (mixin.invisibleAnnotations.stream().anyMatch(annotation -> annotation.desc.endsWith("/Mixin;")
+				&& Boolean.FALSE.equals(value(annotation, "remap")))) return;
+		ClassNode packaged = new ClassNode();
+		try (var input = release.getInputStream(release.getJarEntry(mixin.name + ".class"))) {
+			new ClassReader(input).accept(packaged, ClassReader.SKIP_CODE);
+		}
+		for (var field : packaged.fields) {
+			if (field.visibleAnnotations != null && field.visibleAnnotations.stream().anyMatch(annotation -> annotation.desc.endsWith("/Shadow;"))
+					&& !field.name.matches("f_\\d+_")) failures.add(mixin.name + " unmapped shadow: " + field.name);
+		}
+		for (MethodNode handler : packaged.methods) {
+			if (handler.visibleAnnotations == null) continue;
+			for (AnnotationNode annotation : handler.visibleAnnotations) {
+				List<Object> references = new ArrayList<>(list(value(annotation, "method")));
+				if (annotation.desc.endsWith("/Accessor;") || annotation.desc.endsWith("/Invoker;")) {
+					references.add(value(annotation, "value"));
+				}
+				for (Object point : list(value(annotation, "at"))) {
+					if (point instanceof AnnotationNode at && "INVOKE".equals(value(at, "value"))) {
+						references.add(value(at, "target"));
+					}
+				}
+				for (Object reference : references) {
+					if (mappings == null || !mappings.has(reference.toString())
+							|| !mappings.get(reference.toString()).getAsString().matches("(?:L[^;]+;)?[mf]_\\d+_.*")) {
+						failures.add(mixin.name + " missing release mapping: " + reference);
+					}
+				}
+			}
 		}
 	}
 

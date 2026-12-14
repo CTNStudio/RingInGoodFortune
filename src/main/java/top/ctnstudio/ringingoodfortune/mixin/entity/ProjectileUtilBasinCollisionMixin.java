@@ -21,7 +21,10 @@ import java.util.function.Predicate;
 
 @Mixin(ProjectileUtil.class)
 public abstract class ProjectileUtilBasinCollisionMixin {
-	@Inject(method = "getEntityHitResult(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;D)Lnet/minecraft/world/phys/EntityHitResult;", at = @At("RETURN"), cancellable = true)
+	private static final String PICK = "getEntityHitResult(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;D)Lnet/minecraft/world/phys/EntityHitResult;";
+	private static final String RAYCAST = "getEntityHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;F)Lnet/minecraft/world/phys/EntityHitResult;";
+
+	@Inject(method = PICK, at = @At("RETURN"), cancellable = true)
 	private static void ringInGoodFortune$pickBasin(
 			Entity source,
 			Vec3 start, Vec3 end,
@@ -33,7 +36,7 @@ public abstract class ProjectileUtilBasinCollisionMixin {
 				filter.and(target -> !target.isPassengerOfSameVehicle(source)), maxDistanceSqr, result.getReturnValue()));
 	}
 
-	@Inject(method = "getEntityHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;F)Lnet/minecraft/world/phys/EntityHitResult;", at = @At("RETURN"), cancellable = true)
+	@Inject(method = RAYCAST, at = @At("RETURN"), cancellable = true)
 	private static void ringInGoodFortune$raycastBasinWithMargin(
 			Level level,
 			Entity source,
@@ -45,7 +48,7 @@ public abstract class ProjectileUtilBasinCollisionMixin {
 		result.setReturnValue(ringInGoodFortune$nearestBasin(level, source, start, end, search, filter, start.distanceToSqr(end), result.getReturnValue()));
 	}
 
-	@Redirect(method = "getEntityHitResult", at = @At(value = "INVOKE",
+	@Redirect(method = {PICK, RAYCAST}, at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/world/level/Level;getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;"))
 	private static List<Entity> ringInGoodFortune$ordinaryTargets(Level level, Entity source, AABB area, Predicate<Entity> filter) {
 		return level.getEntities(source, area, target -> !(target instanceof FlyingBasinEntity) && filter.test(target));

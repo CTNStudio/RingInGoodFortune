@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8.5",
   "package": "top.ctnstudio.ringingoodfortune.mixin",
+  "refmap": "ring_in_good_fortune.refmap.json",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "container.FirecrackerContainerMixin",

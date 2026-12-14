@@ -18,7 +18,7 @@ import java.util.Set;
 
 public final class SimulationChecks {
 	public static void main(String[] args) throws java.io.IOException {
-		MixinChecks.run();
+		MixinChecks.run(args[0]);
 		CreativeChecks.run();
 		InkChecks.run();
 		FixtureChecks.run();
