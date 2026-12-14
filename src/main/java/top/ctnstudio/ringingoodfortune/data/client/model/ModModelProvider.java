@@ -46,13 +46,7 @@ public final class ModModelProvider extends BlockStateProvider {
 
 	@Override
 	protected void registerStatesAndModels() {
-		registerGeoPropBlock(RGFBlocks.FIRECRACKER);
-		registerGeoPropBlock(RGFBlocks.FESTIVAL_FIREWORK);
-		registerGeoPropBlock(RGFBlocks.TWO_STAGE_FIRECRACKER);
-		registerGeoPropBlock(RGFBlocks.BIG_FIREWORK);
-		registerGeoPropBlock(RGFBlocks.MATCH_CRACKER);
-		registerGeoPropBlock(RGFBlocks.FIRECRACKER_STRING);
-		registerGeoPropBlock(RGFBlocks.EXPLOSIVE_BAMBOO);
+		GeoParticleAtlas.BLOCKS.forEach(this::registerGeoPropBlock);
 		registerFuseWireBlocks();
 
 		registerItemModels();

@@ -36,6 +36,7 @@ import top.ctnstudio.ringingoodfortune.common.decoration.FestivalFixture;
 import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.ringingoodfortune.common.gameplay.placement.PropPlacement;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.ringingoodfortune.registry.RGFBlocks;
@@ -310,6 +311,7 @@ public final class FestivalGameTests {
 		thrown.setPos(release.add(0, 0.8, 0));
 		helper.assertTrue(!thrown.ignoresLaunchContact(shooter), "Return collision still suppressed");
 		shooter.discard();
+		checkSnapThrows(helper, player, release);
 		checkHeadArmor(helper);
 		FestivalInteractionChecks.verify(helper);
 		checkBasinImpulse(helper, player, center);
@@ -338,6 +340,27 @@ public final class FestivalGameTests {
 		decorated.detonateNow(helper.getLevel(), null);
 		helper.assertTrue(decorated.isRemoved(), "Custom star burst left the carrier alive");
 		helper.succeed();
+	}
+
+	private static void checkSnapThrows(GameTestHelper helper, Player player, Vec3 origin) {
+		var level = helper.getLevel();
+		var snap = RGFItems.SNAP_CRACKER.get();
+		var stack = new ItemStack(snap, 3);
+		player.setPos(origin);
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		for (int remaining = 2; remaining >= 1; remaining--) {
+			snap.use(level, player, InteractionHand.MAIN_HAND);
+			helper.assertTrue(!player.getCooldowns().isOnCooldown(snap), "Snap cracker added a cooldown");
+			helper.assertTrue(stack.getCount() == remaining, "Snap cracker consumption");
+		}
+		var projectiles = level.getEntitiesOfClass(ThrownSnapCracker.class, new AABB(BlockPos.containing(origin)).inflate(3),
+				projectile -> projectile.getOwner() == player);
+		helper.assertTrue(projectiles.size() == 2, "Consecutive snap throws failed");
+		for (var projectile : projectiles) {
+			helper.assertTrue(Math.abs(projectile.getDeltaMovement().length() - 1.5) < 0.06, "Snap cracker launch speed");
+			projectile.discard();
+		}
+		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 	}
 
 	private static void checkBasinImpulse(GameTestHelper helper, Player player, BlockPos center) {
