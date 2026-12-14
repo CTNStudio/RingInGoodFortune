@@ -3,6 +3,7 @@ package top.ctnstudio.ringingoodfortune.registry;
 import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
 import net.minecraft.world.level.material.PushReaction;
 import top.ctnstudio.ringingoodfortune.common.decoration.FestivalFixture;
+import top.ctnstudio.ringingoodfortune.common.decoration.DoorPrintBlock;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
@@ -89,8 +90,10 @@ public final class ModBlocks {
 			"fu", () -> new PaperBlock(fuseProperties().dynamicShape()));
 	public static final RegistryObject<PaperBlock> DIAMOND_PAINTING = BLOCKS.register(
 			"diamond_painting", () -> new PaperBlock(fuseProperties().dynamicShape()));
-	public static final RegistryObject<Block> QIN_QIONG_PRINT = planned("qin_qiong_print");
-	public static final RegistryObject<Block> YUCHI_GONG_PRINT = planned("yuchi_gong_print");
+	public static final RegistryObject<DoorPrintBlock> QIN_QIONG_PRINT = BLOCKS.register(
+			"qin_qiong_print", () -> new DoorPrintBlock(fuseProperties().dynamicShape()));
+	public static final RegistryObject<DoorPrintBlock> YUCHI_GONG_PRINT = BLOCKS.register(
+			"yuchi_gong_print", () -> new DoorPrintBlock(fuseProperties().dynamicShape()));
 	public static final RegistryObject<Block> ZHONG_KUI_PRINT = planned("zhong_kui_print");
 	public static final RegistryObject<Block> CAISHEN_PRINT = planned("caishen_print");
 	public static final RegistryObject<Block> WHOLE_FISH = planned("whole_fish");

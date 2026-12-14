@@ -28,19 +28,23 @@ public final class PaperItem extends BlockItem {
 		stack.getOrCreateTag().putString("Artwork", data);
 	}
 
+	static boolean canPlaceTile(BlockPlaceContext context, BlockState state, BlockPos pos) {
+		Level level = context.getLevel();
+		Player player = context.getPlayer();
+		Direction face = PaperBlock.face(state);
+		if (!level.hasChunkAt(pos) || level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)) return false;
+		BlockPlaceContext tile = pos.equals(context.getClickedPos()) ? context : BlockPlaceContext.at(context, pos, face);
+		return state.canSurvive(level, pos) && level.getBlockState(pos).canBeReplaced(tile)
+				&& (player == null || level.mayInteract(player, pos) && player.mayUseItemAt(pos, face, context.getItemInHand()));
+	}
+
 	public static boolean fits(BlockPlaceContext context, BlockState state, int length) {
 		if (length < 1 || length > Ink.MAX_LENGTH || length > 1 && !state.hasProperty(PaperBlock.PART)) return false;
 		Level level = context.getLevel();
-		Player player = context.getPlayer();
 		BlockPos start = context.getClickedPos();
 		Direction step = PaperBlock.along(state);
 		for (int index = 0; index < length; index++) {
-			BlockPos pos = start.relative(step, index);
-			if (!level.hasChunkAt(pos) || level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)
-					|| !state.canSurvive(level, pos) || !level.getBlockState(pos).canBeReplaced(context)
-					|| player != null && (!level.mayInteract(player, pos) || !player.mayUseItemAt(pos, PaperBlock.face(state), context.getItemInHand()))) {
-				return false;
-			}
+			if (!canPlaceTile(context, state, start.relative(step, index))) return false;
 		}
 		int before = PaperRun.count(level, state, start, step.getOpposite());
 		int after = PaperRun.count(level, state, start.relative(step, length - 1), step);
@@ -50,11 +54,13 @@ public final class PaperItem extends BlockItem {
 	@Override
 	protected @Nullable BlockState getPlacementState(BlockPlaceContext context) {
 		BlockState state = super.getPlacementState(context);
+		if (getBlock() instanceof DoorPrintBlock) return state;
 		return state != null && fits(context, state, Ink.tiles(read(context.getItemInHand())).size()) ? state : null;
 	}
 
 	@Override
 	protected boolean placeBlock(BlockPlaceContext context, BlockState state) {
+		if (getBlock() instanceof DoorPrintBlock) return DoorPrintBlock.place(context, state);
 		List<String> tiles = Ink.tiles(read(context.getItemInHand()));
 		Level level = context.getLevel();
 		BlockPos start = context.getClickedPos();

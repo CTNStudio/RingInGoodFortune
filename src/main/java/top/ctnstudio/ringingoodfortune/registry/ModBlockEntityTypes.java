@@ -42,6 +42,7 @@ public final class ModBlockEntityTypes {
 			BLOCK_ENTITIES.register("paper", () ->
 					BlockEntityType.Builder.of(PaperEntity::new,
 							ModBlocks.FU.get(), ModBlocks.DIAMOND_PAINTING.get(),
+							ModBlocks.QIN_QIONG_PRINT.get(), ModBlocks.YUCHI_GONG_PRINT.get(),
 							ModBlocks.VERTICAL_COUPLET.get(),
 							ModBlocks.COUPLET_BANNER.get()).build(null));
 

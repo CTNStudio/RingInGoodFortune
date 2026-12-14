@@ -90,8 +90,8 @@ public final class ModItems {
 	public static final RegistryObject<BlockItem> COUPLET_BANNER = paperItem(ModBlocks.COUPLET_BANNER);
 	public static final RegistryObject<BlockItem> FU = paperItem(ModBlocks.FU);
 	public static final RegistryObject<BlockItem> DIAMOND_PAINTING = paperItem(ModBlocks.DIAMOND_PAINTING);
-	public static final RegistryObject<BlockItem> QIN_QIONG_PRINT = blockItem(ModBlocks.QIN_QIONG_PRINT);
-	public static final RegistryObject<BlockItem> YUCHI_GONG_PRINT = blockItem(ModBlocks.YUCHI_GONG_PRINT);
+	public static final RegistryObject<BlockItem> QIN_QIONG_PRINT = paperItem(ModBlocks.QIN_QIONG_PRINT);
+	public static final RegistryObject<BlockItem> YUCHI_GONG_PRINT = paperItem(ModBlocks.YUCHI_GONG_PRINT);
 	public static final RegistryObject<BlockItem> ZHONG_KUI_PRINT = blockItem(ModBlocks.ZHONG_KUI_PRINT);
 	public static final RegistryObject<BlockItem> CAISHEN_PRINT = blockItem(ModBlocks.CAISHEN_PRINT);
 	public static final RegistryObject<BlockItem> WHOLE_FISH = blockItem(ModBlocks.WHOLE_FISH);

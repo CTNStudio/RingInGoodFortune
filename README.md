@@ -12,4 +12,6 @@ CTNStudio 的 Minecraft 春节模组。`forge/1.20.1_dev` 从 `neo/1.21.1_dev` �
 
 ## 许可
 
+秦琼门画、尉迟恭门画贴图作者：壹無贰隨。
+
 项目原创代码采用 MIT 许可，原创美术与音频资源保留所有权利（详见 [LICENSE](LICENSE)）。
