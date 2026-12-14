@@ -59,7 +59,12 @@
           ]
         },
         {
+          "name": "spark_root",
+          "pivot": [0, 0, 0]
+        },
+        {
           "name": "bone4",
+          "parent": "spark_root",
           "pivot": [0, 0, 0],
           "locators": {
             "spark": [-0.5, 0, -9]

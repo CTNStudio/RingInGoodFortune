@@ -6,6 +6,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import top.ctnstudio.ringingoodfortune.data.client.lang.EnUsLanguageProvider;
 import top.ctnstudio.ringingoodfortune.data.client.lang.ZhCnLanguageProvider;
+import top.ctnstudio.ringingoodfortune.data.client.model.GeoParticleAtlas;
 import top.ctnstudio.ringingoodfortune.data.client.model.ModModelProvider;
 import top.ctnstudio.ringingoodfortune.data.client.model.PaperModels;
 import top.ctnstudio.ringingoodfortune.data.server.advancement.ModAdvancementProvider;
@@ -23,6 +24,7 @@ public final class ModDataGenerators {
 		var output = event.getGenerator().getPackOutput();
 
 		event.addProvider(new ModModelProvider(output));
+		event.addProvider(new GeoParticleAtlas(output));
 		event.addProvider(new PaperModels(output));
 		event.addProvider(new EnUsLanguageProvider(output));
 		event.addProvider(new ZhCnLanguageProvider(output));

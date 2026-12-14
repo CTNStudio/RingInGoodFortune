@@ -12,6 +12,16 @@ tasks.named('wrapper', Wrapper).configure {
 }
 
 version = mod_version
+
+tasks.register('releaseMod', Copy) {
+	group = 'build'
+	def stamp = providers.gradleProperty('buildTimestamp').getOrElse(new Date().format('yyyyMMdd-HHmmss'))
+	def filename = "${minecraft_version}-NeoForge-${mod_version}-${stamp}.jar"
+	inputs.property('releaseFilename', filename)
+	from tasks.named('jar', Jar).flatMap { it.archiveFile }
+	into layout.buildDirectory.dir('release')
+	rename { filename }
+}
 group = mod_group_id
 
 sourceSets.main.resources {

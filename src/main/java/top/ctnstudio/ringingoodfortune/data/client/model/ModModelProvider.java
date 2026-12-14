@@ -59,14 +59,7 @@ public final class ModModelProvider extends ModelProvider {
 	}
 
 	private void registerGeoPropBlocks(BlockModelGenerators blockModels) {
-		for (var block : List.of(
-				ModBlocks.FIRECRACKER,
-				ModBlocks.FESTIVAL_FIREWORK,
-				ModBlocks.TWO_STAGE_FIRECRACKER,
-				ModBlocks.BIG_FIREWORK,
-				ModBlocks.MATCH_CRACKER,
-				ModBlocks.FIRECRACKER_STRING,
-				ModBlocks.EXPLOSIVE_BAMBOO)) {
+		for (var block : GeoParticleAtlas.BLOCKS) {
 			Identifier model = blockModel(block);
 			blockModels.modelOutput.accept(model, particleOnlyModel(ModGeoResources.textureSprite(block.getId())));
 			simpleBlock(blockModels, block.get(), model);

@@ -15,8 +15,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 public class SnapCrackerItem extends Item {
-	private static final int THROW_COOLDOWN_TICKS = 6;
-	private static final float THROW_SPEED = 1.4F;
+	private static final float THROW_SPEED = 1.5F;
 	private static final float THROW_INACCURACY = 1.0F;
 
 	public SnapCrackerItem(Item.Properties properties) {
@@ -29,7 +28,6 @@ public class SnapCrackerItem extends Item {
 		level.playSound(null, player.getX(), player.getY(), player.getZ(),
 				SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL,
 				0.5F, 0.6F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
-		player.getCooldowns().addCooldown(player.getItemInHand(hand), THROW_COOLDOWN_TICKS);
 
 		if (!level.isClientSide()) {
 			ThrownSnapCracker projectile = new ThrownSnapCracker(ModEntityTypes.THROWN_SNAP_CRACKER.get(), level);
