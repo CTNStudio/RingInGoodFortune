@@ -16,12 +16,12 @@
         }
       },
       "minecraft:collision_box": {
-        "origin": [-2.5, 0, -2.5],
-        "size": [5, 12, 5]
+        "origin": [-1.5, 0, -1.5],
+        "size": [3, 7, 3]
       },
       "minecraft:selection_box": {
-        "origin": [-2.5, 0, -2.5],
-        "size": [5, 12, 5]
+        "origin": [-1.5, 0, -1.5],
+        "size": [3, 7, 3]
       },
       "minecraft:destructible_by_mining": {
         "seconds_to_destroy": 0.3

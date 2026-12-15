@@ -6,6 +6,7 @@ item.ring_in_good_fortune:sparkler=仙女棒
 item.ring_in_good_fortune:sparkler_lit=仙女棒（点燃）
 tile.ring_in_good_fortune:firecracker.name=小鞭炮
 entity.ring_in_good_fortune.primed_firecracker=小鞭炮
+entity.ring_in_good_fortune.match_cracker=擦炮
 tile.ring_in_good_fortune:fuse.name=引线
 item.ring_in_good_fortune:fuse=引线
 tile.ring_in_good_fortune:fast_fuse.name=快速引线

@@ -10,8 +10,8 @@
     "components": {
       "minecraft:fire_immune": {},
       "minecraft:collision_box": {
-        "width": 0.4,
-        "height": 0.7
+        "width": 0.1875,
+        "height": 0.4375
       },
       "minecraft:physics": {},
       "minecraft:pushable": {

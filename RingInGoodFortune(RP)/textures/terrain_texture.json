@@ -5,7 +5,7 @@
   "num_mip_levels": 4,
   "texture_data": {
     "firecracker_body": {
-      "textures": "textures/blocks/firecracker_body"
+      "textures": "textures/entity/firecracker"
     },
     "firecracker_end": {
       "textures": "textures/blocks/firecracker_end"
