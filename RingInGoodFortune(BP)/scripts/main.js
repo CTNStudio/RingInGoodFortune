@@ -1,5 +1,9 @@
 import "./items/snap_cracker.js";
 import "./items/sparkler.js";
+import "./items/lighter.js";
+import "./items/firecracker_string.js";
+import "./items/festival_firework.js";
+import "./items/big_firework.js";
 import "./blocks/firecracker.js";
 import "./blocks/fuse.js";
 import "./blocks/two_stage.js";

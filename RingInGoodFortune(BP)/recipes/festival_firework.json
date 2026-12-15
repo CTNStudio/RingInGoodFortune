@@ -1,0 +1,37 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "ring_in_good_fortune:festival_firework"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "pattern": [
+      "PRP",
+      "PGP",
+      "BGB"
+    ],
+    "key": {
+      "P": {
+        "item": "minecraft:paper"
+      },
+      "R": {
+        "item": "minecraft:red_dye"
+      },
+      "G": {
+        "item": "minecraft:gunpowder"
+      },
+      "B": {
+        "item": "minecraft:bamboo"
+      }
+    },
+    "result": {
+      "item": "ring_in_good_fortune:festival_firework",
+      "count": 1
+    }
+  }
+}

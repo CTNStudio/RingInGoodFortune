@@ -1,5 +1,6 @@
 import { system, world } from "@minecraft/server";
 import { notifyExplosion, registerChainTarget } from "./chain.js";
+import { consumeLighter, LIGHTER } from "../lib/lighter.js";
 
 const TWO_STAGE = "ring_in_good_fortune:two_stage_firecracker";
 const PRIMED_TWO_STAGE = "ring_in_good_fortune:primed_two_stage";
@@ -21,6 +22,7 @@ const IGNITERS = new Set([
   "minecraft:soul_torch",
   "minecraft:flint_and_steel",
   "minecraft:fire_charge",
+  LIGHTER,
 ]);
 
 world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
@@ -32,14 +34,17 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
   // 打火石会在方块面放火，先拦掉这次交互
   event.cancel = true;
 
+  const player = event.player;
   const dimension = event.block.dimension;
   const { x, y, z } = event.block.location;
-  system.run(() => igniteAt(dimension, { x, y, z }));
+  system.run(() => {
+    if (igniteAt(dimension, { x, y, z }) && held.typeId === LIGHTER) consumeLighter(player);
+  });
 });
 
 export function igniteAt(dimension, location) {
   const block = dimension.getBlock(location);
-  if (!block || block.typeId !== TWO_STAGE) return;
+  if (!block || block.typeId !== TWO_STAGE) return false;
 
   const center = { x: location.x + 0.5, y: location.y + 0.3, z: location.z + 0.5 };
 
@@ -63,6 +68,7 @@ export function igniteAt(dimension, location) {
     if (!primed.isValid) return;
     groundPop(dimension, primed);
   }, FUSE_TICKS);
+  return true;
 }
 
 // 第一响：原地小爆，然后给实体一个向上的冲量

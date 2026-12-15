@@ -1,5 +1,6 @@
 import { system, world } from "@minecraft/server";
 import { notifyExplosion, registerChainTarget } from "./chain.js";
+import { consumeLighter, LIGHTER } from "../lib/lighter.js";
 
 const FIRECRACKER = "ring_in_good_fortune:firecracker";
 const PRIMED_FIRECRACKER = "ring_in_good_fortune:primed_firecracker";
@@ -21,6 +22,7 @@ const IGNITERS = new Set([
   "minecraft:soul_torch",
   "minecraft:flint_and_steel",
   "minecraft:fire_charge",
+  LIGHTER,
 ]);
 
 // 用 before 事件拦下交互：打火石会在方块面上直接放火，必须取消这次交互
@@ -33,26 +35,29 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
   event.cancel = true;
 
   // before 事件里不能改世界，推迟到下一 tick 处理
+  const player = event.player;
   const dimension = event.block.dimension;
   const { x, y, z } = event.block.location;
-  system.run(() => igniteAt(dimension, { x, y, z }));
+  system.run(() => {
+    if (igniteAt(dimension, { x, y, z }) && held.typeId === LIGHTER) consumeLighter(player);
+  });
 });
 
 // 仿原版 TNT：方块点燃后换成计时实体，引信与爆炸都由实体的 minecraft:explode 负责
 export function igniteAt(dimension, location) {
-  prime(dimension, location, PRIMED_FIRECRACKER);
+  return prime(dimension, location, PRIMED_FIRECRACKER);
 }
 
 // 连锁反应里的"直爆"：换成引信极短的实体，两 tick 内就炸
 export function detonateAt(dimension, location) {
-  prime(dimension, location, PRIMED_FIRECRACKER_INSTANT);
+  return prime(dimension, location, PRIMED_FIRECRACKER_INSTANT);
 }
 
 registerChainTarget(FIRECRACKER, { ignite: igniteAt, detonate: detonateAt });
 
 function prime(dimension, location, entityId) {
   const block = dimension.getBlock(location);
-  if (!block || block.typeId !== FIRECRACKER) return;
+  if (!block || block.typeId !== FIRECRACKER) return false;
 
   const spawnCenter = { x: location.x + 0.5, y: location.y + 0.3, z: location.z + 0.5 };
 
@@ -75,6 +80,7 @@ function prime(dimension, location, entityId) {
     // 连锁后的直爆也要继续往下传，否则传一层就断了
     notifyExplosion(dimension, blastCenter);
   }, isInstant ? 1 : FUSE_TICKS - 1);
+  return true;
 }
 
 function isFiniteVector(vector) {

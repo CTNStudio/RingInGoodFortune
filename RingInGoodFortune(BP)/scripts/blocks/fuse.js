@@ -1,6 +1,10 @@
 import { igniteAt } from "./firecracker.js";
 import { igniteAt as igniteWaterFirecracker } from "./water_firecracker.js";
+import { igniteEntity as igniteFestivalFirework } from "../items/festival_firework.js";
+import { igniteEntity as igniteBigFirework } from "../items/big_firework.js";
+import { igniteEntity as igniteFirecrackerString } from "../items/firecracker_string.js";
 import { registerChainTarget } from "./chain.js";
+import { consumeLighter, LIGHTER } from "../lib/lighter.js";
 import { LocationInUnloadedChunkError, LocationOutOfWorldBoundariesError, system, world } from "@minecraft/server";
 
 const FUSES = new Set([
@@ -16,6 +20,7 @@ const BURN_TICKS_BY_TYPE = new Map();
 const IGNITERS = new Set([
     "minecraft:flint_and_steel",
     "minecraft:fire_charge",
+    LIGHTER,
 ]);
 const FIRE_TYPES = new Set(["minecraft:fire", "minecraft:soul_fire"]);
 // 打火石可能把原版火焰点在引线自己这一格、上下格，或贴着引线的四个侧面
@@ -238,18 +243,22 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
     if (block.permutation.getState("ring_in_good_fortune:fuse") !== "initial") return;
 
     // before 事件里不能改世界，推迟到下一 tick 点燃。
+    const player = event.player;
     const dimension = block.dimension;
     const location = { x: block.location.x, y: block.location.y, z: block.location.z };
-    system.run(() => igniteFuse(dimension, location));
+    system.run(() => {
+        if (igniteFuse(dimension, location) && held.typeId === LIGHTER) consumeLighter(player);
+    });
 });
 
 export function igniteFuse(dimension, location) {
     const block = getBlockAt(dimension, location);
-    if (!block || !isFuse(block.typeId)) return;
-    if (block.permutation.getState("ring_in_good_fortune:fuse") !== "initial") return;
+    if (!block || !isFuse(block.typeId)) return false;
+    if (block.permutation.getState("ring_in_good_fortune:fuse") !== "initial") return false;
 
     block.setPermutation(block.permutation.withState("ring_in_good_fortune:fuse", "ignite"));
     registerIgnitingFuse(block);
+    return true;
 }
 
 // 引线烧到 TNT 时按原版方式点燃：清掉方块，换成会自行爆炸的 tnt 实体
@@ -302,6 +311,23 @@ function igniteConnectedNeighbor(dimension, block, direction, heightOffset) {
     neighbor.setPermutation(neighbor.permutation.withState("ring_in_good_fortune:fuse", "ignite"));
 }
 
+// 烟花/挂鞭是实体，不再是方块：引线烧完时点燃这一格及相邻格里的道具实体
+// （对齐 Java FuseWireBlockEntity.activateTargetEntity）
+const ENTITY_IGNITERS = new Map([
+    ["ring_in_good_fortune:festival_firework", igniteFestivalFirework],
+    ["ring_in_good_fortune:big_firework", igniteBigFirework],
+    ["ring_in_good_fortune:firecracker_string", igniteFirecrackerString],
+]);
+
+function igniteNearbyEntities(dimension, location) {
+    const center = { x: location.x + 0.5, y: location.y + 0.5, z: location.z + 0.5 };
+    for (const entity of dimension.getEntities({ location: center, maxDistance: 1.2 })) {
+        if (!entity.isValid) continue;
+        const ignite = ENTITY_IGNITERS.get(entity.typeId);
+        if (ignite) ignite(dimension, entity);
+    }
+}
+
 // 每 tick 扣除各段引线自己的燃烧时间，不同速度的引线混接时仍按 JSON 配置传播。
 system.runInterval(() => {
     const entries = getIgnitingFuseLocations();
@@ -331,6 +357,7 @@ system.runInterval(() => {
             const state = block.permutation.getState(direction.state);
             if (state !== "none") igniteConnectedNeighbor(dimension, block, direction, stepFor(state));
         }
+        igniteNearbyEntities(dimension, block.location);
     }
 
     world.setDynamicProperty(

@@ -1,0 +1,33 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "ring_in_good_fortune:lighter"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "pattern": [
+      "IF",
+      "IR"
+    ],
+    "key": {
+      "I": {
+        "item": "minecraft:iron_ingot"
+      },
+      "F": {
+        "item": "minecraft:flint"
+      },
+      "R": {
+        "item": "minecraft:red_dye"
+      }
+    },
+    "result": {
+      "item": "ring_in_good_fortune:lighter",
+      "count": 1
+    }
+  }
+}

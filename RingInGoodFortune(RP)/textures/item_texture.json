@@ -22,6 +22,18 @@
     },
     "ring_in_good_fortune:water_firecracker": {
       "textures": "textures/items/water_firecracker"
+    },
+    "ring_in_good_fortune:lighter": {
+      "textures": "textures/items/lighter"
+    },
+    "ring_in_good_fortune:firecracker_string": {
+      "textures": "textures/items/firecracker_string"
+    },
+    "ring_in_good_fortune:festival_firework": {
+      "textures": "textures/items/festival_firework"
+    },
+    "ring_in_good_fortune:big_firework": {
+      "textures": "textures/items/big_firework"
     }
   }
 }

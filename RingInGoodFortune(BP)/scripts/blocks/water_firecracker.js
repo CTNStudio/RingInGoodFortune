@@ -9,6 +9,7 @@ import {
   world,
 } from "@minecraft/server";
 import { notifyExplosion, registerChainTarget } from "./chain.js";
+import { LIGHTER } from "../lib/lighter.js";
 
 const WATER_FIRECRACKER = "ring_in_good_fortune:water_firecracker";
 const BEHAVIOR = "ring_in_good_fortune:water_firecracker_behavior";
@@ -22,7 +23,7 @@ const BLAST_RADIUS = 3;
 const MAX_DAMAGE = 3;
 const WATER_EXTINGUISH_CHANCE = 0.7;
 const IGNITERS = new Set([
-  "minecraft:torch", "minecraft:soul_torch", "minecraft:flint_and_steel", "minecraft:fire_charge",
+  "minecraft:torch", "minecraft:soul_torch", "minecraft:flint_and_steel", "minecraft:fire_charge", LIGHTER,
 ]);
 const AXES = new Set([
   "minecraft:wooden_axe", "minecraft:stone_axe", "minecraft:iron_axe",
@@ -207,20 +208,24 @@ system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
         event.cancel = true;
         return;
       }
-      const data = capture(item);
+      // beforeOnPlayerPlace 处于受限执行模式，getCanDestroy/getCanPlaceOn 会抛错；
+      // 这里只读动态属性决定初始状态，完整捕获交给非受限的 onPlace
+      const waxed = item.getDynamicProperty(WAXED) === true;
+      const lit = Number.isFinite(item.getDynamicProperty(DEADLINE));
       event.permutationToPlace = event.permutationToPlace
-        .withState(WAXED, data.properties[WAXED] === true)
-        .withState(LIT, Number.isFinite(data.properties[DEADLINE]));
+        .withState(WAXED, waxed)
+        .withState(LIT, lit);
       const key = storageKey(event.block.dimension, event.block.location);
-      pendingPlacements.set(key, data);
+      pendingPlacements.set(key, item);
       system.run(() => {
-        if (pendingPlacements.get(key) === data) pendingPlacements.delete(key);
+        if (pendingPlacements.get(key) === item) pendingPlacements.delete(key);
       });
     },
     onPlace({ block }) {
       const key = storageKey(block.dimension, block.location);
-      const data = pendingPlacements.get(key) ?? capture(new ItemStack(WATER_FIRECRACKER));
+      const pending = pendingPlacements.get(key);
       pendingPlacements.delete(key);
+      const data = pending ? capture(pending) : capture(new ItemStack(WATER_FIRECRACKER));
       saveData(block, data);
     },
     onBreak({ block, brokenBlockPermutation, entitySource }) {
@@ -264,7 +269,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((event) => {
     }
     if (IGNITERS.has(item.typeId)) {
       if (igniteAt(dimension, location, player.id)) {
-        if (item.typeId === "minecraft:flint_and_steel") consumeHeld(player, slot, item, true);
+        if (item.typeId === "minecraft:flint_and_steel" || item.typeId === LIGHTER) consumeHeld(player, slot, item, true);
         if (item.typeId === "minecraft:fire_charge") consumeHeld(player, slot, item);
       }
       return;
