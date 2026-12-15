@@ -1,4 +1,18 @@
 {
   "format_version": "1.8.0",
-  "animations": {}
+  "animations": {
+    "animation.static.idle": {
+      "loop": true,
+      "animation_length": 1.0,
+      "bones": {
+        "root": {
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    }
+  }
 }
