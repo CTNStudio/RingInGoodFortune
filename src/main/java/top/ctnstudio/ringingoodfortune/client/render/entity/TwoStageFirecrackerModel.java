@@ -8,9 +8,9 @@ import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
 import net.minecraft.resources.Identifier;
 
 public final class TwoStageFirecrackerModel extends GeoModel<TwoStageFirecrackerEntity> {
-	private static final Identifier MODEL = ModGeoResources.model("two_stage_firecracker");
-	private static final Identifier TEXTURE = ModGeoResources.texture("two_stage_firecracker");
-	private static final Identifier ANIMATION = RingInGoodFortune.identifier("entity/two_stage_firecracker");
+	private static final Identifier MODEL = ModGeoResources.model("firecracker_two_stage");
+	private static final Identifier TEXTURE = ModGeoResources.texture("firecracker_two_stage");
+	private static final Identifier ANIMATION = RingInGoodFortune.identifier("entity/firecracker/two_stage");
 
 	@Override
 	public Identifier getModelResource(GeoRenderState state) {

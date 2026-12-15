@@ -1,0 +1,222 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.firework_tube_large",
+        "texture_width": 64,
+        "texture_height": 64,
+        "visible_bounds_width": 3,
+        "visible_bounds_height": 2.5,
+        "visible_bounds_offset": [
+          0,
+          0.75,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "body",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -5,
+                0,
+                -5
+              ],
+              "size": [
+                10,
+                15,
+                10
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -5,
+                14,
+                -5
+              ],
+              "size": [
+                10,
+                1,
+                10
+              ],
+              "inflate": 0.1,
+              "uv": [
+                0,
+                25
+              ]
+            },
+            {
+              "origin": [
+                -5,
+                0,
+                -5
+              ],
+              "size": [
+                10,
+                1,
+                10
+              ],
+              "inflate": 0.1,
+              "uv": [
+                0,
+                25
+              ]
+            },
+            {
+              "origin": [
+                -5,
+                11,
+                -5
+              ],
+              "size": [
+                10,
+                2,
+                10
+              ],
+              "inflate": 0.1,
+              "uv": [
+                0,
+                37
+              ]
+            },
+            {
+              "origin": [
+                -5,
+                2,
+                -5
+              ],
+              "size": [
+                10,
+                2,
+                10
+              ],
+              "inflate": 0.1,
+              "uv": [
+                0,
+                37
+              ]
+            },
+            {
+              "origin": [
+                -7.35655,
+                16.99987,
+                -1
+              ],
+              "size": [
+                4,
+                0,
+                2
+              ],
+              "pivot": [
+                -7.35655,
+                17.00087,
+                1
+              ],
+              "rotation": [
+                0,
+                0,
+                30
+              ],
+              "uv": [
+                -2,
+                0
+              ]
+            }
+          ],
+          "parent": "root"
+        },
+        {
+          "name": "fuse",
+          "parent": "body",
+          "pivot": [
+            -7.35,
+            17,
+            0
+          ],
+          "locators": {
+            "spark": [
+              -7.35,
+              17,
+              0
+            ]
+          }
+        },
+        {
+          "name": "launch_points",
+          "parent": "body",
+          "pivot": [
+            0,
+            15,
+            0
+          ],
+          "locators": {
+            "launch_01": [
+              0,
+              15,
+              0
+            ],
+            "launch_02": [
+              3,
+              15,
+              0
+            ],
+            "launch_03": [
+              3,
+              15,
+              3
+            ],
+            "launch_04": [
+              0,
+              15,
+              3
+            ],
+            "launch_05": [
+              -3,
+              15,
+              3
+            ],
+            "launch_06": [
+              -3,
+              15,
+              0
+            ],
+            "launch_07": [
+              -3,
+              15,
+              -3
+            ],
+            "launch_08": [
+              0,
+              15,
+              -3
+            ],
+            "launch_09": [
+              3,
+              15,
+              -3
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

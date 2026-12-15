@@ -29,17 +29,18 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 
 	@Override
 	protected void generate() {
-		dropFirecracker(ModBlocks.FIRECRACKER.get(), ModItems.FIRECRACKER.get());
-		dropFirecracker(ModBlocks.MATCH_CRACKER.get(), ModItems.MATCH_CRACKER.get());
-		dropFirework(ModBlocks.FESTIVAL_FIREWORK.get());
-		dropFirework(ModBlocks.TWO_STAGE_FIRECRACKER.get());
-		dropFirework(ModBlocks.BIG_FIREWORK.get());
-		dropSelf(ModBlocks.FIRECRACKER_STRING.get());
-		dropSelf(ModBlocks.EXPLOSIVE_BAMBOO.get());
+		dropFirecracker(ModBlocks.FIRECRACKER_NORMAL.get(), ModItems.FIRECRACKER_NORMAL.get());
+		dropFirecracker(ModBlocks.FIRECRACKER_MATCH.get(), ModItems.FIRECRACKER_MATCH.get());
+		dropSelf(ModBlocks.FIREWORK_RACK.get());
+		dropSelf(ModBlocks.FIREWORK_WORKBENCH.get());
+		dropFirework(ModBlocks.FIREWORK_TUBE_NORMAL.get());
+		dropFirework(ModBlocks.FIRECRACKER_TWO_STAGE.get());
+		dropFirework(ModBlocks.FIREWORK_TUBE_LARGE.get());
+		dropSelf(ModBlocks.FIRECRACKER_CHAIN.get());
 		dropSelf(ModBlocks.FUSE.get());
 		dropSelf(ModBlocks.FAST_FUSE.get());
 		dropSelf(ModBlocks.STRONG_FUSE.get());
-		dropCoatable(ModBlocks.BIG_RED_CRACKER.get());
+		dropCoatable(ModBlocks.FIRECRACKER_BIG_RED.get());
 		dropSelf(ModBlocks.RED_LANTERN.get());
 		dropSelf(ModBlocks.INCENSE_BURNER.get());
 		dropSelf(ModBlocks.INCENSE.get());

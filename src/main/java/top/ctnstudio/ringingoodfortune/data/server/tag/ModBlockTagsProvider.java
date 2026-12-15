@@ -32,10 +32,10 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
 	@Override
 	protected void addTags(HolderLookup.@NotNull Provider lookup) {
 		tag(ModBlockTags.FIRECRACKERS).add(
-				ModBlocks.FIRECRACKER.get(), ModBlocks.MATCH_CRACKER.get(), ModBlocks.BIG_RED_CRACKER.get(),
-				ModBlocks.TWO_STAGE_FIRECRACKER.get(), ModBlocks.EXPLOSIVE_BAMBOO.get(), ModBlocks.FIRECRACKER_STRING.get());
-		tag(ModBlockTags.FIREWORKS).add(ModBlocks.FESTIVAL_FIREWORK.get(), ModBlocks.BIG_FIREWORK.get());
-		tag(ModBlockTags.PYROTECHNICS).addTag(ModBlockTags.FIRECRACKERS).addTag(ModBlockTags.FIREWORKS);
+				ModBlocks.FIRECRACKER_NORMAL.get(), ModBlocks.FIRECRACKER_MATCH.get(), ModBlocks.FIRECRACKER_BIG_RED.get(),
+				ModBlocks.FIRECRACKER_TWO_STAGE.get(), ModBlocks.FIRECRACKER_CHAIN.get());
+		tag(ModBlockTags.FIREWORKS).addTag(ModBlockTags.FIRECRACKERS).add(ModBlocks.FIREWORK_TUBE_NORMAL.get(), ModBlocks.FIREWORK_TUBE_LARGE.get());
+		tag(ModBlockTags.PYROTECHNICS).addTag(ModBlockTags.FIREWORKS);
 		tag(ModBlockTags.FUSES).add(fuses());
 		tag(ModBlockTags.MULTIBLOCK_LANTERNS).add(multiblockLanterns());
 		tag(ModBlockTags.LANTERNS).addTag(ModBlockTags.MULTIBLOCK_LANTERNS)

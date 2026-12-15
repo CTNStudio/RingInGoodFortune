@@ -3,15 +3,14 @@ package top.ctnstudio.ringingoodfortune.common.blockentity.firecracker;
 import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FuseWireBlock;
-import top.ctnstudio.ringingoodfortune.common.block.firework.BigFireworkBlock;
-import top.ctnstudio.ringingoodfortune.common.block.firework.FestivalFireworkBlock;
-import top.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock;
-import top.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock.Kind;
+import top.ctnstudio.ringingoodfortune.common.block.firework.LargeFireworkTubeBlock;
+import top.ctnstudio.ringingoodfortune.common.block.firework.FireworkTubeBlock;
+import top.ctnstudio.ringingoodfortune.common.block.firework.FirecrackerChainBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firework.TwoStageFirecrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.blockentity.geo.GeoPropBlockEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkTubeEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.LargeFireworkTubeEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
@@ -515,13 +514,9 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				}
 				return;
 			}
-			case SimpleFireworkBlock simple -> {
+			case FirecrackerChainBlock simple -> {
 				if (server.removeBlock(pos, false)) {
-					if (simple.kind() == Kind.FIRECRACKER_STRING) {
-						SimpleFireworkBlock.spawnBurningString(server, Vec3.atBottomCenterOf(pos), ownerUuid);
-					} else {
-						SimpleFireworkBlock.trigger(Kind.EXPLOSIVE_BAMBOO, server, Vec3.atCenterOf(pos), ownerUuid);
-					}
+					FirecrackerChainBlock.spawnBurningString(server, Vec3.atBottomCenterOf(pos), ownerUuid);
 				}
 				return;
 			}
@@ -535,8 +530,8 @@ public final class FuseWireBlockEntity extends BlockEntity {
 		}
 		GeoPropBlockEntity propBlock = server.getBlockEntity(pos) instanceof GeoPropBlockEntity geo ? geo : null;
 		switch (block) {
-			case FestivalFireworkBlock ignored -> {
-				FestivalFireworkEntity firework = new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), server);
+			case FireworkTubeBlock ignored -> {
+				FireworkTubeEntity firework = new FireworkTubeEntity(ModEntityTypes.FIREWORK_TUBE_NORMAL.get(), server);
 				firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 				firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 				if (propBlock != null) {
@@ -547,8 +542,8 @@ public final class FuseWireBlockEntity extends BlockEntity {
 					ModSounds.ignite(server, pos);
 				}
 			}
-			case BigFireworkBlock bigFireworkBlock -> {
-				RideableFireworkEntity firework = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), server);
+			case LargeFireworkTubeBlock bigFireworkBlock -> {
+				LargeFireworkTubeEntity firework = new LargeFireworkTubeEntity(ModEntityTypes.FIREWORK_TUBE_LARGE.get(), server);
 				firework.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 				firework.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 				if (propBlock != null) {
@@ -561,7 +556,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			}
 			case TwoStageFirecrackerBlock twoStageFirecrackerBlock -> {
 				TwoStageFirecrackerEntity firecracker = new TwoStageFirecrackerEntity(
-						ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), server);
+						ModEntityTypes.FIRECRACKER_TWO_STAGE.get(), server);
 				firecracker.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 				firecracker.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 				if (propBlock != null) {
@@ -586,12 +581,12 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				thrown.checkFuse(server);
 				ModSounds.ignite(server, thrown);
 			}
-			case SimpleFireworkEntity simple when !simple.isBurning() -> simple.ignite(server, ownerUuid);
-			case FestivalFireworkEntity festival when !festival.isIgnited() -> {
+			case FirecrackerChainEntity simple when !simple.isBurning() -> simple.ignite(server, ownerUuid);
+			case FireworkTubeEntity festival when !festival.isIgnited() -> {
 				festival.ignite(ownerUuid);
 				ModSounds.ignite(server, festival);
 			}
-			case RideableFireworkEntity rideable when !rideable.isIgnited() -> {
+			case LargeFireworkTubeEntity rideable when !rideable.isIgnited() -> {
 				rideable.ignite(ownerUuid);
 				ModSounds.ignite(server, rideable);
 			}

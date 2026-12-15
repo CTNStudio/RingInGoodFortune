@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.events.client;
 
+import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.client.creative.CreativeTabScreenRenderer;
 import top.ctnstudio.ringingoodfortune.client.creative.CreativeTabScreenState;
@@ -25,10 +26,10 @@ public class CreativeInventoryEvents {
 	}
 
 	@SubscribeEvent
-	public static void render(ScreenEvent.Render.Post event) {
-		if (event.getScreen() instanceof CreativeModeInventoryScreen screen
+	public static void renderMarkers(ContainerScreenEvent.Render.Foreground event) {
+		if (event.getContainerScreen() instanceof CreativeModeInventoryScreen screen
 				&& screen instanceof CreativeTabScreenState.Access access) {
-			CreativeTabScreenRenderer.render(screen, access, event.getGuiGraphics(), event.getMouseX(), event.getMouseY());
+			CreativeTabScreenRenderer.markers(screen, access, event.getGuiGraphics());
 		}
 	}
 

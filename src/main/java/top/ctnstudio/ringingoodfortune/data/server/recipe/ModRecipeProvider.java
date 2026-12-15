@@ -10,7 +10,6 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
-import top.ctnstudio.ringingoodfortune.common.recipe.FireworkInheritanceRecipe;
 import top.ctnstudio.ringingoodfortune.common.recipe.UnwaxingRecipe;
 import top.ctnstudio.ringingoodfortune.common.recipe.WaxingRecipe;
 import top.ctnstudio.ringingoodfortune.registry.ModItems;
@@ -26,7 +25,28 @@ public final class ModRecipeProvider extends RecipeProvider {
 	protected void buildRecipes() {
 		buildFestivalPrepRecipes();
 
-		shapeless(RecipeCategory.MISC, ModItems.FIRECRACKER.get())
+		shapeless(RecipeCategory.MISC, ModItems.FIREWORK_RACK.get())
+				.requires(Items.STICK)
+				.requires(Items.STICK)
+				.requires(Items.IRON_INGOT)
+				.unlockedBy("has_material", has(Items.IRON_INGOT))
+				.save(output);
+
+		shapeless(RecipeCategory.MISC, ModItems.FIREWORK_WORKBENCH.get())
+				.requires(Items.CRAFTING_TABLE)
+				.requires(Items.PAPER)
+				.requires(Items.FIREWORK_ROCKET)
+				.unlockedBy("has_material", has(Items.FIREWORK_ROCKET))
+				.save(output);
+
+		shapeless(RecipeCategory.MISC, ModItems.FIREWORK_TUBE_LONG.get())
+				.requires(Items.BAMBOO)
+				.requires(Items.PAPER)
+				.requires(ModItems.FIREWORK_TUBE_NORMAL.get())
+				.unlockedBy("has_material", has(ModItems.FIREWORK_TUBE_NORMAL.get()))
+				.save(output);
+
+		shapeless(RecipeCategory.MISC, ModItems.FIRECRACKER_NORMAL.get())
 				.requires(Items.PAPER)
 				.requires(Tags.Items.DYES_RED)
 				.requires(Items.BAMBOO)
@@ -34,7 +54,7 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(output);
 
-		shapeless(RecipeCategory.MISC, ModItems.MATCH_CRACKER.get(), 2)
+		shapeless(RecipeCategory.MISC, ModItems.FIRECRACKER_MATCH.get(), 2)
 				.requires(Items.PAPER)
 				.requires(Tags.Items.DYES_RED)
 				.requires(Tags.Items.RODS_WOODEN)
@@ -42,7 +62,7 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(output);
 
-		shapeless(RecipeCategory.MISC, ModItems.TWO_STAGE_FIRECRACKER.get())
+		shapeless(RecipeCategory.MISC, ModItems.FIRECRACKER_TWO_STAGE.get())
 				.requires(Items.PAPER)
 				.requires(Tags.Items.DYES_RED)
 				.requires(Items.BAMBOO)
@@ -51,14 +71,14 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(output);
 
-		shapeless(RecipeCategory.MISC, ModItems.SNAP_CRACKER.get(), 4)
+		shapeless(RecipeCategory.MISC, ModItems.FIRECRACKER_SNAP.get(), 4)
 				.requires(Items.PAPER)
 				.requires(Tags.Items.SANDS_COLORLESS)
 				.requires(Tags.Items.GUNPOWDERS)
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(output);
 
-		shaped(RecipeCategory.MISC, ModItems.SPARKLER.get(), 2)
+		shaped(RecipeCategory.MISC, ModItems.FIREWORK_SPARKLER.get(), 2)
 				.pattern(" G ")
 				.pattern(" N ")
 				.pattern(" S ")
@@ -68,7 +88,7 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(output);
 
-		shaped(RecipeCategory.MISC, ModItems.FESTIVAL_FIREWORK.get())
+		shaped(RecipeCategory.MISC, ModItems.FIREWORK_TUBE_NORMAL.get())
 				.pattern("PRP")
 				.pattern("PGP")
 				.pattern("BGB")
@@ -79,16 +99,16 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(output);
 
-		shaped(RecipeCategory.MISC, ModItems.BIG_FIREWORK.get())
+		shaped(RecipeCategory.MISC, ModItems.FIREWORK_TUBE_LARGE.get())
 				.pattern("GRG")
 				.pattern("PFP")
 				.pattern("BGB")
 				.define('G', Tags.Items.GUNPOWDERS)
 				.define('R', Tags.Items.DYES_RED)
 				.define('P', Items.PAPER)
-				.define('F', ModItems.FESTIVAL_FIREWORK.get())
+				.define('F', ModItems.FIREWORK_TUBE_NORMAL.get())
 				.define('B', Items.BAMBOO)
-				.unlockedBy("has_festival_firework", has(ModItems.FESTIVAL_FIREWORK.get()))
+				.unlockedBy("has_festival_firework", has(ModItems.FIREWORK_TUBE_NORMAL.get()))
 				.save(output);
 
 		shaped(RecipeCategory.MISC, ModItems.IRON_BASIN.get())
@@ -96,6 +116,15 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.pattern("PPP")
 				.define('P', Items.HEAVY_WEIGHTED_PRESSURE_PLATE)
 				.unlockedBy("has_heavy_weighted_pressure_plate", has(Items.HEAVY_WEIGHTED_PRESSURE_PLATE))
+				.save(output);
+
+		shaped(RecipeCategory.TOOLS, ModItems.BROOM.get())
+				.pattern(" S ")
+				.pattern(" S ")
+				.pattern("WWW")
+				.define('S', Items.STICK)
+				.define('W', Items.WHEAT)
+				.unlockedBy("has_wheat", has(Items.WHEAT))
 				.save(output);
 
 		shaped(RecipeCategory.TOOLS, ModItems.LIGHTER.get())
@@ -107,17 +136,12 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_iron_ingot", has(Tags.Items.INGOTS_IRON))
 				.save(output);
 
-		shapeless(RecipeCategory.MISC, ModItems.FIRECRACKER_STRING.get())
-				.requires(ModItems.FIRECRACKER.get(), 3)
+		shapeless(RecipeCategory.MISC, ModItems.FIRECRACKER_CHAIN.get())
+				.requires(ModItems.FIRECRACKER_NORMAL.get(), 3)
 				.requires(Tags.Items.STRINGS)
-				.unlockedBy("has_firecracker", has(ModItems.FIRECRACKER.get()))
+				.unlockedBy("has_firecracker", has(ModItems.FIRECRACKER_NORMAL.get()))
 				.save(output);
 
-		shapeless(RecipeCategory.MISC, ModItems.EXPLOSIVE_BAMBOO.get())
-				.requires(Items.BAMBOO, 2)
-				.requires(Tags.Items.GUNPOWDERS)
-				.unlockedBy("has_bamboo", has(Items.BAMBOO))
-				.save(output);
 
 		shapeless(RecipeCategory.MISC, ModItems.FUSE.get(), 8)
 				.requires(Tags.Items.STRINGS)
@@ -144,8 +168,6 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.save(output, RingInGoodFortune.identifier("waxing").toString());
 		SpecialRecipeBuilder.special(UnwaxingRecipe::new)
 				.save(output, RingInGoodFortune.identifier("unwaxing").toString());
-		SpecialRecipeBuilder.special(FireworkInheritanceRecipe::new)
-				.save(output, RingInGoodFortune.identifier("firework_inheritance").toString());
 	}
 
 	private void buildFestivalPrepRecipes() {

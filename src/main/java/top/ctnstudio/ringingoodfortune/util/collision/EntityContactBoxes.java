@@ -1,9 +1,9 @@
 package top.ctnstudio.ringingoodfortune.util.collision;
 
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkTubeEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.LargeFireworkTubeEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.ringingoodfortune.api.physics.PhysicsBody;
@@ -195,13 +195,12 @@ public final class EntityContactBoxes {
 	private static AABB bodyBounds(PhysicsBody prop) {
 		return switch (prop) {
 			case ThrownFirecracker thrown -> thrown.isLarge() ? ModEntityTypes.BIG_FIRECRACKER_BOUNDS
-					: thrown.isMatchCracker()
-					? ModEntityTypes.MATCH_CRACKER_BOUNDS : ModEntityTypes.FIRECRACKER_BOUNDS;
-			case SimpleFireworkEntity firework -> firework.localContactBounds();
-			case FestivalFireworkEntity carrier -> carrier.isRocket()
-					? ModEntityTypes.FIREWORK_ROCKET_BOUNDS : ModEntityTypes.FESTIVAL_FIREWORK_BOUNDS;
-			case TwoStageFirecrackerEntity ignored -> ModEntityTypes.TWO_STAGE_FIRECRACKER_BOUNDS;
-			case RideableFireworkEntity ignored -> ModEntityTypes.RIDEABLE_FIREWORK_BOUNDS;
+					: ModEntityTypes.FIRECRACKER_NORMAL_BOUNDS;
+			case FirecrackerChainEntity firework -> firework.localContactBounds();
+			case FireworkTubeEntity carrier -> carrier.isLongTube() ? ModEntityTypes.FIREWORK_TUBE_LONG_BOUNDS : carrier.isRocket()
+					? ModEntityTypes.FIREWORK_ROCKET_BOUNDS : ModEntityTypes.FIREWORK_TUBE_NORMAL_BOUNDS;
+			case TwoStageFirecrackerEntity ignored -> ModEntityTypes.FIRECRACKER_TWO_STAGE_BOUNDS;
+			case LargeFireworkTubeEntity ignored -> ModEntityTypes.FIREWORK_TUBE_LARGE_BOUNDS;
 			case PhysicsItemEntity ignored -> ModEntityTypes.PHYSICS_ITEM_BOUNDS;
 			default -> null;
 		};

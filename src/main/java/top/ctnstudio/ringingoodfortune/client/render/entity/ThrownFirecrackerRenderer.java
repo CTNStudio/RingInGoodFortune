@@ -15,15 +15,14 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 
 public class ThrownFirecrackerRenderer<State extends EntityRenderState & GeoRenderState> extends PropGeoRenderer<ThrownFirecracker, State> {
-	private static final Identifier MATCH_MODEL = ModGeoResources.model("match_cracker");
-	private static final Identifier MATCH_TEXTURE = ModGeoResources.texture("match_cracker");
+	private static final Identifier MATCH_TEXTURE = ModGeoResources.texture("firecracker_match");
 
 	public ThrownFirecrackerRenderer(EntityRendererProvider.Context context) {
 		this(context, false);
 	}
 
 	public ThrownFirecrackerRenderer(EntityRendererProvider.Context context, boolean large) {
-		super(context, large ? new SimpleGeoModel<>("big_firecrackers") : new ThrownFirecrackerGeoModel(), 0.15F);
+		super(context, large ? new SimpleGeoModel<>("firecracker_large") : new ThrownFirecrackerGeoModel(), 0.15F);
 	}
 
 	private static final DataTicket<Boolean> MATCH = DataTicket.create("ring_in_good_fortune:match", Boolean.class);
@@ -42,12 +41,7 @@ public class ThrownFirecrackerRenderer<State extends EntityRenderState & GeoRend
 
 	private static final class ThrownFirecrackerGeoModel extends SimpleGeoModel<ThrownFirecracker> {
 		private ThrownFirecrackerGeoModel() {
-			super("firecracker");
-		}
-
-		@Override
-		public Identifier getModelResource(GeoRenderState state) {
-			return state.getOrDefaultGeckolibData(MATCH, false) ? MATCH_MODEL : super.getModelResource(state);
+			super("firecracker_normal");
 		}
 
 		@Override

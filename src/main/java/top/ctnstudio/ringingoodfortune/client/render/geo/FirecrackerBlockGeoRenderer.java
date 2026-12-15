@@ -9,7 +9,6 @@ import top.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock
 import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
 import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.resources.Identifier;
@@ -20,8 +19,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 public class FirecrackerBlockGeoRenderer<State extends BlockEntityRenderState & GeoRenderState> extends GeoBlockRenderer<FirecrackerBlockEntity, State> {
-	private static final Identifier MATCH_MODEL = ModGeoResources.model("match_cracker");
-	private static final Identifier MATCH_TEXTURE = ModGeoResources.texture("match_cracker");
+	private static final Identifier MATCH_TEXTURE = ModGeoResources.texture("firecracker_match");
 
 	private final Map<FirecrackerBlockEntity, Long> lastSpark = new WeakHashMap<>();
 
@@ -34,7 +32,7 @@ public class FirecrackerBlockGeoRenderer<State extends BlockEntityRenderState & 
 	@Override
 	public void addRenderData(FirecrackerBlockEntity block, Void unused, State state, float partialTick) {
 		super.addRenderData(block, unused, state, partialTick);
-		state.addGeckolibData(MATCH, block.getBlockState().is(ModBlocks.MATCH_CRACKER.get()));
+		state.addGeckolibData(MATCH, block.getBlockState().is(ModBlocks.FIRECRACKER_MATCH.get()));
 
 		Level level = block.getLevel();
 		if (level == null || !block.getBlockState().getValue(FirecrackerBlock.LIT)) {
@@ -44,21 +42,13 @@ public class FirecrackerBlockGeoRenderer<State extends BlockEntityRenderState & 
 		long now = level.getGameTime();
 		if (now % 3 == 0 && !Long.valueOf(now).equals(lastSpark.put(block, now))) {
 			FuseSound.sustain(block, Vec3.atCenterOf(block.getBlockPos()), false);
-			boolean match = block.getBlockState().is(ModBlocks.MATCH_CRACKER.get());
-			Vec3 offset = match ? new Vec3(0.5, 0.16, 0.10)
-					: new Vec3(0.5, ModEntityTypes.FIRECRACKER_BOUNDS.maxY, 0.5);
-			IgnitionSparks.emit(level, Vec3.atLowerCornerOf(block.getBlockPos()).add(offset));
+			IgnitionSparks.emit(level, Vec3.atBottomCenterOf(block.getBlockPos()).add(IgnitionSparks.FIRECRACKER_TIP));
 		}
 	}
 
 	private static final class FirecrackerGeoModel extends SimpleGeoModel<FirecrackerBlockEntity> {
 		private FirecrackerGeoModel() {
-			super("firecracker");
-		}
-
-		@Override
-		public Identifier getModelResource(GeoRenderState state) {
-			return state.getOrDefaultGeckolibData(MATCH, false) ? MATCH_MODEL : super.getModelResource(state);
+			super("firecracker_normal");
 		}
 
 		@Override

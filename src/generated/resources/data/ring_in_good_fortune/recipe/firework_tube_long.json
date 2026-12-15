@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:bamboo",
+    "minecraft:paper",
+    "ring_in_good_fortune:firework_tube_normal"
+  ],
+  "result": {
+    "id": "ring_in_good_fortune:firework_tube_long"
+  }
+}

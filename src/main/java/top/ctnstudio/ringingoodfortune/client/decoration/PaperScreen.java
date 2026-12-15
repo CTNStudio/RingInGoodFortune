@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.client.decoration;
 
+import top.ctnstudio.ringingoodfortune.client.gui.FestivalWidgets.Tile;
+import top.ctnstudio.ringingoodfortune.client.gui.FestivalWidgets;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 import java.util.concurrent.CompletableFuture;
@@ -86,7 +88,7 @@ public final class PaperScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-		graphics.fill(0, 0, width, height, 0xED20171A);
+		FestivalWidgets.canvas(graphics, width, height);
 		var pixels = canvas.tiles(fonts);
 		graphics.enableScissor(0, TOP, width, height - FOOT);
 		for (int index = 0; index < paper.length; index++) {
@@ -102,50 +104,50 @@ public final class PaperScreen extends Screen {
 		}
 		if (typing && !canvas.layer().text.isEmpty()) drawFrame(graphics, mouseX, mouseY);
 		graphics.disableScissor();
-		graphics.fill(0, 0, width, 29, 0xFF43232B);
-		graphics.fill(0, 28, width, 29, 0xFFBE9055);
-		graphics.text(font, title, 10, 10, 0xFFFFE3AF);
+		FestivalWidgets.draw(graphics, Tile.PANEL, 0, 0, width, TOP);
+		FestivalWidgets.draw(graphics, Tile.PANEL, 0, height - FOOT, width, FOOT);
+		graphics.text(font, title, 9, 10, FestivalWidgets.INK, false);
 		button(graphics, 0, "undo", canvas.available(false), mouseX, mouseY);
 		button(graphics, 1, "redo", canvas.available(true), mouseX, mouseY);
 		button(graphics, 2, "clear", true, mouseX, mouseY);
 		button(graphics, 3, "cancel", true, mouseX, mouseY);
 		button(graphics, 4, "save", true, mouseX, mouseY);
 		var layer = canvas.layer();
-		graphics.fill(0, 29, width, TOP - 1, 0xFF382028);
-		graphics.fill(6, 32, 54, 50, 0xFF87473E);
-		graphics.centeredText(font, Component.translatable(KEY + (typing ? "paint" : "text")), 30, 37, 0xFFFFE3AF);
+		FestivalWidgets.button(graphics, 6, 32, 48, 18, true, typing, mouseX >= 6 && mouseX < 54 && mouseY >= 32 && mouseY < 50);
+		graphics.centeredText(font, Component.translatable(KEY + (typing ? "paint" : "text")), 30, 37, FestivalWidgets.WHITE);
 		int value = typing ? layer.opacity : brushWidth;
 		int thumb = width - 96 + Math.round(86 * (typing ? value / 100.0F : (value - 1.0F) / (Ink.MAX_WIDTH - 1)));
-		graphics.centeredText(font, Component.translatable(KEY + (typing ? "opacity" : "width"), value), width - 133, 37, 0xFFFFE3AF);
-		graphics.fill(width - 96, 40, width - 10, 43, 0xFF825357);
-		graphics.fill(width - 96, 40, thumb, 43, 0xFFBE9055);
-		graphics.fill(thumb - 3, 35, thumb + 4, 48, sliding ? -1 : 0xFFFFD591);
+		var parameter = Component.translatable(KEY + (typing ? "opacity" : "width"), value);
+		graphics.text(font, parameter, width - 137 - font.width(parameter) / 2, 37, FestivalWidgets.INK, false);
+		FestivalWidgets.draw(graphics, Tile.TRACK, width - 100, 34, 94, 14);
+		FestivalWidgets.draw(graphics, sliding ? Tile.FOCUS : Tile.KNOB, thumb - 3, 34, 7, 14);
 		if (typing) {
 			int edge = inputLeft() - 4;
-			graphics.fill(58, 32, edge, 50, 0xFF653C41);
-			graphics.text(font, font.plainSubstrByWidth(fonts.name(layer.font), edge - 74), 62, 37, 0xFFFFE3AF);
-			graphics.text(font, choosing ? "^" : "v", edge - 10, 37, 0xFFFFE3AF);
+			FestivalWidgets.button(graphics, 58, 32, edge - 58, 18, true, choosing, mouseX >= 58 && mouseX < edge && mouseY >= 32 && mouseY < 50);
+			graphics.text(font, font.plainSubstrByWidth(fonts.name(layer.font), edge - 74), 62, 37, FestivalWidgets.WHITE);
+			graphics.text(font, choosing ? "^" : "v", edge - 10, 37, FestivalWidgets.WHITE);
 			drawInput(graphics);
-			graphics.text(font, layer.size + " px  " + (int) layer.rotation + "°", width - 92, height - 30, 0xFFFFE3AF);
+			graphics.text(font, layer.size + " px  " + (int) layer.rotation + "°", width - 92, height - 29, FestivalWidgets.INK, false);
 			if (choosing) {
 				int rows = fontRows();
-				graphics.fill(58, TOP, width - 58, TOP + (rows + 1) * 16, 0xFF382028);
-				graphics.fill(58, TOP, width - 58, TOP + 16, 0xFF87473E);
-				graphics.text(font, Component.translatable(KEY + "local_font"), 63, TOP + 4, 0xFFFFD591);
+				FestivalWidgets.draw(graphics, Tile.TRACK, 58, TOP, width - 116, (rows + 1) * 16);
+				FestivalWidgets.draw(graphics, Tile.BUTTON, 58, TOP, width - 116, 16);
+				graphics.text(font, Component.translatable(KEY + "local_font"), 63, TOP + 4, 0xFFE6E6E6);
 				for (int row = 0; row < rows; row++) {
 					int choice = fontScroll + row;
 					int line = TOP + (row + 1) * 16;
 					if (choice == layer.font || mouseY >= line && mouseY < line + 16) {
-						graphics.fill(58, line, width - 58, line + 16, 0xFF87473E);
+						FestivalWidgets.draw(graphics, Tile.HOVER, 58, line, width - 116, 16);
 					}
-					graphics.text(font, font.plainSubstrByWidth(fonts.name(choice), width - 128), 63, line + 4, 0xFFFFE3AF);
+					graphics.text(font, font.plainSubstrByWidth(fonts.name(choice), width - 128), 63, line + 4, FestivalWidgets.WHITE);
 				}
 			}
 		}
 		String hint = notice != null ? notice : choosing ? "import" : typing ? "text_help" : "help";
 		var message = hint.equals("save_failed") ? Component.translatableWithFallback(KEY + hint,
 				"Cannot save: check paper, brush and distance") : Component.translatable(KEY + hint);
-		graphics.centeredText(font, message, width / 2, height - 15, 0xFFECD7BD);
+		String instructions = font.plainSubstrByWidth(message.getString(), width - 14);
+		graphics.text(font, instructions, (width - font.width(instructions)) / 2, height - 15, FestivalWidgets.INK, false);
 	}
 
 	private int inputLeft() {
@@ -159,19 +161,18 @@ public final class PaperScreen extends Screen {
 	private void drawInput(GuiGraphicsExtractor graphics) {
 		int start = inputLeft();
 		int end = width - 176;
-		graphics.fill(start, 32, end, 50, 0xFF29181F);
-		graphics.fill(start, 49, end, 50, 0xFFBE9055);
+		FestivalWidgets.draw(graphics, Tile.TRACK, start, 32, end - start, 18);
 		String input = canvas.layer().text.replace('\n', '↵');
 		String before = visiblePrefix(input);
 		int cursor = start + 4 + font.width(before);
 		if (input.isEmpty()) {
 			String hint = Component.translatable(KEY + "input").getString();
-			graphics.text(font, font.plainSubstrByWidth(hint, end - start - 10), start + 6, 37, 0xFFC29A90);
+			graphics.text(font, font.plainSubstrByWidth(hint, end - start - 10), start + 6, 37, 0xFFAAAAAA);
 		} else {
 			String visible = font.plainSubstrByWidth(before + input.substring(caret), end - start - 8);
 			graphics.text(font, visible, start + 4, 37, -1);
 		}
-		if (!choosing) graphics.fill(cursor, 35, cursor + 1, 47, 0xFFFFD591);
+		if (!choosing) graphics.fill(cursor, 35, cursor + 1, 47, 0xFFE6E6E6);
 	}
 
 	private void placeCaret(double mouseX) {
@@ -188,7 +189,7 @@ public final class PaperScreen extends Screen {
 	private void drawFrame(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 		TextFrame frame = frame();
 		int half = frame.half;
-		int color = rotating || frame.corner(mouseX, mouseY) ? 0xFFFFFFFF : 0xFFFFD591;
+		int color = rotating || frame.corner(mouseX, mouseY) ? 0xFFFFFFFF : 0xFFE6E6E6;
 		var pose = graphics.pose();
 		pose.pushMatrix();
 		pose.translate((float) frame.centerX, (float) frame.centerY);
@@ -197,7 +198,7 @@ public final class PaperScreen extends Screen {
 			graphics.fill(-half, side, half + 1, side + 1, color);
 			graphics.fill(side, -half, side + 1, half + 1, color);
 			for (int corner = -half; corner <= half; corner += half * 2) {
-				graphics.fill(side - 4, corner - 4, side + 4, corner + 4, 0xFF382028);
+				graphics.fill(side - 4, corner - 4, side + 4, corner + 4, 0xFF161616);
 				graphics.fill(side - 3, corner - 3, side + 3, corner + 3, color);
 			}
 		}
@@ -269,9 +270,8 @@ public final class PaperScreen extends Screen {
 
 	private void button(GuiGraphicsExtractor graphics, int index, String key, boolean enabled, int mouseX, int mouseY) {
 		int start = buttonLeft(index);
-		int color = enabled && over(index, mouseX, mouseY) ? 0xFFB6584F : index == 4 ? 0xFF943638 : 0xFF653C41;
-		graphics.fill(start, 5, start + 43, 23, color);
-		graphics.centeredText(font, Component.translatable(KEY + key), start + 21, 10, enabled ? 0xFFFFE3AF : 0xFF927A78);
+		FestivalWidgets.button(graphics, start, 5, 43, 18, enabled, index == 4, over(index, mouseX, mouseY));
+		graphics.centeredText(font, Component.translatable(KEY + key), start + 21, 10, enabled ? FestivalWidgets.WHITE : 0xFFA0A0A0);
 	}
 
 	private void action(int index) {

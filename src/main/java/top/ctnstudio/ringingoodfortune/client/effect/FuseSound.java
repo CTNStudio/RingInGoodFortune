@@ -16,7 +16,7 @@ public final class FuseSound extends AbstractTickableSoundInstance {
 	private int remaining;
 
 	private FuseSound(boolean sparkler) {
-		super(sparkler ? ModSounds.SPARKLER.get() : ModSounds.BURN.get(), SoundSource.BLOCKS, RandomSource.create());
+		super(sparkler ? ModSounds.FIREWORK_SPARKLER.get() : ModSounds.BURN.get(), SoundSource.BLOCKS, RandomSource.create());
 		looping = true;
 		volume = sparkler ? 0.55F : 0.38F;
 	}

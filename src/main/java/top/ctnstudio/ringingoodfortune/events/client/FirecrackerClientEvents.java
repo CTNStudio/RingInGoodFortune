@@ -14,6 +14,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import top.ctnstudio.ringingoodfortune.client.decoration.PaperRenderer;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.client.effect.firecracker.FirecrackerEffects;
+import top.ctnstudio.ringingoodfortune.client.effect.firecracker.PaperDebris;
+import top.ctnstudio.ringingoodfortune.client.effect.firecracker.PaperDebrisRenderer;
 import top.ctnstudio.ringingoodfortune.client.effect.firework.FireworkEffects;
 import top.ctnstudio.ringingoodfortune.client.render.blockentity.FuseWireBlockEntityRenderer;
 import top.ctnstudio.ringingoodfortune.client.render.entity.*;
@@ -22,9 +24,11 @@ import top.ctnstudio.ringingoodfortune.client.render.geo.GeoPropBlockRenderer;
 import top.ctnstudio.ringingoodfortune.client.render.hud.BasinOverlay;
 import top.ctnstudio.ringingoodfortune.client.render.item.FirecrackerFuseBar;
 import top.ctnstudio.ringingoodfortune.client.render.placement.PropPlacementPreview;
+import top.ctnstudio.ringingoodfortune.client.render.granular.GranularPass;
+import top.ctnstudio.ringingoodfortune.client.granular.GrainScreen;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import top.ctnstudio.ringingoodfortune.client.render.trajectory.FirecrackerTrajectoryPreview;
-import top.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock.Kind;
-import top.ctnstudio.ringingoodfortune.common.recipe.FireworkInheritanceRecipe;
+import top.ctnstudio.ringingoodfortune.registry.ModItemTags;
 import top.ctnstudio.ringingoodfortune.events.FirecrackerWorldEvents;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FirecrackerBurstPayload;
 import top.ctnstudio.ringingoodfortune.network.clientbound.FireworkBurstPayload;
@@ -49,6 +53,11 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 @EventBusSubscriber(modid = RingInGoodFortune.MOD_ID, value = Dist.CLIENT)
 public class FirecrackerClientEvents {
+	@SubscribeEvent
+	public static void addGrainOptions(ScreenEvent.Init.Post event) {
+		GrainScreen.addShortcut(event);
+	}
+
 
 	@SubscribeEvent
 	public static void entityTick(EntityTickEvent.Post event) {
@@ -69,8 +78,25 @@ public class FirecrackerClientEvents {
 	}
 
 	@SubscribeEvent
+	public static void sweepPaper(InputEvent.InteractionKeyMappingTriggered event) {
+		PaperDebris.sweep(event);
+	}
+
+	@SubscribeEvent
+	public static void tickPaper(ClientTickEvent.Post event) {
+		PaperDebris.tick();
+	}
+
+	@SubscribeEvent
 	public static void clearPlacementPreview(ClientPlayerNetworkEvent.LoggingOut event) {
+		GranularPass.clear();
+		PaperDebris.clear();
 		PropPlacementPreview.clear();
+	}
+
+	@SubscribeEvent
+	public static void granularPass(RenderLevelStageEvent.AfterOpaqueFeatures event) {
+		GranularPass.finish(event);
 	}
 
 	@SubscribeEvent
@@ -79,6 +105,7 @@ public class FirecrackerClientEvents {
 		PaperRenderer.preview(event);
 		PropPlacementPreview.render(event);
 		FirecrackerTrajectoryPreview.render(event);
+		PaperDebrisRenderer.render(event);
 	}
 
 	@SubscribeEvent
@@ -97,9 +124,9 @@ public class FirecrackerClientEvents {
 			FirecrackerFuseBar.draw(graphics, stack, itemX + 2, itemY + 13);
 			return false;
 		};
-		event.register(ModItems.FIRECRACKER.get(), fuseBar);
-		event.register(ModItems.MATCH_CRACKER.get(), fuseBar);
-		event.register(ModItems.SPARKLER.get(), fuseBar);
+		event.register(ModItems.FIRECRACKER_NORMAL.get(), fuseBar);
+		event.register(ModItems.FIRECRACKER_MATCH.get(), fuseBar);
+		event.register(ModItems.FIREWORK_SPARKLER.get(), fuseBar);
 	}
 
 	@SubscribeEvent
@@ -120,7 +147,7 @@ public class FirecrackerClientEvents {
 						.withStyle(ChatFormatting.GRAY));
 			}
 		}
-		if (FireworkInheritanceRecipe.isInheritableFirework(stack)) {
+		if (stack.is(ModItemTags.FIREWORK_TUBES)) {
 			Fireworks fireworks = stack.get(DataComponents.FIREWORKS);
 			if (fireworks != null) {
 				fireworks.addToTooltip(event.getContext(), event.getToolTip()::add, event.getFlags(), stack);
@@ -149,20 +176,20 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
-		event.registerEntityRenderer(ModEntityTypes.THROWN_FIRECRACKER.get(), ThrownFirecrackerRenderer::new);
-		event.registerEntityRenderer(ModEntityTypes.BIG_FIRECRACKERS.get(), context -> new ThrownFirecrackerRenderer<>(context, true));
-		event.registerEntityRenderer(ModEntityTypes.THROWN_SNAP_CRACKER.get(), ThrownSnapCrackerRenderer::new);
-		event.registerEntityRenderer(ModEntityTypes.FESTIVAL_FIREWORK.get(), FestivalFireworkRenderer::new);
-		event.registerEntityRenderer(ModEntityTypes.FIREWORK_ROCKET.get(), context -> new FestivalFireworkRenderer<>(context, "firework_rocket"));
-		event.registerEntityRenderer(ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), TwoStageFirecrackerRenderer::new);
-		event.registerEntityRenderer(ModEntityTypes.FIRECRACKER_STRING.get(),
-				context -> new SimpleFireworkRenderer(context, Kind.FIRECRACKER_STRING));
-		event.registerEntityRenderer(ModEntityTypes.EXPLOSIVE_BAMBOO.get(),
-				context -> new SimpleFireworkRenderer(context, Kind.EXPLOSIVE_BAMBOO));
-		event.registerEntityRenderer(ModEntityTypes.RIDEABLE_FIREWORK.get(), RideableFireworkRenderer::new);
+		event.registerEntityRenderer(ModEntityTypes.FIRECRACKER_NORMAL.get(), ThrownFirecrackerRenderer::new);
+		event.registerEntityRenderer(ModEntityTypes.FIRECRACKER_LARGE.get(), context -> new ThrownFirecrackerRenderer<>(context, true));
+		event.registerEntityRenderer(ModEntityTypes.FIRECRACKER_SNAP.get(), ThrownSnapCrackerRenderer::new);
+		event.registerEntityRenderer(ModEntityTypes.FIREWORK_TUBE_NORMAL.get(), FireworkTubeRenderer::new);
+		event.registerEntityRenderer(ModEntityTypes.FIREWORK_TUBE_LONG.get(), context -> new FireworkTubeRenderer<>(context, "firework_tube_long"));
+		event.registerEntityRenderer(ModEntityTypes.FIREWORK_ROCKET.get(), context -> new FireworkTubeRenderer<>(context, "firework_rocket"));
+		event.registerEntityRenderer(ModEntityTypes.FIRECRACKER_TWO_STAGE.get(), TwoStageFirecrackerRenderer::new);
+		event.registerEntityRenderer(ModEntityTypes.FIRECRACKER_CHAIN.get(),
+				context -> new FirecrackerChainRenderer(context));
+		event.registerEntityRenderer(ModEntityTypes.FIREWORK_TUBE_LARGE.get(), LargeFireworkTubeRenderer::new);
 		event.registerEntityRenderer(ModEntityTypes.FLYING_BASIN.get(), FlyingBasinRenderer::new);
+		event.registerEntityRenderer(ModEntityTypes.GRANULAR_PILE.get(), GranularRenderer::new);
 		event.registerEntityRenderer(ModEntityTypes.PHYSICS_ITEM.get(), PhysicsItemRenderer::new);
-		event.registerBlockEntityRenderer(ModBlockEntityTypes.FIRECRACKER.get(), FirecrackerBlockGeoRenderer::new);
+		event.registerBlockEntityRenderer(ModBlockEntityTypes.FIRECRACKER_NORMAL.get(), FirecrackerBlockGeoRenderer::new);
 		event.registerBlockEntityRenderer(ModBlockEntityTypes.GEO_PROP.get(), GeoPropBlockRenderer::new);
 		event.registerBlockEntityRenderer(ModBlockEntityTypes.FUSE_WIRE.get(), FuseWireBlockEntityRenderer::new);
 		event.registerBlockEntityRenderer(ModBlockEntityTypes.PAPER.get(), context -> new PaperRenderer());

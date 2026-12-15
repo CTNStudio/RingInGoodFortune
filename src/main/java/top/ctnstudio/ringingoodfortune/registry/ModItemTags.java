@@ -16,6 +16,7 @@ public final class ModItemTags {
 	public static final TagKey<Item> PAPER_DECORATIONS = create("paper_decorations");
 	public static final TagKey<Item> THROWABLE_FIRECRACKERS = create("throwable_firecrackers");
 	public static final TagKey<Item> IGNITERS = create("igniters");
+	public static final TagKey<Item> STICKY_TARGETS = create("sticky_targets");
 	public static final TagKey<Item> WAXABLE_ITEMS = create("waxable_items");
 	public static final TagKey<Item> UNWAXABLE_ITEMS = create("unwaxable_items");
 	public static final TagKey<Item> CHARGEABLE_FIRECRACKERS = create("chargeable_firecrackers");

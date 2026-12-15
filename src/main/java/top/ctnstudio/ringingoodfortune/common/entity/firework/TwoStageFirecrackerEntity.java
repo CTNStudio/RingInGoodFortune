@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.entity.firework;
 
+import top.ctnstudio.ringingoodfortune.common.resource.FireworkLocators;
 import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -10,7 +11,6 @@ import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
 import top.ctnstudio.ringingoodfortune.network.clientbound.TwoStageBurstPayload;
 import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModItems;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import top.ctnstudio.ringingoodfortune.util.entity.PropInteractionUtil;
@@ -59,8 +59,8 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 	private static final String FLIGHT_TICKS_TAG = "FlightTicks";
 	private static final String OWNER_TAG = "Owner";
 
-	private static final RawAnimation START_ANIM = RawAnimation.begin().thenPlayAndHold("start");
-	private static final RawAnimation BOOM_ANIM = RawAnimation.begin().thenPlayAndHold("boom");
+	private static final RawAnimation START_ANIM = RawAnimation.begin().thenPlayAndHold("animation.firecracker_two_stage.start");
+	private static final RawAnimation BOOM_ANIM = RawAnimation.begin().thenPlayAndHold("animation.firecracker_two_stage.boom");
 
 	private static final EntityDataAccessor<Boolean> IGNITED = SynchedEntityData.defineId(
 			TwoStageFirecrackerEntity.class, EntityDataSerializers.BOOLEAN);
@@ -142,19 +142,11 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 
 	public Vec3 fuseTipWorldPosition(float partialTick) {
 		float elapsedSeconds = (DEFAULT_FUSE_TICKS - getFuseTicks()) / 20.0F;
-		double localX = -0.5 / 16.0;
-		double localY;
-		double localZ;
-		if (elapsedSeconds <= 1.5F) {
-			float progress = Mth.clamp(elapsedSeconds / 1.5F, 0.0F, 1.0F);
-			localY = 1.0 / 16.0;
-			localZ = Mth.lerp(progress, -9.0 / 16.0, -4.0 / 16.0);
-		} else {
-			float progress = Mth.clamp((elapsedSeconds - 1.5F), 0.0F, 1.0F);
-			localY = Mth.lerp(progress, 1.0 / 16.0, 4.0 / 16.0);
-			localZ = Mth.lerp(progress, -4.0 / 16.0, -2.0 / 16.0);
-		}
-		return EntityContactBoxes.localToWorldPosition(this, new Vec3(localX, localY, localZ), partialTick);
+		Vec3 tip = FireworkLocators.spark("firecracker_two_stage");
+		float first = Mth.clamp(elapsedSeconds / 1.5F, 0.0F, 1.0F);
+		float second = Mth.clamp(elapsedSeconds - 1.5F, 0.0F, 1.0F);
+		Vec3 local = tip.add(0, 3 * second / 16.0, (5 * first + 2 * second) / 16.0);
+		return EntityContactBoxes.localToWorldPosition(this, local, partialTick);
 	}
 
 	@Override
@@ -187,7 +179,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 
 	@Override
 	public ItemStack getPickResult() {
-		return recoverCoating(new ItemStack(ModItems.TWO_STAGE_FIRECRACKER.get()));
+		return recoveryStack();
 	}
 
 	@Override
@@ -212,7 +204,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 			return InteractionResult.PASS;
 		}
 		return PropInteractionUtil.recover(this, player, hand,
-				recoverCoating(new ItemStack(ModItems.TWO_STAGE_FIRECRACKER.get())),
+				recoveryStack(),
 				SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
 	}
 
@@ -228,8 +220,8 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		}
 		if (!isIgnited() && !isAirborne()) {
 			PropInteractionUtil.breakByPlayer(this, player,
-					recoverCoating(new ItemStack(ModItems.TWO_STAGE_FIRECRACKER.get())),
-					ModBlocks.TWO_STAGE_FIRECRACKER.get().defaultBlockState(),
+					recoveryStack(),
+					ModBlocks.FIRECRACKER_TWO_STAGE.get().defaultBlockState(),
 					SoundEvents.BAMBOO_BREAK, 0.7F, 1.0F);
 		}
 		return true;

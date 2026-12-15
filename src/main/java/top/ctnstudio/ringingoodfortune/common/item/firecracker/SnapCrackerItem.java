@@ -30,7 +30,7 @@ public class SnapCrackerItem extends Item {
 				0.5F, 0.6F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
 
 		if (!level.isClientSide()) {
-			ThrownSnapCracker projectile = new ThrownSnapCracker(ModEntityTypes.THROWN_SNAP_CRACKER.get(), level);
+			ThrownSnapCracker projectile = new ThrownSnapCracker(ModEntityTypes.FIRECRACKER_SNAP.get(), level);
 			projectile.setOwner(player);
 			projectile.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
 			projectile.setItem(stack.copyWithCount(1));

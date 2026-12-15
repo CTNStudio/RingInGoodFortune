@@ -4,7 +4,7 @@ import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import top.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SnapCrackerItem;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
@@ -49,7 +49,7 @@ public final class FuseIgnitionUtil {
 		}
 		BlockPos feet = entity.blockPosition();
 		boolean incense = entity instanceof ThrownFirecracker || entity instanceof FireworkCarrierEntity
-				|| entity instanceof SimpleFireworkEntity
+				|| entity instanceof FirecrackerChainEntity
 				|| entity instanceof ItemEntity drop && drop.getItem().getItem() instanceof FirecrackerItem;
 		if (isFireHazardBlock(server, feet, incense) || isFireHazardBlock(server, feet.below(), incense)) {
 			return true;

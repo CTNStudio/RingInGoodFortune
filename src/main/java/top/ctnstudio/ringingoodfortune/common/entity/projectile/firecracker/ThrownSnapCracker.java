@@ -1,5 +1,10 @@
 package top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker;
 
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.BlockHitResult;
+import top.ctnstudio.ringingoodfortune.server.firecracker.PotTransfer;
+import top.ctnstudio.ringingoodfortune.server.firecracker.FragileBlocks;
 import top.ctnstudio.ringingoodfortune.api.physics.BlastField;
 import top.ctnstudio.ringingoodfortune.api.firecracker.ChainIgnitable;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseState;
@@ -95,13 +100,13 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 		if (chainDetonateTick != UNSET_CHAIN_DETONATE_TICK) {
 			tag.putLong(CHAIN_DETONATE_TICK_TAG, chainDetonateTick);
 		}
-		values.store("thrown_snap_cracker", CompoundTag.CODEC, tag);
+		values.store("firecracker_snap", CompoundTag.CODEC, tag);
 	}
 
 	@Override
 	public void readAdditionalSaveData(ValueInput values) {
 		super.readAdditionalSaveData(values);
-		CompoundTag tag = values.read("thrown_snap_cracker", CompoundTag.CODEC).orElseGet(CompoundTag::new);
+		CompoundTag tag = values.read("firecracker_snap", CompoundTag.CODEC).orElseGet(CompoundTag::new);
 		if (tag.contains(ROLL_START_TAG)) {
 			entityData.set(ROLL_START, tag.getLongOr(ROLL_START_TAG, 0L));
 		}
@@ -148,12 +153,12 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 	@Override
 	public ItemStack getPickResult() {
 		ItemStack stack = getItem();
-		return stack.isEmpty() ? new ItemStack(ModItems.SNAP_CRACKER.get()) : stack.copyWithCount(1);
+		return stack.isEmpty() ? new ItemStack(ModItems.FIRECRACKER_SNAP.get()) : stack.copyWithCount(1);
 	}
 
 	@Override
 	protected @NotNull Item getDefaultItem() {
-		return ModItems.SNAP_CRACKER.get();
+		return ModItems.FIRECRACKER_SNAP.get();
 	}
 
 	public Quaternionf getFlightRotation(float partialTick) {
@@ -165,11 +170,21 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 
 	@Override
 	protected void onHit(@NotNull HitResult hit) {
+		if (level() instanceof ServerLevel world && hit instanceof BlockHitResult block && block.getDirection() == Direction.UP
+				&& PotTransfer.atMouth(world, block.getLocation(), getItem().copyWithCount(1), getOwner())) {
+			discard();
+			return;
+		}
+		boolean potHit = hit instanceof BlockHitResult block && level().getBlockState(block.getBlockPos()).is(Blocks.DECORATED_POT);
 		super.onHit(hit);
 		if (!(level() instanceof ServerLevel server) || isRemoved()) {
 			return;
 		}
 
+		if (potHit && hit instanceof BlockHitResult block && !server.getBlockState(block.getBlockPos()).is(Blocks.DECORATED_POT)
+				&& getOwner() instanceof ServerPlayer player) {
+			ModCriteriaTriggers.SHATTER_FRAGILE.get().trigger(player);
+		}
 		Vec3 impact = hit.getLocation();
 		detonate(server, impact, hit instanceof SurfaceHit surfaceHit ? surfaceHit.surfacePosition() : impact);
 		discard();
@@ -191,7 +206,10 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 		List<Entity> affected = server.getEntities(this, new AABB(impact, impact).inflate(BLAST_RADIUS),
 				entity -> entity instanceof LivingEntity && entity.isAlive() && !entity.isSpectator()
 						&& entity.distanceToSqr(impact) <= BLAST_RADIUS * BLAST_RADIUS);
-		EventHooks.onExplosionDetonate(server, explosion, affected, new ArrayList<>());
+		var fragile = new ArrayList<BlockPos>();
+		FragileBlocks.collect(server, impact, FirecrackerExplosion.SNAP_POWER, owner, fragile);
+		EventHooks.onExplosionDetonate(server, explosion, affected, fragile);
+		boolean shattered = FragileBlocks.shatter(server, fragile, this);
 
 		BlastField field = new BlastField(server, impact, FirecrackerExplosion.SNAP_POWER, 1.0F);
 		for (Entity entity : affected) {
@@ -218,6 +236,7 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 		PacketDistributor.sendToPlayersTrackingChunk(server, ChunkPos.containing(BlockPos.containing(particlePosition)),
 				new FirecrackerBurstPayload(particlePosition, FirecrackerBurstPayload.Style.SNAP));
 		if (owner instanceof ServerPlayer serverPlayer) {
+			if (shattered) ModCriteriaTriggers.SHATTER_FRAGILE.get().trigger(serverPlayer);
 			ModCriteriaTriggers.SNAP_POP.get().trigger(serverPlayer);
 		}
 	}

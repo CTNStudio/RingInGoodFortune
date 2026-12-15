@@ -7,6 +7,7 @@
     "container.FirecrackerContainerMixin",
     "container.FirecrackerHopperMixin",
     "entity.EntityMovementCollisionMixin",
+    "entity.ShowRocketMixin",
     "entity.FireworkRocketInvoker",
     "entity.PhysicsPropTrackingMixin",
     "entity.PreMoveCollisionMixin",
@@ -20,6 +21,7 @@
   ],
   "client": [
     "client.creative.CreativeInventoryScreenMixin",
+    "client.ShowBloomMixin",
     "client.BasinHeadLayerMixin",
     "client.HeldArmMixin",
     "client.HeldItemLayerMixin",

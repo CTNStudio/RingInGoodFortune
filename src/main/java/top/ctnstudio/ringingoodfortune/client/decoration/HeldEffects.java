@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.client.decoration;
 
+import com.mojang.math.Axis;
+import top.ctnstudio.ringingoodfortune.common.firework.LongFireworkTubeItem;
 import org.joml.Quaternionf;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.CameraType;
@@ -23,11 +25,17 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 public final class HeldEffects {
-	private enum Effect { INCENSE, SPARKLER, CRACKER }
+	private enum Effect { INCENSE, FIREWORK_SPARKLER, CRACKER }
 
 	private static final Map<Player, long[]> LAST_EMISSION = new WeakHashMap<>();
 
 	public static void pose(ModelPart arm, ItemStack stack, boolean left, float time) {
+		if (stack.getItem() instanceof LongFireworkTubeItem) {
+			arm.xRot = -1.38F;
+			arm.yRot = left ? -0.06F : 0.06F;
+			arm.zRot = 0;
+			return;
+		}
 		if (!(stack.getItem() instanceof SparklerItem) && !(stack.getItem() instanceof IncenseItem)) return;
 		float wave = SparklerItem.isLit(stack) ? (float) Math.sin(time * 0.15F) : 0;
 		arm.xRot = -1.25F + wave * 0.11F;
@@ -45,19 +53,30 @@ public final class HeldEffects {
 
 	public static boolean thirdPerson(Player player, ItemStack stack, HumanoidArm arm, PoseStack poses,
 	                                  SubmitNodeCollector buffers, int light) {
+		if (stack.getItem() instanceof LongFireworkTubeItem) {
+			int side = arm == HumanoidArm.LEFT ? -1 : 1;
+			poses.translate(-side / 16.0, -2.0 / 16, 10.0 / 16);
+			poses.mulPose(Axis.YP.rotationDegrees(-180));
+			poses.mulPose(Axis.XP.rotationDegrees(90));
+			poses.translate(-side * 0.025, -0.34, -0.215);
+			poses.mulPose(Axis.XP.rotationDegrees(-16 - player.getXRot()));
+			poses.scale(1.0F, 1.18F, 1.0F);
+			SparklerModel.shoulderTube.draw(poses, buffers, light);
+			return true;
+		}
 		boolean sparkler = stack.getItem() instanceof SparklerItem;
 		if (sparkler || stack.getItem() instanceof IncenseItem) {
 			poses.translate(0, 5.0F / 16, 1.0F / 16);
 			poses.scale(0.85F, 0.85F, 0.85F);
 			var tip = SparklerModel.render(stack, player.level().getGameTime(), poses, buffers, light);
 			if (SparklerItem.isLit(stack) || IncenseItem.isLit(stack)) {
-				emit(player, arm, tip, sparkler ? Effect.SPARKLER : Effect.INCENSE, false);
+				emit(player, arm, tip, sparkler ? Effect.FIREWORK_SPARKLER : Effect.INCENSE, false);
 			}
 			return true;
 		}
 		if (!stack.has(ModDataComponents.FUSE.get())) return false;
 		Vector3f tip;
-		if (stack.is(ModItems.BIG_FIRECRACKERS.get())) {
+		if (stack.is(ModItems.FIRECRACKER_LARGE.get())) {
 			tip = new Vector3f(0, 0.25F + 0.375F * 7 / 16, 0);
 		} else if (stack.getItem() instanceof FirecrackerItem) {
 			tip = new Vector3f(0.55F * 4.5F / 16, (3 + 0.55F * 6.5F) / 16, 1.0F / 16);
@@ -72,7 +91,7 @@ public final class HeldEffects {
 		float scale = (float) (1.0 / Math.tan(Math.toRadians(camera.hudFov) * 0.5)) / camera.projectionMatrix.m11();
 		var rotation = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
 		toCameraOffset(tip, rotation, scale);
-		emit(player, left ? HumanoidArm.LEFT : HumanoidArm.RIGHT, tip, sparkler ? Effect.SPARKLER : Effect.INCENSE, true);
+		emit(player, left ? HumanoidArm.LEFT : HumanoidArm.RIGHT, tip, sparkler ? Effect.FIREWORK_SPARKLER : Effect.INCENSE, true);
 	}
 
 	static void toCameraOffset(Vector3f tip, Quaternionf rotation, float scale) {
@@ -100,7 +119,7 @@ public final class HeldEffects {
 				if (smoke != null) smoke.scale(0.5F);
 			}
 		} else if (now % 2 == 0) {
-			if (effect == Effect.SPARKLER) IgnitionSparks.emitSparkler(player.level(), position);
+			if (effect == Effect.FIREWORK_SPARKLER) IgnitionSparks.emitSparkler(player.level(), position);
 			else IgnitionSparks.emit(player.level(), position);
 		}
 	}

@@ -127,6 +127,14 @@ public final class CreativeTabLayout {
 			return this;
 		}
 
+		public Builder childGroup(Identifier parent, Identifier id, Component title, int priority,
+		                          boolean expanded, Predicate<ItemStack> matcher) {
+			if (!groupIds.contains(parent)) throw new IllegalArgumentException("Missing parent group " + parent);
+			group(id, title, priority, null, expanded, matcher);
+			groups.get(groups.size() - 1).parent = parent;
+			return this;
+		}
+
 		public Builder toggleFilters() {
 			this.toggleFilters = true;
 			return this;
@@ -191,6 +199,9 @@ public final class CreativeTabLayout {
 	}
 
 	public static final class Group {
+		private @Nullable Identifier parent;
+
+		public @Nullable Identifier parent() { return parent; }
 		private final Identifier id;
 		private final Component title;
 		private final int priority;

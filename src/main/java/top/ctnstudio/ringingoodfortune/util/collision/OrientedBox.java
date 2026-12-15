@@ -289,8 +289,29 @@ public final class OrientedBox {
 			}
 			return earliest;
 		}
+		return sweepInterval(target, relativeDisplacement, new double[]{0.0, 1.0});
+	}
+
+	public record Impact(double time, Vec3 normal) {}
+
+	public @Nullable Impact firstImpact(OrientedBox target, Vec3 travel) {
+		Impact best = null;
+		double[] interval = new double[5];
+		for (OrientedBox part : parts()) {
+			for (OrientedBox obstacle : target.parts()) {
+				interval[0] = Double.NEGATIVE_INFINITY;
+				interval[1] = 1.0;
+				double time = part.sweepInterval(obstacle, travel, interval);
+				if (time < -1.0E-8 || time > 1.0 || interval[1] <= 0.0 || best != null && time >= best.time()) continue;
+				Vec3 normal = new Vec3(interval[2], interval[3], interval[4]);
+				best = new Impact(Math.max(0.0, time), normal);
+			}
+		}
+		return best;
+	}
+
+	private double sweepInterval(OrientedBox target, Vec3 relativeDisplacement, double[] overlapTime) {
 		Vec3 separation = target.center.subtract(center);
-		double[] overlapTime = {0.0, 1.0};
 		for (Vec3 axis : axes) {
 			if (clipAxis(target, separation, relativeDisplacement, axis, overlapTime)) {
 				return Double.POSITIVE_INFINITY;
@@ -357,13 +378,19 @@ public final class OrientedBox {
 		double radius = projectedRadius(axis) + target.projectedRadius(axis);
 		double distance = separation.dot(axis);
 		double speed = displacement.dot(axis);
-		if (speed == 0.0) {
-			return !(Math.abs(distance) <= radius);
+		if (Math.abs(speed) < 1.0E-14) {
+			return interval.length == 5 ? Math.abs(distance) >= radius - 1.0E-12 : Math.abs(distance) > radius;
 		}
 		double first = (distance - radius) / speed;
 		double last = (distance + radius) / speed;
 		double entry = Math.min(first, last);
 		double exit = Math.max(first, last);
+		if (interval.length == 5 && entry > interval[0]) {
+			double sign = -Math.copySign(1.0 / axis.length(), speed);
+			interval[2] = axis.x * sign;
+			interval[3] = axis.y * sign;
+			interval[4] = axis.z * sign;
+		}
 		interval[0] = Math.max(interval[0], entry);
 		interval[1] = Math.min(interval[1], exit);
 		return !(interval[0] <= interval[1]);

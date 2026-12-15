@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.firework.LongFireworkTubeItem;
 import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
 import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
@@ -21,22 +22,21 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModItems {
 	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RingInGoodFortune.MOD_ID);
 
-	public static final DeferredItem<FirecrackerItem> FIRECRACKER = registerFirecrackerBlockItem(ModBlocks.FIRECRACKER);
-	public static final DeferredItem<FirecrackerItem> MATCH_CRACKER = registerFirecrackerBlockItem(ModBlocks.MATCH_CRACKER);
-	public static final DeferredItem<BlockItem> TWO_STAGE_FIRECRACKER = registerFirecrackerPropItem(ModBlocks.TWO_STAGE_FIRECRACKER);
-	public static final DeferredItem<SnapCrackerItem> SNAP_CRACKER =
-			ITEMS.register("snap_cracker", id -> new SnapCrackerItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
-	public static final DeferredItem<SparklerItem> SPARKLER =
-			ITEMS.register("sparkler", id -> new SparklerItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
-	public static final DeferredItem<BlockItem> FESTIVAL_FIREWORK = registerFirecrackerPropItem(ModBlocks.FESTIVAL_FIREWORK);
-	public static final DeferredItem<BlockItem> BIG_FIREWORK = registerFirecrackerPropItem(ModBlocks.BIG_FIREWORK);
+	public static final DeferredItem<FirecrackerItem> FIRECRACKER_NORMAL = registerFirecrackerBlockItem(ModBlocks.FIRECRACKER_NORMAL);
+	public static final DeferredItem<FirecrackerItem> FIRECRACKER_MATCH = registerFirecrackerBlockItem(ModBlocks.FIRECRACKER_MATCH);
+	public static final DeferredItem<BlockItem> FIRECRACKER_TWO_STAGE = registerFirecrackerPropItem(ModBlocks.FIRECRACKER_TWO_STAGE);
+	public static final DeferredItem<SnapCrackerItem> FIRECRACKER_SNAP =
+			ITEMS.register("firecracker_snap", id -> new SnapCrackerItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
+	public static final DeferredItem<SparklerItem> FIREWORK_SPARKLER =
+			ITEMS.register("firework_sparkler", id -> new SparklerItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
+	public static final DeferredItem<BlockItem> FIREWORK_TUBE_NORMAL = registerFirecrackerPropItem(ModBlocks.FIREWORK_TUBE_NORMAL);
+	public static final DeferredItem<BlockItem> FIREWORK_TUBE_LARGE = registerFirecrackerPropItem(ModBlocks.FIREWORK_TUBE_LARGE);
 	public static final DeferredItem<IronBasinItem> IRON_BASIN = ITEMS.register(
 			"iron_basin", id -> new IronBasinItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
 	public static final DeferredItem<LighterItem> LIGHTER = ITEMS.register(
 			"lighter",
 			id -> new LighterItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
-	public static final DeferredItem<BlockItem> FIRECRACKER_STRING = registerFirecrackerPropItem(ModBlocks.FIRECRACKER_STRING);
-	public static final DeferredItem<BlockItem> EXPLOSIVE_BAMBOO = registerFirecrackerPropItem(ModBlocks.EXPLOSIVE_BAMBOO);
+	public static final DeferredItem<BlockItem> FIRECRACKER_CHAIN = registerFirecrackerPropItem(ModBlocks.FIRECRACKER_CHAIN);
 	public static final DeferredItem<BlockItem> FUSE = ITEMS.registerSimpleBlockItem(ModBlocks.FUSE);
 	public static final DeferredItem<BlockItem> FAST_FUSE = ITEMS.registerSimpleBlockItem(ModBlocks.FAST_FUSE);
 	public static final DeferredItem<BlockItem> STRONG_FUSE = ITEMS.registerSimpleBlockItem(ModBlocks.STRONG_FUSE);
@@ -52,7 +52,8 @@ public final class ModItems {
 	public static final DeferredItem<Item> KITCHEN_GOD_CANDY =
 			ITEMS.register("kitchen_god_candy", id -> new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
 
-	public static final DeferredItem<Item> BIG_FIRECRACKERS = ITEMS.registerSimpleItem("big_firecrackers");
+	public static final DeferredItem<Item> FIRECRACKER_LARGE = ITEMS.registerSimpleItem("firecracker_large");
+	public static final DeferredItem<Item> BROOM = ITEMS.registerSimpleItem("broom", properties -> properties.stacksTo(1));
 	public static final DeferredItem<Item> RED_PAPER = ITEMS.registerSimpleItem("red_paper");
 	public static final DeferredItem<Item> WRITING_BRUSH = ITEMS.registerSimpleItem("writing_brush");
 	public static final DeferredItem<Item> GUZHENG = ITEMS.registerSimpleItem("guzheng");
@@ -80,7 +81,11 @@ public final class ModItems {
 	public static final DeferredItem<Item> JIANFU_PORK = ITEMS.registerSimpleItem("jianfu_pork");
 	public static final DeferredItem<Item> ROAST_CHICKEN = ITEMS.registerSimpleItem("roast_chicken");
 
-	public static final DeferredItem<BlockItem> BIG_RED_CRACKER = ITEMS.registerSimpleBlockItem(ModBlocks.BIG_RED_CRACKER);
+	public static final DeferredItem<BlockItem> FIREWORK_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.FIREWORK_RACK);
+	public static final DeferredItem<BlockItem> FIREWORK_WORKBENCH = ITEMS.registerSimpleBlockItem(ModBlocks.FIREWORK_WORKBENCH);
+	public static final DeferredItem<LongFireworkTubeItem> FIREWORK_TUBE_LONG =
+			ITEMS.register("firework_tube_long", id -> new LongFireworkTubeItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
+	public static final DeferredItem<BlockItem> FIRECRACKER_BIG_RED = ITEMS.registerSimpleBlockItem(ModBlocks.FIRECRACKER_BIG_RED);
 	public static final DeferredItem<BlockItem> RED_LANTERN = ITEMS.registerSimpleBlockItem(ModBlocks.RED_LANTERN);
 	public static final DeferredItem<BlockItem> INCENSE_BURNER = ITEMS.registerSimpleBlockItem(ModBlocks.INCENSE_BURNER);
 	public static final DeferredItem<IncenseItem> INCENSE = ITEMS.register(

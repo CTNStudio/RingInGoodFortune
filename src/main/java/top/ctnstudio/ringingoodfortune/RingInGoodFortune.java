@@ -13,6 +13,7 @@ public final class RingInGoodFortune {
 	public RingInGoodFortune(IEventBus modBus) {
 		ModDataComponents.SERIALIZERS.register(modBus);
 		ModDataComponents.COMPONENTS.register(modBus);
+		FireworkAliases.register();
 		ModBlocks.BLOCKS.register(modBus);
 		ModItems.ITEMS.register(modBus);
 		ModSounds.SOUNDS.register(modBus);

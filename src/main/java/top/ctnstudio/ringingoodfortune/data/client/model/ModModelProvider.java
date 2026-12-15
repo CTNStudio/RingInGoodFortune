@@ -51,6 +51,9 @@ public final class ModModelProvider extends ModelProvider {
 
 	@Override
 	protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
+		for (var block : List.of(ModBlocks.FIREWORK_RACK, ModBlocks.FIREWORK_WORKBENCH)) {
+			simpleBlock(blockModels, block.get(), blockModel(block));
+		}
 		registerGeoPropBlocks(blockModels);
 		registerPlannedBlocks(blockModels);
 		registerFuseWireBlocks(blockModels);
@@ -68,7 +71,7 @@ public final class ModModelProvider extends ModelProvider {
 
 	private void registerPlannedBlocks(BlockModelGenerators blockModels) {
 		for (var block : List.of(
-				ModBlocks.BIG_RED_CRACKER,
+				ModBlocks.FIRECRACKER_BIG_RED,
 				ModBlocks.RED_LANTERN,
 				ModBlocks.PAPER_CUT,
 				ModBlocks.ZHONG_KUI_PRINT,
@@ -149,7 +152,7 @@ public final class ModModelProvider extends ModelProvider {
 
 	private void registerFlatItems(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
 		for (var item : ModItems.ITEMS.getEntries()) {
-			if (item == ModItems.SPARKLER) {
+			if (item == ModItems.FIREWORK_SPARKLER) {
 				continue;
 			}
 			Identifier model = RingInGoodFortune.identifier("item/" + item.getId().getPath());
@@ -159,15 +162,16 @@ public final class ModModelProvider extends ModelProvider {
 				itemModels.itemModelOutput.accept(item.get(), ItemModelUtils.plainModel(model));
 				continue;
 			}
-			if (item == ModItems.BIG_FIRECRACKERS || item == ModItems.RED_LANTERN || item == ModItems.FESTIVAL_LANTERN
+			if (item == ModItems.BROOM || item == ModItems.FIRECRACKER_LARGE || item == ModItems.RED_LANTERN || item == ModItems.FESTIVAL_LANTERN
 					|| item == ModItems.INCENSE_BURNER || item == ModItems.INCENSE) {
 				blockModels.modelOutput.accept(model, fixtureItem(item.getId().getPath()));
-				itemModels.itemModelOutput.accept(item.get(), item == ModItems.BIG_FIRECRACKERS || item == ModItems.INCENSE
+				itemModels.itemModelOutput.accept(item.get(), item == ModItems.BROOM || item == ModItems.FIRECRACKER_LARGE || item == ModItems.INCENSE
 						? heldModel(model) : ItemModelUtils.plainModel(model));
 				continue;
 			}
-			String texture = "/assets/" + model.getNamespace() + "/textures/" + model.getPath() + ".png";
-			Identifier sprite = ModModelProvider.class.getResource(texture) == null ? PLACEHOLDER : model;
+			Identifier icon = model.withPath("item/" + ModGeoResources.path(item.getId().getPath()));
+			String texture = "/assets/" + model.getNamespace() + "/textures/" + icon.getPath() + ".png";
+			Identifier sprite = ModModelProvider.class.getResource(texture) == null ? PLACEHOLDER : icon;
 			String parent = item == ModItems.WRITING_BRUSH
 					? RingInGoodFortune.identifier("festival/brush_handheld").toString() : "minecraft:item/generated";
 			blockModels.modelOutput.accept(model, texturedModel(parent, "layer0", sprite));
@@ -176,18 +180,18 @@ public final class ModModelProvider extends ModelProvider {
 	}
 
 	private void registerSparkler(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
-		Item sparkler = ModItems.SPARKLER.get();
-		Identifier plain = RingInGoodFortune.identifier("item/sparkler");
-		Identifier lit = RingInGoodFortune.identifier("item/sparkler_lit");
-		blockModels.modelOutput.accept(plain, fixtureItem("sparkler"));
-		blockModels.modelOutput.accept(lit, fixtureItem("sparkler_lit"));
+		Item sparkler = ModItems.FIREWORK_SPARKLER.get();
+		Identifier plain = RingInGoodFortune.identifier("item/firework_sparkler");
+		Identifier lit = RingInGoodFortune.identifier("item/firework_sparkler_lit");
+		blockModels.modelOutput.accept(plain, fixtureItem("firework_sparkler"));
+		blockModels.modelOutput.accept(lit, fixtureItem("firework_sparkler_lit"));
 		itemModels.itemModelOutput.accept(sparkler, ItemModelUtils.conditional(
 				ItemModelUtils.hasComponent(ModDataComponents.FUSE.get()),
 				heldModel(lit), heldModel(plain)));
 	}
 
 	private static ItemModel.Unbaked heldModel(Identifier model) {
-		Identifier icon = model.withPath(path -> path.replaceFirst("^item/", "festival/gui/"));
+		Identifier icon = model.withPath(path -> "festival/gui/" + ModGeoResources.path(path.substring(5)));
 		return ItemModelUtils.select(new DisplayContext(), ItemModelUtils.plainModel(model),
 				ItemModelUtils.when(ItemDisplayContext.GUI, ItemModelUtils.plainModel(icon)));
 	}
@@ -195,7 +199,7 @@ public final class ModModelProvider extends ModelProvider {
 	private static ModelInstance fixtureItem(String name) {
 		return () -> {
 			JsonObject model = new JsonObject();
-			model.addProperty("parent", RingInGoodFortune.identifier("festival/" + name).toString());
+			model.addProperty("parent", RingInGoodFortune.identifier("festival/" + ModGeoResources.path(name)).toString());
 			return model;
 		};
 	}

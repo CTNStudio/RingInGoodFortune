@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.mixin.container;
 
+import net.minecraft.world.level.block.DecoratedPotBlock;
 import top.ctnstudio.ringingoodfortune.server.firecracker.FirecrackerScheduler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -26,7 +27,7 @@ public abstract class FirecrackerContainerMixin {
 			BlockState blockState,
 			CallbackInfo callback) {
 		Block block = blockState.getBlock();
-		if (!(block instanceof ChestBlock || block instanceof BarrelBlock || block instanceof HopperBlock)) {
+		if (!(block instanceof DecoratedPotBlock || block instanceof ChestBlock || block instanceof BarrelBlock || block instanceof HopperBlock)) {
 			return;
 		}
 

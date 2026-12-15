@@ -4,11 +4,9 @@ import com.geckolib.constant.DataTickets;
 import com.geckolib.renderer.base.GeoRenderState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import top.ctnstudio.ringingoodfortune.client.render.geo.PropGeoRenderer;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.gameplay.placement.PropPlacement;
-import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -87,9 +85,6 @@ public final class PropPlacementPreview {
 			double pivot = EntityContactBoxes.pivotY(preview);
 			poses.translate(0.0, pivot, 0.0);
 			poses.mulPose(EntityContactBoxes.rotation(preview, partialTick));
-			if (FirecrackerItem.isMatchCracker(stack)) {
-				poses.mulPose(Axis.XN.rotationDegrees(90.0F));
-			}
 			poses.translate(0.0, -pivot, 0.0);
 			collector.submitCustomGeometry(poses, RenderTypes.lines(), PropPlacementPreview::renderAxes);
 		} finally {

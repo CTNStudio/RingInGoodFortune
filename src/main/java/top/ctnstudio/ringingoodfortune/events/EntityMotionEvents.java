@@ -2,6 +2,7 @@ package top.ctnstudio.ringingoodfortune.events;
 
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.granular.GranularPile;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
@@ -170,6 +171,7 @@ public final class EntityMotionEvents {
 	}
 
 	private static void queueLanding(ServerLevel server, Entity entity) {
+		if (entity instanceof GranularPile) return;
 		WakeState state = WAKE_STATES.get(server);
 		if (state != null && !state.sleepers.isEmpty()) {
 			state.landings.add(entity);
@@ -337,6 +339,7 @@ public final class EntityMotionEvents {
 	@SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
 	public static void beforeEntityTick(EntityTickEvent.Pre event) {
 		Entity entity = event.getEntity();
+		if (entity instanceof GranularPile) return;
 		if (entity.level() instanceof ServerLevel server && !entity.isRemoved()
 				&& (!event.isCanceled() || entity.isPassenger())) {
 			WakeState state = WAKE_STATES.get(server);
@@ -362,6 +365,7 @@ public final class EntityMotionEvents {
 	}
 
 	public static void afterEntityTick(Entity entity) {
+		if (entity instanceof GranularPile) return;
 		if (!(entity.level() instanceof ServerLevel server)) {
 			return;
 		}

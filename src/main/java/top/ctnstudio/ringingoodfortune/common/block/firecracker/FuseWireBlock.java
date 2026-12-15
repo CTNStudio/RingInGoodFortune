@@ -4,9 +4,9 @@ import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import top.ctnstudio.ringingoodfortune.common.block.firework.BigFireworkBlock;
-import top.ctnstudio.ringingoodfortune.common.block.firework.FestivalFireworkBlock;
-import top.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock;
+import top.ctnstudio.ringingoodfortune.common.block.firework.LargeFireworkTubeBlock;
+import top.ctnstudio.ringingoodfortune.common.block.firework.FireworkTubeBlock;
+import top.ctnstudio.ringingoodfortune.common.block.firework.FirecrackerChainBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firework.TwoStageFirecrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FuseWireBlockEntity;
 import top.ctnstudio.ringingoodfortune.registry.ModBlockEntityTypes;
@@ -165,9 +165,9 @@ public final class FuseWireBlock extends BaseEntityBlock {
 		Block block = state.getBlock();
 		return block instanceof FuseWireBlock
 				|| block instanceof FirecrackerBlock
-				|| block instanceof SimpleFireworkBlock
-				|| block instanceof FestivalFireworkBlock
-				|| block instanceof BigFireworkBlock
+				|| block instanceof FirecrackerChainBlock
+				|| block instanceof FireworkTubeBlock
+				|| block instanceof LargeFireworkTubeBlock
 				|| block instanceof TwoStageFirecrackerBlock
 				|| block instanceof TntBlock;
 	}

@@ -22,6 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
+import top.ctnstudio.ringingoodfortune.common.entity.granular.GranularPile;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
@@ -109,6 +110,7 @@ public final class FuseExposure {
 						.anyMatch(shape -> shape.move(candidate).intersects(probe));
 			}
 		}
+		if (!snow) snow = !level.getEntitiesOfClass(GranularPile.class, probe, GranularPile::isSnow).isEmpty();
 		return snow ? SNOW_CHANCE : 0.0F;
 	}
 

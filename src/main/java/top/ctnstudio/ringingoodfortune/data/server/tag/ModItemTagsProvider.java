@@ -24,17 +24,19 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
 
 	@Override
 	protected void addTags(HolderLookup.@NotNull Provider lookup) {
-		tag(ModItemTags.CHARGEABLE_FIRECRACKERS).add(ModItems.FIRECRACKER.get(), ModItems.MATCH_CRACKER.get());
+		tag(ModItemTags.CHARGEABLE_FIRECRACKERS).add(ModItems.FIRECRACKER_NORMAL.get(), ModItems.FIRECRACKER_MATCH.get());
 		tag(ModItemTags.THROWABLE_FIRECRACKERS).addTag(ModItemTags.CHARGEABLE_FIRECRACKERS)
-				.add(ModItems.SNAP_CRACKER.get());
+				.add(ModItems.FIRECRACKER_SNAP.get());
 		tag(ModItemTags.PLACEABLE_FIRECRACKERS).addTag(ModItemTags.CHARGEABLE_FIRECRACKERS)
-				.add(ModItems.BIG_FIRECRACKERS.get(), ModItems.BIG_RED_CRACKER.get(), ModItems.TWO_STAGE_FIRECRACKER.get(),
-						ModItems.EXPLOSIVE_BAMBOO.get(), ModItems.FIRECRACKER_STRING.get());
+				.add(ModItems.FIRECRACKER_LARGE.get(), ModItems.FIRECRACKER_BIG_RED.get(), ModItems.FIRECRACKER_TWO_STAGE.get(),
+						ModItems.FIRECRACKER_CHAIN.get());
 		tag(ModItemTags.FIRECRACKERS).addTag(ModItemTags.PLACEABLE_FIRECRACKERS).addTag(ModItemTags.THROWABLE_FIRECRACKERS);
-		tag(ModItemTags.FIREWORK_TUBES).add(ModItems.FESTIVAL_FIREWORK.get(), ModItems.BIG_FIREWORK.get());
-		tag(ModItemTags.FIREWORKS).addTag(ModItemTags.FIREWORK_TUBES);
-		tag(ModItemTags.PYROTECHNICS).addTag(ModItemTags.FIRECRACKERS).addTag(ModItemTags.FIREWORKS);
+		tag(ModItemTags.FIREWORK_TUBES).add(ModItems.FIREWORK_TUBE_LONG.get(), ModItems.FIREWORK_TUBE_NORMAL.get(), ModItems.FIREWORK_TUBE_LARGE.get());
+		tag(ModItemTags.FIREWORKS).addTag(ModItemTags.FIRECRACKERS).addTag(ModItemTags.FIREWORK_TUBES)
+				.add(Items.FIREWORK_ROCKET, ModItems.FIREWORK_SPARKLER.get());
+		tag(ModItemTags.PYROTECHNICS).addTag(ModItemTags.FIREWORKS);
 
+		tag(ModItemTags.STICKY_TARGETS).add(ModItems.FIRECRACKER_NORMAL.get());
 		tag(ModItemTags.WAXABLE_ITEMS).addTag(ModItemTags.PLACEABLE_FIRECRACKERS).addTag(ModItemTags.FIREWORK_TUBES);
 		tag(ModItemTags.UNWAXABLE_ITEMS).addTag(ModItemTags.WAXABLE_ITEMS);
 		tag(ModItemTags.FUSES).add(items(ModBlockTagsProvider.fuses()));
