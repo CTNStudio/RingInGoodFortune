@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "yearecho:fast_fuse",
+    "yearecho:fast_fuse",
+    "yearecho:fast_fuse",
+    "yearecho:fast_fuse",
+    "minecraft:blaze_powder",
+    "#c:gunpowders"
+  ],
+  "result": {
+    "count": 4,
+    "id": "yearecho:strong_fuse"
+  }
+}

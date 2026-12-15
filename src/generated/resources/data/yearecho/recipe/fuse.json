@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#c:strings",
+    "#c:gunpowders",
+    "minecraft:paper"
+  ],
+  "result": {
+    "count": 8,
+    "id": "yearecho:fuse"
+  }
+}

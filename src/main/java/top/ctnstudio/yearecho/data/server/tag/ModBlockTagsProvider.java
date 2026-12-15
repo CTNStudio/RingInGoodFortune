@@ -1,0 +1,47 @@
+package top.ctnstudio.yearecho.data.server.tag;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.data.PackOutput;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.common.data.BlockTagsProvider;
+import org.jetbrains.annotations.NotNull;
+import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.registry.ModBlockTags;
+import top.ctnstudio.yearecho.registry.ModBlocks;
+
+import java.util.concurrent.CompletableFuture;
+
+public final class ModBlockTagsProvider extends BlockTagsProvider {
+	public ModBlockTagsProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+		super(output, registries, YearEcho.MOD_ID);
+	}
+
+	static Block[] fuses() {
+		return new Block[]{ModBlocks.FUSE.get(), ModBlocks.FAST_FUSE.get(), ModBlocks.STRONG_FUSE.get()};
+	}
+
+	static Block[] multiblockLanterns() {
+		return new Block[]{ModBlocks.MEDIUM_RED_LANTERN.get(), ModBlocks.MEDIUM_FESTIVAL_LANTERN.get(),
+				ModBlocks.LARGE_RED_LANTERN.get(), ModBlocks.LARGE_FESTIVAL_LANTERN.get()};
+	}
+
+	static Block[] writablePapers() {
+		return new Block[]{ModBlocks.VERTICAL_COUPLET.get(), ModBlocks.COUPLET_BANNER.get(), ModBlocks.DIAMOND_PAINTING.get()};
+	}
+
+	@Override
+	protected void addTags(HolderLookup.@NotNull Provider lookup) {
+		tag(ModBlockTags.FIRECRACKERS).add(
+				ModBlocks.FIRECRACKER_NORMAL.get(), ModBlocks.FIRECRACKER_MATCH.get(), ModBlocks.FIRECRACKER_BIG_RED.get(),
+				ModBlocks.FIRECRACKER_TWO_STAGE.get(), ModBlocks.FIRECRACKER_CHAIN.get());
+		tag(ModBlockTags.FIREWORKS).addTag(ModBlockTags.FIRECRACKERS).add(ModBlocks.FIREWORK_TUBE_NORMAL.get(), ModBlocks.FIREWORK_TUBE_LARGE.get());
+		tag(ModBlockTags.PYROTECHNICS).addTag(ModBlockTags.FIREWORKS);
+		tag(ModBlockTags.FUSES).add(fuses());
+		tag(ModBlockTags.MULTIBLOCK_LANTERNS).add(multiblockLanterns());
+		tag(ModBlockTags.LANTERNS).addTag(ModBlockTags.MULTIBLOCK_LANTERNS)
+				.add(ModBlocks.RED_LANTERN.get(), ModBlocks.FESTIVAL_LANTERN.get());
+		tag(ModBlockTags.WRITABLE_PAPERS).add(writablePapers());
+		tag(ModBlockTags.PAPER_DECORATIONS).addTag(ModBlockTags.WRITABLE_PAPERS)
+				.add(ModBlocks.FU.get(), ModBlocks.PAPER_CUT.get());
+	}
+}

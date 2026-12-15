@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#c:crops/wheat",
+    "minecraft:sugar"
+  ],
+  "result": {
+    "id": "yearecho:kitchen_god_candy"
+  }
+}

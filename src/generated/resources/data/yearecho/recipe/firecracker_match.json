@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "#c:dyes/red",
+    "#c:rods/wooden",
+    "#c:gunpowders"
+  ],
+  "result": {
+    "count": 2,
+    "id": "yearecho:firecracker_match"
+  }
+}

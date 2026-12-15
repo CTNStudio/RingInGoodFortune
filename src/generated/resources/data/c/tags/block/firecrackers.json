@@ -1,9 +1,9 @@
 {
   "values": [
-    "ring_in_good_fortune:firecracker_normal",
-    "ring_in_good_fortune:firecracker_match",
-    "ring_in_good_fortune:firecracker_big_red",
-    "ring_in_good_fortune:firecracker_two_stage",
-    "ring_in_good_fortune:firecracker_chain"
+    "yearecho:firecracker_normal",
+    "yearecho:firecracker_match",
+    "yearecho:firecracker_big_red",
+    "yearecho:firecracker_two_stage",
+    "yearecho:firecracker_chain"
   ]
 }

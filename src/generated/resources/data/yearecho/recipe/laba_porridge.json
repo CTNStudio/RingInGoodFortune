@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#c:crops/wheat",
+    "#c:crops/beetroot",
+    "minecraft:bowl"
+  ],
+  "result": {
+    "id": "yearecho:laba_porridge"
+  }
+}

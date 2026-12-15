@@ -1,11 +1,11 @@
 license = "${mod_license}"
-issueTrackerURL = "https://github.com/CTNStudio/RingInGoodFortune/issues"
+issueTrackerURL = "https://github.com/CTNStudio/YearEcho/issues"
 
 [[mods]]
 modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
-displayURL = "https://www.curseforge.com/minecraft/mc-mods/ring-in-good-fortune"
+displayURL = "https://github.com/CTNStudio/YearEcho"
 logoFile = "logo.png"
 authors = "CTNStudio"
 

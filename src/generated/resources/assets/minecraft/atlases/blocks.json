@@ -2,27 +2,27 @@
   "sources": [
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/firecracker/normal"
+      "resource": "yearecho:geo/entity/firecracker/normal"
     },
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/firework/tube/normal"
+      "resource": "yearecho:geo/entity/firework/tube/normal"
     },
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/firecracker/two_stage"
+      "resource": "yearecho:geo/entity/firecracker/two_stage"
     },
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/firework/tube/large"
+      "resource": "yearecho:geo/entity/firework/tube/large"
     },
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/firecracker/match"
+      "resource": "yearecho:geo/entity/firecracker/match"
     },
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/firecracker/chain"
+      "resource": "yearecho:geo/entity/firecracker/chain"
     }
   ]
 }

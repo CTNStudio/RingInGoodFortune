@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_festival_firework": {
+      "conditions": {
+        "items": [
+          {
+            "items": "yearecho:firework_tube_normal"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "yearecho:firework_tube_large"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_festival_firework"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "yearecho:firework_tube_large"
+    ]
+  }
+}

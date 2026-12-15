@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "basin_head": {
+      "trigger": "yearecho:basin_head"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.basin_head.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "yearecho:iron_basin"
+    },
+    "title": {
+      "translate": "advancements.yearecho.basin_head.title"
+    }
+  },
+  "requirements": [
+    [
+      "basin_head"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

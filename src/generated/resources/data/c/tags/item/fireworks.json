@@ -1,8 +1,8 @@
 {
   "values": [
     "#c:firecrackers",
-    "#ring_in_good_fortune:firework_tubes",
+    "#yearecho:firework_tubes",
     "minecraft:firework_rocket",
-    "ring_in_good_fortune:firework_sparkler"
+    "yearecho:firework_sparkler"
   ]
 }

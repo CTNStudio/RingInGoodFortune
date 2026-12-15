@@ -2,7 +2,7 @@
   "sources": [
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/firecracker/large"
+      "resource": "yearecho:geo/entity/firecracker/large"
     }
   ]
 }

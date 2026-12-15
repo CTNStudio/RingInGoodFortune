@@ -1,0 +1,17 @@
+{
+  "ignite": {
+    "sounds": [
+      "yearecho:ignite"
+    ]
+  },
+  "burn": {
+    "sounds": [
+      "yearecho:burn"
+    ]
+  },
+  "sparkler": {
+    "sounds": [
+      "yearecho:sparkler"
+    ]
+  }
+}
