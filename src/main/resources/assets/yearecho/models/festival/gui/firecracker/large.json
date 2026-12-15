@@ -1,0 +1,6 @@
+{
+  "parent": "yearecho:festival/gui/flat",
+  "textures": {
+    "layer0": "yearecho:item/firecracker/large"
+  }
+}

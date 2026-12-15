@@ -1,4 +1,4 @@
-# 年声送福 · Ring in Good Fortune
+# 年声送福 · YearEcho
 
 CTNStudio 的 Minecraft 春节模组。`forge/1.20.1_dev` 从 `neo/1.21.1_dev` 移植鞭炮、烟花、引线、桶盆物理和节庆玩法。物品状态用 1.20.1 的 NBT 保存，客户端效果通过 Forge SimpleChannel 同步。不同 Minecraft 版本之间不直接交换存档或网络数据。
 
@@ -14,7 +14,7 @@ CTNStudio 的 Minecraft 春节模组。`forge/1.20.1_dev` 从 `neo/1.21.1_dev` �
 
 ## 开发环境
 
-使用 JDK 17、Minecraft Forge 47.4.29 和仓库自带的 Gradle Wrapper。模组 ID 为 `ring_in_good_fortune`，Java 根包和 Gradle 发布组均为 `top.ctnstudio.ringingoodfortune`。
+使用 JDK 17、Minecraft Forge 47.4.29 和仓库自带的 Gradle Wrapper。模组 ID 为 `yearecho`，Java 根包和 Gradle 发布组均为 `top.ctnstudio.yearecho`。
 
 在项目根目录运行 `.\gradlew.bat check` 检查编译、资源处理、Mixin 目标和独立调度及碰撞用例。GameTest 需另行运行。模型渲染需要 GeckoLib；未加载 Particle Storm 时改用原版粒子。依赖版本见[构建配置](build.gradle)。
 

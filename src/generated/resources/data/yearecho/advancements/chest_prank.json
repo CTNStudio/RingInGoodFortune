@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "chest_prank": {
+      "trigger": "yearecho:chest_prank"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.chest_prank.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "item": "minecraft:chest"
+    },
+    "title": {
+      "translate": "advancements.yearecho.chest_prank.title"
+    }
+  },
+  "requirements": [
+    [
+      "chest_prank"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

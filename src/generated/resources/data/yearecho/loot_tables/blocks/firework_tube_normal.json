@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "yearecho:firework_tube_normal"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "functions": [
+    {
+      "function": "minecraft:copy_nbt",
+      "source": "block_entity",
+      "ops": [
+        {
+          "source": "Fireworks",
+          "target": "Fireworks",
+          "op": "replace"
+        }
+      ]
+    },
+    {
+      "conditions": [
+        {
+          "block": "yearecho:firework_tube_normal",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "honeycomb_waterproof": "true"
+          }
+        }
+      ],
+      "function": "minecraft:set_nbt",
+      "tag": "{\"yearecho:honeycomb_waterproof\":1b}"
+    }
+  ]
+}

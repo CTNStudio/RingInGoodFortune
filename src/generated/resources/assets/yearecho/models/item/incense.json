@@ -1,0 +1,15 @@
+{
+  "base": {
+    "parent": "yearecho:festival/incense"
+  },
+  "gui_light": "front",
+  "loader": "forge:separate_transforms",
+  "perspectives": {
+    "gui": {
+      "parent": "yearecho:festival/gui/incense"
+    }
+  },
+  "textures": {
+    "particle": "yearecho:item/incense"
+  }
+}

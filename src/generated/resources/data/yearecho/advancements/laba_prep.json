@@ -1,0 +1,67 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "ate_garlic": {
+      "conditions": {
+        "item": {
+          "items": [
+            "yearecho:laba_garlic"
+          ]
+        }
+      },
+      "trigger": "minecraft:consume_item"
+    },
+    "ate_porridge": {
+      "conditions": {
+        "item": {
+          "items": [
+            "yearecho:laba_porridge"
+          ]
+        }
+      },
+      "trigger": "minecraft:consume_item"
+    },
+    "crafted_garlic": {
+      "conditions": {
+        "recipe_id": "yearecho:laba_garlic"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "crafted_porridge": {
+      "conditions": {
+        "recipe_id": "yearecho:laba_porridge"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.laba_prep.description"
+    },
+    "icon": {
+      "item": "yearecho:laba_porridge"
+    },
+    "title": {
+      "translate": "advancements.yearecho.laba_prep.title"
+    }
+  },
+  "requirements": [
+    [
+      "crafted_porridge",
+      "crafted_garlic"
+    ],
+    [
+      "crafted_porridge",
+      "ate_garlic"
+    ],
+    [
+      "ate_porridge",
+      "crafted_garlic"
+    ],
+    [
+      "ate_porridge",
+      "ate_garlic"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

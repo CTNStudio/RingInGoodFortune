@@ -25,7 +25,7 @@ def verifySimulation = tasks.register('verifySimulation', JavaExec) {
 	group = 'verification'
 	workingDir = layout.buildDirectory.get().asFile
 	classpath = sourceSets.verification.runtimeClasspath
-	mainClass = 'top.ctnstudio.ringingoodfortune.server.firecracker.SimulationChecks'
+	mainClass = 'top.ctnstudio.yearecho.server.firecracker.SimulationChecks'
 }
 
 tasks.named('check') { dependsOn verifySimulation }
@@ -42,6 +42,8 @@ minecraft {
 	runs {
 		configureEach {
 			workingDir.convention layout.projectDirectory.dir('run')
+			// ForgeGradle runs use named classes and already remapped development jars.
+			systemProperty 'mixin.env.disableRefMap', 'true'
 			args '-mixin.config=' + mod_id + '.mixins.json'
 		}
 
@@ -81,6 +83,15 @@ repositories {
 
 configurations {
 	runtimeClasspath.extendsFrom localRuntime
+	clientRuntime {
+		canBeConsumed = false
+	}
+}
+
+tasks.withType(JavaExec).configureEach {
+	if (name == 'runClient') {
+		classpath(configurations.clientRuntime)
+	}
 }
 
 dependencies {
@@ -89,12 +100,13 @@ dependencies {
 	implementation renamer.dependency("org.mesdag:ParticleStorm-forge-${minecraft_version}:${particlestorm_version}")
 	implementation renamer.dependency("curse.maven:geckolib-388172:${geckolib_file_id}")
 	compileOnly renamer.dependency("curse.maven:curios-309927:${curios_compile_file_id}")
-	compileOnly renamer.dependency("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
+	def jei = renamer.dependency("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
+	compileOnly jei
 	localRuntime renamer.dependency("curse.maven:curios-309927:${curios_runtime_file_id}")
-	localRuntime renamer.dependency("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
+	localRuntime jei
 	localRuntime renamer.dependency("curse.maven:jade-324717:${jade_file_id}")
-	localRuntime renamer.dependency("maven.modrinth:embeddium:${embeddium_version}")
-	localRuntime renamer.dependency("maven.modrinth:oculus:${oculus_version}")
+	clientRuntime renamer.dependency("maven.modrinth:embeddium:${embeddium_version}")
+	clientRuntime renamer.dependency("maven.modrinth:oculus:${oculus_version}")
 }
 
 tasks.named('processResources', ProcessResources) {

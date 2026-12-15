@@ -1,0 +1,30 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "chest_prank": {
+      "trigger": "yearecho:chest_prank"
+    },
+    "shatter_fragile": {
+      "trigger": "yearecho:shatter_fragile"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.mischief.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "item": "minecraft:decorated_pot"
+    },
+    "title": {
+      "translate": "advancements.yearecho.mischief.title"
+    }
+  },
+  "requirements": [
+    [
+      "shatter_fragile",
+      "chest_prank"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
