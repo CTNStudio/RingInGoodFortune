@@ -16,7 +16,7 @@ public final class FuseSound extends AbstractTickableSoundInstance {
 	private int remaining;
 
 	private FuseSound(boolean sparkler) {
-		super(sparkler ? RGFSounds.SPARKLER.get() : RGFSounds.BURN.get(), SoundSource.BLOCKS, RandomSource.create());
+		super(sparkler ? RGFSounds.FIREWORK_SPARKLER.get() : RGFSounds.BURN.get(), SoundSource.BLOCKS, RandomSource.create());
 		looping = true;
 		volume = sparkler ? 0.55F : 0.38F;
 	}

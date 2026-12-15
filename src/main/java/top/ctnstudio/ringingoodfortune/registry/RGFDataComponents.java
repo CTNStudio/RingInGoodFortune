@@ -16,6 +16,16 @@ public final class RGFDataComponents {
 	public static final DeferredRegister.DataComponents COMPONENTS =
 			DeferredRegister.createDataComponents(Objects.requireNonNull(Registries.DATA_COMPONENT_TYPE), RingInGoodFortune.MOD_ID);
 
+	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TUBE_LAUNCH =
+			COMPONENTS.registerComponentType("tube_launch", builder -> builder.persistent(Codec.BOOL)
+					.networkSynchronized(ByteBufCodecs.BOOL));
+	public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> SHOW =
+			COMPONENTS.registerComponentType("show", builder -> builder.persistent(Codec.STRING)
+					.networkSynchronized(ByteBufCodecs.stringUtf8(2048)));
+	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SALVO_INDEX =
+			COMPONENTS.registerComponentType("salvo_index", builder -> builder.persistent(Codec.intRange(0, 7))
+					.networkSynchronized(ByteBufCodecs.VAR_INT));
+
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<FuseState>> FUSE =
 			COMPONENTS.registerComponentType("fuse", builder -> builder
 					.persistent(FuseState.CODEC)
@@ -35,6 +45,10 @@ public final class RGFDataComponents {
 					.persistent(Codec.BOOL)
 					.networkSynchronized(ByteBufCodecs.BOOL));
 
+	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> STICKY =
+			COMPONENTS.registerComponentType("sticky", builder -> builder
+					.persistent(Codec.BOOL)
+					.networkSynchronized(ByteBufCodecs.BOOL));
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> HONEYCOMB_WATERPROOF =
 			COMPONENTS.registerComponentType("honeycomb_waterproof", builder -> builder
 					.persistent(Codec.BOOL)

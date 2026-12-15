@@ -76,7 +76,12 @@ public class FirecrackerExplosion {
 	}
 
 	public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
-		if (style == Style.SNAP || style == Style.STRING_POP || style == Style.STRING_FINALE) {
+		if (style == Style.STRING_POP || style == Style.STRING_FINALE) {
+			PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(BlockPos.containing(pos)),
+					new FirecrackerBurstPayload(pos, style));
+			return;
+		}
+		if (style == Style.SNAP) {
 			burst(level, pos, source, owner, SNAP_POWER, LIGHT_KNOCKBACK_RADIUS,
 					SNAP_KNOCKBACK, SNAP_LIFT, DAMAGE_SNAP, style, 1.0F);
 			return;
@@ -129,7 +134,10 @@ public class FirecrackerExplosion {
 		double scanRadius = Math.max(RETREAT_RADIUS, knockbackRadius);
 		List<Entity> affected = level.getEntities(directSource, new AABB(pos, pos).inflate(scanRadius),
 				entity -> canRetreat(entity, pos) || canKnockback(entity, pos, knockbackRadius));
+		var fragile = explosion.getToBlow();
+		FragileBlocks.collect(level, pos, explosionRadius, igniter, fragile);
 		EventHooks.onExplosionDetonate(level, explosion, affected, scanRadius);
+		boolean shattered = FragileBlocks.shatter(level, fragile, directSource);
 
 		boolean inWater = level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER);
 		for (Entity entity : affected) {
@@ -147,6 +155,7 @@ public class FirecrackerExplosion {
 		}
 
 		ServerPlayer ownerPlayer = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
+		if (shattered && ownerPlayer != null) RGFCriteriaTriggers.SHATTER_FRAGILE.get().trigger(ownerPlayer);
 		handleUnderwaterBlastFishing(level, pos, damageSource, ownerPlayer);
 
 		PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(BlockPos.containing(pos)),

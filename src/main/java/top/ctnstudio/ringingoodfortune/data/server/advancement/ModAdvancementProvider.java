@@ -92,7 +92,7 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 
 			AdvancementHolder root = Advancement.Builder.advancement()
 					.display(
-							RGFItems.FIRECRACKER.get(),
+							RGFItems.FIRECRACKER_NORMAL.get(),
 							Component.translatable(titleKey("root")),
 							Component.translatable(descriptionKey("root")),
 							background,
@@ -102,15 +102,15 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 							false)
 					.requirements(AdvancementRequirements.Strategy.OR)
 					.addCriterion("has_firecracker",
-							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.FIRECRACKER.get()))
+							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.FIRECRACKER_NORMAL.get()))
 					.addCriterion("has_snap_cracker",
-							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.SNAP_CRACKER.get()))
+							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.FIRECRACKER_SNAP.get()))
 					.addCriterion("has_sparkler",
-							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.SPARKLER.get()))
+							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.FIREWORK_SPARKLER.get()))
 					.addCriterion("has_festival_firework",
-							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.FESTIVAL_FIREWORK.get()))
+							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.FIREWORK_TUBE_NORMAL.get()))
 					.addCriterion("has_big_firework",
-							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.BIG_FIREWORK.get()))
+							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.FIREWORK_TUBE_LARGE.get()))
 					.addCriterion("has_laba_porridge",
 							InventoryChangeTrigger.TriggerInstance.hasItems(RGFItems.LABA_PORRIDGE.get()))
 					.addCriterion("has_laba_garlic",
@@ -122,7 +122,7 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 			Advancement.Builder.advancement()
 					.parent(root)
 					.display(
-							RGFItems.SNAP_CRACKER.get(),
+							RGFItems.FIRECRACKER_SNAP.get(),
 							Component.translatable(titleKey("snap_pop")),
 							Component.translatable(descriptionKey("snap_pop")),
 							null,
@@ -136,7 +136,7 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 			Advancement.Builder.advancement()
 					.parent(root)
 					.display(
-							RGFItems.SPARKLER.get(),
+							RGFItems.FIREWORK_SPARKLER.get(),
 							Component.translatable(titleKey("sparkler_night")),
 							Component.translatable(descriptionKey("sparkler_night")),
 							null,
@@ -195,7 +195,25 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 			Advancement.Builder.advancement()
 					.parent(root)
 					.display(
-							RGFItems.BIG_FIREWORK.get(),
+							Items.DECORATED_POT,
+							Component.translatable(titleKey("mischief")),
+							Component.translatable(descriptionKey("mischief")),
+							null,
+							AdvancementType.GOAL,
+							true,
+							true,
+							false)
+					.requirements(AdvancementRequirements.Strategy.OR)
+					.addCriterion("shatter_fragile",
+							SimpleEventTrigger.createCriterion(RGFCriteriaTriggers.SHATTER_FRAGILE.get()))
+					.addCriterion("chest_prank",
+							SimpleEventTrigger.createCriterion(RGFCriteriaTriggers.CHEST_PRANK.get()))
+					.save(saver, id("mischief"), existingFiles);
+
+			Advancement.Builder.advancement()
+					.parent(root)
+					.display(
+							RGFItems.FIREWORK_TUBE_LARGE.get(),
 							Component.translatable(titleKey("sky_rider")),
 							Component.translatable(descriptionKey("sky_rider")),
 							null,

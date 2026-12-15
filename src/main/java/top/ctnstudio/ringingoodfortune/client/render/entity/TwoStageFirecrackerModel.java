@@ -7,9 +7,9 @@ import top.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecracke
 import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
 
 public final class TwoStageFirecrackerModel extends GeoModel<TwoStageFirecrackerEntity> {
-	private static final ResourceLocation MODEL = ModGeoResources.model("two_stage_firecracker");
-	private static final ResourceLocation TEXTURE = ModGeoResources.texture("two_stage_firecracker");
-	private static final ResourceLocation ANIMATION = RingInGoodFortune.id("animations/entity/two_stage_firecracker.animation.json");
+	private static final ResourceLocation MODEL = ModGeoResources.model("firecracker_two_stage");
+	private static final ResourceLocation TEXTURE = ModGeoResources.texture("firecracker_two_stage");
+	private static final ResourceLocation ANIMATION = RingInGoodFortune.id("animations/entity/firecracker/two_stage.animation.json");
 
 	@Override
 	public ResourceLocation getModelResource(TwoStageFirecrackerEntity animatable) {

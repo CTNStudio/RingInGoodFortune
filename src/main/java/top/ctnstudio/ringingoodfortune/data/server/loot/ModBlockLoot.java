@@ -28,17 +28,18 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 
 	@Override
 	protected void generate() {
-		dropFirecracker(RGFBlocks.FIRECRACKER.get(), RGFItems.FIRECRACKER.get());
-		dropFirecracker(RGFBlocks.MATCH_CRACKER.get(), RGFItems.MATCH_CRACKER.get());
-		dropFirework(RGFBlocks.FESTIVAL_FIREWORK.get());
-		dropFirework(RGFBlocks.TWO_STAGE_FIRECRACKER.get());
-		dropFirework(RGFBlocks.BIG_FIREWORK.get());
-		dropSelf(RGFBlocks.FIRECRACKER_STRING.get());
-		dropSelf(RGFBlocks.EXPLOSIVE_BAMBOO.get());
+		dropFirecracker(RGFBlocks.FIRECRACKER_NORMAL.get(), RGFItems.FIRECRACKER_NORMAL.get());
+		dropFirecracker(RGFBlocks.FIRECRACKER_MATCH.get(), RGFItems.FIRECRACKER_MATCH.get());
+		dropSelf(RGFBlocks.FIREWORK_RACK.get());
+		dropSelf(RGFBlocks.FIREWORK_WORKBENCH.get());
+		dropFirework(RGFBlocks.FIREWORK_TUBE_NORMAL.get());
+		dropFirework(RGFBlocks.FIRECRACKER_TWO_STAGE.get());
+		dropFirework(RGFBlocks.FIREWORK_TUBE_LARGE.get());
+		dropSelf(RGFBlocks.FIRECRACKER_CHAIN.get());
 		dropSelf(RGFBlocks.FUSE.get());
 		dropSelf(RGFBlocks.FAST_FUSE.get());
 		dropSelf(RGFBlocks.STRONG_FUSE.get());
-		dropCoatable(RGFBlocks.BIG_RED_CRACKER.get());
+		dropCoatable(RGFBlocks.FIRECRACKER_BIG_RED.get());
 		dropSelf(RGFBlocks.RED_LANTERN.get());
 		dropSelf(RGFBlocks.INCENSE_BURNER.get());
 		dropSelf(RGFBlocks.INCENSE.get());

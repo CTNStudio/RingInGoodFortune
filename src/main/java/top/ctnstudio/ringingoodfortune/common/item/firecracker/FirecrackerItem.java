@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.common.item.firecracker;
 
+import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerAdhesion;
+import net.minecraft.network.chat.Component;
 import top.ctnstudio.ringingoodfortune.registry.RGFSounds;
 import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import net.minecraft.core.BlockPos;
@@ -36,8 +38,13 @@ public class FirecrackerItem extends FirecrackerPropItem {
 		super(block, properties);
 	}
 
+	@Override
+	public @NotNull Component getName(@NotNull ItemStack stack) {
+		return FirecrackerAdhesion.isSticky(stack) ? Component.translatable(FirecrackerAdhesion.NAME) : super.getName(stack);
+	}
+
 	public static boolean isMatchCracker(ItemStack stack) {
-		return stack.is(RGFItems.MATCH_CRACKER.get());
+		return stack.is(RGFItems.FIRECRACKER_MATCH.get());
 	}
 
 	public static boolean igniteStack(ItemStack stack, Player player) {
@@ -199,7 +206,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 			return;
 		}
 
-		ThrownFirecracker thrown = new ThrownFirecracker(RGFEntityTypes.THROWN_FIRECRACKER.get(), server);
+		ThrownFirecracker thrown = new ThrownFirecracker(RGFEntityTypes.FIRECRACKER_NORMAL.get(), server);
 		thrown.setOwner(player);
 		thrown.setPos(player.getX(), player.getEyeY() - 0.1, player.getZ());
 		thrown.setItem(stack.copyWithCount(1));

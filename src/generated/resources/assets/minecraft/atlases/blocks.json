@@ -2,31 +2,27 @@
   "sources": [
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/firecracker"
+      "resource": "ring_in_good_fortune:geo/entity/firecracker/normal"
     },
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/festival_firework"
+      "resource": "ring_in_good_fortune:geo/entity/firework/tube/normal"
     },
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/two_stage_firecracker"
+      "resource": "ring_in_good_fortune:geo/entity/firecracker/two_stage"
     },
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/big_firework"
+      "resource": "ring_in_good_fortune:geo/entity/firework/tube/large"
     },
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/match_cracker"
+      "resource": "ring_in_good_fortune:geo/entity/firecracker/match"
     },
     {
       "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/firecracker_string"
-    },
-    {
-      "type": "minecraft:single",
-      "resource": "ring_in_good_fortune:geo/entity/explosive_bamboo"
+      "resource": "ring_in_good_fortune:geo/entity/firecracker/chain"
     }
   ]
 }

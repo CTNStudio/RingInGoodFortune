@@ -24,15 +24,14 @@ public final class ModEntityTypeTagsProvider extends EntityTypeTagsProvider {
 	@Override
 	protected void addTags(HolderLookup.@NotNull Provider lookup) {
 		tag(RGFEntityTypeTags.PHYSICAL_FIRECRACKERS).add(
-				RGFEntityTypes.THROWN_FIRECRACKER.get(), RGFEntityTypes.BIG_FIRECRACKERS.get(),
-				RGFEntityTypes.TWO_STAGE_FIRECRACKER.get(), RGFEntityTypes.FIRECRACKER_STRING.get(),
-				RGFEntityTypes.EXPLOSIVE_BAMBOO.get());
+				RGFEntityTypes.FIRECRACKER_NORMAL.get(), RGFEntityTypes.FIRECRACKER_LARGE.get(),
+				RGFEntityTypes.FIRECRACKER_TWO_STAGE.get(), RGFEntityTypes.FIRECRACKER_CHAIN.get());
 		tag(RGFEntityTypeTags.FIRECRACKERS).addTag(RGFEntityTypeTags.PHYSICAL_FIRECRACKERS)
-				.add(RGFEntityTypes.THROWN_SNAP_CRACKER.get());
-		tag(RGFEntityTypeTags.PHYSICAL_FIREWORKS).add(RGFEntityTypes.FESTIVAL_FIREWORK.get(),
-				RGFEntityTypes.RIDEABLE_FIREWORK.get(), RGFEntityTypes.FIREWORK_ROCKET.get());
-		tag(RGFEntityTypeTags.FIREWORKS).addTag(RGFEntityTypeTags.PHYSICAL_FIREWORKS);
-		tag(RGFEntityTypeTags.PYROTECHNICS).addTag(RGFEntityTypeTags.FIRECRACKERS).addTag(RGFEntityTypeTags.FIREWORKS);
+				.add(RGFEntityTypes.FIRECRACKER_SNAP.get());
+		tag(RGFEntityTypeTags.PHYSICAL_FIREWORKS).add(RGFEntityTypes.FIREWORK_TUBE_LONG.get(), RGFEntityTypes.FIREWORK_TUBE_NORMAL.get(),
+				RGFEntityTypes.FIREWORK_TUBE_LARGE.get(), RGFEntityTypes.FIREWORK_ROCKET.get());
+		tag(RGFEntityTypeTags.FIREWORKS).addTag(RGFEntityTypeTags.FIRECRACKERS).addTag(RGFEntityTypeTags.PHYSICAL_FIREWORKS);
+		tag(RGFEntityTypeTags.PYROTECHNICS).addTag(RGFEntityTypeTags.FIREWORKS);
 		tag(RGFEntityTypeTags.PHYSICS_BODIES)
 				.addTag(RGFEntityTypeTags.PHYSICAL_FIRECRACKERS)
 				.addTag(RGFEntityTypeTags.PHYSICAL_FIREWORKS)

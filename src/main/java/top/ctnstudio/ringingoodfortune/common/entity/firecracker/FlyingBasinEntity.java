@@ -19,6 +19,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import top.ctnstudio.ringingoodfortune.common.entity.granular.GranularPile;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
@@ -697,6 +698,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 
 	@Override
 	public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
+		if (GranularPile.fill(this, player, hand)) return InteractionResult.SUCCESS;
 		ItemStack item = new ItemStack(isBucket() ? Items.BUCKET : RGFItems.IRON_BASIN.get());
 		return PropInteractionUtil.recover(this, player, hand, item, SoundEvents.LANTERN_BREAK, 0.7F, 1.1F);
 	}

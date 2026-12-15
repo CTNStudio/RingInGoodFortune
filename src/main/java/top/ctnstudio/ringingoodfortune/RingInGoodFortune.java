@@ -11,6 +11,7 @@ public final class RingInGoodFortune {
 
 	public RingInGoodFortune(IEventBus modBus) {
 		RGFDataComponents.COMPONENTS.register(modBus);
+		FireworkAliases.register();
 		RGFBlocks.BLOCKS.register(modBus);
 		RGFItems.ITEMS.register(modBus);
 		RGFSounds.SOUNDS.register(modBus);

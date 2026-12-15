@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.data.server.recipe;
 
+import top.ctnstudio.ringingoodfortune.common.recipe.StickyFirecrackerRecipe;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.*;
@@ -7,7 +8,6 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
-import top.ctnstudio.ringingoodfortune.common.recipe.FireworkInheritanceRecipe;
 import top.ctnstudio.ringingoodfortune.common.recipe.UnwaxingRecipe;
 import top.ctnstudio.ringingoodfortune.common.recipe.WaxingRecipe;
 import top.ctnstudio.ringingoodfortune.registry.RGFItems;
@@ -23,7 +23,28 @@ public final class ModRecipeProvider extends RecipeProvider {
 	protected void buildRecipes(@NotNull RecipeOutput recipeOutput) {
 		buildFestivalPrepRecipes(recipeOutput);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.FIRECRACKER.get())
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.FIREWORK_RACK.get())
+				.requires(Items.STICK)
+				.requires(Items.STICK)
+				.requires(Items.IRON_INGOT)
+				.unlockedBy("has_material", has(Items.IRON_INGOT))
+				.save(recipeOutput);
+
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.FIREWORK_WORKBENCH.get())
+				.requires(Items.CRAFTING_TABLE)
+				.requires(Items.PAPER)
+				.requires(Items.FIREWORK_ROCKET)
+				.unlockedBy("has_material", has(Items.FIREWORK_ROCKET))
+				.save(recipeOutput);
+
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.FIREWORK_TUBE_LONG.get())
+				.requires(Items.BAMBOO)
+				.requires(Items.PAPER)
+				.requires(RGFItems.FIREWORK_TUBE_NORMAL.get())
+				.unlockedBy("has_material", has(RGFItems.FIREWORK_TUBE_NORMAL.get()))
+				.save(recipeOutput);
+
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.FIRECRACKER_NORMAL.get())
 				.requires(Items.PAPER)
 				.requires(Tags.Items.DYES_RED)
 				.requires(Items.BAMBOO)
@@ -31,7 +52,7 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(recipeOutput);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.MATCH_CRACKER.get(), 2)
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.FIRECRACKER_MATCH.get(), 2)
 				.requires(Items.PAPER)
 				.requires(Tags.Items.DYES_RED)
 				.requires(Tags.Items.RODS_WOODEN)
@@ -39,7 +60,7 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(recipeOutput);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.TWO_STAGE_FIRECRACKER.get())
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.FIRECRACKER_TWO_STAGE.get())
 				.requires(Items.PAPER)
 				.requires(Tags.Items.DYES_RED)
 				.requires(Items.BAMBOO)
@@ -48,14 +69,14 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(recipeOutput);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.SNAP_CRACKER.get(), 4)
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.FIRECRACKER_SNAP.get(), 4)
 				.requires(Items.PAPER)
 				.requires(Tags.Items.SANDS_COLORLESS)
 				.requires(Tags.Items.GUNPOWDERS)
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(recipeOutput);
 
-		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, RGFItems.SPARKLER.get(), 2)
+		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, RGFItems.FIREWORK_SPARKLER.get(), 2)
 				.pattern(" G ")
 				.pattern(" N ")
 				.pattern(" S ")
@@ -65,7 +86,7 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(recipeOutput);
 
-		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, RGFItems.FESTIVAL_FIREWORK.get())
+		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, RGFItems.FIREWORK_TUBE_NORMAL.get())
 				.pattern("PRP")
 				.pattern("PGP")
 				.pattern("BGB")
@@ -76,16 +97,16 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(recipeOutput);
 
-		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, RGFItems.BIG_FIREWORK.get())
+		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, RGFItems.FIREWORK_TUBE_LARGE.get())
 				.pattern("GRG")
 				.pattern("PFP")
 				.pattern("BGB")
 				.define('G', Tags.Items.GUNPOWDERS)
 				.define('R', Tags.Items.DYES_RED)
 				.define('P', Items.PAPER)
-				.define('F', RGFItems.FESTIVAL_FIREWORK.get())
+				.define('F', RGFItems.FIREWORK_TUBE_NORMAL.get())
 				.define('B', Items.BAMBOO)
-				.unlockedBy("has_festival_firework", has(RGFItems.FESTIVAL_FIREWORK.get()))
+				.unlockedBy("has_festival_firework", has(RGFItems.FIREWORK_TUBE_NORMAL.get()))
 				.save(recipeOutput);
 
 		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, RGFItems.IRON_BASIN.get())
@@ -93,6 +114,15 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.pattern("PPP")
 				.define('P', Items.HEAVY_WEIGHTED_PRESSURE_PLATE)
 				.unlockedBy("has_heavy_weighted_pressure_plate", has(Items.HEAVY_WEIGHTED_PRESSURE_PLATE))
+				.save(recipeOutput);
+
+		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, RGFItems.BROOM.get())
+				.pattern(" S ")
+				.pattern(" S ")
+				.pattern("WWW")
+				.define('S', Items.STICK)
+				.define('W', Items.WHEAT)
+				.unlockedBy("has_wheat", has(Items.WHEAT))
 				.save(recipeOutput);
 
 		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, RGFItems.LIGHTER.get())
@@ -104,17 +134,12 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_iron_ingot", has(Tags.Items.INGOTS_IRON))
 				.save(recipeOutput);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.FIRECRACKER_STRING.get())
-				.requires(RGFItems.FIRECRACKER.get(), 3)
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.FIRECRACKER_CHAIN.get())
+				.requires(RGFItems.FIRECRACKER_NORMAL.get(), 3)
 				.requires(Tags.Items.STRINGS)
-				.unlockedBy("has_firecracker", has(RGFItems.FIRECRACKER.get()))
+				.unlockedBy("has_firecracker", has(RGFItems.FIRECRACKER_NORMAL.get()))
 				.save(recipeOutput);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.EXPLOSIVE_BAMBOO.get())
-				.requires(Items.BAMBOO, 2)
-				.requires(Tags.Items.GUNPOWDERS)
-				.unlockedBy("has_bamboo", has(Items.BAMBOO))
-				.save(recipeOutput);
 
 		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, RGFItems.FUSE.get(), 8)
 				.requires(Tags.Items.STRINGS)
@@ -137,12 +162,12 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_fast_fuse", has(RGFItems.FAST_FUSE.get()))
 				.save(recipeOutput);
 
+		SpecialRecipeBuilder.special(StickyFirecrackerRecipe::new)
+				.save(recipeOutput, RingInGoodFortune.id("sticky_firecracker").toString());
 		SpecialRecipeBuilder.special(WaxingRecipe::new)
 				.save(recipeOutput, RingInGoodFortune.id("waxing").toString());
 		SpecialRecipeBuilder.special(UnwaxingRecipe::new)
 				.save(recipeOutput, RingInGoodFortune.id("unwaxing").toString());
-		SpecialRecipeBuilder.special(FireworkInheritanceRecipe::new)
-				.save(recipeOutput, RingInGoodFortune.id("firework_inheritance").toString());
 	}
 
 	private void buildFestivalPrepRecipes(RecipeOutput output) {

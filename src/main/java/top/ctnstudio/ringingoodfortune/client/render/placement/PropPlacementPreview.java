@@ -2,7 +2,6 @@ package top.ctnstudio.ringingoodfortune.client.render.placement;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -15,7 +14,6 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.gameplay.placement.PropPlacement;
-import top.ctnstudio.ringingoodfortune.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 
 public final class PropPlacementPreview {
@@ -96,9 +94,6 @@ public final class PropPlacementPreview {
 			double pivot = EntityContactBoxes.pivotY(preview);
 			poses.translate(0.0, pivot, 0.0);
 			poses.mulPose(EntityContactBoxes.rotation(preview, partialTick));
-			if (FirecrackerItem.isMatchCracker(stack)) {
-				poses.mulPose(Axis.XN.rotationDegrees(90.0F));
-			}
 			poses.translate(0.0, -pivot, 0.0);
 			renderAxes(poses.last(), buffers.getBuffer(RenderType.lines()));
 		} finally {

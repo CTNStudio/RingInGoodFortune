@@ -162,16 +162,16 @@ public final class PortResources {
 				String texture = display.get("background").getAsString();
 				display.addProperty("background", texture.replace(":textures/", ":").replaceFirst("\\.png$", ""));
 			}
-		} else if (path.contains("/models/item/") && !path.endsWith("/sparkler_lit.json")) {
+		} else if (path.contains("/models/item/") && !path.endsWith("/firework_sparkler_lit.json")) {
 			String item = path.substring(path.lastIndexOf('/') + 1, path.length() - 5);
 			JsonObject model = displayModel(item);
-			if (item.equals("sparkler")) {
+			if (item.equals("firework_sparkler")) {
 				data.remove("overrides");
 				JsonObject condition = new JsonObject();
 				condition.addProperty("type", "minecraft:condition");
 				condition.addProperty("property", "minecraft:has_component");
 				condition.addProperty("component", MOD_ID + ":fuse");
-				condition.add("on_true", displayModel("sparkler_lit"));
+				condition.add("on_true", displayModel("firework_sparkler_lit"));
 				condition.add("on_false", model);
 				model = condition;
 			}
@@ -197,9 +197,9 @@ public final class PortResources {
 
 	private static JsonObject displayModel(String item) {
 		JsonObject fallback = itemModel(item);
-		if (!item.equals("sparkler") && !item.equals("sparkler_lit") && !item.equals("incense") && !item.equals("big_firecrackers")) return fallback;
+		if (!item.equals("firework_sparkler") && !item.equals("firework_sparkler_lit") && !item.equals("broom") && !item.equals("incense") && !item.equals("firecracker_large")) return fallback;
 		JsonObject icon = itemModel(item);
-		icon.addProperty("model", MOD_ID + ":festival/gui/" + item);
+		icon.addProperty("model", MOD_ID + ":festival/gui/" + item.replaceFirst("^(firework|firecracker)_", "$1/"));
 		JsonObject gui = new JsonObject();
 		gui.addProperty("when", "gui");
 		gui.add("model", icon);

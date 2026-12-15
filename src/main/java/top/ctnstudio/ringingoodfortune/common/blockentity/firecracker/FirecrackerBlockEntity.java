@@ -42,7 +42,7 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 	private boolean queued;
 
 	public FirecrackerBlockEntity(BlockPos position, BlockState state) {
-		super(RGFBlockEntityTypes.FIRECRACKER.get(), position, state);
+		super(RGFBlockEntityTypes.FIRECRACKER_NORMAL.get(), position, state);
 	}
 
 	public boolean isWaterproof() {
@@ -199,7 +199,7 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 		}
 
 		UUID owner = fuse.owner();
-		boolean matchCracker = getBlockState().is(RGFBlocks.MATCH_CRACKER.get());
+		boolean matchCracker = getBlockState().is(RGFBlocks.FIRECRACKER_MATCH.get());
 		if (server.removeBlock(worldPosition, false)) {
 			if (matchCracker) {
 				FirecrackerExplosion.burstLight(server, Vec3.atCenterOf(worldPosition), null, owner, Style.MATCH);

@@ -12,8 +12,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.granular.GranularPile;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.events.BasinHeadLandingEvents;
@@ -29,6 +30,7 @@ public final class EntityMovementContacts {
 	private static final int MAX_SLIDE_ITERATIONS = 3;
 
 	public static List<VoxelShape> ordinaryShapes(Level level, Entity mover, AABB box) {
+		if (mover instanceof GranularPile) return List.of();
 		if (mover instanceof PhysicsPropEntity || box.getSize() < EPSILON) {
 			return List.of();
 		}
@@ -329,7 +331,7 @@ public final class EntityMovementContacts {
 	}
 
 	public static boolean yieldsToOrdinaryEntities(PhysicsPropEntity prop) {
-		return prop instanceof ThrownFirecracker || prop instanceof SimpleFireworkEntity || prop instanceof FireworkCarrierEntity;
+		return prop instanceof ThrownFirecracker || prop instanceof FirecrackerChainEntity || prop instanceof FireworkCarrierEntity;
 	}
 
 	public static boolean canCollide(Entity mover, Entity target) {

@@ -1,6 +1,7 @@
 package top.ctnstudio.ringingoodfortune.server.firecracker;
 
 import top.ctnstudio.ringingoodfortune.client.decoration.FixtureChecks;
+import top.ctnstudio.ringingoodfortune.client.granular.GrainConfigChecks;
 import top.ctnstudio.ringingoodfortune.client.decoration.InkChecks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
@@ -26,6 +27,7 @@ public final class SimulationChecks {
 		checkDeadlineUpdates();
 		checkCollisionGeometry();
 		checkSharedContactPoint();
+		GrainConfigChecks.main(args);
 	}
 
 	private static void checkRescheduling() {

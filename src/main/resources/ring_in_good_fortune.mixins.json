@@ -7,6 +7,7 @@
 		"container.FirecrackerContainerMixin",
 		"container.FirecrackerHopperMixin",
 		"entity.EntityMovementCollisionMixin",
+		"entity.ShowRocketMixin",
 		"entity.FireworkRocketInvoker",
 		"entity.PhysicsPropTrackingMixin",
 		"entity.ProjectileUtilBasinCollisionMixin",
@@ -18,6 +19,7 @@
 	],
 	"client": [
 		"client.PaperPickMixin",
+		"client.ShowBloomMixin",
 		"client.BasinHeadLayerMixin",
 		"client.HeldArmMixin",
 		"client.HeldItemLayerMixin",

@@ -6,9 +6,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkTubeEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.LargeFireworkTubeEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.ringingoodfortune.api.physics.PhysicsBody;
@@ -195,13 +195,12 @@ public final class EntityContactBoxes {
 	private static AABB bodyBounds(PhysicsBody prop) {
 		return switch (prop) {
 			case ThrownFirecracker thrown -> thrown.isLarge() ? RGFEntityTypes.BIG_FIRECRACKER_BOUNDS
-					: thrown.isMatchCracker()
-					? RGFEntityTypes.MATCH_CRACKER_BOUNDS : RGFEntityTypes.FIRECRACKER_BOUNDS;
-			case SimpleFireworkEntity firework -> firework.localContactBounds();
-			case FestivalFireworkEntity carrier -> carrier.isRocket()
-					? RGFEntityTypes.FIREWORK_ROCKET_BOUNDS : RGFEntityTypes.FESTIVAL_FIREWORK_BOUNDS;
-			case TwoStageFirecrackerEntity ignored -> RGFEntityTypes.TWO_STAGE_FIRECRACKER_BOUNDS;
-			case RideableFireworkEntity ignored -> RGFEntityTypes.RIDEABLE_FIREWORK_BOUNDS;
+					: RGFEntityTypes.FIRECRACKER_NORMAL_BOUNDS;
+			case FirecrackerChainEntity firework -> firework.localContactBounds();
+			case FireworkTubeEntity carrier -> carrier.isLongTube() ? RGFEntityTypes.FIREWORK_TUBE_LONG_BOUNDS : carrier.isRocket()
+					? RGFEntityTypes.FIREWORK_ROCKET_BOUNDS : RGFEntityTypes.FIREWORK_TUBE_NORMAL_BOUNDS;
+			case TwoStageFirecrackerEntity ignored -> RGFEntityTypes.FIRECRACKER_TWO_STAGE_BOUNDS;
+			case LargeFireworkTubeEntity ignored -> RGFEntityTypes.FIREWORK_TUBE_LARGE_BOUNDS;
 			case PhysicsItemEntity ignored -> RGFEntityTypes.PHYSICS_ITEM_BOUNDS;
 			default -> null;
 		};

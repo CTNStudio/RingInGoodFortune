@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import net.minecraft.world.item.Items;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -22,7 +23,7 @@ public final class RGFCreativeModeTabs {
 	public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN = TABS.register("main", () ->
 			CreativeModeTab.builder()
 					.title(Component.translatable(TITLE_KEY))
-					.icon(() -> RGFItems.FIRECRACKER.get().getDefaultInstance())
+					.icon(() -> RGFItems.FIRECRACKER_NORMAL.get().getDefaultInstance())
 					.displayItems((parameters, output) -> Entries.BY_ITEM.keySet().forEach(output::accept))
 					.build());
 
@@ -33,6 +34,15 @@ public final class RGFCreativeModeTabs {
 			var label = Component.translatable(section.titleKey);
 			layout.filter(label, label, stack -> Entries.BY_ITEM.getOrDefault(stack.getItem(), Section.OTHER) == section);
 		}
+		var fireworks = RingInGoodFortune.id("fireworks");
+		layout.group(fireworks, Component.translatable("creative.ring_in_good_fortune.group.fireworks"), 0, null, false,
+				stack -> stack.is(RGFItemTags.FIREWORKS));
+		layout.childGroup(fireworks, RingInGoodFortune.id("firecrackers"), Component.translatable("creative.ring_in_good_fortune.group.firecrackers"),
+				1, false, stack -> stack.is(RGFItemTags.FIRECRACKERS));
+		layout.childGroup(fireworks, RingInGoodFortune.id("tubes"), Component.translatable("creative.ring_in_good_fortune.group.tubes"),
+				2, false, stack -> stack.is(RGFItemTags.FIREWORK_TUBES));
+		layout.group(RingInGoodFortune.id("lanterns"), Component.translatable("creative.ring_in_good_fortune.group.lanterns"), 3, null, false,
+				stack -> stack.is(RGFItemTags.LANTERNS));
 		CreativeTabLayout.register(MAIN.getKey(), layout.build());
 	}
 
@@ -54,11 +64,11 @@ public final class RGFCreativeModeTabs {
 
 		static {
 			add(Section.FIREWORKS,
-					RGFItems.FIRECRACKER.get(), RGFItems.BIG_FIRECRACKERS.get(),
-					RGFItems.MATCH_CRACKER.get(),
-					RGFItems.TWO_STAGE_FIRECRACKER.get(), RGFItems.SNAP_CRACKER.get(), RGFItems.SPARKLER.get(),
-					RGFItems.FESTIVAL_FIREWORK.get(), RGFItems.BIG_FIREWORK.get(), RGFItems.FIRECRACKER_STRING.get(),
-					RGFItems.EXPLOSIVE_BAMBOO.get(), RGFItems.BIG_RED_CRACKER.get(), RGFItems.FUSE.get(),
+					RGFItems.FIRECRACKER_NORMAL.get(), RGFItems.FIRECRACKER_LARGE.get(), RGFItems.FIRECRACKER_MATCH.get(),
+					RGFItems.FIRECRACKER_SNAP.get(), RGFItems.FIRECRACKER_TWO_STAGE.get(), RGFItems.FIRECRACKER_CHAIN.get(),
+					RGFItems.FIRECRACKER_BIG_RED.get(), RGFItems.FIREWORK_TUBE_NORMAL.get(), RGFItems.FIREWORK_TUBE_LARGE.get(),
+					RGFItems.FIREWORK_TUBE_LONG.get(), RGFItems.FIREWORK_SPARKLER.get(), Items.FIREWORK_ROCKET,
+					RGFItems.FIREWORK_RACK.get(), RGFItems.FIREWORK_WORKBENCH.get(), RGFItems.FUSE.get(),
 					RGFItems.FAST_FUSE.get(), RGFItems.STRONG_FUSE.get(), RGFItems.LIGHTER.get());
 			add(Section.FOOD,
 					RGFItems.LABA_PORRIDGE.get(), RGFItems.LABA_GARLIC.get(), RGFItems.KITCHEN_GOD_CANDY.get(),
@@ -79,7 +89,7 @@ public final class RGFCreativeModeTabs {
 					RGFItems.YUCHI_GONG_PRINT.get(), RGFItems.ZHONG_KUI_PRINT.get(), RGFItems.CAISHEN_PRINT.get(),
 					RGFItems.KITCHEN_GOD_ALTAR.get(), RGFItems.CAISHEN_STATUE.get(), RGFItems.GUZHENG_STAND.get());
 			add(Section.OTHER,
-					RGFItems.IRON_BASIN.get(), RGFItems.FESTIVAL_GUIDE.get(), RGFItems.RED_PAPER.get(),
+					RGFItems.IRON_BASIN.get(), RGFItems.BROOM.get(), RGFItems.FESTIVAL_GUIDE.get(), RGFItems.RED_PAPER.get(),
 					RGFItems.WRITING_BRUSH.get(), RGFItems.GUZHENG.get(), RGFItems.SHEET_MUSIC.get(),
 					RGFItems.RED_ENVELOPE.get(), RGFItems.COPPER_COIN.get(), RGFItems.GOLD_INGOT_SYCEE.get(),
 					RGFItems.LUCKY_MONEY.get(), RGFItems.LION_DANCE_TOKEN.get());

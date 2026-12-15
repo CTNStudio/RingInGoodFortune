@@ -19,6 +19,8 @@ public final class RGFCriteriaTriggers {
 			TRIGGERS.register("bow_shot", SimpleEventTrigger::new);
 	public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> BLAST_FISHING =
 			TRIGGERS.register("blast_fishing", SimpleEventTrigger::new);
+	public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> SHATTER_FRAGILE =
+			TRIGGERS.register("shatter_fragile", SimpleEventTrigger::new);
 	public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> CHEST_PRANK =
 			TRIGGERS.register("chest_prank", SimpleEventTrigger::new);
 	public static final DeferredHolder<CriterionTrigger<?>, SimpleEventTrigger> SKY_RIDER =

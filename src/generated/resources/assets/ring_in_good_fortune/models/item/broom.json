@@ -1,0 +1,15 @@
+{
+  "base": {
+    "parent": "ring_in_good_fortune:festival/broom"
+  },
+  "gui_light": "front",
+  "loader": "neoforge:separate_transforms",
+  "perspectives": {
+    "gui": {
+      "parent": "ring_in_good_fortune:festival/gui/broom"
+    }
+  },
+  "textures": {
+    "particle": "ring_in_good_fortune:item/broom"
+  }
+}

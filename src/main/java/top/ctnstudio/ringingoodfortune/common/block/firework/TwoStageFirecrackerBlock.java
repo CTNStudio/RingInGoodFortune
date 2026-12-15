@@ -121,7 +121,7 @@ public class TwoStageFirecrackerBlock extends Block implements EntityBlock {
 
 		if (level instanceof ServerLevel server) {
 			TwoStageFirecrackerEntity firecracker = new TwoStageFirecrackerEntity(
-					RGFEntityTypes.TWO_STAGE_FIRECRACKER.get(), server);
+					RGFEntityTypes.FIRECRACKER_TWO_STAGE.get(), server);
 			firecracker.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
 			firecracker.setWaterproof(state.getValue(FirecrackerWaterproof.COATED));
 			if (server.getBlockEntity(pos) instanceof GeoPropBlockEntity propBlock) {

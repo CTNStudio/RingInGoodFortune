@@ -33,10 +33,10 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
 	@Override
 	protected void addTags(HolderLookup.@NotNull Provider lookup) {
 		tag(RGFBlockTags.FIRECRACKERS).add(
-				RGFBlocks.FIRECRACKER.get(), RGFBlocks.MATCH_CRACKER.get(), RGFBlocks.BIG_RED_CRACKER.get(),
-				RGFBlocks.TWO_STAGE_FIRECRACKER.get(), RGFBlocks.EXPLOSIVE_BAMBOO.get(), RGFBlocks.FIRECRACKER_STRING.get());
-		tag(RGFBlockTags.FIREWORKS).add(RGFBlocks.FESTIVAL_FIREWORK.get(), RGFBlocks.BIG_FIREWORK.get());
-		tag(RGFBlockTags.PYROTECHNICS).addTag(RGFBlockTags.FIRECRACKERS).addTag(RGFBlockTags.FIREWORKS);
+				RGFBlocks.FIRECRACKER_NORMAL.get(), RGFBlocks.FIRECRACKER_MATCH.get(), RGFBlocks.FIRECRACKER_BIG_RED.get(),
+				RGFBlocks.FIRECRACKER_TWO_STAGE.get(), RGFBlocks.FIRECRACKER_CHAIN.get());
+		tag(RGFBlockTags.FIREWORKS).addTag(RGFBlockTags.FIRECRACKERS).add(RGFBlocks.FIREWORK_TUBE_NORMAL.get(), RGFBlocks.FIREWORK_TUBE_LARGE.get());
+		tag(RGFBlockTags.PYROTECHNICS).addTag(RGFBlockTags.FIREWORKS);
 		tag(RGFBlockTags.FUSES).add(fuses());
 		tag(RGFBlockTags.MULTIBLOCK_LANTERNS).add(multiblockLanterns());
 		tag(RGFBlockTags.LANTERNS).addTag(RGFBlockTags.MULTIBLOCK_LANTERNS)

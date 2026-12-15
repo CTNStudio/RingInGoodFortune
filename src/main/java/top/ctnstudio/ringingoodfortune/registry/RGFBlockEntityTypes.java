@@ -16,20 +16,19 @@ public final class RGFBlockEntityTypes {
 	public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
 			DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, RingInGoodFortune.MOD_ID);
 
-	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FirecrackerBlockEntity>> FIRECRACKER =
-			BLOCK_ENTITIES.register("firecracker", () ->
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FirecrackerBlockEntity>> FIRECRACKER_NORMAL =
+			BLOCK_ENTITIES.register("firecracker_normal", () ->
 					BlockEntityType.Builder.of(FirecrackerBlockEntity::new,
-							RGFBlocks.FIRECRACKER.get(),
-							RGFBlocks.MATCH_CRACKER.get()).build(null));
+							RGFBlocks.FIRECRACKER_NORMAL.get(),
+							RGFBlocks.FIRECRACKER_MATCH.get()).build(null));
 
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GeoPropBlockEntity>> GEO_PROP =
 			BLOCK_ENTITIES.register("geo_prop", () ->
 					BlockEntityType.Builder.of(GeoPropBlockEntity::new,
-							RGFBlocks.TWO_STAGE_FIRECRACKER.get(),
-							RGFBlocks.FESTIVAL_FIREWORK.get(),
-							RGFBlocks.BIG_FIREWORK.get(),
-							RGFBlocks.FIRECRACKER_STRING.get(),
-							RGFBlocks.EXPLOSIVE_BAMBOO.get()).build(null));
+							RGFBlocks.FIRECRACKER_TWO_STAGE.get(),
+							RGFBlocks.FIREWORK_TUBE_NORMAL.get(),
+							RGFBlocks.FIREWORK_TUBE_LARGE.get(),
+							RGFBlocks.FIRECRACKER_CHAIN.get()).build(null));
 
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FuseWireBlockEntity>> FUSE_WIRE =
 			BLOCK_ENTITIES.register("fuse_wire", () ->

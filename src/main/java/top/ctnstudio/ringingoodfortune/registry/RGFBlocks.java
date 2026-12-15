@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.firework.ShowBlock;
 import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
 import net.minecraft.world.level.material.PushReaction;
 import top.ctnstudio.ringingoodfortune.common.decoration.FestivalFixture;
@@ -14,36 +15,36 @@ import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.BigRedCrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firecracker.FuseWireBlock;
-import top.ctnstudio.ringingoodfortune.common.block.firework.BigFireworkBlock;
-import top.ctnstudio.ringingoodfortune.common.block.firework.FestivalFireworkBlock;
-import top.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock;
+import top.ctnstudio.ringingoodfortune.common.block.firework.LargeFireworkTubeBlock;
+import top.ctnstudio.ringingoodfortune.common.block.firework.FireworkTubeBlock;
+import top.ctnstudio.ringingoodfortune.common.block.firework.FirecrackerChainBlock;
 import top.ctnstudio.ringingoodfortune.common.block.firework.TwoStageFirecrackerBlock;
-import top.ctnstudio.ringingoodfortune.common.block.geo.GeoPropBlock;
 
 public final class RGFBlocks {
 	public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(RingInGoodFortune.MOD_ID);
 
-	public static final DeferredBlock<FirecrackerBlock> FIRECRACKER = BLOCKS.register(
-			"firecracker", () -> new FirecrackerBlock(bambooProperties(0.2F)));
-	public static final DeferredBlock<FirecrackerBlock> MATCH_CRACKER = BLOCKS.register(
-			"match_cracker", () -> new FirecrackerBlock(bambooProperties(0.2F)));
+	public static final DeferredBlock<FirecrackerBlock> FIRECRACKER_NORMAL = BLOCKS.register(
+			"firecracker_normal", () -> new FirecrackerBlock(bambooProperties(0.2F)));
+	public static final DeferredBlock<FirecrackerBlock> FIRECRACKER_MATCH = BLOCKS.register(
+			"firecracker_match", () -> new FirecrackerBlock(bambooProperties(0.2F)));
 
-	public static final DeferredBlock<TwoStageFirecrackerBlock> TWO_STAGE_FIRECRACKER = BLOCKS.register(
-			"two_stage_firecracker", () -> new TwoStageFirecrackerBlock(bambooProperties(0.25F)));
+	public static final DeferredBlock<TwoStageFirecrackerBlock> FIRECRACKER_TWO_STAGE = BLOCKS.register(
+			"firecracker_two_stage", () -> new TwoStageFirecrackerBlock(bambooProperties(0.25F)));
 
-	public static final DeferredBlock<FestivalFireworkBlock> FESTIVAL_FIREWORK = BLOCKS.register(
-			"festival_firework", () -> new FestivalFireworkBlock(bambooProperties(0.3F)));
+	public static final DeferredBlock<ShowBlock> FIREWORK_RACK = BLOCKS.register(
+			"firework_rack", () -> new ShowBlock(BlockBehaviour.Properties.of().strength(1.5F).noOcclusion().sound(SoundType.WOOD)));
+	public static final DeferredBlock<ShowBlock> FIREWORK_WORKBENCH = BLOCKS.register(
+			"firework_workbench", () -> new ShowBlock(BlockBehaviour.Properties.of().strength(1.5F).noOcclusion().sound(SoundType.WOOD)));
+	public static final DeferredBlock<FireworkTubeBlock> FIREWORK_TUBE_NORMAL = BLOCKS.register(
+			"firework_tube_normal", () -> new FireworkTubeBlock(bambooProperties(0.3F)));
 
-	public static final DeferredBlock<BigFireworkBlock> BIG_FIREWORK = BLOCKS.register(
-			"big_firework", () -> new BigFireworkBlock(bambooProperties(0.5F)));
+	public static final DeferredBlock<LargeFireworkTubeBlock> FIREWORK_TUBE_LARGE = BLOCKS.register(
+			"firework_tube_large", () -> new LargeFireworkTubeBlock(bambooProperties(0.5F)));
 
-	public static final DeferredBlock<SimpleFireworkBlock> FIRECRACKER_STRING = BLOCKS.register(
-			"firecracker_string", () -> new SimpleFireworkBlock(
-					bambooProperties(0.25F), SimpleFireworkBlock.Kind.FIRECRACKER_STRING));
+	public static final DeferredBlock<FirecrackerChainBlock> FIRECRACKER_CHAIN = BLOCKS.register(
+			"firecracker_chain", () -> new FirecrackerChainBlock(
+					bambooProperties(0.25F)));
 
-	public static final DeferredBlock<SimpleFireworkBlock> EXPLOSIVE_BAMBOO = BLOCKS.register(
-			"explosive_bamboo", () -> new SimpleFireworkBlock(
-					bambooProperties(0.3F), SimpleFireworkBlock.Kind.EXPLOSIVE_BAMBOO));
 
 	public static final DeferredBlock<FuseWireBlock> FUSE = BLOCKS.register(
 			"fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.STANDARD));
@@ -77,8 +78,8 @@ public final class RGFBlocks {
 			"incense", () -> new FestivalFixture.Stick(fuseProperties()
 					.lightLevel(FestivalFixture::light)));
 
-	public static final DeferredBlock<Block> BIG_RED_CRACKER = BLOCKS.register(
-			"big_red_cracker", () -> new BigRedCrackerBlock(BlockBehaviour.Properties.of()
+	public static final DeferredBlock<Block> FIRECRACKER_BIG_RED = BLOCKS.register(
+			"firecracker_big_red", () -> new BigRedCrackerBlock(BlockBehaviour.Properties.of()
 					.strength(0.3F).noOcclusion()));
 	public static final DeferredBlock<Block> PAPER_CUT = planned("paper_cut");
 	public static final DeferredBlock<PaperBlock> VERTICAL_COUPLET = BLOCKS.register(

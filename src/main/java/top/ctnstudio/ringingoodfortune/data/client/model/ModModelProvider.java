@@ -46,6 +46,8 @@ public final class ModModelProvider extends BlockStateProvider {
 
 	@Override
 	protected void registerStatesAndModels() {
+		simpleBlock(RGFBlocks.FIREWORK_RACK.get(), models().getExistingFile(modLoc("block/firework_rack")));
+		simpleBlock(RGFBlocks.FIREWORK_WORKBENCH.get(), models().getExistingFile(modLoc("block/firework_workbench")));
 		GeoParticleAtlas.BLOCKS.forEach(this::registerGeoPropBlock);
 		registerFuseWireBlocks();
 
@@ -54,7 +56,7 @@ public final class ModModelProvider extends BlockStateProvider {
 	}
 
 	private void registerPlannedBlocks() {
-		registerPlannedBlock(RGFBlocks.BIG_RED_CRACKER);
+		registerPlannedBlock(RGFBlocks.FIRECRACKER_BIG_RED);
 		registerFixture(RGFBlocks.RED_LANTERN, "lantern_round");
 		registerFixture(RGFBlocks.MEDIUM_RED_LANTERN, "lantern_round");
 		registerFixture(RGFBlocks.LARGE_RED_LANTERN, "lantern_round");
@@ -124,13 +126,13 @@ public final class ModModelProvider extends BlockStateProvider {
 
 	private void registerItemModels() {
 		for (var item : RGFItems.ITEMS.getEntries()) {
-			if (item == RGFItems.SPARKLER) {
+			if (item == RGFItems.FIREWORK_SPARKLER) {
 				continue;
 			}
 			String path = item.getId().getPath();
 			if (item == RGFItems.WRITING_BRUSH) {
 				itemModels().withExistingParent(path, modLoc("festival/brush_handheld")).texture("layer0", modLoc("item/" + path));
-			} else if (item == RGFItems.BIG_FIRECRACKERS || item == RGFItems.INCENSE) {
+			} else if (item == RGFItems.BROOM || item == RGFItems.FIRECRACKER_LARGE || item == RGFItems.INCENSE) {
 				heldModel(path);
 			} else if (item == RGFItems.MEDIUM_RED_LANTERN || item == RGFItems.LARGE_RED_LANTERN) {
 				itemModels().withExistingParent(path, modLoc("festival/red_lantern"));
@@ -138,6 +140,10 @@ public final class ModModelProvider extends BlockStateProvider {
 				itemModels().withExistingParent(path, modLoc("festival/festival_lantern"));
 			} else if (item == RGFItems.RED_LANTERN || item == RGFItems.FESTIVAL_LANTERN || item == RGFItems.INCENSE_BURNER) {
 				itemModels().withExistingParent(path, modLoc("festival/" + path));
+			} else if (!ModGeoResources.path(path).equals(path) && itemModels().existingFileHelper.exists(
+					modLoc("item/" + ModGeoResources.path(path)), ModelProvider.TEXTURE)) {
+				itemModels().withExistingParent(path, mcLoc("item/generated"))
+						.texture("layer0", modLoc("item/" + ModGeoResources.path(path)));
 			} else if (itemModels().existingFileHelper.exists(modLoc("item/" + path), ModelProvider.TEXTURE)) {
 				itemModels().basicItem(item.get());
 			} else {
@@ -145,8 +151,8 @@ public final class ModModelProvider extends BlockStateProvider {
 			}
 		}
 
-		var sparklerLit = heldModel("sparkler_lit");
-		heldModel(RGFItems.SPARKLER.getId().getPath())
+		var sparklerLit = heldModel("firework_sparkler_lit");
+		heldModel(RGFItems.FIREWORK_SPARKLER.getId().getPath())
 				.override()
 				.predicate(modLoc("lit"), 1.0F)
 				.model(sparklerLit)
@@ -156,10 +162,10 @@ public final class ModModelProvider extends BlockStateProvider {
 	private ItemModelBuilder heldModel(String name) {
 		var models = itemModels();
 		return models.getBuilder(name).guiLight(BlockModel.GuiLight.FRONT)
-				.texture("particle", modLoc("item/" + name))
+				.texture("particle", modLoc("item/" + ModGeoResources.path(name)))
 				.customLoader(SeparateTransformsModelBuilder::begin)
-				.base(models.nested().parent(models.getExistingFile(modLoc("festival/" + name))))
-				.perspective(ItemDisplayContext.GUI, models.nested().parent(models.getExistingFile(modLoc("festival/gui/" + name))))
+				.base(models.nested().parent(models.getExistingFile(modLoc("festival/" + ModGeoResources.path(name)))))
+				.perspective(ItemDisplayContext.GUI, models.nested().parent(models.getExistingFile(modLoc("festival/gui/" + ModGeoResources.path(name)))))
 				.end();
 	}
 }

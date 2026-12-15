@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import top.ctnstudio.ringingoodfortune.api.physics.PhysicsBody;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
@@ -55,10 +55,10 @@ public final class PhysicsItemGameTests {
 	private static void checkPlayer(GameTestHelper helper, Player player) {
 		ServerLevel level = helper.getLevel();
 		Container inventory = player.getInventory();
-		List<Item> items = List.of(RGFItems.FIRECRACKER.get(), RGFItems.MATCH_CRACKER.get(),
-				RGFItems.BIG_FIRECRACKERS.get(), RGFItems.SNAP_CRACKER.get(), RGFItems.FESTIVAL_FIREWORK.get(),
-				RGFItems.BIG_FIREWORK.get(), RGFItems.TWO_STAGE_FIRECRACKER.get(), RGFItems.FIRECRACKER_STRING.get(),
-				RGFItems.EXPLOSIVE_BAMBOO.get(), Items.FIREWORK_ROCKET);
+		List<Item> items = List.of(RGFItems.FIRECRACKER_NORMAL.get(), RGFItems.FIRECRACKER_MATCH.get(),
+				RGFItems.FIRECRACKER_LARGE.get(), RGFItems.FIRECRACKER_SNAP.get(), RGFItems.FIREWORK_TUBE_NORMAL.get(),
+				RGFItems.FIREWORK_TUBE_LARGE.get(), RGFItems.FIRECRACKER_TWO_STAGE.get(), RGFItems.FIRECRACKER_CHAIN.get(),
+				Items.FIREWORK_ROCKET);
 		for (int slot = 0; slot < 36; slot++) {
 			inventory.setItem(slot, new ItemStack(slot < items.size() ? items.get(slot) : Items.COBBLESTONE));
 		}
@@ -68,26 +68,26 @@ public final class PhysicsItemGameTests {
 		List<Entity> entities = nearby(level, player.position());
 		helper.assertTrue(entities.size() == items.size() && inventory.countItem(Items.COBBLESTONE) == 36 - items.size(),
 				"Ordinary slots displaced fireworks");
-		for (var type : List.of(RGFEntityTypes.BIG_FIRECRACKERS.get(), RGFEntityTypes.THROWN_SNAP_CRACKER.get(),
-				RGFEntityTypes.FESTIVAL_FIREWORK.get(), RGFEntityTypes.RIDEABLE_FIREWORK.get(),
-				RGFEntityTypes.TWO_STAGE_FIRECRACKER.get(), RGFEntityTypes.FIRECRACKER_STRING.get(),
-				RGFEntityTypes.EXPLOSIVE_BAMBOO.get(), RGFEntityTypes.FIREWORK_ROCKET.get())) {
+		for (var type : List.of(RGFEntityTypes.FIRECRACKER_LARGE.get(), RGFEntityTypes.FIRECRACKER_SNAP.get(),
+				RGFEntityTypes.FIREWORK_TUBE_NORMAL.get(), RGFEntityTypes.FIREWORK_TUBE_LARGE.get(),
+				RGFEntityTypes.FIRECRACKER_TWO_STAGE.get(), RGFEntityTypes.FIRECRACKER_CHAIN.get(),
+				RGFEntityTypes.FIREWORK_ROCKET.get())) {
 			helper.assertTrue(entities.stream().filter(entity -> entity.getType() == type).count() == 1,
 					"Missing or duplicate ejection: " + type);
 		}
 		helper.assertTrue(entities.stream().anyMatch(entity -> entity instanceof ThrownFirecracker cracker
 				&& cracker.isMatchCracker() && fuse.equals(FuseStackUtil.fuse(cracker.getItem()))), "Match fuse changed");
 		helper.assertTrue(entities.stream().anyMatch(entity -> entity instanceof ThrownFirecracker cracker
-				&& cracker.getItem().is(RGFItems.FIRECRACKER.get())), "Missing regular cracker");
+				&& cracker.getItem().is(RGFItems.FIRECRACKER_NORMAL.get())), "Missing regular cracker");
 		entities.forEach(Entity::discard);
 
 		for (int slot = 0; slot < 36; slot++) {
-			inventory.setItem(slot, new ItemStack(RGFItems.BIG_FIRECRACKERS.get(), 32));
+			inventory.setItem(slot, new ItemStack(RGFItems.FIRECRACKER_LARGE.get(), 32));
 		}
 		FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, 64);
 		entities = nearby(level, player.position());
 		helper.assertTrue(entities.size() == 16 && entities.stream().allMatch(entity -> entity instanceof ThrownFirecracker cracker
-				&& cracker.isLarge()) && inventory.countItem(RGFItems.BIG_FIRECRACKERS.get()) + entities.size() == 36 * 32,
+				&& cracker.isLarge()) && inventory.countItem(RGFItems.FIRECRACKER_LARGE.get()) + entities.size() == 36 * 32,
 				"Burst budget or inventory remainder lost");
 		entities.forEach(Entity::discard);
 		inventory.clearContent();
@@ -98,10 +98,10 @@ public final class PhysicsItemGameTests {
 		level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
 		ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(pos);
 		long now = FuseState.now(level);
-		ItemStack trigger = new ItemStack(RGFItems.FIRECRACKER.get());
+		ItemStack trigger = new ItemStack(RGFItems.FIRECRACKER_NORMAL.get());
 		trigger.set(RGFDataComponents.FUSE.get(), FuseState.igniteAt(now - 1, null, 1));
 		chest.setItem(0, trigger);
-		chest.setItem(1, new ItemStack(RGFItems.BIG_FIRECRACKERS.get(), 9));
+		chest.setItem(1, new ItemStack(RGFItems.FIRECRACKER_LARGE.get(), 9));
 		Fireworks payload = new Fireworks(2, List.of());
 		ItemStack rocket = new ItemStack(Items.FIREWORK_ROCKET, 9);
 		rocket.set(DataComponents.FIREWORKS, payload);
@@ -117,12 +117,12 @@ public final class PhysicsItemGameTests {
 		bursts.forEach(Runnable::run);
 		List<Entity> entities = nearby(level, pos.getCenter());
 		long large = entities.stream().filter(entity -> entity instanceof ThrownFirecracker cracker && cracker.isLarge()).count();
-		long rockets = entities.stream().filter(entity -> entity instanceof FestivalFireworkEntity firework
+		long rockets = entities.stream().filter(entity -> entity instanceof FireworkTubeEntity firework
 				&& firework.isRocket() && payload.equals(firework.getFireworks())).count();
 		helper.assertTrue(entities.size() <= 16 && large == 6 && rockets == 6,
 				"Mixed chest missed priority slots, payload or caps");
-		helper.assertTrue(chest.countItem(RGFItems.BIG_FIRECRACKERS.get()) == 0 && chest.countItem(Items.FIREWORK_ROCKET) == 0
-				&& large + remaining(chest, entities, RGFItems.BIG_FIRECRACKERS.get()) == 9
+		helper.assertTrue(chest.countItem(RGFItems.FIRECRACKER_LARGE.get()) == 0 && chest.countItem(Items.FIREWORK_ROCKET) == 0
+				&& large + remaining(chest, entities, RGFItems.FIRECRACKER_LARGE.get()) == 9
 				&& rockets + remaining(chest, entities, Items.FIREWORK_ROCKET) == 9
 				&& remaining(chest, entities, Items.COBBLESTONE) == (chest.getContainerSize() - 3) * 4,
 				"Mixed chest item counts changed");

@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.client.decoration;
 
+import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
 import com.google.gson.JsonObject;
 import org.joml.Vector3f;
 import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
@@ -12,6 +13,7 @@ import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.item.firecracker.SparklerItem;
 
 public final class SparklerModel {
+	static FixtureMesh shoulderTube;
 	private static SparklerModel incense;
 	private static SparklerModel unlit;
 	private static SparklerModel burning;
@@ -23,20 +25,22 @@ public final class SparklerModel {
 	private final Vector3f spark;
 
 	public static void reload(ResourceManager resources) {
+		shoulderTube = new FixtureMesh(ModGeoResources.texture("firework_tube_long"));
+		shoulderTube.bake(FixtureMesh.geometry(resources, ModGeoResources.model("firework_tube_long")), "tube", 0);
 		var rod = FixtureMesh.geometry(resources, "held_sparkler");
-		unlit = new SparklerModel(rod, "sparkler");
-		burning = new SparklerModel(rod, "sparkler_lit");
+		unlit = new SparklerModel(rod, "firework_sparkler");
+		burning = new SparklerModel(rod, "firework_sparkler_lit");
 		incense = new SparklerModel(FixtureMesh.geometry(resources, "held_incense"), "incense");
 	}
 
 	SparklerModel(JsonObject geometry, String name) {
 		boolean stick = name.equals("incense");
-		var texture = RingInGoodFortune.id("textures/" + (stick ? "block/" : "item/") + name + ".png");
+		var texture = RingInGoodFortune.id("textures/" + (stick ? "block/" : "item/") + ModGeoResources.path(name) + ".png");
 		grip = new FixtureMesh(texture);
 		grip.bake(geometry, stick ? "stick" : "grip", 0);
 		coating = stick ? null : new FixtureMesh(texture);
 		if (coating != null) coating.bake(geometry, "coating", 0);
-		ember = name.equals("sparkler_lit") ? new FixtureMesh(texture) : null;
+		ember = name.equals("firework_sparkler_lit") ? new FixtureMesh(texture) : null;
 		if (ember != null) ember.bake(geometry, "ember", 0);
 		String group = stick ? "stick" : "coating";
 		pivot = FixtureMesh.pivot(geometry, group);

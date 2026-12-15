@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.mixin.client.creative;
 
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
@@ -26,6 +28,16 @@ public abstract class CreativeInventoryScreenMixin implements CreativeTabScreenS
 	private final CreativeTabScreenState ringInGoodFortune$creativeState = new CreativeTabScreenState();
 	@Shadow
 	private float scrollOffs;
+
+	@Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
+	private void ringInGoodFortune$group(@Nullable Slot slot, int index, int button, ClickType click, CallbackInfo callback) {
+		if (slot == null || ringInGoodFortune$creativeState.marker(slot.getItem()).isEmpty()) return;
+		callback.cancel();
+		if (click == ClickType.PICKUP && ringInGoodFortune$menu().getCarried().isEmpty()
+				&& ringInGoodFortune$creativeState.toggle(slot.getItem())) {
+			ringInGoodFortune$showLayout(false);
+		}
+	}
 
 	@Inject(method = "selectTab", at = @At("HEAD"))
 	private void ringInGoodFortune$clearCreativeLayout(CreativeModeTab tab, CallbackInfo callback) {

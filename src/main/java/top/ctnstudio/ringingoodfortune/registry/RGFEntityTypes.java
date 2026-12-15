@@ -9,9 +9,10 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.granular.GranularPile;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkTubeEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.LargeFireworkTubeEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
@@ -20,13 +21,14 @@ import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.Thro
 public final class RGFEntityTypes {
 	public static final AABB BIG_FIRECRACKER_BOUNDS = body(6.0, 12.0, 6.0);
 	public static final AABB FIREWORK_ROCKET_BOUNDS = body(5.0, 22.4, 5.0);
-	public static final AABB FIRECRACKER_BOUNDS = body(2.0, 6.0, 2.0);
-	public static final AABB MATCH_CRACKER_BOUNDS = body(4.0, 4.0, 10.0);
-	public static final AABB FESTIVAL_FIREWORK_BOUNDS = body(6.0, 10.0, 6.0);
-	public static final AABB TWO_STAGE_FIRECRACKER_BOUNDS = body(5.0, 11.5, 5.0);
-	public static final AABB RIDEABLE_FIREWORK_BOUNDS = body(10.0, 15.0, 10.0);
-	public static final AABB FIRECRACKER_STRING_BOUNDS = body(2.0, 16.0, 2.0);
-	public static final AABB EXPLOSIVE_BAMBOO_BOUNDS = body(6.7, 12.0, 6.7);
+	public static final double FIRECRACKER_WIDTH = 3.0;
+	public static final double FIRECRACKER_HEIGHT = 7.0;
+	public static final AABB FIRECRACKER_NORMAL_BOUNDS = body(FIRECRACKER_WIDTH, FIRECRACKER_HEIGHT, FIRECRACKER_WIDTH);
+	public static final AABB FIREWORK_TUBE_LONG_BOUNDS = body(4.0, 18.0, 4.0);
+	public static final AABB FIREWORK_TUBE_NORMAL_BOUNDS = body(6.0, 10.0, 6.0);
+	public static final AABB FIRECRACKER_TWO_STAGE_BOUNDS = body(5.0, 11.5, 5.0);
+	public static final AABB FIREWORK_TUBE_LARGE_BOUNDS = body(10.0, 15.0, 10.0);
+	public static final AABB FIRECRACKER_CHAIN_BOUNDS = body(8.0, 16.0, 8.0);
 	public static final AABB PHYSICS_ITEM_BOUNDS = body(5.0, 5.0, 5.0);
 	public static final double BASIN_WIDTH = 12.0;
 	public static final double BASIN_HEIGHT = 6.0;
@@ -38,27 +40,30 @@ public final class RGFEntityTypes {
 	public static final DeferredRegister<EntityType<?>> ENTITIES =
 			DeferredRegister.create(Registries.ENTITY_TYPE, RingInGoodFortune.MOD_ID);
 
-	public static final DeferredHolder<EntityType<?>, EntityType<ThrownFirecracker>> THROWN_FIRECRACKER = registerMiscEntity(
-			"firecracker", ThrownFirecracker::new, 0.25F, 0.25F, 4, 3);
-	public static final DeferredHolder<EntityType<?>, EntityType<ThrownFirecracker>> BIG_FIRECRACKERS = registerMiscEntity(
-			"big_firecrackers", ThrownFirecracker::new, 0.375F, 0.75F, 8, 1);
-	public static final DeferredHolder<EntityType<?>, EntityType<ThrownSnapCracker>> THROWN_SNAP_CRACKER = registerMiscEntity(
-			"thrown_snap_cracker", ThrownSnapCracker::new, 0.25F, 0.25F, 4, 10);
-	public static final DeferredHolder<EntityType<?>, EntityType<FestivalFireworkEntity>> FESTIVAL_FIREWORK = registerMiscEntity(
-			"festival_firework", FestivalFireworkEntity::new, 0.4F, 0.65F, 8, 1);
-	public static final DeferredHolder<EntityType<?>, EntityType<FestivalFireworkEntity>> FIREWORK_ROCKET = registerMiscEntity(
-			"firework_rocket", FestivalFireworkEntity::new, 0.3125F, 1.4F, 8, 1);
-	public static final DeferredHolder<EntityType<?>, EntityType<TwoStageFirecrackerEntity>> TWO_STAGE_FIRECRACKER = registerMiscEntity(
-			"two_stage_firecracker", TwoStageFirecrackerEntity::new, 0.35F, 0.72F, 8, 1);
-	public static final DeferredHolder<EntityType<?>, EntityType<RideableFireworkEntity>> RIDEABLE_FIREWORK = registerMiscEntity(
-			"rideable_firework", RideableFireworkEntity::new, 0.65F, 0.95F, 10, 1);
+	public static final DeferredHolder<EntityType<?>, EntityType<ThrownFirecracker>> FIRECRACKER_NORMAL = registerMiscEntity(
+			"firecracker_normal", ThrownFirecracker::new, (float) FIRECRACKER_NORMAL_BOUNDS.getXsize(),
+			(float) FIRECRACKER_NORMAL_BOUNDS.getYsize(), 4, 3);
+	public static final DeferredHolder<EntityType<?>, EntityType<ThrownFirecracker>> FIRECRACKER_LARGE = registerMiscEntity(
+			"firecracker_large", ThrownFirecracker::new, 0.375F, 0.75F, 8, 1);
+	public static final DeferredHolder<EntityType<?>, EntityType<ThrownSnapCracker>> FIRECRACKER_SNAP = registerMiscEntity(
+			"firecracker_snap", ThrownSnapCracker::new, 0.25F, 0.25F, 4, 10);
+	public static final DeferredHolder<EntityType<?>, EntityType<FireworkTubeEntity>> FIREWORK_TUBE_LONG = registerMiscEntity(
+			"firework_tube_long", FireworkTubeEntity::new, 0.25F, 1.125F, 8, 1);
+	public static final DeferredHolder<EntityType<?>, EntityType<FireworkTubeEntity>> FIREWORK_TUBE_NORMAL = registerMiscEntity(
+			"firework_tube_normal", FireworkTubeEntity::new, 0.4F, 0.65F, 8, 1);
+	public static final DeferredHolder<EntityType<?>, EntityType<FireworkTubeEntity>> FIREWORK_ROCKET = registerMiscEntity(
+			"firework_rocket", FireworkTubeEntity::new, 0.3125F, 1.4F, 8, 1);
+	public static final DeferredHolder<EntityType<?>, EntityType<TwoStageFirecrackerEntity>> FIRECRACKER_TWO_STAGE = registerMiscEntity(
+			"firecracker_two_stage", TwoStageFirecrackerEntity::new, 0.35F, 0.72F, 8, 1);
+	public static final DeferredHolder<EntityType<?>, EntityType<LargeFireworkTubeEntity>> FIREWORK_TUBE_LARGE = registerMiscEntity(
+			"firework_tube_large", LargeFireworkTubeEntity::new, 0.65F, 0.95F, 10, 1);
 	public static final DeferredHolder<EntityType<?>, EntityType<FlyingBasinEntity>> FLYING_BASIN = registerMiscEntity(
 			"flying_basin", FlyingBasinEntity::new, 0.75F, 0.4F, 8, 1);
+	public static final DeferredHolder<EntityType<?>, EntityType<GranularPile>> GRANULAR_PILE = registerMiscEntity(
+			"granular_pile", GranularPile::new, 0.42F, 0.16F, 5, 2);
 
-	public static final DeferredHolder<EntityType<?>, EntityType<SimpleFireworkEntity>> FIRECRACKER_STRING = registerSimpleFirework(
-			"firecracker_string", FIRECRACKER_STRING_BOUNDS);
-	public static final DeferredHolder<EntityType<?>, EntityType<SimpleFireworkEntity>> EXPLOSIVE_BAMBOO = registerSimpleFirework(
-			"explosive_bamboo", EXPLOSIVE_BAMBOO_BOUNDS);
+	public static final DeferredHolder<EntityType<?>, EntityType<FirecrackerChainEntity>> FIRECRACKER_CHAIN = registerFirecrackerChain(
+			"firecracker_chain", FIRECRACKER_CHAIN_BOUNDS);
 	public static final DeferredHolder<EntityType<?>, EntityType<PhysicsItemEntity>> PHYSICS_ITEM = registerMiscEntity(
 			"physics_item", PhysicsItemEntity::new, 0.32F, 0.32F, 6, 1);
 
@@ -76,9 +81,9 @@ public final class RGFEntityTypes {
 				.build(id.toString()));
 	}
 
-	private static DeferredHolder<EntityType<?>, EntityType<SimpleFireworkEntity>> registerSimpleFirework(
+	private static DeferredHolder<EntityType<?>, EntityType<FirecrackerChainEntity>> registerFirecrackerChain(
 			String name, AABB bounds) {
-		return registerMiscEntity(name, SimpleFireworkEntity::new,
+		return registerMiscEntity(name, FirecrackerChainEntity::new,
 				(float) Math.max(bounds.getXsize(), bounds.getZsize()), (float) bounds.getYsize(), 8, 1);
 	}
 }

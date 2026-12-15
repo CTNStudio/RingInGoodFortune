@@ -34,7 +34,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import top.ctnstudio.ringingoodfortune.common.decoration.FestivalFixture;
 import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.ringingoodfortune.common.gameplay.placement.PropPlacement;
@@ -135,9 +135,9 @@ public final class FestivalGameTests {
 			helper.assertTrue(IncenseItem.interact(level, target, player, hand) && IncenseItem.isLit(player.getItemInHand(hand)),
 					"Placed incense failed to light held incense");
 			helper.assertTrue(!IncenseItem.interact(level, target, player, hand), "Relit burning incense");
-			for (var item : List.of(RGFItems.BIG_FIRECRACKERS.get(), RGFItems.TWO_STAGE_FIRECRACKER.get(),
-					RGFItems.FIRECRACKER_STRING.get(), RGFItems.EXPLOSIVE_BAMBOO.get(), RGFItems.BIG_FIREWORK.get(),
-					RGFItems.FESTIVAL_FIREWORK.get(), Items.FIREWORK_ROCKET)) {
+			for (var item : List.of(RGFItems.FIRECRACKER_LARGE.get(), RGFItems.FIRECRACKER_TWO_STAGE.get(),
+					RGFItems.FIRECRACKER_CHAIN.get(), RGFItems.FIREWORK_TUBE_LARGE.get(),
+					RGFItems.FIREWORK_TUBE_NORMAL.get(), Items.FIREWORK_ROCKET)) {
 				var prop = PropPlacement.createPreview(player, new ItemStack(item));
 				prop.setPos(target.getCenter());
 				helper.assertTrue(FuseIgnitionUtil.isTouchingFireHazard(level, prop), "Incense contact missed " + item);
@@ -213,12 +213,12 @@ public final class FestivalGameTests {
 			helper.assertTrue(level.getBlockState(pos).getValue(BlockStateProperties.LIT), "Incense did not start " + wire);
 			level.removeBlock(pos, false);
 		}
-		for (var item : List.of(RGFItems.FIRECRACKER.get(), RGFItems.BIG_FIRECRACKERS.get(), RGFItems.FESTIVAL_FIREWORK.get())) {
+		for (var item : List.of(RGFItems.FIRECRACKER_NORMAL.get(), RGFItems.FIRECRACKER_LARGE.get(), RGFItems.FIREWORK_TUBE_NORMAL.get())) {
 			var prop = PropPlacement.createPreview(player, new ItemStack(item));
 			helper.assertTrue(prop != null, "Missing placed form " + item);
 			prop.setPos(pos.getCenter());
 			prop.interact(player, hand);
-			boolean lit = prop instanceof ThrownFirecracker cracker ? cracker.isLit() : ((FestivalFireworkEntity) prop).isIgnited();
+			boolean lit = prop instanceof ThrownFirecracker cracker ? cracker.isLit() : ((FireworkTubeEntity) prop).isIgnited();
 			helper.assertTrue(lit, "Incense did not light placed " + item);
 		}
 		helper.assertTrue(IncenseItem.isLit(incense) && incense.getCount() == 1, "World interaction consumed incense");
@@ -248,7 +248,7 @@ public final class FestivalGameTests {
 		var hand = InteractionHand.MAIN_HAND;
 		long now = FuseState.now(level);
 		player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
-		for (var item : List.of(RGFItems.FIRECRACKER.get(), RGFItems.MATCH_CRACKER.get())) {
+		for (var item : List.of(RGFItems.FIRECRACKER_NORMAL.get(), RGFItems.FIRECRACKER_MATCH.get())) {
 			ItemStack stack = new ItemStack(item, 3);
 			player.setItemInHand(hand, stack);
 			helper.assertTrue(FuseIgnitionUtil.canIgnite(stack, incense), "Hand incense rejected " + item);
@@ -257,8 +257,8 @@ public final class FestivalGameTests {
 			int ticks = FirecrackerItem.isMatchCracker(stack) ? 20 : 100;
 			helper.assertTrue(stack.getCount() == 3 && fuse != null && fuse.remaining(now) == ticks, "Stack ignition " + item);
 		}
-		for (var item : List.of(RGFItems.SNAP_CRACKER.get(), RGFItems.BIG_FIRECRACKERS.get(), RGFItems.BIG_FIREWORK.get(),
-				RGFItems.FESTIVAL_FIREWORK.get(), RGFItems.TWO_STAGE_FIRECRACKER.get(), Items.FIREWORK_ROCKET)) {
+		for (var item : List.of(RGFItems.FIRECRACKER_SNAP.get(), RGFItems.FIRECRACKER_LARGE.get(), RGFItems.FIREWORK_TUBE_LARGE.get(),
+				RGFItems.FIREWORK_TUBE_NORMAL.get(), RGFItems.FIRECRACKER_TWO_STAGE.get(), Items.FIREWORK_ROCKET)) {
 			ItemStack stack = new ItemStack(item);
 			player.setItemInHand(hand, stack);
 			helper.assertTrue(!FuseIgnitionUtil.canIgnite(stack, incense), "Hand incense accepted " + item);
@@ -266,8 +266,8 @@ public final class FestivalGameTests {
 					"Placed incense accepted " + item);
 		}
 		var torch = new ItemStack(Items.TORCH);
-		helper.assertTrue(!FuseIgnitionUtil.canIgnite(new ItemStack(RGFItems.SNAP_CRACKER.get()), torch), "Lit snap cracker");
-		var sparkler = RGFItems.SPARKLER.get();
+		helper.assertTrue(!FuseIgnitionUtil.canIgnite(new ItemStack(RGFItems.FIRECRACKER_SNAP.get()), torch), "Lit snap cracker");
+		var sparkler = RGFItems.FIREWORK_SPARKLER.get();
 		for (var source : List.of(torch, incense, incense)) {
 			player.setItemInHand(hand, new ItemStack(sparkler, 2));
 			player.setItemInHand(InteractionHand.OFF_HAND, source);
@@ -300,7 +300,7 @@ public final class FestivalGameTests {
 		shooter.setPos(release);
 		helper.assertTrue(helper.getLevel().addFreshEntity(shooter) && helper.getLevel().getEntity(shooter.getId()) == shooter,
 				"Missing launch test entity");
-		var thrown = (ThrownFirecracker) PropPlacement.createPreview(player, new ItemStack(RGFItems.FIRECRACKER.get()));
+		var thrown = (ThrownFirecracker) PropPlacement.createPreview(player, new ItemStack(RGFItems.FIRECRACKER_NORMAL.get()));
 		thrown.setPos(release.add(0, 0.8, 0));
 		thrown.shootFromRotation(shooter, 0, 0, 0, 0.01F, 0);
 		helper.assertTrue(thrown.ignoresLaunchContact(shooter) && !thrown.ignoresLaunchContact(player), "Incorrect launch exclusion");
@@ -317,7 +317,7 @@ public final class FestivalGameTests {
 		checkBasinImpulse(helper, player, center);
 		ItemStack lighter = new ItemStack(RGFItems.LIGHTER.get());
 		helper.assertTrue(!(lighter.getItem() instanceof BlockItem) && FuseIgnitionUtil.isIgniter(lighter), "Lighter is a tool only");
-		ItemStack large = new ItemStack(RGFItems.BIG_FIRECRACKERS.get());
+		ItemStack large = new ItemStack(RGFItems.FIRECRACKER_LARGE.get());
 		helper.assertTrue(!(large.getItem() instanceof FirecrackerItem) && PropPlacement.isPlaceable(large), "Large cracker throw path");
 		var prop = (ThrownFirecracker) PropPlacement.createPreview(player, large);
 		helper.assertTrue(prop.isLarge() && prop.getItem().is(large.getItem()), "Large cracker identity");
@@ -326,7 +326,7 @@ public final class FestivalGameTests {
 		helper.assertTrue(!PropPlacement.canPlace(player, rocket), "Normal vanilla rocket use intercepted");
 		player.setShiftKeyDown(true);
 		helper.assertTrue(PropPlacement.canPlace(player, rocket), "Sneak placement unavailable");
-		var carrier = (FestivalFireworkEntity) PropPlacement.createPreview(player, rocket);
+		var carrier = (FireworkTubeEntity) PropPlacement.createPreview(player, rocket);
 		helper.assertTrue(carrier.isRocket() && carrier.getPickedResult(new EntityHitResult(carrier)).is(Items.FIREWORK_ROCKET), "Wrong rocket recovered");
 		carrier.setPos(helper.absolutePos(new BlockPos(0, 32, 0)).getCenter());
 		carrier.detonateNow(helper.getLevel(), null);
@@ -334,17 +334,19 @@ public final class FestivalGameTests {
 		var star = new FireworkExplosion(FireworkExplosion.Shape.STAR, IntList.of(0xFFE049), IntList.of(0xF03A31), true, true);
 		var payload = new Fireworks(2, List.of(star));
 		rocket.set(DataComponents.FIREWORKS, payload);
-		var decorated = (FestivalFireworkEntity) PropPlacement.createPreview(player, rocket);
+		var decorated = (FireworkTubeEntity) PropPlacement.createPreview(player, rocket);
 		helper.assertTrue(payload.equals(decorated.getFireworks()), "Rocket lost flight duration or custom star");
 		decorated.setPos(helper.absolutePos(new BlockPos(0, 60, 0)).getCenter());
 		decorated.detonateNow(helper.getLevel(), null);
 		helper.assertTrue(decorated.isRemoved(), "Custom star burst left the carrier alive");
-		helper.succeed();
+		PotChecks.run(helper, helper.absolutePos(new BlockPos(0, 48, 0)));
+		SalvoChecks.run(helper, player, center.above(12));
+		PotChecks.checkScheduledInsert(helper, player, center.above(20));
 	}
 
 	private static void checkSnapThrows(GameTestHelper helper, Player player, Vec3 origin) {
 		var level = helper.getLevel();
-		var snap = RGFItems.SNAP_CRACKER.get();
+		var snap = RGFItems.FIRECRACKER_SNAP.get();
 		var stack = new ItemStack(snap, 3);
 		player.setPos(origin);
 		player.setItemInHand(InteractionHand.MAIN_HAND, stack);

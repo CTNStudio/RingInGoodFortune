@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.firework.LongFireworkTubeItem;
 import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
 import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
@@ -19,22 +20,21 @@ import top.ctnstudio.ringingoodfortune.common.item.firecracker.*;
 public final class RGFItems {
 	public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(RingInGoodFortune.MOD_ID);
 
-	public static final DeferredItem<FirecrackerItem> FIRECRACKER = registerFirecrackerBlockItem(RGFBlocks.FIRECRACKER);
-	public static final DeferredItem<FirecrackerItem> MATCH_CRACKER = registerFirecrackerBlockItem(RGFBlocks.MATCH_CRACKER);
-	public static final DeferredItem<BlockItem> TWO_STAGE_FIRECRACKER = registerFirecrackerPropItem(RGFBlocks.TWO_STAGE_FIRECRACKER);
-	public static final DeferredItem<SnapCrackerItem> SNAP_CRACKER =
-			ITEMS.register("snap_cracker", () -> new SnapCrackerItem(new Item.Properties()));
-	public static final DeferredItem<SparklerItem> SPARKLER =
-			ITEMS.register("sparkler", () -> new SparklerItem(new Item.Properties()));
-	public static final DeferredItem<BlockItem> FESTIVAL_FIREWORK = registerFirecrackerPropItem(RGFBlocks.FESTIVAL_FIREWORK);
-	public static final DeferredItem<BlockItem> BIG_FIREWORK = registerFirecrackerPropItem(RGFBlocks.BIG_FIREWORK);
+	public static final DeferredItem<FirecrackerItem> FIRECRACKER_NORMAL = registerFirecrackerBlockItem(RGFBlocks.FIRECRACKER_NORMAL);
+	public static final DeferredItem<FirecrackerItem> FIRECRACKER_MATCH = registerFirecrackerBlockItem(RGFBlocks.FIRECRACKER_MATCH);
+	public static final DeferredItem<BlockItem> FIRECRACKER_TWO_STAGE = registerFirecrackerPropItem(RGFBlocks.FIRECRACKER_TWO_STAGE);
+	public static final DeferredItem<SnapCrackerItem> FIRECRACKER_SNAP =
+			ITEMS.register("firecracker_snap", () -> new SnapCrackerItem(new Item.Properties()));
+	public static final DeferredItem<SparklerItem> FIREWORK_SPARKLER =
+			ITEMS.register("firework_sparkler", () -> new SparklerItem(new Item.Properties()));
+	public static final DeferredItem<BlockItem> FIREWORK_TUBE_NORMAL = registerFirecrackerPropItem(RGFBlocks.FIREWORK_TUBE_NORMAL);
+	public static final DeferredItem<BlockItem> FIREWORK_TUBE_LARGE = registerFirecrackerPropItem(RGFBlocks.FIREWORK_TUBE_LARGE);
 	public static final DeferredItem<IronBasinItem> IRON_BASIN = ITEMS.register(
 			"iron_basin", () -> new IronBasinItem(new Item.Properties()));
 	public static final DeferredItem<LighterItem> LIGHTER = ITEMS.register(
 			"lighter",
 			() -> new LighterItem(new Item.Properties()));
-	public static final DeferredItem<BlockItem> FIRECRACKER_STRING = registerFirecrackerPropItem(RGFBlocks.FIRECRACKER_STRING);
-	public static final DeferredItem<BlockItem> EXPLOSIVE_BAMBOO = registerFirecrackerPropItem(RGFBlocks.EXPLOSIVE_BAMBOO);
+	public static final DeferredItem<BlockItem> FIRECRACKER_CHAIN = registerFirecrackerPropItem(RGFBlocks.FIRECRACKER_CHAIN);
 	public static final DeferredItem<BlockItem> FUSE = ITEMS.registerSimpleBlockItem(RGFBlocks.FUSE);
 	public static final DeferredItem<BlockItem> FAST_FUSE = ITEMS.registerSimpleBlockItem(RGFBlocks.FAST_FUSE);
 	public static final DeferredItem<BlockItem> STRONG_FUSE = ITEMS.registerSimpleBlockItem(RGFBlocks.STRONG_FUSE);
@@ -50,7 +50,8 @@ public final class RGFItems {
 	public static final DeferredItem<Item> KITCHEN_GOD_CANDY =
 			ITEMS.register("kitchen_god_candy", () -> new Item(new Item.Properties()));
 
-	public static final DeferredItem<Item> BIG_FIRECRACKERS = ITEMS.registerSimpleItem("big_firecrackers");
+	public static final DeferredItem<Item> FIRECRACKER_LARGE = ITEMS.registerSimpleItem("firecracker_large");
+	public static final DeferredItem<Item> BROOM = ITEMS.registerSimpleItem("broom", new Item.Properties().stacksTo(1));
 	public static final DeferredItem<Item> RED_PAPER = ITEMS.registerSimpleItem("red_paper");
 	public static final DeferredItem<Item> WRITING_BRUSH = ITEMS.registerSimpleItem("writing_brush");
 	public static final DeferredItem<Item> GUZHENG = ITEMS.registerSimpleItem("guzheng");
@@ -78,7 +79,11 @@ public final class RGFItems {
 	public static final DeferredItem<Item> JIANFU_PORK = ITEMS.registerSimpleItem("jianfu_pork");
 	public static final DeferredItem<Item> ROAST_CHICKEN = ITEMS.registerSimpleItem("roast_chicken");
 
-	public static final DeferredItem<BlockItem> BIG_RED_CRACKER = ITEMS.registerSimpleBlockItem(RGFBlocks.BIG_RED_CRACKER);
+	public static final DeferredItem<BlockItem> FIREWORK_RACK = ITEMS.registerSimpleBlockItem(RGFBlocks.FIREWORK_RACK);
+	public static final DeferredItem<BlockItem> FIREWORK_WORKBENCH = ITEMS.registerSimpleBlockItem(RGFBlocks.FIREWORK_WORKBENCH);
+	public static final DeferredItem<LongFireworkTubeItem> FIREWORK_TUBE_LONG =
+			ITEMS.register("firework_tube_long", () -> new LongFireworkTubeItem(new Item.Properties()));
+	public static final DeferredItem<BlockItem> FIRECRACKER_BIG_RED = ITEMS.registerSimpleBlockItem(RGFBlocks.FIRECRACKER_BIG_RED);
 	public static final DeferredItem<BlockItem> RED_LANTERN = ITEMS.registerSimpleBlockItem(RGFBlocks.RED_LANTERN);
 	public static final DeferredItem<BlockItem> INCENSE_BURNER = ITEMS.registerSimpleBlockItem(RGFBlocks.INCENSE_BURNER);
 	public static final DeferredItem<IncenseItem> INCENSE = ITEMS.register(

@@ -16,15 +16,14 @@ import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 
 public class ThrownFirecrackerRenderer extends GeoEntityRenderer<ThrownFirecracker> {
-	private static final ResourceLocation MATCH_MODEL = ModGeoResources.model("match_cracker");
-	private static final ResourceLocation MATCH_TEXTURE = ModGeoResources.texture("match_cracker");
+	private static final ResourceLocation MATCH_TEXTURE = ModGeoResources.texture("firecracker_match");
 
 	public ThrownFirecrackerRenderer(EntityRendererProvider.Context context) {
 		this(context, false);
 	}
 
 	public ThrownFirecrackerRenderer(EntityRendererProvider.Context context, boolean large) {
-		super(context, large ? new SimpleGeoModel<>("big_firecrackers") : new ThrownFirecrackerGeoModel());
+		super(context, large ? new SimpleGeoModel<>("firecracker_large") : new ThrownFirecrackerGeoModel());
 		this.shadowRadius = 0.15F;
 	}
 
@@ -61,12 +60,7 @@ public class ThrownFirecrackerRenderer extends GeoEntityRenderer<ThrownFirecrack
 
 	private static final class ThrownFirecrackerGeoModel extends SimpleGeoModel<ThrownFirecracker> {
 		private ThrownFirecrackerGeoModel() {
-			super("firecracker");
-		}
-
-		@Override
-		public ResourceLocation getModelResource(ThrownFirecracker animatable) {
-			return animatable.isMatchCracker() ? MATCH_MODEL : super.getModelResource(animatable);
+			super("firecracker_normal");
 		}
 
 		@Override

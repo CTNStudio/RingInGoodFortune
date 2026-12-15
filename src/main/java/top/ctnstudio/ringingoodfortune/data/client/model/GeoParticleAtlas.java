@@ -16,8 +16,8 @@ import java.util.concurrent.CompletableFuture;
 
 public final class GeoParticleAtlas implements DataProvider {
 	static final List<DeferredBlock<? extends Block>> BLOCKS = List.of(
-			RGFBlocks.FIRECRACKER, RGFBlocks.FESTIVAL_FIREWORK, RGFBlocks.TWO_STAGE_FIRECRACKER,
-			RGFBlocks.BIG_FIREWORK, RGFBlocks.MATCH_CRACKER, RGFBlocks.FIRECRACKER_STRING, RGFBlocks.EXPLOSIVE_BAMBOO);
+			RGFBlocks.FIRECRACKER_NORMAL, RGFBlocks.FIREWORK_TUBE_NORMAL, RGFBlocks.FIRECRACKER_TWO_STAGE,
+			RGFBlocks.FIREWORK_TUBE_LARGE, RGFBlocks.FIRECRACKER_MATCH, RGFBlocks.FIRECRACKER_CHAIN);
 	private final Path atlas;
 
 	public GeoParticleAtlas(PackOutput output) {
