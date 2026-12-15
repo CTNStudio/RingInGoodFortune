@@ -31,10 +31,8 @@ public final class DynamicTagCraftingRecipe extends ShapelessRecipe {
 	}
 
 	public enum Mode {
+		STICKY,
 		WAX,
-		UNWAX,
-		FIREWORK_REPLACE,
-		FIREWORK_MULTI,
-		FIREWORK_UNLOAD
+		UNWAX
 	}
 }

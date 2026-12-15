@@ -18,7 +18,7 @@ public final class ModSounds {
 			DeferredRegister.create(Registries.SOUND_EVENT, RingInGoodFortune.MOD_ID);
 	public static final Supplier<SoundEvent> IGNITE = register("ignite");
 	public static final Supplier<SoundEvent> BURN = register("burn");
-	public static final Supplier<SoundEvent> SPARKLER = register("sparkler");
+	public static final Supplier<SoundEvent> FIREWORK_SPARKLER = register("sparkler");
 
 	public static void ignite(ServerLevel level, Entity entity) {
 		SoundSource channel = entity instanceof Player ? SoundSource.PLAYERS : SoundSource.BLOCKS;

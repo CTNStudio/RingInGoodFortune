@@ -39,7 +39,7 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 	private boolean queued;
 
 	public FirecrackerBlockEntity(BlockPos position, BlockState state) {
-		super(ModBlockEntityTypes.FIRECRACKER.get(), position, state);
+		super(ModBlockEntityTypes.FIRECRACKER_NORMAL.get(), position, state);
 	}
 
 	public void setWaterproof(boolean waterproof) {
@@ -205,7 +205,7 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 		}
 
 		UUID owner = fuse.owner();
-		boolean matchCracker = getBlockState().is(ModBlocks.MATCH_CRACKER.get());
+		boolean matchCracker = getBlockState().is(ModBlocks.FIRECRACKER_MATCH.get());
 		if (server.removeBlock(worldPosition, false)) {
 			if (matchCracker) {
 				FirecrackerExplosion.burstLight(server, Vec3.atCenterOf(worldPosition), null, owner, Style.MATCH);

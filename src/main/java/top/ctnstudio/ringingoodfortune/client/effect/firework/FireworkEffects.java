@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.ringingoodfortune.client.effect.FestivalParticles;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkCarrierEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.LargeFireworkTubeEntity;
 import top.ctnstudio.ringingoodfortune.common.gameplay.firework.Fireworks;
 import top.ctnstudio.ringingoodfortune.common.resource.ModParticleEffects;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
@@ -54,12 +54,12 @@ public final class FireworkEffects {
 	public static void tickFlightEffects(Entity entity) {
 		if (!entity.level().isClientSide()
 				|| !(entity instanceof FireworkCarrierEntity firework)
-				|| !firework.isIgnited()
+				|| firework.isSalvo() || !firework.isIgnited()
 				|| firework.getFuseTicks() != 0) {
 			return;
 		}
 		if ((firework.tickCount + firework.getId()) % 4 != 0) return;
-		boolean large = firework instanceof RideableFireworkEntity;
+		boolean large = firework instanceof LargeFireworkTubeEntity;
 		Vec3 bottom = EntityContactBoxes.localToWorldPosition(firework, new Vec3(0.0, large ? -0.06 : -0.04, 0.0), 1.0F);
 		double distance = cameraDistanceSquared(bottom);
 		if (!inDistantRange(distance)) return;

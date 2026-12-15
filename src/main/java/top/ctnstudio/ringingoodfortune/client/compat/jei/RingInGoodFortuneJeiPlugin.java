@@ -1,6 +1,7 @@
 package top.ctnstudio.ringingoodfortune.client.compat.jei;
 
-import it.unimi.dsi.fastutil.ints.IntList;
+import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerAdhesion;
+import top.ctnstudio.ringingoodfortune.registry.ModCommonItemTags;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
@@ -13,24 +14,18 @@ import mezz.jei.api.registration.*;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.TransientCraftingContainer;
-import net.minecraft.world.item.FireworkRocketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.*;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
-import top.ctnstudio.ringingoodfortune.common.gameplay.firework.Fireworks;
-import top.ctnstudio.ringingoodfortune.common.recipe.FireworkInheritanceRecipe;
-import top.ctnstudio.ringingoodfortune.registry.ModDataComponents;
 import top.ctnstudio.ringingoodfortune.registry.ModItemTags;
 import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerWaterproof;
 
@@ -41,7 +36,6 @@ import java.util.stream.Stream;
 
 @JeiPlugin
 public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
-	private static final RegistryAccess EMPTY_LOOKUP = RegistryAccess.EMPTY;
 
 	private static void addDynamicRecipe(
 			List<CraftingRecipe> recipes,
@@ -70,8 +64,6 @@ public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
 		ItemStack stack = source.copy();
 		if (mode == DynamicTagCraftingRecipe.Mode.UNWAX) {
 			return FirecrackerWaterproof.applyCoating(stack);
-		} else if (mode == DynamicTagCraftingRecipe.Mode.FIREWORK_UNLOAD) {
-			ModDataComponents.FIREWORKS.set(stack, exampleFireworks());
 		}
 		return stack;
 	}
@@ -90,33 +82,12 @@ public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
 
 	private static ItemStack dynamicResult(
 			DynamicTagCraftingRecipe.Mode mode,
-			ItemStack target,
-			List<List<ItemStack>> materials) {
+			ItemStack target) {
 		return switch (mode) {
+			case STICKY -> FirecrackerAdhesion.apply(target);
 			case WAX -> FirecrackerWaterproof.applyCoating(target);
 			case UNWAX -> FirecrackerWaterproof.removeCoating(target);
-			case FIREWORK_REPLACE, FIREWORK_MULTI, FIREWORK_UNLOAD -> {
-				List<ItemStack> example = new ArrayList<>();
-				example.add(target);
-				for (List<ItemStack> material : materials) {
-					example.add(material.get(0));
-				}
-				var input = exampleGrid(example);
-				yield new FireworkInheritanceRecipe(RingInGoodFortune.identifier("firework_inheritance"), CraftingBookCategory.MISC).assemble(input, EMPTY_LOOKUP);
-			}
 		};
-	}
-
-	private static Fireworks exampleFireworks() {
-		CompoundTag redGold = Fireworks.effect(FireworkRocketItem.Shape.BURST,
-				IntList.of(0xB02E26, 0xFED83D), IntList.of(), false, false);
-		return new Fireworks(1, List.of(redGold));
-	}
-
-	private static ItemStack withFireworks(Fireworks fireworks) {
-		ItemStack stack = new ItemStack(Items.FIREWORK_ROCKET);
-		ModDataComponents.FIREWORKS.set(stack, fireworks);
-		return stack;
 	}
 
 	@Override
@@ -124,10 +95,16 @@ public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
 		return RingInGoodFortune.identifier("jei_plugin");
 	}
 
+	private static String subtype(ItemStack stack) {
+		boolean waxed = FirecrackerWaterproof.hasCoating(stack);
+		if (FirecrackerAdhesion.isSticky(stack)) return waxed ? "sticky_waxed" : "sticky";
+		return waxed ? "waxed" : "";
+	}
+
 	@Override
 	public void registerItemSubtypes(@NotNull ISubtypeRegistration registration) {
 		IIngredientSubtypeInterpreter<ItemStack> interpreter =
-				(stack, context) -> FirecrackerWaterproof.hasCoating(stack) ? "waxed" : "";
+				(stack, context) -> subtype(stack);
 		for (Item item : coatingItems()) {
 			registration.registerSubtypeInterpreter(item, interpreter);
 		}
@@ -135,6 +112,8 @@ public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
 
 	@Override
 	public void registerExtraIngredients(IExtraIngredientRegistration registration) {
+		registration.addExtraItemStacks(taggedItems(ModItemTags.STICKY_TARGETS)
+				.map(ItemStack::new).map(FirecrackerAdhesion::apply).toList());
 		registration.addExtraItemStacks(coatingItems().stream()
 				.map(ItemStack::new).map(FirecrackerWaterproof::applyCoating).toList());
 	}
@@ -147,22 +126,12 @@ public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
 	@Override
 	public void registerRecipes(IRecipeRegistration registration) {
 		List<CraftingRecipe> craftingRecipes = new ArrayList<>();
+		addDynamicRecipe(craftingRecipes, "sticky_firecracker/tag", DynamicTagCraftingRecipe.Mode.STICKY, ModItemTags.STICKY_TARGETS,
+				Ingredient.of(ModItemTags.STICKY_TARGETS), Ingredient.of(ModCommonItemTags.SLIME_BALLS));
 		addDynamicRecipe(craftingRecipes, "waxing/tag", DynamicTagCraftingRecipe.Mode.WAX, ModItemTags.WAXABLE_ITEMS,
 				Ingredient.of(ModItemTags.WAXABLE_ITEMS), Ingredient.of(Items.HONEYCOMB));
 		addDynamicRecipe(craftingRecipes, "unwaxing/tag", DynamicTagCraftingRecipe.Mode.UNWAX, ModItemTags.UNWAXABLE_ITEMS,
 				Ingredient.of(ModItemTags.UNWAXABLE_ITEMS), Ingredient.of(ItemTags.AXES));
-		Ingredient fireworks = Ingredient.of(ModItemTags.FIREWORK_TUBES);
-		Ingredient firstRocket = Ingredient.of( withFireworks(exampleFireworks()));
-		CompoundTag blueWhite = Fireworks.effect(FireworkRocketItem.Shape.STAR,
-				IntList.of(0x3C44AA, 0xF9FFFE), IntList.of(), false, false);
-		Ingredient secondRocket = Ingredient.of(
-				withFireworks(new Fireworks(1, List.of(blueWhite))));
-		addDynamicRecipe(craftingRecipes, "firework_inheritance/replace", DynamicTagCraftingRecipe.Mode.FIREWORK_REPLACE,
-				ModItemTags.FIREWORK_TUBES, fireworks, firstRocket);
-		addDynamicRecipe(craftingRecipes, "firework_inheritance/multi", DynamicTagCraftingRecipe.Mode.FIREWORK_MULTI,
-				ModItemTags.FIREWORK_TUBES, fireworks, firstRocket, secondRocket);
-		addDynamicRecipe(craftingRecipes, "firework_inheritance/unload", DynamicTagCraftingRecipe.Mode.FIREWORK_UNLOAD,
-				ModItemTags.FIREWORK_TUBES, fireworks);
 		registration.addRecipes(RecipeTypes.CRAFTING, craftingRecipes);
 
 		List<ItemStack> worldItems = taggedItems(ModItemTags.PYROTECHNICS)
@@ -193,7 +162,7 @@ public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
 						List<List<ItemStack>> materials = recipe.getIngredients().stream().skip(1)
 								.map(RingInGoodFortuneJeiPlugin::stacks).toList();
 						List<ItemStack> results = targets.stream()
-								.map(target -> dynamicResult(recipe.mode(), target, materials)).toList();
+								.map(target -> dynamicResult(recipe.mode(), target)).toList();
 						var targetSlot = builder.addInputSlot(1, 19).addItemStacks(targets);
 						for (int index = 0; index < materials.size(); index++) {
 							builder.addInputSlot(19 + 18 * index, 19).addItemStacks(materials.get(index));
@@ -201,12 +170,7 @@ public final class RingInGoodFortuneJeiPlugin implements IModPlugin {
 						var output = grid.createAndSetOutputs(builder, results);
 						builder.createFocusLink(targetSlot, output);
 						builder.setShapeless();
-						if (recipe.mode() == DynamicTagCraftingRecipe.Mode.FIREWORK_UNLOAD && !targets.isEmpty()) {
-							var example = exampleGrid(List.of(targets.get(0)));
-							ItemStack returnedRocket = new FireworkInheritanceRecipe(RingInGoodFortune.identifier("firework_inheritance"), CraftingBookCategory.MISC)
-									.getRemainingItems(example).get(0);
-							builder.addOutputSlot(95, 39).setStandardSlotBackground().addItemStack(returnedRocket);
-						}
+
 					}
 				});
 	}

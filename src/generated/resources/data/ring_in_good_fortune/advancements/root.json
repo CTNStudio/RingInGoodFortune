@@ -5,7 +5,7 @@
         "items": [
           {
             "items": [
-              "ring_in_good_fortune:big_firework"
+              "ring_in_good_fortune:firework_tube_large"
             ]
           }
         ]
@@ -17,7 +17,7 @@
         "items": [
           {
             "items": [
-              "ring_in_good_fortune:festival_firework"
+              "ring_in_good_fortune:firework_tube_normal"
             ]
           }
         ]
@@ -29,7 +29,7 @@
         "items": [
           {
             "items": [
-              "ring_in_good_fortune:firecracker"
+              "ring_in_good_fortune:firecracker_normal"
             ]
           }
         ]
@@ -65,7 +65,7 @@
         "items": [
           {
             "items": [
-              "ring_in_good_fortune:snap_cracker"
+              "ring_in_good_fortune:firecracker_snap"
             ]
           }
         ]
@@ -77,7 +77,7 @@
         "items": [
           {
             "items": [
-              "ring_in_good_fortune:sparkler"
+              "ring_in_good_fortune:firework_sparkler"
             ]
           }
         ]
@@ -91,7 +91,7 @@
       "translate": "advancements.ring_in_good_fortune.root.description"
     },
     "icon": {
-      "item": "ring_in_good_fortune:firecracker"
+      "item": "ring_in_good_fortune:firecracker_normal"
     },
     "title": {
       "translate": "advancements.ring_in_good_fortune.root.title"

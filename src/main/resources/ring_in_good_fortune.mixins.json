@@ -9,6 +9,7 @@
     "container.FirecrackerHopperMixin",
     "container.LootTableAccess",
     "entity.EntityMovementCollisionMixin",
+    "entity.ShowRocketMixin",
     "entity.FireworkRocketInvoker",
     "entity.EntityTickMixin",
     "entity.ExplosionAccess",
@@ -23,6 +24,7 @@
   "client": [
     "client.creative.CreativeInventoryScreenMixin",
     "client.PaperPickMixin",
+    "client.ShowBloomMixin",
     "client.BasinHeadLayerMixin",
     "client.HeldArmMixin",
     "client.HeldItemLayerMixin",

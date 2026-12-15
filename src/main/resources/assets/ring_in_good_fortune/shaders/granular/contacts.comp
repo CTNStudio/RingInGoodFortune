@@ -1,0 +1,100 @@
+#version 430 core
+layout(local_size_x=128) in;
+struct Grain { vec4 pose; vec4 drift; };
+struct Body { vec4 center; vec4 rotation; vec4 speed; vec4 omega; ivec4 link; vec4 nextSpin; };
+layout(std430,binding=3) buffer Result { Grain grains[]; };
+layout(std430,binding=4) buffer Contacts { int heads[8192]; Body bodies[]; };
+uniform int activeCount;
+uniform float delta;
+
+uint bucket(ivec3 cell) {
+    return (uint(cell.x)*73856093u ^ uint(cell.y)*19349663u ^ uint(cell.z)*83492791u)&8191u;
+}
+vec3 turn(vec4 rotation,vec3 point) {
+    return point+2.*cross(rotation.xyz,cross(rotation.xyz,point)+rotation.w*point);
+}
+mat3 basis(vec4 rotation) {
+    return mat3(turn(rotation,vec3(1,0,0)),turn(rotation,vec3(0,1,0)),turn(rotation,vec3(0,0,1)));
+}
+float radius(mat3 axes,vec3 axis) {
+    return .5*dot(abs(axis*axes),vec3(1));
+}
+bool overlap(vec3 axis,mat3 first,mat3 second,vec3 distance,inout float depth,inout vec3 normal) {
+    float length2=dot(axis,axis);
+    if(length2<1e-12)return true;
+    axis*=inversesqrt(length2);
+    float separation=dot(distance,axis);
+    float penetration=radius(first,axis)+radius(second,axis)-abs(separation);
+    if(penetration<=0.)return false;
+    if(penetration<depth) {
+        depth=penetration;
+        normal=separation<0.?-axis:axis;
+    }
+    return true;
+}
+bool contact(mat3 first,mat3 second,vec3 distance,out float depth,out vec3 normal) {
+    depth=4.;normal=vec3(0);
+    for(int axis=0;axis<3;axis++) {
+        if(!overlap(first[axis],first,second,distance,depth,normal))return false;
+        if(!overlap(second[axis],first,second,distance,depth,normal))return false;
+    }
+    for(int left=0;left<3;left++)for(int right=0;right<3;right++) {
+        if(!overlap(cross(first[left],second[right]),first,second,distance,depth,normal))return false;
+    }
+    return true;
+}
+vec3 support(mat3 axes,vec3 normal) {
+    vec3 projection=normal*axes;
+    return axes*(.5*sign(projection)*step(vec3(.00001),abs(projection)));
+}
+float inverseMass(vec3 first,vec3 second,vec3 axis) {
+    vec3 left=cross(first,axis), right=cross(second,axis);
+    return 2.+6.*(dot(left,left)+dot(right,right));
+}
+void main() {
+    int index=int(gl_GlobalInvocationID.x);
+    if(index>=activeCount)return;
+    vec3 center=bodies[index].center.xyz;
+    mat3 own=basis(bodies[index].rotation);
+    ivec3 home=ivec3(floor(center*.5));
+    vec3 correction=vec3(0), impulse=vec3(0), spin=vec3(0);
+    int hits=0;
+    for(int scan=0;scan<27;scan++) {
+        ivec3 cell=home+ivec3(scan%3,scan/3%3,scan/9)-1;
+        for(int other=heads[bucket(cell)]-1;other>=0;other=bodies[other].link.x-1) {
+            if(other==index)continue;
+            vec3 target=bodies[other].center.xyz;
+            if(any(notEqual(ivec3(floor(target*.5)),cell)))continue;
+            vec3 diff=center-target;
+            if(dot(diff,diff)>=3.)continue;
+            mat3 foreign=basis(bodies[other].rotation);
+            float depth;vec3 normal;
+            bool ordered=index<other;
+            if(!contact(ordered?own:foreign,ordered?foreign:own,ordered?diff:-diff,depth,normal))continue;
+            if(!ordered)normal=-normal;
+            vec3 left=(support(own,-normal)+support(foreign,normal)-diff)*.5;
+            vec3 right=left+diff;
+            vec3 relative=bodies[index].speed.xyz-bodies[other].speed.xyz
+                         +cross(bodies[index].omega.xyz,left)-cross(bodies[other].omega.xyz,right);
+            float closing=dot(relative,normal);
+            float bounce=mix(.24,.06,max(bodies[index].speed.w,bodies[other].speed.w));
+            float force=max(0.,-(1.+bounce)*closing)/inverseMass(left,right,normal);
+            vec3 change=force*normal;
+            vec3 shear=relative-normal*closing;
+            float speed=length(shear);
+            if(speed>.0001) {
+                vec3 tangent=shear/speed;
+                change-=tangent*min(.48*force,speed/inverseMass(left,right,tangent));
+            }
+            correction+=normal*(depth*.5);
+            impulse+=change;
+            spin+=6.*cross(left,change);
+            hits++;
+        }
+    }
+    int particle=bodies[index].link.y;
+    float weight=delta>0.?inversesqrt(float(max(hits,1))):0.;
+    grains[particle].pose.xyz+=correction*weight;
+    grains[particle].drift.xyz+=impulse*weight;
+    bodies[index].nextSpin=vec4(clamp(bodies[index].omega.xyz+spin*weight,vec3(-30),vec3(30)),float(hits));
+}

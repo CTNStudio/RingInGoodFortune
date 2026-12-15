@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker;
 
+import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.ringingoodfortune.registry.ModSounds;
 import top.ctnstudio.ringingoodfortune.util.collision.EntityContactBoxes;
 import top.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
@@ -67,16 +68,16 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	protected void defineSynchedData() {
 		super.defineSynchedData();
 		entityData.define(LAUNCHER, -1);
-		entityData.define(DATA_ITEM_STACK, new ItemStack(ModItems.FIRECRACKER.get()));
+		entityData.define(DATA_ITEM_STACK, new ItemStack(ModItems.FIRECRACKER_NORMAL.get()));
 	}
 
 	public ItemStack getItem() {
 		ItemStack stack = entityData.get(DATA_ITEM_STACK);
-		return stack.isEmpty() ? new ItemStack(ModItems.FIRECRACKER.get()) : stack;
+		return stack.isEmpty() ? new ItemStack(ModItems.FIRECRACKER_NORMAL.get()) : stack;
 	}
 
 	public void setItem(ItemStack stack) {
-		entityData.set(DATA_ITEM_STACK, stack.isEmpty() ? new ItemStack(ModItems.FIRECRACKER.get()) : stack.copyWithCount(1));
+		entityData.set(DATA_ITEM_STACK, stack.isEmpty() ? new ItemStack(ModItems.FIRECRACKER_NORMAL.get()) : stack.copyWithCount(1));
 	}
 
 	@Override
@@ -89,7 +90,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	}
 
 	public boolean isLarge() {
-		return getType() == ModEntityTypes.BIG_FIRECRACKERS.get();
+		return getType() == ModEntityTypes.FIRECRACKER_LARGE.get();
 	}
 
 	public boolean isMatchCracker() {
@@ -162,6 +163,11 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 				(random.nextFloat() - 0.5F) * 28.0F,
 				(random.nextFloat() - 0.5F) * 24.0F,
 				(random.nextFloat() - 0.5F) * 28.0F);
+	}
+
+	@Override
+	protected boolean sticksOnContact() {
+		return FirecrackerAdhesion.isSticky(getItem());
 	}
 
 	@Override
@@ -292,7 +298,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 			ItemStack item = getItem().copyWithCount(1);
 			FirecrackerBlock block = item.getItem() instanceof FirecrackerItem firecrackerItem
 					&& firecrackerItem.getBlock() instanceof FirecrackerBlock firecrackerBlock
-					? firecrackerBlock : ModBlocks.FIRECRACKER.get();
+					? firecrackerBlock : ModBlocks.FIRECRACKER_NORMAL.get();
 			PropInteractionUtil.breakByPlayer(this, player, item,
 					block.defaultBlockState().setValue(FirecrackerBlock.LIT, isLit()),
 					SoundEvents.BAMBOO_BREAK, 0.6F, 1.1F);

@@ -1,0 +1,122 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.firework_tube_long",
+        "texture_width": 32,
+        "texture_height": 32,
+        "visible_bounds_width": 3,
+        "visible_bounds_height": 3,
+        "visible_bounds_offset": [
+          0,
+          0.6,
+          0
+        ]
+      },
+      "bones": [
+        {
+          "name": "root",
+          "pivot": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "name": "tube",
+          "pivot": [
+            0,
+            0,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2,
+                0,
+                -2
+              ],
+              "size": [
+                4,
+                18,
+                4
+              ],
+              "uv": [
+                0,
+                0
+              ]
+            },
+            {
+              "origin": [
+                -2,
+                16,
+                -2
+              ],
+              "size": [
+                4,
+                2,
+                4
+              ],
+              "inflate": 0.1,
+              "uv": [
+                0,
+                22
+              ]
+            },
+            {
+              "origin": [
+                -2,
+                0,
+                -2
+              ],
+              "size": [
+                4,
+                2,
+                4
+              ],
+              "inflate": 0.1,
+              "uv": [
+                0,
+                22
+              ]
+            }
+          ],
+          "parent": "root"
+        },
+        {
+          "name": "fuse",
+          "pivot": [
+            0,
+            18,
+            0
+          ],
+          "locators": {
+            "spark": [
+              0,
+              18,
+              0
+            ]
+          },
+          "parent": "root"
+        },
+        {
+          "name": "launch_points",
+          "parent": "root",
+          "pivot": [
+            0,
+            18,
+            0
+          ],
+          "locators": {
+            "launch_01": [
+              0.0,
+              18.0,
+              0.0
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

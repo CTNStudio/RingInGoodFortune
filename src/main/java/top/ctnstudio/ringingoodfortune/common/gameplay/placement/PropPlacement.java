@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.gameplay.placement;
 
+import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.ringingoodfortune.registry.ModCommonItemTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -66,7 +67,8 @@ public final class PropPlacement {
 			return InteractionResult.SUCCESS;
 		}
 		boolean slime = player.getOffhandItem().is(ModCommonItemTags.SLIME_BALLS);
-		if (slime || naturalHang(stack, contact)) {
+		boolean sticky = FirecrackerAdhesion.isSticky(stack);
+		if (sticky || slime || naturalHang(stack, contact)) {
 			boolean attached = contact.support == null
 					? prop.attachToBlock(contact.block, contact.point, contact.blockFace())
 					: prop.attachToEntity(contact.support, contact.point);
@@ -78,10 +80,10 @@ public final class PropPlacement {
 			return InteractionResult.FAIL;
 		}
 		if (ModDataComponents.FUSE.has(stack)) {
-			if (prop instanceof FestivalFireworkEntity firework) firework.ignite(player.getUUID());
+			if (prop instanceof FireworkTubeEntity firework) firework.ignite(player.getUUID());
 			if (prop instanceof TwoStageFirecrackerEntity cracker) cracker.ignite(player.getUUID());
-			if (prop instanceof RideableFireworkEntity rideable) rideable.ignite(player.getUUID());
-			if (prop instanceof SimpleFireworkEntity simple) simple.ignite(server, player.getUUID());
+			if (prop instanceof LargeFireworkTubeEntity rideable) rideable.ignite(player.getUUID());
+			if (prop instanceof FirecrackerChainEntity simple) simple.ignite(server, player.getUUID());
 		}
 		if (!server.addFreshEntity(prop) || prop.isRemoved()) {
 			return InteractionResult.FAIL;
@@ -89,12 +91,12 @@ public final class PropPlacement {
 		if (!player.getAbilities().instabuild || ModDataComponents.FUSE.has(stack)) {
 			stack.shrink(1);
 		}
-		if (slime && !player.getAbilities().instabuild) {
+		if (slime && !sticky && !player.getAbilities().instabuild) {
 			player.getOffhandItem().shrink(1);
 		}
 		server.playSound(null, contact.point.x, contact.point.y, contact.point.z,
 				prop instanceof FlyingBasinEntity ? SoundEvents.LANTERN_PLACE
-						: prop.getType() == ModEntityTypes.EXPLOSIVE_BAMBOO.get() ? SoundEvents.BAMBOO_PLACE : SoundEvents.WOOL_PLACE,
+						: SoundEvents.WOOL_PLACE,
 				SoundSource.BLOCKS, 0.85F, 1.0F);
 		if (prop instanceof ThrownFirecracker cracker) {
 			cracker.checkFuse(server);
@@ -187,7 +189,7 @@ public final class PropPlacement {
 	}
 
 	private static boolean naturalHang(ItemStack stack, Contact contact) {
-		return stack.is(ModItems.FIRECRACKER_STRING.get()) && contact.support == null && contact.normal.y < 0.5;
+		return stack.is(ModItems.FIRECRACKER_CHAIN.get()) && contact.support == null && contact.normal.y < 0.5;
 	}
 
 	private static @Nullable Contact resolve(Player player, ItemStack stack, PhysicsPropEntity prop, Contact contact,
@@ -205,7 +207,7 @@ public final class PropPlacement {
 				&& !player.getOffhandItem().is(ModCommonItemTags.SLIME_BALLS) && FlyingBasinEntity.hasTntBasin(level, tnt)) {
 			return null;
 		}
-		boolean requiresGlue = player.getOffhandItem().is(ModCommonItemTags.SLIME_BALLS)
+		boolean requiresGlue = FirecrackerAdhesion.isSticky(stack) || player.getOffhandItem().is(ModCommonItemTags.SLIME_BALLS)
 				|| naturalHang(stack, contact);
 		OrientedBox support = contact.support == null ? null : EntityContactBoxes.at(contact.support, partialTick);
 		if (onSurface(level, contact, support, requiresGlue)
@@ -392,11 +394,7 @@ public final class PropPlacement {
 			up = normal.scale(-1.0);
 		}
 		front = front.subtract(up.scale(front.dot(up))).normalize();
-		Quaternionf rotation = new Quaternionf().lookAlong(front.scale(-1.0).toVector3f(), up.toVector3f()).conjugate();
-		if (player.isShiftKeyDown() && FirecrackerItem.isMatchCracker(stack)) {
-			rotation.rotateX((float) (Math.PI * 0.5));
-		}
-		return rotation;
+		return new Quaternionf().lookAlong(front.scale(-1.0).toVector3f(), up.toVector3f()).conjugate();
 	}
 
 	private static boolean isBasin(ItemStack stack) {
@@ -410,13 +408,13 @@ public final class PropPlacement {
 	public static boolean isPlaceable(ItemStack stack) {
 		return isBasin(stack)
 				|| stack.is(Items.FIREWORK_ROCKET)
-				|| stack.is(ModItems.BIG_FIRECRACKERS.get())
+				|| stack.is(ModItems.FIRECRACKER_LARGE.get())
 				|| stack.getItem() instanceof FirecrackerItem
-				|| stack.is(ModItems.FIRECRACKER_STRING.get())
-				|| stack.is(ModItems.EXPLOSIVE_BAMBOO.get())
-				|| stack.is(ModItems.FESTIVAL_FIREWORK.get())
-				|| stack.is(ModItems.TWO_STAGE_FIRECRACKER.get())
-				|| stack.is(ModItems.BIG_FIREWORK.get());
+				|| stack.is(ModItems.FIRECRACKER_CHAIN.get())
+				|| stack.is(ModItems.FIREWORK_TUBE_LONG.get())
+				|| stack.is(ModItems.FIREWORK_TUBE_NORMAL.get())
+				|| stack.is(ModItems.FIRECRACKER_TWO_STAGE.get())
+				|| stack.is(ModItems.FIREWORK_TUBE_LARGE.get());
 	}
 
 	private static PhysicsPropEntity create(Player player, ItemStack stack) {
@@ -432,35 +430,36 @@ public final class PropPlacement {
 			basin.setBucket(stack.is(Items.BUCKET));
 			return basin;
 		}
-		boolean large = stack.is(ModItems.BIG_FIRECRACKERS.get());
+		boolean large = stack.is(ModItems.FIRECRACKER_LARGE.get());
 		if (large || stack.getItem() instanceof FirecrackerItem) {
-			var type = large ? ModEntityTypes.BIG_FIRECRACKERS : ModEntityTypes.THROWN_FIRECRACKER;
+			var type = large ? ModEntityTypes.FIRECRACKER_LARGE : ModEntityTypes.FIRECRACKER_NORMAL;
 			ThrownFirecracker cracker = new ThrownFirecracker(type.get(), level);
 			cracker.setOwner(player);
 			cracker.setItem(stack.copyWithCount(1));
 			return cracker;
 		}
-		if (stack.is(ModItems.FIRECRACKER_STRING.get()) || stack.is(ModItems.EXPLOSIVE_BAMBOO.get())) {
-			return SimpleFireworkEntity.create(level, stack);
+		if (stack.is(ModItems.FIRECRACKER_CHAIN.get())) {
+			return FirecrackerChainEntity.create(level, stack);
 		}
 		FireworkCarrierEntity carrier;
 		boolean rocket = stack.is(Items.FIREWORK_ROCKET);
-		if (rocket || stack.is(ModItems.FESTIVAL_FIREWORK.get())) {
-			var type = rocket ? ModEntityTypes.FIREWORK_ROCKET : ModEntityTypes.FESTIVAL_FIREWORK;
-			FestivalFireworkEntity firework = new FestivalFireworkEntity(type.get(), level);
+		boolean tube = stack.is(ModItems.FIREWORK_TUBE_LONG.get());
+		if (rocket || tube || stack.is(ModItems.FIREWORK_TUBE_NORMAL.get())) {
+			var type = tube ? ModEntityTypes.FIREWORK_TUBE_LONG : rocket ? ModEntityTypes.FIREWORK_ROCKET : ModEntityTypes.FIREWORK_TUBE_NORMAL;
+			FireworkTubeEntity firework = new FireworkTubeEntity(type.get(), level);
 			firework.setIgnited(false);
 			firework.setFuseTicks(0);
 			carrier = firework;
-		} else if (stack.is(ModItems.TWO_STAGE_FIRECRACKER.get())) {
-			TwoStageFirecrackerEntity cracker = new TwoStageFirecrackerEntity(ModEntityTypes.TWO_STAGE_FIRECRACKER.get(), level);
+		} else if (stack.is(ModItems.FIRECRACKER_TWO_STAGE.get())) {
+			TwoStageFirecrackerEntity cracker = new TwoStageFirecrackerEntity(ModEntityTypes.FIRECRACKER_TWO_STAGE.get(), level);
 			cracker.setIgnited(false);
 			cracker.setFuseTicks(0);
 			carrier = cracker;
 		} else {
-			carrier = new RideableFireworkEntity(ModEntityTypes.RIDEABLE_FIREWORK.get(), level);
+			carrier = new LargeFireworkTubeEntity(ModEntityTypes.FIREWORK_TUBE_LARGE.get(), level);
 		}
 		carrier.setWaterproof(FirecrackerWaterproof.hasCoating(stack));
-		carrier.setFireworks(ModDataComponents.FIREWORKS.get(stack));
+		carrier.loadProgram(stack);
 		return carrier;
 	}
 

@@ -15,14 +15,12 @@ import top.ctnstudio.ringingoodfortune.common.block.firecracker.FirecrackerBlock
 import top.ctnstudio.ringingoodfortune.common.blockentity.firecracker.FirecrackerBlockEntity;
 import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
 import top.ctnstudio.ringingoodfortune.registry.ModBlocks;
-import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
 
 import java.util.Map;
 import java.util.WeakHashMap;
 
 public class FirecrackerBlockGeoRenderer implements BlockEntityRenderer<FirecrackerBlockEntity> {
-	private static final ResourceLocation MATCH_MODEL = ModGeoResources.model("match_cracker");
-	private static final ResourceLocation MATCH_TEXTURE = ModGeoResources.texture("match_cracker");
+	private static final ResourceLocation MATCH_TEXTURE = ModGeoResources.texture("firecracker_match");
 
 	private final GeoBlockRenderer<FirecrackerBlockEntity> renderer;
 	private final Map<FirecrackerBlockEntity, Long> lastSpark = new WeakHashMap<>();
@@ -50,27 +48,18 @@ public class FirecrackerBlockGeoRenderer implements BlockEntityRenderer<Firecrac
 		long now = level.getGameTime();
 		if (now % 3 == 0 && !Long.valueOf(now).equals(lastSpark.put(block, now))) {
 			FuseSound.sustain(block, Vec3.atCenterOf(block.getBlockPos()), false);
-			boolean match = block.getBlockState().is(ModBlocks.MATCH_CRACKER.get());
-			Vec3 offset = match ? new Vec3(0.5, 0.16, 0.10)
-					: new Vec3(0.5, ModEntityTypes.FIRECRACKER_BOUNDS.maxY, 0.5);
-			IgnitionSparks.emit(level, Vec3.atLowerCornerOf(block.getBlockPos()).add(offset));
+			IgnitionSparks.emit(level, Vec3.atBottomCenterOf(block.getBlockPos()).add(IgnitionSparks.FIRECRACKER_TIP));
 		}
 	}
 
 	private static final class FirecrackerGeoModel extends SimpleGeoModel<FirecrackerBlockEntity> {
 		private FirecrackerGeoModel() {
-			super("firecracker");
-		}
-
-		@Override
-		public ResourceLocation getModelResource(FirecrackerBlockEntity animatable) {
-			return animatable.getBlockState().is(ModBlocks.MATCH_CRACKER.get())
-					? MATCH_MODEL : super.getModelResource(animatable);
+			super("firecracker_normal");
 		}
 
 		@Override
 		public ResourceLocation getTextureResource(FirecrackerBlockEntity animatable) {
-			return animatable.getBlockState().is(ModBlocks.MATCH_CRACKER.get())
+			return animatable.getBlockState().is(ModBlocks.FIRECRACKER_MATCH.get())
 					? MATCH_TEXTURE : super.getTextureResource(animatable);
 		}
 	}

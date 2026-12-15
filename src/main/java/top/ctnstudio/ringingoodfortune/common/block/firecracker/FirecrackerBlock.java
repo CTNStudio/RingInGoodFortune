@@ -51,8 +51,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 			mode -> mode.name().toLowerCase(Locale.ROOT));
 
 	public static final BooleanProperty LIT = BlockStateProperties.LIT;
-	private static final VoxelShape UPRIGHT_SHAPE = Shapes.create(ModEntityTypes.FIRECRACKER_BOUNDS.move(0.5, 0.0, 0.5));
-	private static final VoxelShape MATCH_SHAPE = Block.box(6.0, 0.0, 3.0, 10.0, 4.0, 13.0);
+	private static final VoxelShape UPRIGHT_SHAPE = Shapes.create(ModEntityTypes.FIRECRACKER_NORMAL_BOUNDS.move(0.5, 0.0, 0.5));
 	private final FuseMode fuseMode;
 	private final int randomTickReduction;
 
@@ -84,7 +83,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 	}
 
 	public boolean isMatchCracker() {
-		return this == ModBlocks.MATCH_CRACKER.get();
+		return this == ModBlocks.FIRECRACKER_MATCH.get();
 	}
 
 	public int fuseDuration() {
@@ -107,7 +106,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 			@NotNull BlockGetter level,
 			@NotNull BlockPos position,
 			@NotNull CollisionContext context) {
-		return isMatchCracker() ? MATCH_SHAPE : UPRIGHT_SHAPE;
+		return UPRIGHT_SHAPE;
 	}
 
 	@Override
@@ -116,7 +115,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 			@NotNull BlockGetter level,
 			@NotNull BlockPos position,
 			@NotNull CollisionContext context) {
-		return isMatchCracker() ? MATCH_SHAPE : UPRIGHT_SHAPE;
+		return UPRIGHT_SHAPE;
 	}
 
 	@Override
@@ -217,7 +216,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 			return null;
 		}
 
-		return createTickerHelper(type, ModBlockEntityTypes.FIRECRACKER.get(),
+		return createTickerHelper(type, ModBlockEntityTypes.FIRECRACKER_NORMAL.get(),
 				(world, position, blockState, blockEntity) -> blockEntity.advance(server));
 	}
 }

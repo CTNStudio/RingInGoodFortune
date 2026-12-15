@@ -1,0 +1,109 @@
+#version 430 core
+layout(local_size_x=128) in;
+struct Group { vec4 origin; vec4 rotation; vec4 uv; vec4 ranges; vec4 props; };
+struct Grain { vec4 pose; vec4 drift; };
+layout(std430,binding=0) readonly buffer Groups { Group groups[]; };
+layout(std430,binding=1) readonly buffer Tasks { uint work[]; };
+layout(std430,binding=2) readonly buffer InputGrains { Grain past[]; };
+layout(std430,binding=3) writeonly buffer OutputGrains { Grain grains[]; };
+uniform float delta;
+
+float noise(uint key) {
+    key ^= key >> 16; key *= 0x7feb352du; key ^= key >> 15; key *= 0x846ca68bu; key ^= key >> 16;
+    return float(key & 65535u)/65535.0-.5;
+}
+
+struct Body { vec4 center; vec4 rotation; vec4 speed; vec4 omega; ivec4 link; vec4 nextSpin; };
+layout(std430,binding=4) buffer Contacts { int heads[8192]; Body bodies[]; };
+uniform int rigidLimit;
+uint bucket(ivec3 cell) {
+    return (uint(cell.x)*73856093u ^ uint(cell.y)*19349663u ^ uint(cell.z)*83492791u)&8191u;
+}
+void registerBody(int slot,int particle,Group group,int local,vec3 offset,vec3 speed) {
+    uint key=uint(group.props.z)*4099u+uint(local)*3u;
+    vec3 origin=group.origin.xyz*16.;
+    vec3 center=origin+offset;
+    bool same=bodies[slot].link.z==int(group.props.z)+1 && bodies[slot].link.w==local && local<int(group.ranges.w);
+    vec3 omega=same?bodies[slot].nextSpin.xyz:vec3(noise(key+4u),noise(key+5u),noise(key+6u))*10.;
+    vec4 orientation=same?bodies[slot].rotation:vec4(0,0,0,1);
+    vec3 velocity=speed;
+    if(same && delta>.0001) {
+        vec3 travel=(center-bodies[slot].center.xyz)/delta;
+        if(dot(travel,travel)<40000.)velocity=travel;
+    }
+    orientation=normalize(orientation+.5*delta*vec4(omega*orientation.w+cross(omega,orientation.xyz),-dot(omega,orientation.xyz)));
+    bodies[slot].center=vec4(center,0.);
+    bodies[slot].rotation=orientation;
+    bodies[slot].speed=vec4(velocity,group.props.y);
+    bodies[slot].omega=vec4(omega,0.);
+    int next=atomicExchange(heads[bucket(ivec3(floor(center*.5)))],slot+1);
+    bodies[slot].link=ivec4(next,particle,int(group.props.z)+1,local);
+}
+
+vec3 layer(int index, int width, int depth) {
+    return vec3(float(index%width)-float(width)*.5+.5, float(index/(width*depth))+.5,
+                float(index/width%depth)-float(depth)*.5+.5);
+}
+
+vec3 mound(int index, int width) {
+    int height=0;
+    while (width>2 && index>=width*width) {
+        index-=width*width;
+        width-=2;
+        height++;
+    }
+    return layer(index,width,width)+vec3(0,height,0);
+}
+
+void main() {
+    uint task=work[gl_WorkGroupID.x];
+    uint owner=task>>12;
+    Group group=groups[owner];
+    int local=int((task & 4095u)+gl_LocalInvocationID.x);
+    if(local>=int(group.ranges.y))return;
+    int mode=int(group.origin.w);
+    int side=int(ceil(pow(group.ranges.y,1.0/3.0)-.0001));
+    vec3 offset=layer(local,side,side);
+    float angle=0.;
+    vec3 speed=vec3(0.);
+    if(mode==0) {
+        offset=mound(local,int(group.props.w));
+    } else if(mode==2) {
+        offset=layer(local,10,10)-vec3(0,2,0);
+    } else if(mode==4) {
+        int width=int(ceil(sqrt(group.ranges.y)));
+        offset=layer(local,width,width)-vec3(0.,3.34,0.);
+    } else if(mode==1) {
+        uint key=uint(group.props.z)*4099u+uint(local)*3u;
+        vec3 jitter=vec3(noise(key),noise(key+1u),noise(key+2u));
+        vec3 anchor=offset+vec3(0.,-float(side)*.5,0.);
+        offset=anchor;
+        speed=jitter*vec3(16.,24.,16.);
+        if(local<int(group.ranges.w)) {
+            Grain old=past[int(group.ranges.z)+local];
+            if(old.pose.w!=0.) {
+                offset=old.pose.xyz;
+                speed=old.drift.xyz;
+                angle=old.pose.w;
+            }
+        }
+        float stepSize=delta/3.;
+        for(int step=0;step<3;step++) {
+            speed.y-=mix(158.,68.,group.props.y)*stepSize;
+            speed+=(anchor+jitter*4.-offset)*65.*stepSize;
+            speed*=exp(-stepSize*4.);
+            offset+=speed*stepSize;
+            if(offset.y< -float(side)*.65) {
+                offset.y=-float(side)*.65;
+                speed.y=abs(speed.y)*.26;
+                speed.xz*=.72;
+            }
+        }
+        angle+=delta*(noise(key+5u)*10.);
+        if(angle==0.)angle=.00001;
+    }
+    int outputIndex=int(group.ranges.x)+local;
+    if(mode==1 && int(group.props.w)+local<rigidLimit)registerBody(int(group.props.w)+local,outputIndex,group,local,offset,speed);
+    grains[outputIndex].pose=vec4(offset,angle);
+    grains[outputIndex].drift=vec4(speed,float(owner));
+}

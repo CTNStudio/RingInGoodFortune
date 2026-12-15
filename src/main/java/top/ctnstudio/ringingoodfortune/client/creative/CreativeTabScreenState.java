@@ -11,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 
 public final class CreativeTabScreenState {
+	private final Map<ItemStack, CreativeTabLayout.Group> members = new IdentityHashMap<>();
+	private final Map<ItemStack, CreativeTabLayout.Group> headers = new IdentityHashMap<>();
 	private final Map<CreativeModeTab, TabSelection> selections = new IdentityHashMap<>();
 	private List<CreativeSidebar.Button> buttons = List.of();
 	private int pressedControl = -1;
@@ -30,6 +32,8 @@ public final class CreativeTabScreenState {
 	}
 
 	public void deactivate() {
+		headers.clear();
+		members.clear();
 		layout = null;
 		selection = null;
 		buttons = List.of();
@@ -43,7 +47,28 @@ public final class CreativeTabScreenState {
 
 	public List<ItemStack> visibleItems() {
 		return layout == null || selection == null ? List.of()
-				: CreativeTabView.build(layout, source, selection.selectedFilter);
+				: CreativeTabView.build(layout, source, selection.selectedFilter, this::expanded, headers, members);
+	}
+
+	private boolean expanded(CreativeTabLayout.Group group) {
+		return selection.expansion.getOrDefault(group, group.defaultExpanded());
+	}
+
+	boolean connected(ItemStack first, ItemStack second) {
+		var group = members.get(first);
+		return group != null && group == members.get(second);
+	}
+
+	public String marker(ItemStack stack) {
+		var group = headers.get(stack);
+		return group == null ? "" : expanded(group) ? "−" : "+";
+	}
+
+	public boolean toggle(ItemStack stack) {
+		var group = headers.get(stack);
+		if (group == null || selection == null) return false;
+		selection.expansion.put(group, !expanded(group));
+		return true;
 	}
 
 	public void press(int control) {
@@ -97,6 +122,7 @@ public final class CreativeTabScreenState {
 	}
 
 	private static final class TabSelection {
+		private final Map<CreativeTabLayout.Group, Boolean> expansion = new IdentityHashMap<>();
 		private int selectedFilter = -1;
 		private int filterPage;
 	}

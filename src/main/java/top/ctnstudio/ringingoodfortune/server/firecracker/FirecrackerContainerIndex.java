@@ -16,8 +16,7 @@ import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-import top.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock;
-import top.ctnstudio.ringingoodfortune.common.block.firework.SimpleFireworkBlock.Kind;
+import top.ctnstudio.ringingoodfortune.common.block.firework.FirecrackerChainBlock;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.ringingoodfortune.api.firecracker.ChainIgnitable;
 import top.ctnstudio.ringingoodfortune.api.physics.PhysicsBody;
@@ -76,13 +75,13 @@ public class FirecrackerContainerIndex {
 
 	public static boolean isExplosiveStack(ItemStack stack) {
 		return stack.getItem() instanceof FirecrackerItem
-				|| stack.is(ModItems.BIG_FIRECRACKERS.get())
+				|| stack.is(ModItems.FIRECRACKER_LARGE.get())
 				|| stack.getItem() instanceof SnapCrackerItem
-				|| stack.is(ModItems.FESTIVAL_FIREWORK.get())
-				|| stack.is(ModItems.BIG_FIREWORK.get())
-				|| stack.is(ModItems.TWO_STAGE_FIRECRACKER.get())
-				|| stack.is(ModItems.FIRECRACKER_STRING.get())
-				|| stack.is(ModItems.EXPLOSIVE_BAMBOO.get());
+				|| stack.is(ModItems.FIREWORK_TUBE_LONG.get())
+				|| stack.is(ModItems.FIREWORK_TUBE_NORMAL.get())
+				|| stack.is(ModItems.FIREWORK_TUBE_LARGE.get())
+				|| stack.is(ModItems.FIRECRACKER_TWO_STAGE.get())
+				|| stack.is(ModItems.FIRECRACKER_CHAIN.get());
 	}
 
 	public static void detonateStackBurst(
@@ -111,7 +110,7 @@ public class FirecrackerContainerIndex {
 			Vec3 center,
 			ItemStack stack,
 			int count, @Nullable UUID owner) {
-		if (stack.is(ModItems.BIG_FIRECRACKERS.get())) {
+		if (stack.is(ModItems.FIRECRACKER_LARGE.get())) {
 			FirecrackerExplosion.burstLargeCracker(level, center, null, owner);
 		} else if (stack.getItem() instanceof FirecrackerItem) {
 			detonateStackBurst(level, center, count, FirecrackerItem.isMatchCracker(stack), owner);
@@ -120,11 +119,9 @@ public class FirecrackerContainerIndex {
 			for (int i = 0; i < pops; i++) {
 				FirecrackerExplosion.burstLight(level, center, null, owner, Style.SNAP);
 			}
-		} else if (stack.is(ModItems.FIRECRACKER_STRING.get())) {
-			SimpleFireworkBlock.trigger(Kind.FIRECRACKER_STRING, level, center, owner);
-		} else if (stack.is(ModItems.EXPLOSIVE_BAMBOO.get())) {
-			SimpleFireworkBlock.trigger(Kind.EXPLOSIVE_BAMBOO, level, center, owner);
-		} else if (stack.is(ModItems.BIG_FIREWORK.get())) {
+		} else if (stack.is(ModItems.FIRECRACKER_CHAIN.get())) {
+			FirecrackerChainBlock.trigger(level, center, owner);
+		} else if (stack.is(ModItems.FIREWORK_TUBE_LARGE.get())) {
 			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_PEAK);
 		} else {
 			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_HEAVY);
@@ -246,7 +243,7 @@ public class FirecrackerContainerIndex {
 	                                         @Nullable UUID owner, RandomSource random) {
 		Entity entity;
 		if (single.getItem() instanceof SnapCrackerItem) {
-			ThrownSnapCracker snap = new ThrownSnapCracker(ModEntityTypes.THROWN_SNAP_CRACKER.get(), level);
+			ThrownSnapCracker snap = new ThrownSnapCracker(ModEntityTypes.FIRECRACKER_SNAP.get(), level);
 			snap.setItem(single);
 			entity = snap;
 		} else {

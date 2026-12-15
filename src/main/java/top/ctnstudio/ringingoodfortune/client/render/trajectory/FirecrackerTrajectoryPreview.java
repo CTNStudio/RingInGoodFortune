@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.client.render.trajectory;
 
+import top.ctnstudio.ringingoodfortune.util.firecracker.FirecrackerAdhesion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -131,7 +132,7 @@ public class FirecrackerTrajectoryPreview {
 				points.add(contact);
 				Vec3 bounced = FirecrackerTrajectoryUtil.bounceVelocity(velocity, face);
 				bounces++;
-				if (FirecrackerTrajectoryUtil.shouldSettle(face, bounced, bounces)) {
+				if (FirecrackerAdhesion.isSticky(player.getUseItem()) || FirecrackerTrajectoryUtil.shouldSettle(face, bounced, bounces)) {
 					landingPoint = contact;
 					landingNormal = Vec3.atLowerCornerOf(face.getNormal());
 					break;

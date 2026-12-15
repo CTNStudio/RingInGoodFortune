@@ -10,11 +10,15 @@ import top.ctnstudio.ringingoodfortune.common.gameplay.firecracker.fuse.FuseStat
 import top.ctnstudio.ringingoodfortune.common.gameplay.firework.Fireworks;
 
 public final class ModDataComponents {
+	public static final StackTag<Boolean> TUBE_LAUNCH = new StackTag<>("ring_in_good_fortune:tube_launch", Codec.BOOL);
+	public static final StackTag<String> SHOW = new StackTag<>("ring_in_good_fortune:show", Codec.STRING);
+	public static final StackTag<Integer> SALVO_INDEX = new StackTag<>("ring_in_good_fortune:salvo_index", Codec.INT);
 	public static final StackTag<FuseState> FUSE = new StackTag<>("ring_in_good_fortune:fuse", FuseState.CODEC);
 	public static final StackTag<Integer> SPARKLER_REMAINING = new StackTag<>("ring_in_good_fortune:sparkler_remaining", Codec.INT);
 
 	public static final StackTag<Boolean> INCENSE_LIT = new StackTag<>("ring_in_good_fortune:incense_lit", Codec.BOOL);
 
+	public static final StackTag<Boolean> STICKY = new StackTag<>("ring_in_good_fortune:sticky", Codec.BOOL);
 	public static final StackTag<Boolean> HONEYCOMB_WATERPROOF = new StackTag<>("ring_in_good_fortune:honeycomb_waterproof", Codec.BOOL);
 	public static final StackTag<Fireworks> FIREWORKS = new StackTag<>("Fireworks", Fireworks.CODEC);
 	public static final StackTag<CompoundTag> EXPLOSION = new StackTag<>("Explosion", CompoundTag.CODEC);

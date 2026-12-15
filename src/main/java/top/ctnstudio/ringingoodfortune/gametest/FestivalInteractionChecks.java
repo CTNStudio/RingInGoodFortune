@@ -59,11 +59,11 @@ public final class FestivalInteractionChecks {
 			shooter.setPos(pos.getCenter());
 			int unlitCount = shooter == creative ? 2 : 1;
 			for (boolean bow : List.of(false, true)) {
-				checkLaunch(helper, shooter, ModItems.FIRECRACKER.get(), false, bow, unlitCount);
-				checkLaunch(helper, shooter, ModItems.FIRECRACKER.get(), true, bow, 1);
-				checkLaunch(helper, shooter, ModItems.SNAP_CRACKER.get(), false, bow, unlitCount);
+				checkLaunch(helper, shooter, ModItems.FIRECRACKER_NORMAL.get(), false, bow, unlitCount);
+				checkLaunch(helper, shooter, ModItems.FIRECRACKER_NORMAL.get(), true, bow, 1);
+				checkLaunch(helper, shooter, ModItems.FIRECRACKER_SNAP.get(), false, bow, unlitCount);
 			}
-			checkLaunch(helper, shooter, ModItems.MATCH_CRACKER.get(), false, true, unlitCount);
+			checkLaunch(helper, shooter, ModItems.FIRECRACKER_MATCH.get(), false, true, unlitCount);
 		}
 	}
 
@@ -199,9 +199,9 @@ public final class FestivalInteractionChecks {
 			helper.assertTrue(shots.size() == 1, "Expected one projectile: " + label);
 			if (shots.get(0) instanceof ThrownFirecracker shot) {
 				helper.assertTrue(shot.getItem().is(item) && shot.getItem().getCount() == 1
-						&& shot.isLit() == (lit || item == ModItems.MATCH_CRACKER.get()), "Wrong projectile: " + label);
+						&& shot.isLit() == (lit || item == ModItems.FIRECRACKER_MATCH.get()), "Wrong projectile: " + label);
 			} else {
-				helper.assertTrue(item == ModItems.SNAP_CRACKER.get(), "Unexpected snap cracker: " + label);
+				helper.assertTrue(item == ModItems.FIRECRACKER_SNAP.get(), "Unexpected snap cracker: " + label);
 			}
 			helper.assertTrue(player.getItemInHand(bow ? OFF : MAIN).getCount() == expectedCount, "Wrong ammo cost: " + label);
 		} finally {

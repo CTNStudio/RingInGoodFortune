@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.gametest;
 
+import top.ctnstudio.ringingoodfortune.util.collision.OrientedBox;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -12,8 +14,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkTubeEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.registry.ModEntityTypes;
@@ -27,12 +29,12 @@ import java.util.List;
 public final class PropPhysicsGameTests {
 	private static final String EMPTY_TEMPLATE = "bastion/mobs/empty";
 	private static final String BATCH = "ring_in_good_fortune_prop_physics";
-	private static final double BAMBOO_HEIGHT = ModEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS.getYsize();
-	private static final double BAMBOO_RADIUS = ModEntityTypes.EXPLOSIVE_BAMBOO_BOUNDS.getXsize() * 0.5;
+	private static final double CHAIN_HEIGHT = ModEntityTypes.FIRECRACKER_CHAIN_BOUNDS.getYsize();
+	private static final double CHAIN_RADIUS = ModEntityTypes.FIRECRACKER_CHAIN_BOUNDS.getXsize() * 0.5;
 	private static final int LONG_CHAIN_SIZE = 8;
 	private static final double ROPE_LENGTH = 0.06;
 	private static final int SWING_CLEARANCE = (int) Math.ceil(
-			LONG_CHAIN_SIZE * (2.0 * BAMBOO_RADIUS + ROPE_LENGTH) + BAMBOO_HEIGHT * 0.5);
+			LONG_CHAIN_SIZE * (2.0 * CHAIN_RADIUS + ROPE_LENGTH) + CHAIN_HEIGHT * 0.5);
 	private static final double JOINT_LENGTH_TOLERANCE = 0.02;
 	private static final double CHAIN_REACH_TOLERANCE = 0.04;
 	private static final int CHUNK_PREPARATION_TICKS = 600;
@@ -45,10 +47,10 @@ public final class PropPhysicsGameTests {
 	public static void propBoundsReadyAfterConstruction(GameTestHelper helper) {
 		var level = helper.getLevel();
 		List<PhysicsPropEntity> props = List.of(
-				new ThrownFirecracker(ModEntityTypes.THROWN_FIRECRACKER.get(), level),
+				new ThrownFirecracker(ModEntityTypes.FIRECRACKER_NORMAL.get(), level),
 				new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), level),
-				new FestivalFireworkEntity(ModEntityTypes.FESTIVAL_FIREWORK.get(), level),
-				new SimpleFireworkEntity(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), level));
+				new FireworkTubeEntity(ModEntityTypes.FIREWORK_TUBE_NORMAL.get(), level),
+				new FirecrackerChainEntity(ModEntityTypes.FIRECRACKER_CHAIN.get(), level));
 		for (PhysicsPropEntity prop : props) {
 			helper.assertTrue(prop.getBoundingBox().equals(EntityContactBoxes.at(prop).bounds()),
 					"Missing initial contact bounds: " + prop.getType());
@@ -56,6 +58,25 @@ public final class PropPhysicsGameTests {
 			helper.assertTrue(prop.getBoundingBox().equals(EntityContactBoxes.at(prop).bounds()),
 					"Stale contact bounds after setPos: " + prop.getType());
 		}
+		var cube = OrientedBox.fromAabb(new AABB(0, 0, 0, 1, 1, 1));
+		var pane = OrientedBox.fromAabb(new AABB(4, 0, 0, 4.0625, 1, 1));
+		var hit = cube.firstImpact(pane, new Vec3(12, 0, 0));
+		helper.assertTrue(hit != null && Math.abs(hit.time() - 0.25) < 1.0E-8 && hit.normal().x < -0.99, "Thin wall missed");
+		var touching = cube.move(new Vec3(3, 0, 0));
+		helper.assertTrue(touching.firstImpact(pane, new Vec3(-1, 0, 0)) == null, "Moving away blocked");
+		helper.assertTrue(touching.firstImpact(pane, new Vec3(0, 0, 1)) == null, "Wall slide blocked");
+		var floor = helper.absolutePos(new BlockPos(0, 16, 0));
+		for (int offset = -2; offset <= 6; offset++) level.setBlockAndUpdate(floor.above(offset), Blocks.AIR.defaultBlockState());
+		level.setBlockAndUpdate(floor, Blocks.OAK_TRAPDOOR.defaultBlockState());
+		for (var prop : props) {
+			prop.setPos(floor.getCenter().add(0, 3.85, 0));
+			prop.setDeltaMovement(0, -8, 0);
+			prop.setAirborne(true);
+			prop.tick();
+			helper.assertTrue(prop.getBoundingBox().minY >= floor.getY() - 0.001 && prop.getY() < floor.getY() + 4,
+					"Continuous ground collision failed: " + prop.getType() + " / " + prop.position());
+		}
+		level.setBlockAndUpdate(floor, Blocks.AIR.defaultBlockState());
 		helper.succeed();
 	}
 
@@ -67,9 +88,9 @@ public final class PropPhysicsGameTests {
 
 	private static void testColumn(GameTestHelper helper, BlockPos support) {
 		prepareAnchor(helper, support);
-		List<SimpleFireworkEntity> column = new ArrayList<>();
+		List<FirecrackerChainEntity> column = new ArrayList<>();
 		for (int index = 0; index < 3; index++) {
-			column.add(spawnBamboo(helper, new Vec3(0.5, 6.1 + index * (BAMBOO_HEIGHT + 0.10), 0.5)));
+			column.add(spawnChain(helper, new Vec3(0.5, 6.1 + index * (CHAIN_HEIGHT + 0.10), 0.5)));
 		}
 
 		List<Vec3> settled = new ArrayList<>();
@@ -78,10 +99,10 @@ public final class PropPhysicsGameTests {
 				.thenExecuteAfter(20, () -> {
 					assertTicking(helper, support, column, 60);
 					for (int index = 0; index < column.size(); index++) {
-						SimpleFireworkEntity body = column.get(index);
+						FirecrackerChainEntity body = column.get(index);
 						check(helper, support, column, body.isPhysicsSleeping(),
 								"Settled column body " + index + " did not go to sleep");
-						double expectedY = helper.absolutePos(support).getY() + 1 + index * BAMBOO_HEIGHT;
+						double expectedY = helper.absolutePos(support).getY() + 1 + index * CHAIN_HEIGHT;
 						check(helper, support, column, body.isAlive() && Math.abs(body.getY() - expectedY) < 0.10,
 								"Column body " + index + " did not settle at its expected height: " + body.position());
 						check(helper, support, column, body.position().distanceTo(settled.get(index)) < 0.04
@@ -97,7 +118,7 @@ public final class PropPhysicsGameTests {
 				})
 				.thenExecuteAfter(16, () -> {
 					for (int index = 0; index < column.size(); index++) {
-						SimpleFireworkEntity body = column.get(index);
+						FirecrackerChainEntity body = column.get(index);
 						check(helper, support, column, body.isAlive() && body.getY() < settled.get(index).y - 0.75,
 								"Column body " + index + " did not fall after the bottom support was removed");
 					}
@@ -116,13 +137,13 @@ public final class PropPhysicsGameTests {
 				anchor.offset(0, 1, SWING_CLEARANCE))) {
 			helper.setBlock(pos, Blocks.AIR);
 		}
-		List<SimpleFireworkEntity> chain = horizontalChain(helper, anchor, LONG_CHAIN_SIZE);
-		SimpleFireworkEntity tail = chain.get(chain.size() - 1);
+		List<FirecrackerChainEntity> chain = horizontalChain(helper, anchor, LONG_CHAIN_SIZE);
+		FirecrackerChainEntity tail = chain.get(chain.size() - 1);
 		Vec3 start = tail.position();
 		Vec3 fixedPoint = helper.absoluteVec(new Vec3(0.5, anchor.getY() + 0.5, 1.0));
 		double rigidReach = 0.0;
 		for (int index = 1; index < chain.size(); index++) {
-			SimpleFireworkEntity parent = chain.get(index - 1);
+			FirecrackerChainEntity parent = chain.get(index - 1);
 			rigidReach += parent.ropeChildPoint().distanceTo(chain.get(index).ropeAnchorPoint(parent));
 		}
 		double maximumReach = rigidReach + chain.size() * ROPE_LENGTH + CHAIN_REACH_TOLERANCE;
@@ -143,7 +164,7 @@ public final class PropPhysicsGameTests {
 			check(helper, anchor, chain, start.y - tail.getY() > 1.35 && start.z - tail.getZ() > 0.75,
 					"Free end did not swing downward and inward from its horizontal start: "
 							+ start + " -> " + tail.position());
-			check(helper, anchor, chain, chain.get(0).position().distanceTo(fixedPoint) < BAMBOO_HEIGHT,
+			check(helper, anchor, chain, chain.get(0).position().distanceTo(fixedPoint) < CHAIN_HEIGHT,
 					"The first body moved away from the block anchor");
 		});
 
@@ -158,7 +179,7 @@ public final class PropPhysicsGameTests {
 			check(helper, anchor, chain, minimumAdjacentRotationDot[0] < Math.cos(Math.toRadians(5.0) * 0.5),
 					"No adjacent links bent by five degrees relative to each other");
 			for (int index = 0; index < chain.size(); index++) {
-				SimpleFireworkEntity child = chain.get(index);
+				FirecrackerChainEntity child = chain.get(index);
 				Vec3 parentPoint = index == 0 ? fixedPoint : child.ropeAnchorPoint(chain.get(index - 1));
 				double length = child.ropeChildPoint().distanceTo(parentPoint);
 				check(helper, anchor, chain, length <= ROPE_LENGTH + JOINT_LENGTH_TOLERANCE,
@@ -183,8 +204,8 @@ public final class PropPhysicsGameTests {
 	}
 
 	private static void testTailHit(GameTestHelper helper, BlockPos anchor) {
-		List<SimpleFireworkEntity> chain = verticalChain(helper, anchor);
-		SimpleFireworkEntity tail = chain.get(chain.size() - 1);
+		List<FirecrackerChainEntity> chain = verticalChain(helper, anchor);
+		FirecrackerChainEntity tail = chain.get(chain.size() - 1);
 		int warmupTicks = 60;
 		int windowTicks = 24;
 		List<Vec3> before = new ArrayList<>();
@@ -241,8 +262,8 @@ public final class PropPhysicsGameTests {
 	}
 
 	private static void testBlast(GameTestHelper helper, BlockPos anchor) {
-		List<SimpleFireworkEntity> chain = horizontalChain(helper, anchor, 5);
-		SimpleFireworkEntity tail = chain.get(chain.size() - 1);
+		List<FirecrackerChainEntity> chain = horizontalChain(helper, anchor, 5);
+		FirecrackerChainEntity tail = chain.get(chain.size() - 1);
 		assertAttached(helper, anchor, chain);
 		Vec3 before = tail.position();
 		check(helper, anchor, chain, tail.applyBlastImpulse(before.add(0.0, 0.0, -2.0), 8.0F, 1.5F, 0.0F),
@@ -267,33 +288,33 @@ public final class PropPhysicsGameTests {
 		});
 	}
 
-	private static List<SimpleFireworkEntity> horizontalChain(GameTestHelper helper, BlockPos anchor, int count) {
+	private static List<FirecrackerChainEntity> horizontalChain(GameTestHelper helper, BlockPos anchor, int count) {
 		prepareAnchor(helper, anchor);
-		List<SimpleFireworkEntity> chain = new ArrayList<>();
+		List<FirecrackerChainEntity> chain = new ArrayList<>();
 		double faceY = anchor.getY() + 0.5;
 		for (int index = 0; index < count; index++) {
-			double jointZ = 1.0 + index * (2.0 * BAMBOO_RADIUS);
-			SimpleFireworkEntity body = spawnBamboo(helper,
-					new Vec3(0.5, faceY - BAMBOO_HEIGHT * 0.5, jointZ + BAMBOO_RADIUS));
+			double jointZ = 1.0 + index * (2.0 * CHAIN_RADIUS);
+			FirecrackerChainEntity body = spawnChain(helper,
+					new Vec3(0.5, faceY - CHAIN_HEIGHT * 0.5, jointZ + CHAIN_RADIUS));
 			Vec3 contact = helper.absoluteVec(new Vec3(0.5, faceY, jointZ));
 			attach(helper, chain, body, anchor, contact, Direction.SOUTH);
 		}
 		return chain;
 	}
 
-	private static List<SimpleFireworkEntity> verticalChain(GameTestHelper helper, BlockPos anchor) {
+	private static List<FirecrackerChainEntity> verticalChain(GameTestHelper helper, BlockPos anchor) {
 		prepareAnchor(helper, anchor);
-		List<SimpleFireworkEntity> chain = new ArrayList<>();
+		List<FirecrackerChainEntity> chain = new ArrayList<>();
 		for (int index = 0; index < 5; index++) {
-			double jointY = anchor.getY() - index * BAMBOO_HEIGHT;
-			SimpleFireworkEntity body = spawnBamboo(helper, new Vec3(0.5, jointY - BAMBOO_HEIGHT, 0.5));
+			double jointY = anchor.getY() - index * CHAIN_HEIGHT;
+			FirecrackerChainEntity body = spawnChain(helper, new Vec3(0.5, jointY - CHAIN_HEIGHT, 0.5));
 			Vec3 contact = helper.absoluteVec(new Vec3(0.5, jointY, 0.5));
 			attach(helper, chain, body, anchor, contact, Direction.DOWN);
 		}
 		return chain;
 	}
 
-	private static void inTickingArea(GameTestHelper helper, BlockPos anchor, int lateralReach, int forwardReach,
+	static void inTickingArea(GameTestHelper helper, BlockPos anchor, int lateralReach, int forwardReach,
 	                                  Runnable test) {
 		BlockPos support = helper.absolutePos(anchor);
 		ChunkPos first = new ChunkPos(support.offset(-lateralReach, 0, -lateralReach));
@@ -331,16 +352,16 @@ public final class PropPhysicsGameTests {
 		helper.setBlock(anchor, Blocks.STONE);
 	}
 
-	private static SimpleFireworkEntity spawnBamboo(GameTestHelper helper, Vec3 relativePosition) {
-		SimpleFireworkEntity body = new SimpleFireworkEntity(ModEntityTypes.EXPLOSIVE_BAMBOO.get(), helper.getLevel());
+	private static FirecrackerChainEntity spawnChain(GameTestHelper helper, Vec3 relativePosition) {
+		FirecrackerChainEntity body = new FirecrackerChainEntity(ModEntityTypes.FIRECRACKER_CHAIN.get(), helper.getLevel());
 		Vec3 position = helper.absoluteVec(relativePosition);
 		body.setPos(position.x, position.y, position.z);
 		check(helper, BlockPos.ZERO, List.of(body), helper.getLevel().addFreshEntity(body),
-				"Could not spawn bamboo physics prop");
+				"Could not spawn chain physics prop");
 		return body;
 	}
 
-	private static void attach(GameTestHelper helper, List<SimpleFireworkEntity> chain, SimpleFireworkEntity body,
+	private static void attach(GameTestHelper helper, List<FirecrackerChainEntity> chain, FirecrackerChainEntity body,
 	                           BlockPos anchor, Vec3 contact, Direction face) {
 		boolean attached = chain.isEmpty()
 				? body.attachToBlock(helper.absolutePos(anchor), contact, face)
@@ -349,29 +370,29 @@ public final class PropPhysicsGameTests {
 		check(helper, anchor, chain, attached, "Could not attach chain body " + (chain.size() - 1));
 	}
 
-	private static List<Vec3> positions(List<SimpleFireworkEntity> bodies) {
-		return bodies.stream().map(SimpleFireworkEntity::position).toList();
+	private static List<Vec3> positions(List<FirecrackerChainEntity> bodies) {
+		return bodies.stream().map(FirecrackerChainEntity::position).toList();
 	}
 
-	private static void assertAttached(GameTestHelper helper, BlockPos anchor, List<SimpleFireworkEntity> chain) {
+	private static void assertAttached(GameTestHelper helper, BlockPos anchor, List<FirecrackerChainEntity> chain) {
 		for (int index = 0; index < chain.size(); index++) {
-			SimpleFireworkEntity body = chain.get(index);
+			FirecrackerChainEntity body = chain.get(index);
 			check(helper, anchor, chain, body.isAlive() && body.isGlued(),
 					"Chain body " + index + " lost its attachment");
 		}
 	}
 
-	private static void assertTicking(GameTestHelper helper, BlockPos anchor, List<SimpleFireworkEntity> bodies,
+	private static void assertTicking(GameTestHelper helper, BlockPos anchor, List<FirecrackerChainEntity> bodies,
 	                                  int minimumTicks) {
 		for (int index = 0; index < bodies.size(); index++) {
-			SimpleFireworkEntity body = bodies.get(index);
+			FirecrackerChainEntity body = bodies.get(index);
 			check(helper, anchor, bodies, body.isAddedToWorld() && body.tickCount >= minimumTicks
 							&& helper.getLevel().isPositionEntityTicking(body.blockPosition()),
 					"Body " + index + " did not receive at least " + minimumTicks + " ticks in the fixture");
 		}
 	}
 
-	private static void check(GameTestHelper helper, BlockPos anchor, List<SimpleFireworkEntity> bodies,
+	private static void check(GameTestHelper helper, BlockPos anchor, List<FirecrackerChainEntity> bodies,
 	                          boolean condition, String message) {
 		if (!condition) {
 			StringBuilder state = new StringBuilder(message)
@@ -380,7 +401,7 @@ public final class PropPhysicsGameTests {
 					.append(", support=").append(helper.absolutePos(anchor))
 					.append(", tail=").append(bodies.get(bodies.size() - 1).position());
 			for (int index = 0; index < bodies.size(); index++) {
-				SimpleFireworkEntity body = bodies.get(index);
+				FirecrackerChainEntity body = bodies.get(index);
 				state.append("\n  body ").append(index)
 						.append(": pos=").append(body.position())
 						.append(", tickCount=").append(body.tickCount)
@@ -396,8 +417,8 @@ public final class PropPhysicsGameTests {
 		}
 	}
 
-	private static void finish(GameTestHelper helper, BlockPos anchor, List<SimpleFireworkEntity> bodies) {
-		bodies.forEach(SimpleFireworkEntity::discard);
+	private static void finish(GameTestHelper helper, BlockPos anchor, List<FirecrackerChainEntity> bodies) {
+		bodies.forEach(FirecrackerChainEntity::discard);
 		helper.setBlock(anchor, Blocks.AIR);
 		helper.succeed();
 	}

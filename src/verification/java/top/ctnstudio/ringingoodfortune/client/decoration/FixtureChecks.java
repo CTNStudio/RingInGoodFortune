@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.client.decoration;
 
+import top.ctnstudio.ringingoodfortune.common.resource.FireworkLocators;
+import top.ctnstudio.ringingoodfortune.common.resource.ModGeoResources;
 import org.joml.Quaternionf;
 import javax.imageio.ImageIO;
 import net.minecraft.client.CameraType;
@@ -18,7 +20,30 @@ import java.util.List;
 public final class FixtureChecks {
 	private static final String ROOT = "/assets/" + RingInGoodFortune.MOD_ID + "/";
 
+	private static void checkLocators() {
+		if (FireworkLocators.BURSTS.size() != 24 || FireworkLocators.BURSTS.stream().distinct().count() != 24) {
+			throw new AssertionError("Expected 24 distinct chain bursts");
+		}
+		var id = new java.util.UUID(42, 121);
+		for (String tube : List.of("normal", "large", "long")) {
+			String model = "firework_tube_" + tube;
+			int ports = switch (tube) {
+				case "normal" -> 5;
+				case "large" -> 9;
+				default -> 6;
+			};
+			var used = new java.util.HashSet<net.minecraft.world.phys.Vec3>();
+			for (int shot = 0; shot < ports; shot++) {
+				var point = FireworkLocators.launch(model, id, shot);
+				if (!used.add(point) || point.equals(FireworkLocators.spark(model))) {
+					throw new AssertionError("Invalid launch point for " + model);
+				}
+			}
+		}
+	}
+
 	public static void run() throws IOException {
+		checkLocators();
 		checkHeadwear();
 		checkSounds();
 		checkSparkler();
@@ -52,7 +77,7 @@ public final class FixtureChecks {
 				new FixtureMesh(texture).bake(geometry, group, 0);
 			}
 		}
-		if (read("geo/entity/match_cracker.geo").getAsJsonArray("minecraft:geometry").isEmpty()) {
+		if (read("geo/entity/firecracker/normal.geo").getAsJsonArray("minecraft:geometry").isEmpty()) {
 			throw new AssertionError("Empty match cracker preview model");
 		}
 		checkBrush();
@@ -66,20 +91,20 @@ public final class FixtureChecks {
 				|| !plane.getAsJsonObject("faces").getAsJsonObject("south").get("texture").getAsString().equals("#layer0")) {
 			throw new AssertionError("GUI plane must use the item sprite");
 		}
-		for (String name : List.of("incense", "big_firecrackers", "sparkler", "sparkler_lit")) {
-			String model = RingInGoodFortune.MOD_ID + ":festival/gui/" + name;
+		for (String name : List.of("incense", "firecracker_large", "firework_sparkler", "firework_sparkler_lit")) {
+			String model = RingInGoodFortune.MOD_ID + ":festival/gui/" + ModGeoResources.path(name);
 			var definition = read("models/item/" + name);
 			var gui = definition.getAsJsonObject("perspectives").getAsJsonObject("gui");
 			if (!gui.get("parent").getAsString().equals(model) || !definition.has("base")
 					|| !definition.get("gui_light").getAsString().equals("front")) {
 				throw new AssertionError("Missing GUI transform: " + name);
 			}
-			var icon = read("models/festival/gui/" + name);
+			var icon = read("models/festival/gui/" + ModGeoResources.path(name));
 			if (!icon.get("parent").getAsString().equals(RingInGoodFortune.MOD_ID + ":festival/gui/flat")
-					|| !icon.getAsJsonObject("textures").get("layer0").getAsString().equals(RingInGoodFortune.MOD_ID + ":item/" + name)) {
+					|| !icon.getAsJsonObject("textures").get("layer0").getAsString().equals(RingInGoodFortune.MOD_ID + ":item/" + ModGeoResources.path(name))) {
 				throw new AssertionError("Expected an independent GUI sprite: " + name);
 			}
-			try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "textures/item/" + name + ".png")) {
+			try (var input = FixtureChecks.class.getResourceAsStream(ROOT + "textures/item/" + ModGeoResources.path(name) + ".png")) {
 				if (input == null) throw new AssertionError("Missing item texture: " + name);
 				var image = ImageIO.read(input);
 				if (image == null || image.getWidth() != 16 || image.getHeight() != 16 || !image.getColorModel().hasAlpha()) {
@@ -115,7 +140,7 @@ public final class FixtureChecks {
 		var expected = camera.transform(new Vector3f(hand).mul(1.4F, 1.4F, 1));
 		HeldEffects.toCameraOffset(hand, camera, 1.4F);
 		if (hand.distance(expected) > 0.00001F) throw new AssertionError("First-person camera rotation applied twice");
-		for (String name : List.of("incense", "sparkler", "sparkler_lit")) {
+		for (String name : List.of("incense", "firework/sparkler", "firework/sparkler_lit")) {
 			boolean incense = name.equals("incense");
 			var model = read("fixtures/held_" + (incense ? "incense" : "sparkler") + ".geo");
 			var rod = new SparklerModel(model.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject(), name);

@@ -20,6 +20,10 @@ import java.util.*;
 public final class EntityGlueTickEvents {
 	private static final Map<ServerLevel, Participants> LEVELS = new IdentityHashMap<>();
 
+	public static void deferFixed(ServerLevel level, PhysicsPropEntity prop) {
+		LEVELS.computeIfAbsent(level, ignored -> new Participants()).fixed.add(prop);
+	}
+
 	public static void defer(ServerLevel level, PhysicsPropEntity prop) {
 		LEVELS.computeIfAbsent(level, ignored -> new Participants()).pending.add(prop);
 	}
@@ -89,6 +93,7 @@ public final class EntityGlueTickEvents {
 	}
 
 	private static void register(ServerLevel level, PhysicsPropEntity prop) {
+		if (prop.isRigidlyAttached()) return;
 		UUID anchor = prop.ropeAnchorId();
 		if (anchor != null) {
 			LEVELS.computeIfAbsent(level, ignored -> new Participants()).children
@@ -129,6 +134,7 @@ public final class EntityGlueTickEvents {
 			}
 			if (participants != null && event.getEntity() instanceof PhysicsPropEntity prop) {
 				participants.pending.remove(prop);
+				participants.fixed.remove(prop);
 				participants.afterMotion.remove(prop);
 			}
 			if (participants != null) {
@@ -155,7 +161,7 @@ public final class EntityGlueTickEvents {
 			return;
 		}
 		validateSleepingGroups(level, participants);
-		if (participants.pending.isEmpty()) {
+		if (participants.pending.isEmpty() && participants.fixed.isEmpty()) {
 			return;
 		}
 		var bodies = new ArrayList<>(participants.pending);
@@ -163,7 +169,18 @@ public final class EntityGlueTickEvents {
 		participants.pending.clear();
 		bodies.removeIf(prop -> prop.isRemoved() || prop.level() != level);
 		bodies.sort(Comparator.comparing(PhysicsPropEntity::getUUID));
-		PropIslands.step(level, bodies, participants.sleeping);
+		if (!bodies.isEmpty()) PropIslands.step(level, bodies, participants.sleeping);
+		// Parents may have ticked after their children, or just completed a physics step.
+		var chain = new ArrayDeque<PhysicsPropEntity>();
+		for (PhysicsPropEntity child : List.copyOf(participants.fixed)) {
+			while (participants.fixed.remove(child)) {
+				chain.push(child);
+				UUID parent = child.ropeAnchorId();
+				if (parent == null || !(level.getEntity(parent) instanceof PhysicsPropEntity prop)) break;
+				child = prop;
+			}
+			while (!chain.isEmpty()) chain.pop().followFixedAnchor();
+		}
 		for (PhysicsPropEntity prop : bodies) {
 			EntityMotionEvents.afterEntityTick(prop);
 			Runnable action = participants.afterMotion.remove(prop);
@@ -214,6 +231,7 @@ public final class EntityGlueTickEvents {
 
 	private static final class Participants {
 		final Set<PhysicsPropEntity> pending = new LinkedHashSet<>();
+		final Set<PhysicsPropEntity> fixed = new LinkedHashSet<>();
 		final Map<PhysicsPropEntity, Runnable> afterMotion = new IdentityHashMap<>();
 		final Map<UUID, Set<UUID>> children = new HashMap<>();
 		final Map<PhysicsPropEntity, SleepingGroup> sleeping = new IdentityHashMap<>();

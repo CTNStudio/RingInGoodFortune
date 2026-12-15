@@ -6,9 +6,9 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.FestivalFireworkEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.RideableFireworkEntity;
-import top.ctnstudio.ringingoodfortune.common.entity.firework.SimpleFireworkEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FireworkTubeEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.LargeFireworkTubeEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.firework.TwoStageFirecrackerEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.ringingoodfortune.api.physics.PhysicsBody;
@@ -194,20 +194,20 @@ public final class EntityContactBoxes {
 
 	private static AABB bodyBounds(PhysicsBody prop) {
 		if (prop instanceof ThrownFirecracker thrown) {
-			return thrown.isLarge() ? ModEntityTypes.BIG_FIRECRACKER_BOUNDS : thrown.isMatchCracker()
-					? ModEntityTypes.MATCH_CRACKER_BOUNDS : ModEntityTypes.FIRECRACKER_BOUNDS;
+			return thrown.isLarge() ? ModEntityTypes.BIG_FIRECRACKER_BOUNDS
+					: ModEntityTypes.FIRECRACKER_NORMAL_BOUNDS;
 		}
-		if (prop instanceof SimpleFireworkEntity firework) {
+		if (prop instanceof FirecrackerChainEntity firework) {
 			return firework.localContactBounds();
 		}
-		if (prop instanceof FestivalFireworkEntity carrier) {
-			return carrier.isRocket() ? ModEntityTypes.FIREWORK_ROCKET_BOUNDS : ModEntityTypes.FESTIVAL_FIREWORK_BOUNDS;
+		if (prop instanceof FireworkTubeEntity carrier) {
+			return carrier.isLongTube() ? ModEntityTypes.FIREWORK_TUBE_LONG_BOUNDS : carrier.isRocket() ? ModEntityTypes.FIREWORK_ROCKET_BOUNDS : ModEntityTypes.FIREWORK_TUBE_NORMAL_BOUNDS;
 		}
 		if (prop instanceof TwoStageFirecrackerEntity) {
-			return ModEntityTypes.TWO_STAGE_FIRECRACKER_BOUNDS;
+			return ModEntityTypes.FIRECRACKER_TWO_STAGE_BOUNDS;
 		}
-		if (prop instanceof RideableFireworkEntity) {
-			return ModEntityTypes.RIDEABLE_FIREWORK_BOUNDS;
+		if (prop instanceof LargeFireworkTubeEntity) {
+			return ModEntityTypes.FIREWORK_TUBE_LARGE_BOUNDS;
 		}
 		if (prop instanceof PhysicsItemEntity) {
 			return ModEntityTypes.PHYSICS_ITEM_BOUNDS;

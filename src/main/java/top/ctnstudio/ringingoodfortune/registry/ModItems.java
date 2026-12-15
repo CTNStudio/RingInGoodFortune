@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.registry;
 
+import top.ctnstudio.ringingoodfortune.common.firework.LongFireworkTubeItem;
 import top.ctnstudio.ringingoodfortune.common.decoration.ClusterLantern;
 import top.ctnstudio.ringingoodfortune.common.decoration.IncenseItem;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperItem;
@@ -20,22 +21,21 @@ import top.ctnstudio.ringingoodfortune.common.item.firecracker.*;
 public final class ModItems {
 	public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, RingInGoodFortune.MOD_ID);
 
-	public static final RegistryObject<FirecrackerItem> FIRECRACKER = registerFirecrackerBlockItem(ModBlocks.FIRECRACKER);
-	public static final RegistryObject<FirecrackerItem> MATCH_CRACKER = registerFirecrackerBlockItem(ModBlocks.MATCH_CRACKER);
-	public static final RegistryObject<BlockItem> TWO_STAGE_FIRECRACKER = registerFirecrackerPropItem(ModBlocks.TWO_STAGE_FIRECRACKER);
-	public static final RegistryObject<SnapCrackerItem> SNAP_CRACKER =
-			ITEMS.register("snap_cracker", () -> new SnapCrackerItem(new Item.Properties()));
-	public static final RegistryObject<SparklerItem> SPARKLER =
-			ITEMS.register("sparkler", () -> new SparklerItem(new Item.Properties()));
-	public static final RegistryObject<BlockItem> FESTIVAL_FIREWORK = registerFirecrackerPropItem(ModBlocks.FESTIVAL_FIREWORK);
-	public static final RegistryObject<BlockItem> BIG_FIREWORK = registerFirecrackerPropItem(ModBlocks.BIG_FIREWORK);
+	public static final RegistryObject<FirecrackerItem> FIRECRACKER_NORMAL = registerFirecrackerBlockItem(ModBlocks.FIRECRACKER_NORMAL);
+	public static final RegistryObject<FirecrackerItem> FIRECRACKER_MATCH = registerFirecrackerBlockItem(ModBlocks.FIRECRACKER_MATCH);
+	public static final RegistryObject<BlockItem> FIRECRACKER_TWO_STAGE = registerFirecrackerPropItem(ModBlocks.FIRECRACKER_TWO_STAGE);
+	public static final RegistryObject<SnapCrackerItem> FIRECRACKER_SNAP =
+			ITEMS.register("firecracker_snap", () -> new SnapCrackerItem(new Item.Properties()));
+	public static final RegistryObject<SparklerItem> FIREWORK_SPARKLER =
+			ITEMS.register("firework_sparkler", () -> new SparklerItem(new Item.Properties()));
+	public static final RegistryObject<BlockItem> FIREWORK_TUBE_NORMAL = registerFirecrackerPropItem(ModBlocks.FIREWORK_TUBE_NORMAL);
+	public static final RegistryObject<BlockItem> FIREWORK_TUBE_LARGE = registerFirecrackerPropItem(ModBlocks.FIREWORK_TUBE_LARGE);
 	public static final RegistryObject<IronBasinItem> IRON_BASIN = ITEMS.register(
 			"iron_basin", () -> new IronBasinItem(new Item.Properties()));
 	public static final RegistryObject<LighterItem> LIGHTER = ITEMS.register(
 			"lighter",
 			() -> new LighterItem(new Item.Properties()));
-	public static final RegistryObject<BlockItem> FIRECRACKER_STRING = registerFirecrackerPropItem(ModBlocks.FIRECRACKER_STRING);
-	public static final RegistryObject<BlockItem> EXPLOSIVE_BAMBOO = registerFirecrackerPropItem(ModBlocks.EXPLOSIVE_BAMBOO);
+	public static final RegistryObject<BlockItem> FIRECRACKER_CHAIN = registerFirecrackerPropItem(ModBlocks.FIRECRACKER_CHAIN);
 	public static final RegistryObject<BlockItem> FUSE = blockItem(ModBlocks.FUSE);
 	public static final RegistryObject<BlockItem> FAST_FUSE = blockItem(ModBlocks.FAST_FUSE);
 	public static final RegistryObject<BlockItem> STRONG_FUSE = blockItem(ModBlocks.STRONG_FUSE);
@@ -51,7 +51,8 @@ public final class ModItems {
 	public static final RegistryObject<Item> KITCHEN_GOD_CANDY =
 			ITEMS.register("kitchen_god_candy", () -> new Item(new Item.Properties()));
 
-	public static final RegistryObject<Item> BIG_FIRECRACKERS = ITEMS.register("big_firecrackers", () -> new Item(new Item.Properties()));
+	public static final RegistryObject<Item> FIRECRACKER_LARGE = ITEMS.register("firecracker_large", () -> new Item(new Item.Properties()));
+	public static final RegistryObject<Item> BROOM = ITEMS.register("broom", () -> new Item(new Item.Properties().stacksTo(1)));
 	public static final RegistryObject<Item> RED_PAPER = ITEMS.register("red_paper", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> WRITING_BRUSH = ITEMS.register("writing_brush", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> GUZHENG = ITEMS.register("guzheng", () -> new Item(new Item.Properties()));
@@ -79,7 +80,11 @@ public final class ModItems {
 	public static final RegistryObject<Item> JIANFU_PORK = ITEMS.register("jianfu_pork", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> ROAST_CHICKEN = ITEMS.register("roast_chicken", () -> new Item(new Item.Properties()));
 
-	public static final RegistryObject<BlockItem> BIG_RED_CRACKER = blockItem(ModBlocks.BIG_RED_CRACKER);
+	public static final RegistryObject<BlockItem> FIREWORK_RACK = blockItem(ModBlocks.FIREWORK_RACK);
+	public static final RegistryObject<BlockItem> FIREWORK_WORKBENCH = blockItem(ModBlocks.FIREWORK_WORKBENCH);
+	public static final RegistryObject<LongFireworkTubeItem> FIREWORK_TUBE_LONG =
+			ITEMS.register("firework_tube_long", () -> new LongFireworkTubeItem(new Item.Properties()));
+	public static final RegistryObject<BlockItem> FIRECRACKER_BIG_RED = blockItem(ModBlocks.FIRECRACKER_BIG_RED);
 	public static final RegistryObject<BlockItem> RED_LANTERN = blockItem(ModBlocks.RED_LANTERN);
 	public static final RegistryObject<BlockItem> INCENSE_BURNER = blockItem(ModBlocks.INCENSE_BURNER);
 	public static final RegistryObject<IncenseItem> INCENSE = ITEMS.register(

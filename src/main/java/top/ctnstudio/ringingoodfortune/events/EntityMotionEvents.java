@@ -22,6 +22,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.ringingoodfortune.RingInGoodFortune;
 import top.ctnstudio.ringingoodfortune.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.ringingoodfortune.common.entity.granular.GranularPile;
 import top.ctnstudio.ringingoodfortune.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker.ThrownSnapCracker;
@@ -170,6 +171,7 @@ public final class EntityMotionEvents {
 	}
 
 	private static void queueLanding(ServerLevel server, Entity entity) {
+		if (entity instanceof GranularPile) return;
 		WakeState state = WAKE_STATES.get(server);
 		if (state != null && !state.sleepers.isEmpty()) {
 			state.landings.add(entity);
@@ -338,6 +340,7 @@ public final class EntityMotionEvents {
 	}
 
 	public static void beforeEntityTick(Entity entity) {
+		if (entity instanceof GranularPile) return;
 		if (entity.level() instanceof ServerLevel server && !entity.isRemoved()) {
 			WakeState state = WAKE_STATES.get(server);
 			if (state != null && !state.sleepers.isEmpty()) {
@@ -362,6 +365,7 @@ public final class EntityMotionEvents {
 	}
 
 	public static void afterEntityTick(Entity entity) {
+		if (entity instanceof GranularPile) return;
 		if (!(entity.level() instanceof ServerLevel server)) {
 			return;
 		}

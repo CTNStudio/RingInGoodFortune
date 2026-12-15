@@ -1,5 +1,6 @@
 package top.ctnstudio.ringingoodfortune.common.entity.projectile.firecracker;
 
+import top.ctnstudio.ringingoodfortune.server.firecracker.FragileBlocks;
 import top.ctnstudio.ringingoodfortune.api.physics.BlastField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -142,12 +143,12 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 	@Override
 	public ItemStack getPickedResult(@NotNull HitResult target) {
 		ItemStack stack = getItem();
-		return stack.isEmpty() ? new ItemStack(ModItems.SNAP_CRACKER.get()) : stack.copyWithCount(1);
+		return stack.isEmpty() ? new ItemStack(ModItems.FIRECRACKER_SNAP.get()) : stack.copyWithCount(1);
 	}
 
 	@Override
 	protected @NotNull Item getDefaultItem() {
-		return ModItems.SNAP_CRACKER.get();
+		return ModItems.FIRECRACKER_SNAP.get();
 	}
 
 	public Quaternionf getFlightRotation(float partialTick) {
@@ -186,7 +187,10 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 		List<Entity> affected = server.getEntities(this, new AABB(impact, impact).inflate(BLAST_RADIUS),
 				entity -> entity instanceof LivingEntity && entity.isAlive() && !entity.isSpectator()
 						&& entity.distanceToSqr(impact) <= BLAST_RADIUS * BLAST_RADIUS);
+		var fragile = explosion.getToBlow();
+		FragileBlocks.collect(server, impact, FirecrackerExplosion.SNAP_POWER, owner, fragile);
 		ForgeEventFactory.onExplosionDetonate(server, explosion, affected, BLAST_RADIUS);
+		boolean shattered = FragileBlocks.shatter(server, fragile, this);
 
 		BlastField field = new BlastField(server, impact, FirecrackerExplosion.SNAP_POWER, 1.0F);
 		for (Entity entity : affected) {
@@ -213,6 +217,7 @@ public class ThrownSnapCracker extends ThrowableItemProjectile implements ChainI
 		FirecrackerPayloadEvents.send(server, new ChunkPos(BlockPos.containing(particlePosition)),
 				new FirecrackerBurstPayload(particlePosition, FirecrackerBurstPayload.Style.SNAP));
 		if (owner instanceof ServerPlayer serverPlayer) {
+			if (shattered) ModCriteriaTriggers.SHATTER_FRAGILE.trigger(serverPlayer);
 			ModCriteriaTriggers.SNAP_POP.trigger(serverPlayer);
 		}
 	}

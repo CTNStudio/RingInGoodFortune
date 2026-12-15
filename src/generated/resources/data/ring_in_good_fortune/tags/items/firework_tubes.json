@@ -1,6 +1,7 @@
 {
   "values": [
-    "ring_in_good_fortune:festival_firework",
-    "ring_in_good_fortune:big_firework"
+    "ring_in_good_fortune:firework_tube_long",
+    "ring_in_good_fortune:firework_tube_normal",
+    "ring_in_good_fortune:firework_tube_large"
   ]
 }

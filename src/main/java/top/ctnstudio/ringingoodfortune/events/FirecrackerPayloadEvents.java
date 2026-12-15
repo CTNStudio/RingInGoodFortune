@@ -1,5 +1,7 @@
 package top.ctnstudio.ringingoodfortune.events;
 
+import top.ctnstudio.ringingoodfortune.common.firework.ShowEditing;
+import top.ctnstudio.ringingoodfortune.common.firework.ShowPayload;
 import top.ctnstudio.ringingoodfortune.common.decoration.Ink;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperRun;
 import top.ctnstudio.ringingoodfortune.common.decoration.PaperPayload;
@@ -23,6 +25,17 @@ public final class FirecrackerPayloadEvents {
 			RingInGoodFortune.identifier("effects"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
 	public static void register() {
+		CHANNEL.messageBuilder(ShowPayload.class, 4, NetworkDirection.PLAY_TO_SERVER)
+				.encoder((packet, buffer) -> {
+					buffer.writeBlockPos(packet.pos());
+					buffer.writeInt(packet.revision());
+					buffer.writeUtf(packet.data(), 2048);
+				})
+				.decoder(buffer -> new ShowPayload(buffer.readBlockPos(), buffer.readInt(), buffer.readUtf(2048)))
+				.consumerMainThread((packet, context) -> {
+					var player = context.get().getSender();
+					if (player != null) ShowEditing.save(player, packet.pos(), packet.revision(), packet.data());
+				}).add();
 		CHANNEL.messageBuilder(PaperPayload.class, 3, NetworkDirection.PLAY_TO_SERVER)
 				.encoder((packet, buffer) -> {
 					buffer.writeBlockPos(packet.pos());

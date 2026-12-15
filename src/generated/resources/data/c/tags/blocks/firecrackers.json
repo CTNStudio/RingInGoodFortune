@@ -1,10 +1,9 @@
 {
   "values": [
-    "ring_in_good_fortune:firecracker",
-    "ring_in_good_fortune:match_cracker",
-    "ring_in_good_fortune:big_red_cracker",
-    "ring_in_good_fortune:two_stage_firecracker",
-    "ring_in_good_fortune:explosive_bamboo",
-    "ring_in_good_fortune:firecracker_string"
+    "ring_in_good_fortune:firecracker_normal",
+    "ring_in_good_fortune:firecracker_match",
+    "ring_in_good_fortune:firecracker_big_red",
+    "ring_in_good_fortune:firecracker_two_stage",
+    "ring_in_good_fortune:firecracker_chain"
   ]
 }
