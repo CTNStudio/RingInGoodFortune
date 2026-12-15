@@ -23,6 +23,10 @@
     {
       "type": "minecraft:single",
       "resource": "ring_in_good_fortune:geo/entity/firecracker/chain"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "ring_in_good_fortune:geo/entity/firecracker/large"
     }
   ]
 }
