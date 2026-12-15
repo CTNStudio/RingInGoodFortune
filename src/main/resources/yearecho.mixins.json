@@ -1,0 +1,34 @@
+{
+	"required": true,
+	"minVersion": "0.8.7",
+	"package": "top.ctnstudio.yearecho.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"container.FirecrackerContainerMixin",
+		"container.FirecrackerHopperMixin",
+		"entity.EntityMovementCollisionMixin",
+		"entity.ShowRocketMixin",
+		"entity.FireworkRocketInvoker",
+		"entity.PhysicsPropTrackingMixin",
+		"entity.ProjectileUtilBasinCollisionMixin",
+		"entity.ServerPlayerCollisionValidationMixin",
+		"entity.ServerPlayerTeleportSequenceAccessor",
+		"entity.SplashWaterFuseMixin",
+		"entity.ThrowableProjectileCollisionMixin",
+		"item.BucketEquipmentMixin"
+	],
+	"client": [
+		"client.PaperPickMixin",
+		"client.ShowBloomMixin",
+		"client.BasinHeadLayerMixin",
+		"client.HeldArmMixin",
+		"client.HeldItemLayerMixin",
+		"client.EntityRenderDispatcherMixin",
+		"client.FuseWireSectionCompilerMixin",
+		"client.SodiumFuseWireMeshingMixin",
+		"client.creative.CreativeInventoryScreenMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

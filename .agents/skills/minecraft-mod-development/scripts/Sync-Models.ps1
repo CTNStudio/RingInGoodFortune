@@ -14,10 +14,11 @@ $ErrorActionPreference = 'Stop'
 
 $sourceProject = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
 $workspace = Split-Path -Parent $sourceProject
-$assetDirectory = 'src/main/resources/assets/ring_in_good_fortune'
+$prefix = (Split-Path -Leaf $sourceProject) -replace '1[.]21[.]1_NeoForge$', ''
+$assetDirectory = 'src/main/resources/assets/yearecho'
 $sourceAssets = (Resolve-Path -LiteralPath (Join-Path $sourceProject $assetDirectory)).Path
-$forgeAssets = (Resolve-Path -LiteralPath (Join-Path $workspace "RingInGoodFortune_1.20.1_Forge/$assetDirectory")).Path
-$neoForgeAssets = (Resolve-Path -LiteralPath (Join-Path $workspace "RingInGoodFortune_26.1.2_NeoForge/$assetDirectory")).Path
+$forgeAssets = (Resolve-Path -LiteralPath (Join-Path $workspace "${prefix}1.20.1_Forge/$assetDirectory")).Path
+$neoForgeAssets = (Resolve-Path -LiteralPath (Join-Path $workspace "${prefix}26.1.2_NeoForge/$assetDirectory")).Path
 
 # Map each source asset to its path in NeoForge 26.1.2. Forge uses the source paths.
 $resources = [ordered]@{}
@@ -44,11 +45,11 @@ function Add-VanillaModel([string] $Name) {
     $resources[$relativePath] = $relativePath
 
     foreach ($entry in $definition.textures.PSObject.Properties) {
-        if ($entry.Value -cmatch '^ring_in_good_fortune:(.+)$') {
+        if ($entry.Value -cmatch '^yearecho:(.+)$') {
             $texturePaths.Add($Matches[1])
         }
     }
-    if ($definition.parent -cmatch '^ring_in_good_fortune:(.+)$') {
+    if ($definition.parent -cmatch '^yearecho:(.+)$') {
         $parent = $Matches[1]
         Assert-ResourcePath $parent
         if (Test-Path -LiteralPath (Join-Path $sourceAssets "models/$parent.json") -PathType Leaf) {

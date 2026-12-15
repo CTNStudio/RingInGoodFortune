@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "snap_pop": {
+      "trigger": "yearecho:snap_pop"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.snap_pop.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "yearecho:firecracker_snap"
+    },
+    "title": {
+      "translate": "advancements.yearecho.snap_pop.title"
+    }
+  },
+  "requirements": [
+    [
+      "snap_pop"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

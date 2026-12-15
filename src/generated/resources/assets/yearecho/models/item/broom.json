@@ -1,0 +1,15 @@
+{
+  "base": {
+    "parent": "yearecho:festival/broom"
+  },
+  "gui_light": "front",
+  "loader": "neoforge:separate_transforms",
+  "perspectives": {
+    "gui": {
+      "parent": "yearecho:festival/gui/broom"
+    }
+  },
+  "textures": {
+    "particle": "yearecho:item/broom"
+  }
+}

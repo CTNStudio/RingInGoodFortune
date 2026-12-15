@@ -1,0 +1,27 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "blast_fishing": {
+      "trigger": "yearecho:blast_fishing"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.blast_fishing.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "minecraft:cod"
+    },
+    "title": {
+      "translate": "advancements.yearecho.blast_fishing.title"
+    }
+  },
+  "requirements": [
+    [
+      "blast_fishing"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

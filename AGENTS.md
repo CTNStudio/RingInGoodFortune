@@ -1,4 +1,4 @@
-# 年声送福（Ring in Good Fortune）模组开发规范
+# 年声送福（YearEcho）模组开发规范
 
 ## 强制协作约定
 

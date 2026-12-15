@@ -1,7 +1,7 @@
 {
   "values": [
-    "#ring_in_good_fortune:multiblock_lanterns",
-    "ring_in_good_fortune:red_lantern",
-    "ring_in_good_fortune:festival_lantern"
+    "#yearecho:multiblock_lanterns",
+    "yearecho:red_lantern",
+    "yearecho:festival_lantern"
   ]
 }

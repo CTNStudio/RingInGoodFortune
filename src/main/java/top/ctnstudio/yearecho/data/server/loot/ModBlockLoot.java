@@ -1,0 +1,99 @@
+package top.ctnstudio.yearecho.data.server.loot;
+
+import net.minecraft.advancements.critereon.StatePropertiesPredicate;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.loot.BlockLootSubProvider;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
+import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
+import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
+import org.jetbrains.annotations.NotNull;
+import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.registry.YearEchoBlocks;
+import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
+
+import java.util.Set;
+
+public final class ModBlockLoot extends BlockLootSubProvider {
+	public ModBlockLoot(HolderLookup.Provider registries) {
+		super(Set.of(), FeatureFlags.REGISTRY.allFlags(), registries);
+	}
+
+	@Override
+	protected void generate() {
+		dropFirecracker(YearEchoBlocks.FIRECRACKER_NORMAL.get(), YearEchoItems.FIRECRACKER_NORMAL.get());
+		dropFirecracker(YearEchoBlocks.FIRECRACKER_MATCH.get(), YearEchoItems.FIRECRACKER_MATCH.get());
+		dropSelf(YearEchoBlocks.FIREWORK_RACK.get());
+		dropSelf(YearEchoBlocks.FIREWORK_WORKBENCH.get());
+		dropFirework(YearEchoBlocks.FIREWORK_TUBE_NORMAL.get());
+		dropFirework(YearEchoBlocks.FIRECRACKER_TWO_STAGE.get());
+		dropFirework(YearEchoBlocks.FIREWORK_TUBE_LARGE.get());
+		dropSelf(YearEchoBlocks.FIRECRACKER_CHAIN.get());
+		dropSelf(YearEchoBlocks.FUSE.get());
+		dropSelf(YearEchoBlocks.FAST_FUSE.get());
+		dropSelf(YearEchoBlocks.STRONG_FUSE.get());
+		dropCoatable(YearEchoBlocks.FIRECRACKER_BIG_RED.get());
+		dropSelf(YearEchoBlocks.RED_LANTERN.get());
+		dropSelf(YearEchoBlocks.INCENSE_BURNER.get());
+		dropSelf(YearEchoBlocks.INCENSE.get());
+		dropSelf(YearEchoBlocks.PAPER_CUT.get());
+		dropSelf(YearEchoBlocks.VERTICAL_COUPLET.get());
+		dropSelf(YearEchoBlocks.COUPLET_BANNER.get());
+		dropSelf(YearEchoBlocks.FU.get());
+		dropSelf(YearEchoBlocks.DIAMOND_PAINTING.get());
+		add(YearEchoBlocks.QIN_QIONG_PRINT.get(), this::createDoorTable);
+		add(YearEchoBlocks.YUCHI_GONG_PRINT.get(), this::createDoorTable);
+		dropSelf(YearEchoBlocks.ZHONG_KUI_PRINT.get());
+		dropSelf(YearEchoBlocks.CAISHEN_PRINT.get());
+		dropSelf(YearEchoBlocks.WHOLE_FISH.get());
+		dropSelf(YearEchoBlocks.POON_CHOI.get());
+		dropSelf(YearEchoBlocks.RICE_CAKE.get());
+		dropSelf(YearEchoBlocks.KITCHEN_GOD_ALTAR.get());
+		dropSelf(YearEchoBlocks.CAISHEN_STATUE.get());
+		dropSelf(YearEchoBlocks.GUZHENG_STAND.get());
+		dropSelf(YearEchoBlocks.FESTIVAL_LANTERN.get());
+		dropSelf(YearEchoBlocks.MEDIUM_RED_LANTERN.get());
+		dropSelf(YearEchoBlocks.LARGE_RED_LANTERN.get());
+		dropSelf(YearEchoBlocks.MEDIUM_FESTIVAL_LANTERN.get());
+		dropSelf(YearEchoBlocks.LARGE_FESTIVAL_LANTERN.get());
+	}
+
+	private void dropFirecracker(Block block, Item item) {
+		add(block, createSingleItemTable(item)
+				.apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
+						.include(YearEchoDataComponents.FUSE.get())
+						.include(YearEchoDataComponents.HONEYCOMB_WATERPROOF.get())));
+	}
+
+	private void dropFirework(Block block) {
+		add(block, createSingleItemTable(block)
+				.apply(CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
+						.include(DataComponents.FIREWORKS))
+				.apply(copyCoating(block)));
+	}
+
+	private void dropCoatable(Block block) {
+		add(block, createSingleItemTable(block).apply(copyCoating(block)));
+	}
+
+	private static LootItemFunction.Builder copyCoating(Block block) {
+		return SetComponentsFunction.setComponent(YearEchoDataComponents.HONEYCOMB_WATERPROOF.get(), true)
+				.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+						.setProperties(StatePropertiesPredicate.Builder.properties()
+								.hasProperty(FirecrackerWaterproof.COATED, true)));
+	}
+
+	@Override
+	protected @NotNull Iterable<Block> getKnownBlocks() {
+		return BuiltInRegistries.BLOCK.stream()
+				.filter(block -> BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(YearEcho.MOD_ID))
+				.toList();
+	}
+}

@@ -1,4 +1,4 @@
-# 年声送福 · Ring in Good Fortune
+# 年声送福 · YearEcho
 
 CTNStudio 的 Minecraft 春节模组。本分支 `neo/1.21.1_dev` 面向 Minecraft Java 1.21.1，使用 NeoForge 21.1.268 和 JDK 21。
 
@@ -16,7 +16,7 @@ CTNStudio 的 Minecraft 春节模组。本分支 `neo/1.21.1_dev` 面向 Minecra
 
 ## 开发
 
-- Java 根包和 Gradle 发布组均为 `top.ctnstudio.ringingoodfortune`。游戏注册和资源使用 `ring_in_good_fortune` 命名空间。
+- Java 根包和 Gradle 发布组均为 `top.ctnstudio.yearecho`。游戏注册和资源使用 `yearecho` 命名空间。
 - 运行 `.\gradlew.bat check` 会执行 `verifySimulation`，对比引信到期索引与全量扫描，检查组合碰撞盒的间隙、位移和扫掠接触，并核对编译类路径中的 Mixin 目标方法和调用点。可选模组不在类路径时会单独提示。该检查不启动游戏，不能替代 Mixin 实际加载、物理 GameTest 和客户端画面验收。
 - 更新 DataGen 产物后运行 `.\gradlew.bat preparePortResources`，在 `build/port-resources/1.20.1` 和 `build/port-resources/26.1.2` 生成适配后的 JSON。1.20.1 核对后同步至目标分支；26.1.2 使用本分支的 `generateData` 生成，转换结果仅用于对照。该任务不会修改其他分支，也不复制手工模型、贴图和动画。
 - 自定义创造页的分类、分组与资源约定见[创造栏布局 API](docs/design/creative-tab-layout.md)。

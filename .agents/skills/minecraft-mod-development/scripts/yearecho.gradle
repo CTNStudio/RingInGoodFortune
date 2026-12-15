@@ -1,0 +1,41 @@
+gradle.beforeProject { project ->
+    def label = project.providers.gradleProperty('yearechoRun').get()
+    if (!(label ==~ /[a-z0-9-]+/)) throw new GradleException('Invalid run label')
+    def isolated = project.layout.buildDirectory.dir("yearecho-flow/$label/server").get().asFile
+    project.tasks.matching { it.name == 'preparePortResources' }.configureEach { task ->
+        task.mustRunAfter('runData')
+    }
+    if (!gradle.startParameter.taskNames.contains('runGameTestServer')) return
+    def selection = project.findProperty('yearechoCase')
+    project.pluginManager.withPlugin('net.minecraftforge.gradle') {
+        project.minecraft.runs.configureEach { run ->
+            if (run.name == 'gameTestServer') run.workingDir.set(isolated)
+        }
+    }
+    project.pluginManager.withPlugin('net.neoforged.moddev') {
+        project.neoForge.runs.configureEach { run ->
+            if (run.name == 'gameTestServer') {
+                run.gameDirectory.set(isolated)
+                if (selection) run.programArguments.addAll('--tests', selection)
+            }
+        }
+    }
+    project.afterEvaluate {
+        def runtime = project.configurations.findByName('runtimeClasspath')
+        if (runtime != null) runtime.setExtendsFrom(runtime.extendsFrom.findAll { it.name != 'localRuntime' })
+    }
+    project.tasks.matching { it.name == 'runGameTestServer' }.configureEach { task ->
+        if (task instanceof JavaExec) {
+            task.workingDir(isolated)
+            task.maxHeapSize = '1024m'
+            task.jvmArgs('-XX:ActiveProcessorCount=2', '-Djava.awt.headless=true')
+        }
+        task.doFirst {
+            if (!isolated.isDirectory()) isolated.mkdirs()
+            if (task instanceof JavaExec && task.workingDir.canonicalFile != isolated.canonicalFile) {
+                throw new GradleException('Unexpected test working directory')
+            }
+            println "YearEcho isolated: $isolated"
+        }
+    }
+}

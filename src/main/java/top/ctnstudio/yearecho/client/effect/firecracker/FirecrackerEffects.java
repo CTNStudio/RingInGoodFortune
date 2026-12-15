@@ -1,0 +1,167 @@
+package top.ctnstudio.yearecho.client.effect.firecracker;
+
+import top.ctnstudio.yearecho.client.effect.FuseSound;
+import top.ctnstudio.yearecho.client.effect.firework.FireworkEffects;
+import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
+import top.ctnstudio.yearecho.registry.YearEchoItems;
+import net.minecraft.client.Minecraft;
+import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.mesdag.particlestorm.particle.MolangParticleEngine;
+import org.mesdag.particlestorm.particle.ParticleEmitter;
+import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
+import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
+import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import top.ctnstudio.yearecho.util.client.particle.HandParticlePositionUtil;
+
+public class FirecrackerEffects {
+
+	public static void burst(Level level, Vec3 pos) {
+		burst(level, pos, Style.STANDARD);
+	}
+
+	public static void burst(Level level, Vec3 pos, Style style) {
+		if (!level.isClientSide()) {
+			return;
+		}
+		Style resolved = style == null ? Style.STANDARD : style;
+		switch (resolved) {
+			case MATCH -> burstMatch(level, pos);
+			case SNAP -> burstSnap(level, pos);
+			case STRING_POP -> burstString(level, pos, false);
+			case STRING_FINALE -> burstString(level, pos, true);
+			case TUBE_LAUNCH -> MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIREWORK_LAUNCH_SPARK));
+			case LAUNCH -> FireworkEffects.launchSmoke(level, pos);
+			case STANDARD, WATER -> {
+				if (level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER)) {
+					burstWater(level, pos);
+				} else {
+					burstStandard(level, pos);
+				}
+			}
+		}
+	}
+
+	private static void burstStandard(Level level, Vec3 pos) {
+		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
+				SoundSource.BLOCKS, 1.25F, 1.55F, false);
+		flash(level, pos.add(0.0, 0.08, 0.0));
+		PaperDebris.burst(level, pos, 20);
+		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SPARK));
+		scatter(level, pos, ParticleTypes.SMOKE, 7, 0.14, 0.05, 0.04);
+	}
+
+	private static void burstWater(Level level, Vec3 pos) {
+		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
+				SoundSource.BLOCKS, 1.25F, 1.15F, false);
+		flash(level, pos.add(0.0, 0.1, 0.0));
+		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.WATER_FIRECRACKER_BURST));
+		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.GENERIC_SPLASH,
+				SoundSource.BLOCKS, 1.1F, 1.15F, false);
+		scatter(level, pos.add(0.0, 0.15, 0.0), ParticleTypes.SPLASH, 22, 0.35, 0.18, 0.24);
+		scatter(level, pos, ParticleTypes.BUBBLE, 16, 0.35, 0.12, 0.12);
+		scatter(level, pos.add(0.0, 0.1, 0.0), ParticleTypes.CLOUD, 6, 0.2, 0.06, 0.08);
+	}
+
+	private static void burstMatch(Level level, Vec3 pos) {
+		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
+				SoundSource.BLOCKS, 1.05F, 1.9F, false);
+		flash(level, pos.add(0.0, 0.06, 0.0));
+		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_MATCH_BURST));
+		PaperDebris.burst(level, pos, 6);
+		scatter(level, pos, ParticleTypes.CRIT, 8, 0.12, 0.14, 0.08);
+		scatter(level, pos, ParticleTypes.SMOKE, 5, 0.10, 0.04, 0.04);
+	}
+
+	private static void burstSnap(Level level, Vec3 pos) {
+		flash(level, pos);
+		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SNAP_BURST));
+		scatter(level, pos, ParticleTypes.CRIT, 5, 0.08, 0.10, 0.06);
+		scatter(level, pos, ParticleTypes.WHITE_SMOKE, 4, 0.08, 0.03, 0.03);
+	}
+
+	private static void burstString(Level level, Vec3 pos, boolean finale) {
+		RandomSource random = level.getRandom();
+		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
+				SoundSource.BLOCKS, finale ? 1.65F : 1.15F,
+				finale ? 1.05F : 1.35F + random.nextFloat() * 0.35F, false);
+		if (finale) {
+			level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_TWINKLE,
+					SoundSource.BLOCKS, 0.9F, 1.35F, false);
+			flash(level, pos.add(0.0, 0.12, 0.0));
+		} else if (random.nextFloat() < 0.65F) {
+			flash(level, pos.add(0.0, 0.08, 0.0));
+		}
+		PaperDebris.burst(level, pos, finale ? 24 : 10);
+		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SPARK));
+		scatter(level, pos, ParticleTypes.FLAME, finale ? 10 : 5, 0.16, 0.10, 0.08);
+		scatter(level, pos, ParticleTypes.SMOKE, finale ? 12 : 6, 0.18, 0.06, 0.06);
+		if (finale) {
+			scatter(level, pos.add(0.0, 0.15, 0.0), ParticleTypes.CAMPFIRE_COSY_SMOKE, 4, 0.15, 0.02, 0.05);
+		}
+	}
+
+	private static void flash(Level level, Vec3 position) {
+		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, position, ModParticleEffects.COMMON_FLASH));
+	}
+
+	private static void scatter(Level level, Vec3 pos, ParticleOptions particle, int count,
+	                            double spread, double speed, double upward) {
+		RandomSource random = level.getRandom();
+		for (int index = 0; index < count; index++) {
+			double dx = (random.nextDouble() - 0.5) * 2.0;
+			double dy = random.nextDouble();
+			double dz = (random.nextDouble() - 0.5) * 2.0;
+			level.addParticle(particle,
+					pos.x + dx * spread, pos.y + dy * spread, pos.z + dz * spread,
+					dx * speed, upward + dy * speed, dz * speed);
+		}
+	}
+
+	public static void tickSparks(Entity entity) {
+		Level level = entity.level();
+		if (!level.isClientSide()) {
+			return;
+		}
+
+		if (entity instanceof ItemEntity drop && entity.tickCount % 2 == 0) {
+			if (lit(drop.getItem()) || SparklerItem.isLit(drop.getItem())) {
+				FuseSound.sustain(drop, drop.position(), SparklerItem.isLit(drop.getItem()));
+				IgnitionSparks.emit(level, drop.position().add(0, 0.20, 0));
+			}
+		} else if (entity instanceof Player player && !player.isSpectator() && entity.tickCount % 2 == 0) {
+			if (SparklerItem.isLit(player.getMainHandItem()) || SparklerItem.isLit(player.getOffhandItem())) {
+				FuseSound.sustain(player, player.position(), true);
+			}
+			if (lit(player.getMainHandItem()) || lit(player.getOffhandItem())) {
+				FuseSound.sustain(player, player.position(), false);
+			}
+			if (player != Minecraft.getInstance().player || !Minecraft.getInstance().options.getCameraType().isFirstPerson()) return;
+			if (lit(player.getMainHandItem())) {
+				IgnitionSparks.emit(level, HandParticlePositionUtil.position(player, InteractionHand.MAIN_HAND, 0.65, -0.35, 0.26));
+			}
+			if (lit(player.getOffhandItem())) {
+				IgnitionSparks.emit(level, HandParticlePositionUtil.position(player, InteractionHand.OFF_HAND, 0.65, -0.35, 0.26));
+			}
+		}
+	}
+
+	private static boolean lit(ItemStack stack) {
+		return (stack.getItem() instanceof FirecrackerItem || stack.is(YearEchoItems.FIRECRACKER_LARGE.get()))
+				&& stack.has(YearEchoDataComponents.FUSE.get());
+	}
+}

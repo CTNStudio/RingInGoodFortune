@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-from rgf import GENERATED, JAVA, MAIN, MOD, project
+from yearecho import GENERATED, JAVA, MAIN, MOD, project
 
 TARGETS = ('1.20.1', '26.1.2')
 
@@ -24,7 +24,7 @@ def read(path):
 
 
 def adapt(text, version):
-    text = re.sub(r'\bRGF(?=[A-Z])', 'Mod', text).replace('RingInGoodFortune.id(', 'RingInGoodFortune.identifier(')
+    text = re.sub(r'\bYearEcho(?=Block|Item|Entity|Data|Criteria|Creative|Recipe|Sounds)', 'Mod', text).replace('YearEcho.id(', 'YearEcho.identifier(')
     if version == '1.20.1':
         return text.replace('net.neoforged.neoforge.', 'net.minecraftforge.')
     return re.sub(r'\bResourceLocation\b', 'Identifier', text)
@@ -63,7 +63,7 @@ def patch(path, current, updated):
 
 def sources(options):
     token = hashlib.sha256(options.name.encode()).hexdigest()[:20]
-    snapshot = MAIN / 'build/rgf-flow' / (token + '.json')
+    snapshot = MAIN / 'build/yearecho-flow' / (token + '.json')
     source = read(selected(MAIN / JAVA, options.name))
     targets = {}
     for version in options.versions:

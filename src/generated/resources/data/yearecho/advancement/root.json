@@ -1,0 +1,99 @@
+{
+  "criteria": {
+    "has_big_firework": {
+      "conditions": {
+        "items": [
+          {
+            "items": "yearecho:firework_tube_large"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_festival_firework": {
+      "conditions": {
+        "items": [
+          {
+            "items": "yearecho:firework_tube_normal"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_firecracker": {
+      "conditions": {
+        "items": [
+          {
+            "items": "yearecho:firecracker_normal"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_laba_garlic": {
+      "conditions": {
+        "items": [
+          {
+            "items": "yearecho:laba_garlic"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_laba_porridge": {
+      "conditions": {
+        "items": [
+          {
+            "items": "yearecho:laba_porridge"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_snap_cracker": {
+      "conditions": {
+        "items": [
+          {
+            "items": "yearecho:firecracker_snap"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_sparkler": {
+      "conditions": {
+        "items": [
+          {
+            "items": "yearecho:firework_sparkler"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "background": "minecraft:textures/block/red_terracotta.png",
+    "description": {
+      "translate": "advancements.yearecho.root.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "yearecho:firecracker_normal"
+    },
+    "title": {
+      "translate": "advancements.yearecho.root.title"
+    }
+  },
+  "requirements": [
+    [
+      "has_firecracker",
+      "has_snap_cracker",
+      "has_sparkler",
+      "has_festival_firework",
+      "has_big_firework",
+      "has_laba_porridge",
+      "has_laba_garlic"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

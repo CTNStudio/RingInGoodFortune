@@ -1,0 +1,27 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "bow_shot": {
+      "trigger": "yearecho:bow_shot"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.bow_shot.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "minecraft:bow"
+    },
+    "title": {
+      "translate": "advancements.yearecho.bow_shot.title"
+    }
+  },
+  "requirements": [
+    [
+      "bow_shot"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

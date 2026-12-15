@@ -69,4 +69,4 @@ def export(assets, check=False):
 
 if __name__ == '__main__':
     import sys
-    export(Path(__file__).resolve().parents[4] / 'src/main/resources/assets/ring_in_good_fortune', '--check' in sys.argv)
+    export(Path(__file__).resolve().parents[4] / 'src/main/resources/assets/yearecho', '--check' in sys.argv)

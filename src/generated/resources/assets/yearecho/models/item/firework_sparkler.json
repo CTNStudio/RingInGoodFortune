@@ -1,0 +1,23 @@
+{
+  "base": {
+    "parent": "yearecho:festival/firework/sparkler"
+  },
+  "gui_light": "front",
+  "loader": "neoforge:separate_transforms",
+  "overrides": [
+    {
+      "model": "yearecho:item/firework_sparkler_lit",
+      "predicate": {
+        "yearecho:lit": 1.0
+      }
+    }
+  ],
+  "perspectives": {
+    "gui": {
+      "parent": "yearecho:festival/gui/firework/sparkler"
+    }
+  },
+  "textures": {
+    "particle": "yearecho:item/firework/sparkler"
+  }
+}
