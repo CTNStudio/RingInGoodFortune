@@ -1,0 +1,17 @@
+{
+  "format_version": "1.21.3",
+  "minecraft:item": {
+    "description": {
+      "identifier": "yearecho:big_firework",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "yearecho:big_firework",
+      "minecraft:entity_placer": {
+        "entity": "yearecho:big_firework"
+      }
+    }
+  }
+}

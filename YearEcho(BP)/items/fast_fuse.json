@@ -1,0 +1,18 @@
+{
+  "format_version": "1.26.20",
+  "minecraft:item": {
+    "description": {
+      "identifier": "yearecho:fast_fuse",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "yearecho:fast_fuse",
+      "minecraft:block_placer": {
+        "block": "yearecho:fast_fuse",
+        "replace_block_item": true
+      }
+    }
+  }
+}

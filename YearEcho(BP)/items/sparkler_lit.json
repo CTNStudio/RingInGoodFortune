@@ -1,0 +1,16 @@
+{
+  "format_version": "1.21.3",
+  "minecraft:item": {
+    "description": {
+      "identifier": "yearecho:sparkler_lit",
+      "menu_category": {
+        "category": "items",
+        "is_hidden_in_commands": true
+      }
+    },
+    "components": {
+      "minecraft:icon": "yearecho:sparkler_lit",
+      "minecraft:max_stack_size": 1
+    }
+  }
+}

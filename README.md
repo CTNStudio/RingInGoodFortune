@@ -1,14 +1,14 @@
-# 年声送福（Ring in Good Fortune）
+# 年声送福（YearEcho）
 
 CTNStudio 的 Minecraft 国际基岩版 Add-On 项目。`bedrock/international_dev` 面向国际基岩版，粒子特效计划使用基岩版原生粒子系统。当前分支只有可导入的包骨架（两侧 `manifest.json` 与中文语言文件，资源包另有二踢脚的模型与贴图），还没有玩法内容。
 
 ## 命名约定
 
-资源与行为包里的自注册标识符统一使用 `ring_in_good_fortune`，与 Java 分支的 `mod_id` 同名，写成 `ring_in_good_fortune:<名称>`；文件路径不加前缀。细节见[国际基岩版开发技能](.agents/skills/minecraft-mod-development/SKILL.md)。
+资源与行为包里的自注册标识符统一使用 `yearecho`，与 Java 分支的 `mod_id` 同名，写成 `yearecho:<名称>`；文件路径不加前缀。细节见[国际基岩版开发技能](.agents/skills/minecraft-mod-development/SKILL.md)。
 
 ## 目录约定
 
-本分支的提交内容都在仓库目录 `RingInGoodFortune/` 下，包含 `RingInGoodFortune(BP)` 和 `RingInGoodFortune(RP)` 两份包。游戏实际加载的是工作区里的同名副本（`development_behavior_packs/`、`development_resource_packs/`），用于实机测试；改完先在工作区验证，再同步回仓库目录提交。README、许可证、团队文档和工具配置只在仓库目录维护，不放进游戏包。
+本分支包含 `YearEcho(BP)` 和 `YearEcho(RP)` 两份包。游戏实际加载的是工作区里的同名副本（`development_behavior_packs/`、`development_resource_packs/`），用于实机测试；改完先在工作区验证，再同步回仓库目录提交。README、许可证、团队文档和工具配置只在仓库目录维护，不放进游戏包。
 
 ## 开发入门
 

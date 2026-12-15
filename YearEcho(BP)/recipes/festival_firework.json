@@ -1,0 +1,37 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "yearecho:festival_firework"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "pattern": [
+      "PRP",
+      "PGP",
+      "BGB"
+    ],
+    "key": {
+      "P": {
+        "item": "minecraft:paper"
+      },
+      "R": {
+        "item": "minecraft:red_dye"
+      },
+      "G": {
+        "item": "minecraft:gunpowder"
+      },
+      "B": {
+        "item": "minecraft:bamboo"
+      }
+    },
+    "result": {
+      "item": "yearecho:festival_firework",
+      "count": 1
+    }
+  }
+}

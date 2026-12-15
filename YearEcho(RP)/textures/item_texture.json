@@ -1,0 +1,39 @@
+{
+  "resource_pack_name": "yearecho",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "yearecho:snap_cracker": {
+      "textures": "textures/items/snap_cracker"
+    },
+    "yearecho:sparkler": {
+      "textures": "textures/items/sparkler"
+    },
+    "yearecho:sparkler_lit": {
+      "textures": "textures/items/sparkler_lit"
+    },
+    "yearecho:fuse": {
+      "textures": "textures/items/fuse"
+    },
+    "yearecho:fast_fuse": {
+      "textures": "textures/items/fast_fuse"
+    },
+    "yearecho:strong_fuse": {
+      "textures": "textures/items/strong_fuse"
+    },
+    "yearecho:water_firecracker": {
+      "textures": "textures/items/water_firecracker"
+    },
+    "yearecho:lighter": {
+      "textures": "textures/items/lighter"
+    },
+    "yearecho:firecracker_string": {
+      "textures": "textures/items/firecracker_string"
+    },
+    "yearecho:festival_firework": {
+      "textures": "textures/items/festival_firework"
+    },
+    "yearecho:big_firework": {
+      "textures": "textures/items/big_firework"
+    }
+  }
+}

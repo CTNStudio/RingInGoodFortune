@@ -1,0 +1,18 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "yearecho:firecracker_string",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/firecracker_string"
+      },
+      "geometry": {
+        "default": "geometry.firecracker_string"
+      },
+      "render_controllers": ["controller.render.yearecho.firecracker"]
+    }
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "format_version": "1.26.20",
+  "minecraft:block": {
+    "description": {
+      "identifier": "yearecho:strong_fuse",
+      "states": {
+        "yearecho:fuse": [
+          "initial",
+          "ignite",
+          "off"
+        ],
+        "yearecho:north": [
+          "none",
+          "wire",
+          "wire_up",
+          "wire_down",
+          "firecracker"
+        ],
+        "yearecho:south": [
+          "none",
+          "wire",
+          "wire_up",
+          "wire_down",
+          "firecracker"
+        ],
+        "yearecho:east": [
+          "none",
+          "wire",
+          "wire_up",
+          "wire_down",
+          "firecracker"
+        ],
+        "yearecho:west": [
+          "none",
+          "wire",
+          "wire_up",
+          "wire_down",
+          "firecracker"
+        ]
+      }
+    },
+    "components": {
+      "minecraft:geometry": {
+        "identifier": "geometry.fuse",
+        "bone_visibility": {
+          "north": "q.block_state('yearecho:north') != 'none'",
+          "north_tip": "q.block_state('yearecho:north') == 'firecracker'",
+          "south": "q.block_state('yearecho:south') != 'none'",
+          "south_tip": "q.block_state('yearecho:south') == 'firecracker'",
+          "east": "q.block_state('yearecho:east') != 'none'",
+          "east_tip": "q.block_state('yearecho:east') == 'firecracker'",
+          "west": "q.block_state('yearecho:west') != 'none'",
+          "west_tip": "q.block_state('yearecho:west') == 'firecracker'",
+          "north_up": "q.block_state('yearecho:north') == 'wire_up'",
+          "south_up": "q.block_state('yearecho:south') == 'wire_up'",
+          "east_up": "q.block_state('yearecho:east') == 'wire_up'",
+          "west_up": "q.block_state('yearecho:west') == 'wire_up'"
+        }
+      },
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "yearecho:strong_fuse",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:collision_box": false,
+      "minecraft:selection_box": {
+        "origin": [
+          -8,
+          0,
+          -8
+        ],
+        "size": [
+          16,
+          1.5,
+          16
+        ]
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:tick": {
+        "interval_range": [
+          1,
+          1
+        ],
+        "looping": true
+      },
+      "yearecho:fuse_connections": {
+        "burn_ticks": 4
+      },
+      "minecraft:flammable": false
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('yearecho:fuse') == 'ignite'",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "yearecho:fuse_ignite",
+              "render_method": "opaque"
+            }
+          },
+          "minecraft:light_emission": 15
+        }
+      },
+      {
+        "condition": "q.block_state('yearecho:fuse') == 'off'",
+        "components": {
+          "minecraft:material_instances": {
+            "*": {
+              "texture": "yearecho:fuse_off",
+              "render_method": "opaque"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

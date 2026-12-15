@@ -1,0 +1,6 @@
+pack.name=YearEcho
+pack.description=dev 0.1
+item.yearecho:fast_fuse=Fast Fuse
+item.yearecho:strong_fuse=Strong Fuse
+item.yearecho:water_firecracker=Water Firecracker
+tile.yearecho:water_firecracker.name=Water Firecracker

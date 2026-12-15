@@ -1,0 +1,17 @@
+{
+  "format_version": "1.21.3",
+  "minecraft:item": {
+    "description": {
+      "identifier": "yearecho:firecracker_string",
+      "menu_category": {
+        "category": "items"
+      }
+    },
+    "components": {
+      "minecraft:icon": "yearecho:firecracker_string",
+      "minecraft:entity_placer": {
+        "entity": "yearecho:firecracker_string"
+      }
+    }
+  }
+}
