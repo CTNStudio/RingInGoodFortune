@@ -11,8 +11,12 @@ import top.ctnstudio.yearecho.client.decoration.BasinHeadwear;
 public final class BasinOverlay {
 	private static final ResourceLocation PUMPKIN_BLUR = ResourceLocation.withDefaultNamespace("textures/misc/pumpkinblur.png");
 
-	public static int maskHeight(BasinHeadwear headwear, int screenHeight) {
-		return Math.round(screenHeight * (headwear == BasinHeadwear.BUCKET ? 0.45F : 0.40F));
+	public static int solidHeight(BasinHeadwear headwear, int screenHeight) {
+		return Math.round(screenHeight * (headwear == BasinHeadwear.BUCKET ? 0.40F : 0.26F));
+	}
+
+	public static int fadeHeight(int screenHeight) {
+		return Math.round(screenHeight * 0.20F);
 	}
 
 	public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
@@ -23,14 +27,16 @@ public final class BasinOverlay {
 		BasinHeadwear headwear = BasinHeadwear.of(player.getItemBySlot(EquipmentSlot.HEAD));
 		if (headwear == null) return;
 
-		int height = maskHeight(headwear, graphics.guiHeight());
+		int width = graphics.guiWidth();
+		int solid = solidHeight(headwear, graphics.guiHeight());
+		int fade = fadeHeight(graphics.guiHeight());
+		graphics.fill(0, 0, width, solid, 0xFF000000);
 		RenderSystem.disableDepthTest();
 		RenderSystem.depthMask(false);
 		RenderSystem.enableBlend();
 		try {
 			graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-			// Sample the soft upper edge only, matching the Bedrock basin mask.
-			graphics.blit(PUMPKIN_BLUR, 0, 0, graphics.guiWidth(), height, 79.0F, 0.0F, 4, 72, 256, 256);
+			graphics.blit(PUMPKIN_BLUR, 0, solid, width, fade, 79.0F, 13.0F, 4, 40, 256, 256);
 		} finally {
 			RenderSystem.disableBlend();
 			RenderSystem.depthMask(true);
