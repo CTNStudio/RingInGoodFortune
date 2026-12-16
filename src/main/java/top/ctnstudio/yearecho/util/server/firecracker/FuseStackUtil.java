@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.util.server.firecracker;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
@@ -42,6 +43,7 @@ public final class FuseStackUtil {
 			int duration = FirecrackerItem.isMatchCracker(stack)
 					? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
 			next = FuseState.ignite(level, owner, duration).withRemaining(now, blastDuration);
+			PyroProgress.fuseLit(level, next);
 		}
 		ItemStack lit = stack.copy();
 		lit.set(ModDataComponents.FUSE.get(), next.withEnvironmentExposed(true));

@@ -1,5 +1,8 @@
 package top.ctnstudio.yearecho.common.blockentity.firecracker;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
+import top.ctnstudio.yearecho.common.block.firecracker.BigRedCrackerBlock;
+import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 import top.ctnstudio.yearecho.registry.ModSounds;
 import top.ctnstudio.yearecho.common.block.firecracker.FirecrackerBlock;
 import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
@@ -90,6 +93,23 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			case SIDE -> 0.5F;
 			case UP -> 1.5F;
 		};
+	}
+
+	public boolean extinguish(ServerLevel server) {
+		if (!burning || isRemoved()) return false;
+		BlockState unlit = getBlockState().setValue(FuseWireBlock.LIT, false);
+		if (!server.setBlock(worldPosition, unlit, Block.UPDATE_CLIENTS)) return false;
+		burning = false;
+		ownerUuid = null;
+		PyroProgress.stopWire(server, worldPosition);
+		blastBurnTicks = 0;
+		elapsedTicks = 0;
+		activatedCenter = false;
+		propagatedMask = 0;
+		resetArmEntries();
+		setChanged();
+		server.sendBlockUpdated(worldPosition, unlit, unlit, Block.UPDATE_CLIENTS);
+		return true;
 	}
 
 	public boolean isBurning() {
@@ -356,6 +376,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			this.propagatedMask |= (1 << idx);
 		}
 		this.ownerUuid = owner;
+		PyroProgress.startWire(server, worldPosition, owner);
 		return commitLitState(server);
 	}
 
@@ -391,9 +412,11 @@ public final class FuseWireBlockEntity extends BlockEntity {
 	}
 
 	public void tickServer(ServerLevel server) {
-		if (!burning || isRemoved()) {
-			return;
-		}
+		if (!burning || isRemoved()) return;
+		PyroProgress.advanceWire(server, worldPosition, ownerUuid, () -> advanceWire(server));
+	}
+
+	private void advanceWire(ServerLevel server) {
 		if (isBlastIgnited()) {
 			elapsedTicks = (int) Math.clamp(server.getGameTime() - blastIgnitionTick, 0L, blastBurnTicks);
 			if (elapsedTicks >= blastBurnTicks) {
@@ -478,6 +501,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 		}
 		propagateArms(server, elapsedTicks, true);
 		burning = false;
+		PyroProgress.stopWire(server, worldPosition);
 		if (server.removeBlock(worldPosition, false)) {
 			server.sendParticles(ParticleTypes.SMOKE,
 					worldPosition.getX() + 0.5, worldPosition.getY() + 0.08, worldPosition.getZ() + 0.5,
@@ -504,6 +528,10 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			return;
 		}
 		BlockState state = server.getBlockState(pos);
+		if (state.getBlock() instanceof BigRedCrackerBlock) {
+			BigRedCrackerBlock.ignite(server, pos, ownerUuid);
+			return;
+		}
 		Block block = state.getBlock();
 		switch (block) {
 			case FirecrackerBlock ignored -> {
@@ -521,7 +549,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				return;
 			}
 			case TntBlock ignored -> {
-				block.onCaughtFire(state, server, pos, null, null);
+				block.onCaughtFire(state, server, pos, null, ownerUuid == null ? null : server.getServer().getPlayerList().getPlayer(ownerUuid));
 				server.removeBlock(pos, false);
 				return;
 			}
@@ -539,6 +567,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				}
 				firework.ignite(ownerUuid);
 				if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
+					PyroProgress.entityLit(firework, ownerUuid);
 					ModSounds.ignite(server, pos);
 				}
 			}
@@ -551,6 +580,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				}
 				firework.ignite(ownerUuid);
 				if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
+					PyroProgress.entityLit(firework, ownerUuid);
 					ModSounds.ignite(server, pos);
 				}
 			}
@@ -564,6 +594,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				}
 				firecracker.ignite(ownerUuid);
 				if (firecracker.replaceBlockAndClaimBasin(server, pos, state)) {
+					PyroProgress.entityLit(firecracker, ownerUuid);
 					ModSounds.ignite(server, pos);
 				}
 			}
@@ -578,6 +609,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 				ItemStack lit = thrown.getItem().copyWithCount(1);
 				lit.set(ModDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, thrown.fuseDuration()));
 				thrown.setItem(lit);
+				PyroProgress.fuseLit(server, FuseStackUtil.explosiveFuse(lit));
 				thrown.checkFuse(server);
 				ModSounds.ignite(server, thrown);
 			}

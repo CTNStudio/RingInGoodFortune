@@ -1,0 +1,25 @@
+{
+  "parent": "yearecho:reunion_dumpling_luck",
+  "criteria": {
+    "red_envelope_visit": {
+      "trigger": "yearecho:red_envelope_visit"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.red_envelope_visit.description"
+    },
+    "icon": {
+      "id": "yearecho:red_envelope"
+    },
+    "title": {
+      "translate": "advancements.yearecho.red_envelope_visit.title"
+    }
+  },
+  "requirements": [
+    [
+      "red_envelope_visit"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

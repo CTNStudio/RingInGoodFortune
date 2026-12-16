@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "yearecho:firecracker_chain",
+    "yearecho:firecracker_chain",
+    "yearecho:red_paper"
+  ],
+  "result": {
+    "id": "yearecho:firecracker_big_red"
+  }
+}

@@ -2,7 +2,7 @@ package top.ctnstudio.yearecho.events;
 
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
-import top.ctnstudio.yearecho.registry.ModCriteriaTriggers;
+import top.ctnstudio.yearecho.registry.ModBlocks;
 import top.ctnstudio.yearecho.registry.ModItems;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,8 +21,9 @@ public final class FestivalOfferingEvents {
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void offerKitchenGodCandy(PlayerInteractEvent.RightClickBlock event) {
-		if (event.getEntity().isSpectator() || !event.getItemStack().is(ModItems.KITCHEN_GOD_CANDY.get())
-				|| !event.getLevel().getBlockState(event.getPos()).is(Blocks.SMOKER)) {
+		if (event.getEntity().isSpectator() || !event.getItemStack().is(ModItems.KITCHEN_GOD_CANDY.get())) return;
+		var target = event.getLevel().getBlockState(event.getPos());
+		if (!target.is(Blocks.SMOKER) && !target.is(ModBlocks.KITCHEN_GOD_ALTAR.get())) {
 			return;
 		}
 
@@ -41,7 +42,7 @@ public final class FestivalOfferingEvents {
 			return;
 		}
 
-		ModCriteriaTriggers.KITCHEN_GOD_OFFERING.get().trigger(player);
+		FestivalProgress.trigger(player, "kitchen_god_blessing");
 		if (FestivalProgress.hasCompleted(player, FestivalProgress.KITCHEN_GOD_BLESSING)) {
 			if (!player.getAbilities().instabuild) {
 				event.getItemStack().shrink(1);

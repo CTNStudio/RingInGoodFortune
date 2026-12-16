@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "yearecho:red_paper",
+    "minecraft:torch",
+    "minecraft:string"
+  ],
+  "result": {
+    "id": "yearecho:red_lantern"
+  }
+}

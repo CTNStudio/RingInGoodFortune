@@ -1,14 +1,18 @@
 package top.ctnstudio.yearecho.registry;
 
+import top.ctnstudio.yearecho.common.block.festival.CaishenStatueBlock;
+import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
 import top.ctnstudio.yearecho.common.firework.ShowBlock;
 import top.ctnstudio.yearecho.common.decoration.ClusterLantern;
 import net.minecraft.world.level.material.PushReaction;
 import top.ctnstudio.yearecho.common.decoration.FestivalFixture;
 import top.ctnstudio.yearecho.common.decoration.DoorPrintBlock;
 import top.ctnstudio.yearecho.common.decoration.PaperBlock;
+import top.ctnstudio.yearecho.common.decoration.WindowCutout;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.block.firecracker.BigRedCrackerBlock;
 import top.ctnstudio.yearecho.common.block.firecracker.FirecrackerBlock;
+import top.ctnstudio.yearecho.common.block.festival.FeastBlock;
 import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.common.block.firework.LargeFireworkTubeBlock;
 import top.ctnstudio.yearecho.common.block.firework.FireworkTubeBlock;
@@ -83,7 +87,8 @@ public final class ModBlocks {
 	public static final DeferredBlock<Block> FIRECRACKER_BIG_RED = BLOCKS.register(
 			"firecracker_big_red", id -> new BigRedCrackerBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
 					.strength(0.3F).noOcclusion()));
-	public static final DeferredBlock<Block> PAPER_CUT = planned("paper_cut");
+	public static final DeferredBlock<WindowCutout> PAPER_CUT = BLOCKS.register(
+			"paper_cut", id -> new WindowCutout(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
 	public static final DeferredBlock<PaperBlock> VERTICAL_COUPLET = BLOCKS.register(
 			"vertical_couplet", id -> new PaperBlock.Strip(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
 	public static final DeferredBlock<PaperBlock> COUPLET_BANNER = BLOCKS.register(
@@ -96,14 +101,26 @@ public final class ModBlocks {
 			"qin_qiong_print", id -> new DoorPrintBlock(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
 	public static final DeferredBlock<DoorPrintBlock> YUCHI_GONG_PRINT = BLOCKS.register(
 			"yuchi_gong_print", id -> new DoorPrintBlock(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
-	public static final DeferredBlock<Block> ZHONG_KUI_PRINT = planned("zhong_kui_print");
-	public static final DeferredBlock<Block> CAISHEN_PRINT = planned("caishen_print");
-	public static final DeferredBlock<Block> WHOLE_FISH = planned("whole_fish");
-	public static final DeferredBlock<Block> POON_CHOI = planned("poon_choi");
-	public static final DeferredBlock<Block> RICE_CAKE = planned("rice_cake");
-	public static final DeferredBlock<Block> KITCHEN_GOD_ALTAR = planned("kitchen_god_altar");
-	public static final DeferredBlock<Block> CAISHEN_STATUE = planned("caishen_statue");
-	public static final DeferredBlock<Block> GUZHENG_STAND = planned("guzheng_stand");
+	public static final DeferredBlock<DoorPrintBlock> ZHONG_KUI_PRINT = BLOCKS.register(
+			"zhong_kui_print", id -> new DoorPrintBlock(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
+	public static final DeferredBlock<DoorPrintBlock> CAISHEN_PRINT = BLOCKS.register(
+			"caishen_print", id -> new DoorPrintBlock.Caishen(fuseProperties().dynamicShape().setId(ResourceKey.create(Registries.BLOCK, id))));
+	public static final DeferredBlock<Block> WHOLE_FISH = feast("whole_fish");
+	public static final DeferredBlock<Block> POON_CHOI = feast("poon_choi");
+	public static final DeferredBlock<Block> RICE_CAKE = feast("rice_cake");
+	public static final DeferredBlock<Block> KITCHEN_GOD_ALTAR = BLOCKS.register("kitchen_god_altar",
+				id -> new Block(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
+						.strength(0.3F)
+						.noOcclusion()));
+	public static final DeferredBlock<CaishenStatueBlock> CAISHEN_STATUE = BLOCKS.register("caishen_statue", id ->
+			new CaishenStatueBlock(BlockBehaviour.Properties.of().strength(2).noOcclusion().sound(SoundType.STONE).setId(ResourceKey.create(Registries.BLOCK, id))));
+	public static final DeferredBlock<GuzhengStandBlock> GUZHENG_STAND = BLOCKS.register("guzheng_stand", id ->
+			new GuzhengStandBlock(BlockBehaviour.Properties.of().strength(1.5F).noOcclusion().sound(SoundType.WOOD).setId(ResourceKey.create(Registries.BLOCK, id))));
+
+	private static DeferredBlock<Block> feast(String name) {
+		return BLOCKS.register(name, id -> new FeastBlock(blockProperties(0.3F, SoundType.WOOD)
+				.setId(ResourceKey.create(Registries.BLOCK, id)).pushReaction(PushReaction.DESTROY)));
+	}
 
 	private static BlockBehaviour.Properties blockProperties(float strength, SoundType sound) {
 		return BlockBehaviour.Properties.of()
@@ -122,12 +139,5 @@ public final class ModBlocks {
 				.instabreak()
 				.sound(SoundType.WOOL)
 				.noOcclusion();
-	}
-
-	private static DeferredBlock<Block> planned(String name) {
-		return BLOCKS.register(name,
-				id -> new Block(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, id))
-						.strength(0.3F)
-						.noOcclusion()));
 	}
 }

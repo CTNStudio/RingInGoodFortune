@@ -1,5 +1,9 @@
 package top.ctnstudio.yearecho.common.gameplay.placement;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
+import net.minecraft.world.entity.LivingEntity;
+import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
+import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.registry.ModItemTags;
 import net.neoforged.neoforge.common.Tags;
@@ -81,6 +85,7 @@ public final class PropPlacement {
 				&& contact.normal.y > 0.99 && !basin.trySupportOnTnt(server, tnt)) {
 			return InteractionResult.FAIL;
 		}
+		var activeFuse = FuseStackUtil.explosiveFuse(stack);
 		if (stack.has(ModDataComponents.FUSE.get())) {
 			if (prop instanceof FireworkTubeEntity firework) firework.ignite(player.getUUID());
 			if (prop instanceof TwoStageFirecrackerEntity cracker) cracker.ignite(player.getUUID());
@@ -92,6 +97,15 @@ public final class PropPlacement {
 		}
 		if (!player.getAbilities().instabuild || stack.has(ModDataComponents.FUSE.get())) {
 			stack.shrink(1);
+		}
+		if (slime && prop instanceof TwoStageFirecrackerEntity stage && contact.support instanceof LivingEntity) {
+			stage.markSlimePlacement(player.getUUID());
+		}
+		if (slime && prop instanceof FirecrackerChainEntity chain && contact.support == null && contact.blockFace() != Direction.UP) {
+			chain.markSlimePlacement(player.getUUID());
+		}
+		if (activeFuse != null && (prop instanceof FireworkCarrierEntity || prop instanceof FirecrackerChainEntity)) {
+			PyroProgress.transferred(server, prop, activeFuse);
 		}
 		if (slime && !sticky && !player.getAbilities().instabuild) {
 			player.getOffhandItem().shrink(1);

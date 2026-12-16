@@ -1,9 +1,16 @@
 package top.ctnstudio.yearecho.data.client.model;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import top.ctnstudio.yearecho.common.block.firecracker.BigRedCrackerBlock;
+import top.ctnstudio.yearecho.common.block.festival.FeastBlock;
+import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
 import top.ctnstudio.yearecho.common.decoration.FestivalFixture;
 import java.util.stream.Stream;
 import net.minecraft.core.Holder;
 import top.ctnstudio.yearecho.common.decoration.PaperBlock;
+import top.ctnstudio.yearecho.common.decoration.WindowCutout;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.math.Quadrant;
@@ -46,7 +53,8 @@ public final class ModModelProvider extends ModelProvider {
 
 	@Override
 	protected Stream<? extends Holder<Block>> getKnownBlocks() {
-		return super.getKnownBlocks().filter(holder -> !(holder.value() instanceof PaperBlock));
+		return super.getKnownBlocks().filter(holder -> !(holder.value() instanceof PaperBlock)
+				&& !(holder.value() instanceof WindowCutout));
 	}
 
 	@Override
@@ -55,7 +63,7 @@ public final class ModModelProvider extends ModelProvider {
 			simpleBlock(blockModels, block.get(), blockModel(block));
 		}
 		registerGeoPropBlocks(blockModels);
-		registerPlannedBlocks(blockModels);
+		registerFestivalBlocks(blockModels);
 		registerFuseWireBlocks(blockModels);
 		registerFlatItems(blockModels, itemModels);
 		registerSparkler(blockModels, itemModels);
@@ -69,19 +77,52 @@ public final class ModModelProvider extends ModelProvider {
 		}
 	}
 
-	private void registerPlannedBlocks(BlockModelGenerators blockModels) {
+	private static Identifier festival(String name) {
+		return YearEcho.identifier("block/festival/" + name);
+	}
+
+	private void registerFestivalBlocks(BlockModelGenerators blockModels) {
+		for (var dish : List.of(ModBlocks.WHOLE_FISH, ModBlocks.POON_CHOI, ModBlocks.RICE_CAKE)) {
+			MultiPartGenerator servings = MultiPartGenerator.multiPart(dish.get());
+			for (int n = 1; n <= 4; n++) {
+				servings.with(new ConditionBuilder().term(FeastBlock.SERVINGS, n).build(),
+						BlockModelGenerators.plainVariant(festival(dish.getId().getPath() + "_" + n)));
+			}
+			blockModels.blockStateOutput.accept(servings);
+		}
+		MultiPartGenerator red = MultiPartGenerator.multiPart(ModBlocks.FIRECRACKER_BIG_RED.get());
+		for (int n = 1; n <= 4; n++) {
+			for (boolean hanging : List.of(false, true)) {
+				String kind = hanging ? "hanging" : "floor";
+				red.with(new ConditionBuilder().term(BigRedCrackerBlock.HANGING, hanging)
+						.term(BigRedCrackerBlock.SEGMENTS, n).build(),
+						BlockModelGenerators.plainVariant(festival("firecracker_big_red_" + kind + "_" + n)));
+			}
+		}
+		blockModels.blockStateOutput.accept(red);
+		simpleBlock(blockModels, ModBlocks.KITCHEN_GOD_ALTAR.get(), festival("kitchen_god_altar"));
+		MultiPartGenerator statue = MultiPartGenerator.multiPart(ModBlocks.CAISHEN_STATUE.get());
+		MultiPartGenerator stand = MultiPartGenerator.multiPart(ModBlocks.GUZHENG_STAND.get());
+		for (Direction facing : Direction.Plane.HORIZONTAL) {
+			Quadrant rotation = switch (facing) {
+				case EAST -> Quadrant.R90;
+				case SOUTH -> Quadrant.R180;
+				case WEST -> Quadrant.R270;
+				default -> Quadrant.R0;
+			};
+			statue.with(new ConditionBuilder().term(BlockStateProperties.HORIZONTAL_FACING, facing).build(),
+					BlockModelGenerators.plainVariant(festival("caishen_statue")).with(VariantMutator.Y_ROT.withValue(rotation)));
+			for (boolean installed : List.of(false, true)) {
+				String model = installed ? "guzheng_playing" : "guzheng_stand";
+				stand.with(new ConditionBuilder().term(BlockStateProperties.HORIZONTAL_FACING, facing)
+						.term(GuzhengStandBlock.HAS_GUZHENG, installed).build(),
+						BlockModelGenerators.plainVariant(festival(model)).with(VariantMutator.Y_ROT.withValue(rotation)));
+			}
+		}
+		blockModels.blockStateOutput.accept(statue);
+		blockModels.blockStateOutput.accept(stand);
 		for (var block : List.of(
-				ModBlocks.FIRECRACKER_BIG_RED,
 				ModBlocks.RED_LANTERN,
-				ModBlocks.PAPER_CUT,
-				ModBlocks.ZHONG_KUI_PRINT,
-				ModBlocks.CAISHEN_PRINT,
-				ModBlocks.WHOLE_FISH,
-				ModBlocks.POON_CHOI,
-				ModBlocks.RICE_CAKE,
-				ModBlocks.KITCHEN_GOD_ALTAR,
-				ModBlocks.CAISHEN_STATUE,
-				ModBlocks.GUZHENG_STAND,
 				ModBlocks.MEDIUM_RED_LANTERN, ModBlocks.LARGE_RED_LANTERN,
 				ModBlocks.MEDIUM_FESTIVAL_LANTERN, ModBlocks.LARGE_FESTIVAL_LANTERN,
 				ModBlocks.FESTIVAL_LANTERN, ModBlocks.INCENSE_BURNER, ModBlocks.INCENSE)) {
@@ -94,7 +135,7 @@ public final class ModModelProvider extends ModelProvider {
 				};
 				blockModels.modelOutput.accept(model, particleOnlyModel(particle));
 			} else {
-				blockModels.modelOutput.accept(model, texturedModel("minecraft:block/cube_all", "all", PLACEHOLDER));
+				blockModels.modelOutput.accept(model, texturedModel("minecraft:block/cube_all", "all", model));
 			}
 			simpleBlock(blockModels, block.get(), model);
 		}
@@ -167,6 +208,16 @@ public final class ModModelProvider extends ModelProvider {
 				blockModels.modelOutput.accept(model, fixtureItem(item.getId().getPath()));
 				itemModels.itemModelOutput.accept(item.get(), item == ModItems.BROOM || item == ModItems.FIRECRACKER_LARGE || item == ModItems.INCENSE
 						? heldModel(model) : ItemModelUtils.plainModel(model));
+				continue;
+			}
+			if (item == ModItems.RED_ENVELOPE) {
+				Identifier sealed = YearEcho.identifier("item/red_envelope_sealed");
+				blockModels.modelOutput.accept(sealed, texturedModel("minecraft:item/generated", "layer0", sealed));
+				blockModels.modelOutput.accept(model, texturedModel("minecraft:item/generated", "layer0",
+						YearEcho.identifier("item/red_envelope_open")));
+				itemModels.itemModelOutput.accept(item.get(), ItemModelUtils.conditional(
+						ItemModelUtils.hasComponent(DataComponents.CONTAINER),
+						ItemModelUtils.plainModel(sealed), ItemModelUtils.plainModel(model)));
 				continue;
 			}
 			Identifier icon = model.withPath("item/" + ModGeoResources.path(item.getId().getPath()));

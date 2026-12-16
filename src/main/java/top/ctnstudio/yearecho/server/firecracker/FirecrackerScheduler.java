@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
+import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.api.tick.StackTicker;
 import top.ctnstudio.yearecho.common.blockentity.firecracker.FirecrackerBlockEntity;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
@@ -140,9 +141,9 @@ public class FirecrackerScheduler {
 			}
 			ItemStack snapshot = stack.copy();
 			bursts.add(() -> {
-				FirecrackerContainerIndex.detonateContainerExplosiveStack(level, pos, snapshot,
-						snapshot.getCount(), fuse.owner());
+				FirecrackerContainerIndex.settleStack(level, pos, snapshot, fuse, null);
 				if (!scrambled[0]) {
+					FestivalProgress.trigger(player, "hand_blast_warning");
 					scrambled[0] = true;
 					FirecrackerContainerIndex.scrambleAndEjectPlayer(level, player, snapshot.getCount());
 				}
@@ -208,8 +209,7 @@ public class FirecrackerScheduler {
 				ItemStack snapshot = triggered.copy();
 				bursts.add(SparklerItem.isLit(snapshot)
 						? () -> extinguishSparkler(level, pos)
-						: () -> FirecrackerContainerIndex.detonateContainerExplosiveStack(level, pos,
-								snapshot, snapshot.getCount(), expired.owner()));
+						: () -> FirecrackerContainerIndex.settleStack(level, pos, snapshot, expired, null));
 			});
 			if (ticker.tickDrop(item)) {
 				state.drops.remove(id);

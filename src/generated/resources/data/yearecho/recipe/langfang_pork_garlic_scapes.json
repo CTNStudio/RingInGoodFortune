@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:cooked_porkchop",
+    "minecraft:allium",
+    "minecraft:carrot"
+  ],
+  "result": {
+    "id": "yearecho:langfang_pork_garlic_scapes"
+  }
+}

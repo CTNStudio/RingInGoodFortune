@@ -226,7 +226,7 @@ public final class GranularPile extends Entity {
 		}
 		if (!server.addFreshEntity(pile)) return false;
 		if (total > load) {
-			Vec3 rim = EntityContactBoxes.localToWorldPosition(basin, new Vec3(.39, .40, 0), 1);
+			Vec3 rim = EntityContactBoxes.localToWorldPosition(basin, new Vec3(7.5 / 16, .40, 0), 1);
 			GranularPile overflow = create(server, state, total - load, rim);
 			overflow.launch(new Vec3(.11, .04, 0));
 			overflow.entityData.set(SOURCE, basin.getId());

@@ -1,0 +1,25 @@
+{
+  "parent": "yearecho:lantern_and_couplet",
+  "criteria": {
+    "upside_down_fu": {
+      "trigger": "yearecho:upside_down_fu"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.upside_down_fu.description"
+    },
+    "icon": {
+      "id": "yearecho:fu"
+    },
+    "title": {
+      "translate": "advancements.yearecho.upside_down_fu.title"
+    }
+  },
+  "requirements": [
+    [
+      "upside_down_fu"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

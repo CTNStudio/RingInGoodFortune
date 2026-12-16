@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "yearecho:caishen_print",
+    "minecraft:gold_ingot",
+    "minecraft:stone"
+  ],
+  "result": {
+    "id": "yearecho:caishen_statue"
+  }
+}

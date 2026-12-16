@@ -1,0 +1,25 @@
+{
+  "parent": "yearecho:safe_viewing_distance",
+  "criteria": {
+    "splash_water_extinguish": {
+      "trigger": "yearecho:splash_water_extinguish"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.splash_water_extinguish.description"
+    },
+    "icon": {
+      "id": "minecraft:splash_potion"
+    },
+    "title": {
+      "translate": "advancements.yearecho.splash_water_extinguish.title"
+    }
+  },
+  "requirements": [
+    [
+      "splash_water_extinguish"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

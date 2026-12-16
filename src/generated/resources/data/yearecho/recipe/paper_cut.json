@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "yearecho:red_paper",
+    "minecraft:red_dye"
+  ],
+  "result": {
+    "id": "yearecho:paper_cut"
+  }
+}

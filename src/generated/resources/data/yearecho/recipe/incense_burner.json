@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:brick",
+    "minecraft:brick",
+    "minecraft:bowl"
+  ],
+  "result": {
+    "id": "yearecho:incense_burner"
+  }
+}

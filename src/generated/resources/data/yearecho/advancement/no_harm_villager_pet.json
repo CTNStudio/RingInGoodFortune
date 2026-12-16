@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:safe_viewing_distance",
+  "criteria": {
+    "no_harm_villager_pet": {
+      "trigger": "yearecho:no_harm_villager_pet"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.no_harm_villager_pet.description"
+    },
+    "hidden": true,
+    "icon": {
+      "id": "yearecho:firecracker_snap"
+    },
+    "title": {
+      "translate": "advancements.yearecho.no_harm_villager_pet.title"
+    }
+  },
+  "requirements": [
+    [
+      "no_harm_villager_pet"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

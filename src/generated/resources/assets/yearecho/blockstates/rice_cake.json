@@ -1,7 +1,36 @@
 {
-  "variants": {
-    "": {
-      "model": "yearecho:block/rice_cake"
+  "multipart": [
+    {
+      "apply": {
+        "model": "yearecho:block/festival/rice_cake_1"
+      },
+      "when": {
+        "servings": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/rice_cake_2"
+      },
+      "when": {
+        "servings": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/rice_cake_3"
+      },
+      "when": {
+        "servings": "3"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/rice_cake_4"
+      },
+      "when": {
+        "servings": "4"
+      }
     }
-  }
+  ]
 }

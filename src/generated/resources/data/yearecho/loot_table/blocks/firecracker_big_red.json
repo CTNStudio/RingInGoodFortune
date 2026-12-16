@@ -22,7 +22,11 @@
       "bonus_rolls": 0.0,
       "conditions": [
         {
-          "condition": "minecraft:survives_explosion"
+          "block": "yearecho:firecracker_big_red",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "lit": "false"
+          }
         }
       ],
       "entries": [

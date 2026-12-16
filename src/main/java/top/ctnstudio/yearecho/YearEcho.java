@@ -2,6 +2,8 @@ package top.ctnstudio.yearecho;
 
 import top.ctnstudio.yearecho.gametest.PropPhysicsGameTests;
 import top.ctnstudio.yearecho.registry.*;
+import top.ctnstudio.yearecho.events.FestivalChildAttributes;
+import top.ctnstudio.yearecho.network.serverbound.SealEnvelopePayload;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -18,6 +20,10 @@ public final class YearEcho {
 		ModSounds.SOUNDS.register(modBus);
 		ModBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
 		ModEntityTypes.ENTITIES.register(modBus);
+		EnvelopeMenus.MENUS.register(modBus);
+		modBus.addListener(FestivalChildAttributes::register);
+		modBus.addListener(SealEnvelopePayload::register);
+		GuzhengMenus.MENUS.register(modBus);
 		ModCriteriaTriggers.TRIGGERS.register(modBus);
 		ModRecipeSerializers.SERIALIZERS.register(modBus);
 		ModCreativeModeTabs.register(modBus);

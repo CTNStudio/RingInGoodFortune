@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "last_moment_throw": {
+      "trigger": "yearecho:last_moment_throw"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.last_moment_throw.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "yearecho:firecracker_match"
+    },
+    "title": {
+      "translate": "advancements.yearecho.last_moment_throw.title"
+    }
+  },
+  "requirements": [
+    [
+      "last_moment_throw"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,7 +1,36 @@
 {
-  "variants": {
-    "": {
-      "model": "yearecho:block/poon_choi"
+  "multipart": [
+    {
+      "apply": {
+        "model": "yearecho:block/festival/poon_choi_1"
+      },
+      "when": {
+        "servings": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/poon_choi_2"
+      },
+      "when": {
+        "servings": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/poon_choi_3"
+      },
+      "when": {
+        "servings": "3"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/poon_choi_4"
+      },
+      "when": {
+        "servings": "4"
+      }
     }
-  }
+  ]
 }

@@ -1,7 +1,82 @@
 {
-  "variants": {
-    "": {
-      "model": "yearecho:block/guzheng_stand"
+  "multipart": [
+    {
+      "apply": {
+        "model": "yearecho:block/festival/guzheng_stand"
+      },
+      "when": {
+        "facing": "north",
+        "has_guzheng": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/guzheng_playing"
+      },
+      "when": {
+        "facing": "north",
+        "has_guzheng": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/guzheng_stand",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "has_guzheng": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/guzheng_playing",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "has_guzheng": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/guzheng_stand",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "has_guzheng": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/guzheng_playing",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "has_guzheng": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/guzheng_stand",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "has_guzheng": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/guzheng_playing",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "has_guzheng": "true"
+      }
     }
-  }
+  ]
 }

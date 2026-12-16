@@ -1,0 +1,25 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "safe_viewing_distance": {
+      "trigger": "yearecho:safe_viewing_distance"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.safe_viewing_distance.description"
+    },
+    "icon": {
+      "id": "yearecho:firework_tube_normal"
+    },
+    "title": {
+      "translate": "advancements.yearecho.safe_viewing_distance.title"
+    }
+  },
+  "requirements": [
+    [
+      "safe_viewing_distance"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

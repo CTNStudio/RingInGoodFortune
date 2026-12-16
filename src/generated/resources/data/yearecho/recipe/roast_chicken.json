@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:cooked_chicken",
+    "minecraft:honey_bottle"
+  ],
+  "result": {
+    "id": "yearecho:roast_chicken"
+  }
+}

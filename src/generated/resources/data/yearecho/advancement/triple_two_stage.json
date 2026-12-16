@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "triple_two_stage": {
+      "trigger": "yearecho:triple_two_stage"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.triple_two_stage.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "yearecho:firecracker_two_stage"
+    },
+    "title": {
+      "translate": "advancements.yearecho.triple_two_stage.title"
+    }
+  },
+  "requirements": [
+    [
+      "triple_two_stage"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

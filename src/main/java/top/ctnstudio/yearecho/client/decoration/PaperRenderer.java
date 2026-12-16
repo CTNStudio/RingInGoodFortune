@@ -129,6 +129,17 @@ public final class PaperRenderer implements BlockEntityRenderer<PaperEntity, Pap
 		}
 		if (surface.turn != 0) poses.mulPose(Axis.ZP.rotationDegrees(-90 * surface.turn));
 		int color = preview ? valid ? 0x94FFFFFF : 0xBEFF3030 : 0xFFFFFFFF;
+		if (surface.chest) {
+			if (surface.state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+				poses.scale(0.1875F, 0.1875F, 1);
+				poses.translate(0, 0.5, 0);
+				BlockState upper = surface.state.cycle(BlockStateProperties.DOUBLE_BLOCK_HALF);
+				layer(poses, buffers, InkTextures.paper(PaperSurface.texture(upper)), light, color, surface.flipped);
+				poses.translate(0, -1, 0);
+			} else {
+				poses.scale(0.375F, 0.375F, 1);
+			}
+		}
 		if (preview || surface.state.getValue(PaperBlock.SPECIAL)) {
 			Identifier paper = InkTextures.paper(PaperSurface.texture(surface.state));
 			layer(poses, buffers, paper, light, color, surface.flipped);

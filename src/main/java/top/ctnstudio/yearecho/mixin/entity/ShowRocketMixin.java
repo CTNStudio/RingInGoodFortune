@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.mixin.entity;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,6 +20,15 @@ public abstract class ShowRocketMixin {
 	@Shadow private boolean isAttachedToEntity() { throw new AssertionError(); }
 	@Unique private FireworkProgram yearEcho$program;
 	@Unique private boolean yearEcho$checked;
+
+	@Inject(method = "explode", at = @At("TAIL"))
+	private void yearEcho$recordBloom(CallbackInfo callback) {
+		FireworkRocketEntity rocket = (FireworkRocketEntity)(Object)this;
+		if (rocket.level() instanceof ServerLevel level) {
+			var owner = rocket.getOwner();
+			PyroProgress.bloom(level, rocket, owner == null ? null : owner.getUUID());
+		}
+	}
 
 	@Inject(method = "tick", at = @At("HEAD"))
 	private void yearEcho$flight(CallbackInfo callback) {

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "yearecho:red_paper",
+    "yearecho:red_paper",
+    "minecraft:gold_nugget"
+  ],
+  "result": {
+    "id": "yearecho:couplet_banner"
+  }
+}

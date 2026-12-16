@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:basin_sky_high",
+  "criteria": {
+    "basin_impact_kill": {
+      "trigger": "yearecho:basin_impact_kill"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.basin_impact_kill.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "yearecho:iron_basin"
+    },
+    "title": {
+      "translate": "advancements.yearecho.basin_impact_kill.title"
+    }
+  },
+  "requirements": [
+    [
+      "basin_impact_kill"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

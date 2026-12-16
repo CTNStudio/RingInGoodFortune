@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "yearecho:red_paper",
+    "minecraft:paper",
+    "minecraft:charcoal"
+  ],
+  "result": {
+    "id": "yearecho:yuchi_gong_print"
+  }
+}

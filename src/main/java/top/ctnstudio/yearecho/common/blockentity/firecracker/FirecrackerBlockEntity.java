@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.common.blockentity.firecracker;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import com.geckolib.animatable.GeoBlockEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
@@ -59,6 +60,7 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 		int duration = getBlockState().getBlock() instanceof FirecrackerBlock firecracker
 				? firecracker.fuseDuration() : FuseState.STANDARD_DURATION;
 		startFuse(server, FuseState.ignite(server, owner, duration));
+		PyroProgress.fuseLit(server, fuse);
 		return true;
 	}
 
@@ -117,7 +119,9 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 					getBlockState().getShape(server, worldPosition).bounds().move(worldPosition));
 			boolean exposed = chance > 0.0F;
 			if (exposed != fuse.wasEnvironmentExposed()) {
+				FuseState before = fuse;
 				if (exposed && splashFuse(server, chance)) {
+					FuseExposure.weatherDud(server, before, point, chance);
 					return;
 				}
 				fuse = fuse.withEnvironmentExposed(exposed);
@@ -203,11 +207,13 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 		UUID owner = fuse.owner();
 		boolean matchCracker = getBlockState().is(ModBlocks.FIRECRACKER_MATCH.get());
 		if (server.removeBlock(worldPosition, false)) {
-			if (matchCracker) {
-				FirecrackerExplosion.burstLight(server, Vec3.atCenterOf(worldPosition), null, owner, Style.MATCH);
-			} else {
-				FirecrackerExplosion.burst(server, Vec3.atCenterOf(worldPosition), null, owner, Style.STANDARD);
-			}
+			PyroProgress.settle(server, fuse, true, null, () -> {
+				if (matchCracker) {
+					FirecrackerExplosion.burstLight(server, Vec3.atCenterOf(worldPosition), null, owner, Style.MATCH);
+				} else {
+					FirecrackerExplosion.burst(server, Vec3.atCenterOf(worldPosition), null, owner, Style.STANDARD);
+				}
+			});
 		} else {
 			FirecrackerScheduler.watchPlaced(server, worldPosition, FuseState.now(server) + 1);
 		}

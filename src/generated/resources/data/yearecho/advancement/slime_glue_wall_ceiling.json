@@ -1,0 +1,25 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "slime_glue_wall_ceiling": {
+      "trigger": "yearecho:slime_glue_wall_ceiling"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.slime_glue_wall_ceiling.description"
+    },
+    "icon": {
+      "id": "yearecho:firecracker_chain"
+    },
+    "title": {
+      "translate": "advancements.yearecho.slime_glue_wall_ceiling.title"
+    }
+  },
+  "requirements": [
+    [
+      "slime_glue_wall_ceiling"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

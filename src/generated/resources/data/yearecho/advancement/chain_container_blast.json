@@ -1,0 +1,27 @@
+{
+  "parent": "yearecho:chest_prank",
+  "criteria": {
+    "chain_container_blast": {
+      "trigger": "yearecho:chain_container_blast"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.chain_container_blast.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "id": "minecraft:chest"
+    },
+    "title": {
+      "translate": "advancements.yearecho.chain_container_blast.title"
+    }
+  },
+  "requirements": [
+    [
+      "chain_container_blast"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

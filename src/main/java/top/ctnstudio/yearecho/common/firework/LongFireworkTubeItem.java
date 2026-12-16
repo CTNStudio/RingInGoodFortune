@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.common.firework;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import net.minecraft.server.level.ServerLevel;
 import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import net.minecraft.world.InteractionHand;
@@ -27,6 +28,7 @@ public final class LongFireworkTubeItem extends Item {
 		if (level instanceof ServerLevel server) {
 			FuseIgnitionUtil.consumeIgniter(player, ignitionHand, player.getItemInHand(ignitionHand));
 			ModSounds.ignite(server, player);
+			PyroProgress.lit(server, player.getUUID());
 		}
 		return InteractionResult.CONSUME;
 	}
@@ -45,6 +47,10 @@ public final class LongFireworkTubeItem extends Item {
 		int gap = program == null ? FireworkProgram.DEFAULT_INTERVAL : program.interval();
 		if (elapsed < fuse || (elapsed - fuse) % gap != 0) return;
 		int fired = ShowItems.progress(stack);
+		if (fired >= ShowItems.count(stack)) {
+			player.stopUsingItem();
+			return;
+		}
 		var axis = player.getLookAngle();
 		var local = FireworkLocators.launch("firework_tube_long", player.getUUID(), fired);
 		var side = player.getUpVector(1.0F).cross(axis).normalize();
@@ -52,12 +58,7 @@ public final class LongFireworkTubeItem extends Item {
 				.add(side.scale(local.x)).add(axis.cross(side).scale(local.z));
 		if (!ShowItems.launch(server, player, origin, axis,
 				ShowItems.inherited(stack), program, fired, player.getUsedItemHand())) return;
-		if (fired + 1 < ShowItems.count(stack)) {
-			ShowItems.progress(stack, fired + 1);
-		} else {
-			ShowItems.progress(stack, 0);
-			player.stopUsingItem();
-			if (!player.getAbilities().instabuild) stack.shrink(1);
-		}
+		ShowItems.progress(stack, fired + 1);
+		if (fired + 1 == ShowItems.count(stack)) player.stopUsingItem();
 	}
 }

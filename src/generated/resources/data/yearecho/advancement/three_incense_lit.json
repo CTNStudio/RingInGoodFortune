@@ -1,0 +1,25 @@
+{
+  "parent": "yearecho:lantern_and_couplet",
+  "criteria": {
+    "three_incense_lit": {
+      "trigger": "yearecho:three_incense_lit"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.three_incense_lit.description"
+    },
+    "icon": {
+      "id": "yearecho:incense_burner"
+    },
+    "title": {
+      "translate": "advancements.yearecho.three_incense_lit.title"
+    }
+  },
+  "requirements": [
+    [
+      "three_incense_lit"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

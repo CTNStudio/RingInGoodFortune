@@ -1,5 +1,11 @@
 package top.ctnstudio.yearecho.data.server.loot;
 
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.LootPool;
+import top.ctnstudio.yearecho.common.block.firecracker.BigRedCrackerBlock;
+import top.ctnstudio.yearecho.common.block.festival.FeastBlock;
+import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
 import net.minecraft.advancements.criterion.StatePropertiesPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
@@ -51,19 +57,28 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 		dropSelf(ModBlocks.DIAMOND_PAINTING.get());
 		add(ModBlocks.QIN_QIONG_PRINT.get(), this::createDoorTable);
 		add(ModBlocks.YUCHI_GONG_PRINT.get(), this::createDoorTable);
-		dropSelf(ModBlocks.ZHONG_KUI_PRINT.get());
-		dropSelf(ModBlocks.CAISHEN_PRINT.get());
-		dropSelf(ModBlocks.WHOLE_FISH.get());
-		dropSelf(ModBlocks.POON_CHOI.get());
-		dropSelf(ModBlocks.RICE_CAKE.get());
+		add(ModBlocks.ZHONG_KUI_PRINT.get(), this::createDoorTable);
+		add(ModBlocks.CAISHEN_PRINT.get(), this::createDoorTable);
+		add(ModBlocks.WHOLE_FISH.get(), this::intactDish);
+		add(ModBlocks.POON_CHOI.get(), this::intactDish);
+		add(ModBlocks.RICE_CAKE.get(), this::intactDish);
 		dropSelf(ModBlocks.KITCHEN_GOD_ALTAR.get());
 		dropSelf(ModBlocks.CAISHEN_STATUE.get());
-		dropSelf(ModBlocks.GUZHENG_STAND.get());
+		Block stand = ModBlocks.GUZHENG_STAND.get();
+		add(stand, createSingleItemTable(stand).withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.GUZHENG.get()))
+				.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(stand)
+						.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(GuzhengStandBlock.HAS_GUZHENG, true)))));
 		dropSelf(ModBlocks.FESTIVAL_LANTERN.get());
 		dropSelf(ModBlocks.MEDIUM_RED_LANTERN.get());
 		dropSelf(ModBlocks.LARGE_RED_LANTERN.get());
 		dropSelf(ModBlocks.MEDIUM_FESTIVAL_LANTERN.get());
 		dropSelf(ModBlocks.LARGE_FESTIVAL_LANTERN.get());
+	}
+
+	private LootTable.Builder intactDish(Block block) {
+		return LootTable.lootTable().withPool(LootPool.lootPool().add(LootItem.lootTableItem(block))
+				.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+						.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(FeastBlock.SERVINGS, 4))));
 	}
 
 	private void dropFirecracker(Block block, Item item) {
@@ -81,7 +96,10 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 	}
 
 	private void dropCoatable(Block block) {
-		add(block, createSingleItemTable(block).apply(copyCoating(block)));
+		add(block, LootTable.lootTable().withPool(LootPool.lootPool().add(LootItem.lootTableItem(block))
+				.when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+						.setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(BigRedCrackerBlock.LIT, false))))
+				.apply(copyCoating(block)));
 	}
 
 	private static LootItemFunction.Builder copyCoating(Block block) {

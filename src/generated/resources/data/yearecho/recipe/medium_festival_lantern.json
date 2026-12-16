@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "yearecho:festival_lantern",
+    "yearecho:festival_lantern",
+    "minecraft:bamboo"
+  ],
+  "result": {
+    "id": "yearecho:medium_festival_lantern"
+  }
+}

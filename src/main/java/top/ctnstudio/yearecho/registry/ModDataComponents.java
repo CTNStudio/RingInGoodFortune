@@ -37,7 +37,7 @@ public final class ModDataComponents {
 			COMPONENTS.registerComponentType("show", builder -> builder.persistent(Codec.STRING)
 					.networkSynchronized(ByteBufCodecs.stringUtf8(2048)));
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SALVO_INDEX =
-			COMPONENTS.registerComponentType("salvo_index", builder -> builder.persistent(Codec.intRange(0, 7))
+			COMPONENTS.registerComponentType("salvo_index", builder -> builder.persistent(Codec.intRange(0, 8))
 					.networkSynchronized(ByteBufCodecs.VAR_INT));
 
 	public static final DeferredHolder<DataComponentType<?>, DataComponentType<FuseState>> FUSE =

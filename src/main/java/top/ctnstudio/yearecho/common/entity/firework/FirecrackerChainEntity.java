@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.common.entity.firework;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
+import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import top.ctnstudio.yearecho.registry.ModSounds;
 import com.geckolib.animatable.GeoEntity;
@@ -65,6 +67,11 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 	private long chainTriggerTick = UNSET_CHAIN_TRIGGER_TICK;
 	@Nullable
 	private UUID burnOwner;
+	private UUID slimePlacer;
+
+	public void markSlimePlacement(UUID placer) {
+		slimePlacer = placer;
+	}
 
 	public FirecrackerChainEntity(EntityType<? extends FirecrackerChainEntity> type, Level level) {
 		super(type, level);
@@ -124,6 +131,7 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 		this.burnOwner = owner;
 		ModSounds.ignite(server, this);
 		entityData.set(BURNING, true);
+		PyroProgress.entityLit(this, burnOwner);
 		entityData.set(POPPED_COUNT, 0);
 		this.nextPopDelay = STRING_POP_INTERVAL_TICKS;
 	}
@@ -141,6 +149,7 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 			burnOwner = owner;
 		}
 		entityData.set(BURNING, true);
+		PyroProgress.entityLit(this, burnOwner);
 		entityData.set(POPPED_COUNT, 0);
 		nextPopDelay = STRING_POP_INTERVAL_TICKS;
 		if (chainTriggerTick == UNSET_CHAIN_TRIGGER_TICK || targetTick < chainTriggerTick) {
@@ -187,6 +196,10 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 		Vec3 popPos = EntityContactBoxes.localToWorldPosition(this, FireworkLocators.BURSTS.get(popped), 1.0F);
 		boolean finale = popped == STRING_CRACKER_COUNT - 1;
 		entityData.set(POPPED_COUNT, popped + 1);
+		if (popped == 0) {
+			PyroProgress.stringPop(server, this, burnOwner);
+			if (isGlued()) PyroProgress.award(server, slimePlacer, "slime_glue_wall_ceiling");
+		}
 		FirecrackerExplosion.burstLight(server, popPos, this, burnOwner, finale ? Style.STRING_FINALE : Style.STRING_POP);
 		if (finale) {
 			discard();
@@ -233,6 +246,7 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 		}
 		if (FuseIgnitionUtil.isIgniter(stack)) {
 			if (level() instanceof ServerLevel server) {
+				if (IncenseItem.isLit(stack)) IncenseItem.litCracker(player);
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
 				ignite(server, player.getUUID());
 			}
@@ -253,6 +267,7 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 		entityData.set(POPPED_COUNT, Math.max(0, Math.min(STRING_CRACKER_COUNT, tag.getIntOr(POPPED_COUNT_TAG, 0))));
 		nextPopDelay = tag.getIntOr(NEXT_POP_DELAY_TAG, 0);
 		burnOwner = tag.read(OWNER_TAG, UUIDUtil.CODEC).orElse(null);
+		slimePlacer = tag.read("SlimePlacer", UUIDUtil.CODEC).orElse(null);
 		chainTriggerTick = tag.contains(CHAIN_TRIGGER_TICK_TAG)
 				? tag.getLongOr(CHAIN_TRIGGER_TICK_TAG, 0L) : UNSET_CHAIN_TRIGGER_TICK;
 	}
@@ -270,6 +285,9 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 		}
 		if (burnOwner != null) {
 			tag.store(OWNER_TAG, UUIDUtil.CODEC, burnOwner);
+		}
+		if (slimePlacer != null) {
+			tag.store("SlimePlacer", UUIDUtil.CODEC, slimePlacer);
 		}
 		values.store("simple_firework_entity", CompoundTag.CODEC, tag);
 	}

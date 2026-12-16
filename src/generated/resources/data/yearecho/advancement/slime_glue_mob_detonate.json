@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "slime_glue_mob_detonate": {
+      "trigger": "yearecho:slime_glue_mob_detonate"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.slime_glue_mob_detonate.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "id": "minecraft:slime_ball"
+    },
+    "title": {
+      "translate": "advancements.yearecho.slime_glue_mob_detonate.title"
+    }
+  },
+  "requirements": [
+    [
+      "slime_glue_mob_detonate"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

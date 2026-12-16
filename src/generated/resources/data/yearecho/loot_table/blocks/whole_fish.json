@@ -5,7 +5,11 @@
       "bonus_rolls": 0.0,
       "conditions": [
         {
-          "condition": "minecraft:survives_explosion"
+          "block": "yearecho:whole_fish",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "servings": "4"
+          }
         }
       ],
       "entries": [

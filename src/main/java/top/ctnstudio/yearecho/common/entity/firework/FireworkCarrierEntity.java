@@ -76,7 +76,18 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 	}
 
 	public final boolean isSalvo() {
-		return this instanceof LargeFireworkTubeEntity || this instanceof FireworkTubeEntity firework && !firework.isRocket();
+		return salvoCapacity() > 0;
+	}
+
+	private int salvoCapacity() {
+		if (this instanceof LargeFireworkTubeEntity) return 8;
+		if (this instanceof FireworkTubeEntity tube && !tube.isRocket()) return tube.isLongTube() ? 6 : 4;
+		return 0;
+	}
+
+	public final boolean isSpentTube() {
+		int capacity = salvoCapacity();
+		return capacity > 0 && entityData.get(FIRED) >= capacity;
 	}
 
 	public final void loadProgram(ItemStack stack) {
@@ -127,27 +138,27 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 
 	protected final void advanceSalvo(ServerLevel server, UUID owner) {
 		if (waitTicks > 0 && --waitTicks > 0) return;
-		int capacity = this instanceof LargeFireworkTubeEntity ? 8
-				: this instanceof FireworkTubeEntity firework && firework.isLongTube() ? 6 : 4;
+		int capacity = salvoCapacity();
 		int fired = entityData.get(FIRED);
-		if (fired >= capacity) {
-			discard();
-			return;
-		}
+		if (fired >= capacity) return;
 		Entity source = owner == null ? null : server.getEntity(owner);
 		String model = capacity == 8 ? "firework_tube_large"
 				: capacity == 6 ? "firework_tube_long" : "firework_tube_normal";
 		Vec3 local = FireworkLocators.launch(model, getUUID(), fired);
 		Vec3 origin = EntityContactBoxes.localToWorldPosition(this, local, 1.0F);
-		if (!ShowItems.launch(server, source, origin, flightDirection(), inheritedFireworks, program, fired)) {
+		if (!ShowItems.launch(server, source, origin, flightDirection(), inheritedFireworks, program, fired,
+				null, this, fired + 1 == capacity)) {
 			waitTicks = FireworkProgram.DEFAULT_INTERVAL;
 			return;
 		}
 		entityData.set(FIRED, ++fired);
-		waitTicks = program == null ? FireworkProgram.DEFAULT_INTERVAL : program.interval();
 		if (fired == capacity) {
 			if (capacity == 8 && source instanceof ServerPlayer player) ModCriteriaTriggers.SKY_RIDER.get().trigger(player);
-			discard();
+			waitTicks = 0;
+			clearChainDetonation();
+			clearBurningFuse();
+		} else {
+			waitTicks = program == null ? FireworkProgram.DEFAULT_INTERVAL : program.interval();
 		}
 	}
 
@@ -247,7 +258,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 
 	public final ItemStack recoveryStack() {
 		ItemStack stack = baseStack();
-		ShowItems.progress(stack, Math.min(7, entityData.get(FIRED)));
+		ShowItems.progress(stack, entityData.get(FIRED));
 		if (isWaterproof()) stack.set(ModDataComponents.HONEYCOMB_WATERPROOF.get(), true);
 		else stack.remove(ModDataComponents.HONEYCOMB_WATERPROOF.get());
 		return stack;
@@ -294,7 +305,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 		if (rack != null && level() instanceof ServerLevel server && server.hasChunkAt(rack)) {
 			if (!server.getBlockState(rack).is(ModBlocks.FIREWORK_RACK.get())) {
 				releaseRack();
-			} else if (!isIgnited() && server.hasNeighborSignal(rack)) {
+			} else if (!isSpentTube() && !isIgnited() && server.hasNeighborSignal(rack)) {
 				if (this instanceof FireworkTubeEntity firework) firework.ignite(null);
 				if (this instanceof LargeFireworkTubeEntity large) large.ignite(null);
 			}
@@ -344,7 +355,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 		super.readAdditionalSaveData(values);
 		CompoundTag tag = values.read("firework_carrier_entity", CompoundTag.CODEC).orElseGet(CompoundTag::new);
 		program = FireworkProgram.decode(tag.getStringOr("ShowProgram", ""));
-		int fired = Math.min(7, Math.max(0, tag.getIntOr("ShowFired", 0)));
+		int fired = Math.min(salvoCapacity(), Math.max(0, tag.getIntOr("ShowFired", 0)));
 		waitTicks = Math.min(40, Math.max(0, tag.getIntOr("ShowWait", 0)));
 		rack = tag.contains("ShowRack") ? BlockPos.of(tag.getLongOr("ShowRack", 0L)) : null;
 		entityData.set(RACKED, rack != null);

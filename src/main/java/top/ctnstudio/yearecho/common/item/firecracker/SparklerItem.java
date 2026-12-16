@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.common.item.firecracker;
 
+import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.registry.ModCriteriaTriggers;
 import top.ctnstudio.yearecho.registry.ModDataComponents;
@@ -52,9 +53,12 @@ public class SparklerItem extends Item {
 		ItemStack stack = player.getItemInHand(hand);
 		if (!(stack.getItem() instanceof SparklerItem) || isLit(stack)) return false;
 		if (level instanceof ServerLevel server) {
+			boolean relit = stack.has(ModDataComponents.SPARKLER_REMAINING.get());
 			if (FuseIgnitionUtil.igniteInHand(server, player, hand, stack, BURN_DURATION)) return false;
 			if (player instanceof ServerPlayer serverPlayer) {
 				ModCriteriaTriggers.SPARKLER_NIGHT.get().trigger(serverPlayer);
+				FestivalProgress.checkGreenNewYear(serverPlayer);
+				if (relit) FestivalProgress.trigger(serverPlayer, "sparkler_relight");
 			}
 		}
 		return true;

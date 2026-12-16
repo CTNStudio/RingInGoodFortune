@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:cooked_porkchop",
+    "minecraft:wheat",
+    "minecraft:beetroot"
+  ],
+  "result": {
+    "id": "yearecho:braised_lions_head"
+  }
+}

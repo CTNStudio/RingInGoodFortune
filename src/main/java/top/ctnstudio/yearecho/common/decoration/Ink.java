@@ -77,6 +77,16 @@ public final class Ink {
 		return pixels;
 	}
 
+	static boolean addsInk(String before, String after) {
+		if (after.isEmpty() || after.equals(before)) return false;
+		byte[] oldPixels = decode(before);
+		byte[] newPixels = decode(after);
+		for (int index = 0; index < PIXELS; index++) {
+			if ((newPixels[index] & 255) > (oldPixels[index] & 255)) return true;
+		}
+		return false;
+	}
+
 	public static boolean current(String data) {
 		return !data.isEmpty() && !tiles(data).isEmpty() && data.indexOf(':') >= 0;
 	}

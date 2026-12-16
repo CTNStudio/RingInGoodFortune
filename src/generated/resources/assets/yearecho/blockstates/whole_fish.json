@@ -1,7 +1,36 @@
 {
-  "variants": {
-    "": {
-      "model": "yearecho:block/whole_fish"
+  "multipart": [
+    {
+      "apply": {
+        "model": "yearecho:block/festival/whole_fish_1"
+      },
+      "when": {
+        "servings": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/whole_fish_2"
+      },
+      "when": {
+        "servings": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/whole_fish_3"
+      },
+      "when": {
+        "servings": "3"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/whole_fish_4"
+      },
+      "when": {
+        "servings": "4"
+      }
     }
-  }
+  ]
 }

@@ -92,7 +92,9 @@ public final class ModCreativeModeTabs {
 					ModItems.IRON_BASIN.get(), ModItems.BROOM.get(), ModItems.FESTIVAL_GUIDE.get(), ModItems.RED_PAPER.get(),
 					ModItems.WRITING_BRUSH.get(), ModItems.GUZHENG.get(), ModItems.SHEET_MUSIC.get(),
 					ModItems.RED_ENVELOPE.get(), ModItems.COPPER_COIN.get(), ModItems.GOLD_INGOT_SYCEE.get(),
-					ModItems.LUCKY_MONEY.get(), ModItems.LION_DANCE_TOKEN.get());
+					ModItems.LUCKY_MONEY.get(), ModItems.LION_DANCE_TOKEN.get(),
+					ModItems.LANTERN_RIDDLE.get(), ModItems.IRON_FLOWER.get(), ModItems.DRAGON_DANCE.get(),
+					ModItems.LION_DANCE.get(), ModItems.SKY_MONKEY.get());
 		}
 
 		private static void add(Section section, Item... items) {

@@ -1,6 +1,15 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "yearecho:item/red_envelope"
+    "type": "minecraft:condition",
+    "component": "minecraft:container",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "yearecho:item/red_envelope"
+    },
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "yearecho:item/red_envelope_sealed"
+    },
+    "property": "minecraft:has_component"
   }
 }

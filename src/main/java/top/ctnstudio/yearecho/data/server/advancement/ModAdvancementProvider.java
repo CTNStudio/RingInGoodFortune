@@ -13,6 +13,7 @@ import net.minecraft.data.advancements.AdvancementSubProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 import top.ctnstudio.yearecho.YearEcho;
@@ -68,9 +69,9 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
 						InventoryChangeTrigger.TriggerInstance.hasItems(ModItems.LABA_GARLIC.get()))
 				.save(saver, id("root").toString());
 
-		generateFestivalPrep(root, saver, registries);
+		AdvancementHolder kitchenGodBlessing = generateFestivalPrep(root, saver, registries);
 
-		Advancement.Builder.advancement()
+		AdvancementHolder snapPop = Advancement.Builder.advancement()
 				.parent(root)
 				.display(
 						ModItems.FIRECRACKER_SNAP.get(),
@@ -84,7 +85,7 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
 				.addCriterion("snap_pop", SimpleEventTrigger.createCriterion(ModCriteriaTriggers.SNAP_POP.get()))
 				.save(saver, id("snap_pop").toString());
 
-		Advancement.Builder.advancement()
+		AdvancementHolder sparklerNight = Advancement.Builder.advancement()
 				.parent(root)
 				.display(
 						ModItems.FIREWORK_SPARKLER.get(),
@@ -99,7 +100,7 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
 						SimpleEventTrigger.createCriterion(ModCriteriaTriggers.SPARKLER_NIGHT.get()))
 				.save(saver, id("sparkler_night").toString());
 
-		Advancement.Builder.advancement()
+		AdvancementHolder bowShot = Advancement.Builder.advancement()
 				.parent(root)
 				.display(
 						Items.BOW,
@@ -128,7 +129,7 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
 						SimpleEventTrigger.createCriterion(ModCriteriaTriggers.BLAST_FISHING.get()))
 				.save(saver, id("blast_fishing").toString());
 
-		Advancement.Builder.advancement()
+		AdvancementHolder chestPrank = Advancement.Builder.advancement()
 				.parent(root)
 				.display(
 						Items.CHEST,
@@ -176,7 +177,7 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
 						SimpleEventTrigger.createCriterion(ModCriteriaTriggers.SKY_RIDER.get()))
 				.save(saver, id("sky_rider").toString());
 
-		Advancement.Builder.advancement()
+		AdvancementHolder basinHead = Advancement.Builder.advancement()
 				.parent(root)
 				.display(
 						ModItems.IRON_BASIN.get(),
@@ -190,9 +191,102 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
 				.addCriterion("basin_head",
 						SimpleEventTrigger.createCriterion(ModCriteriaTriggers.BASIN_HEAD.get()))
 				.save(saver, id("basin_head").toString());
+
+		AdvancementHolder lanternAndCouplet = event(saver, kitchenGodBlessing, "lantern_and_couplet",
+				ModItems.RED_LANTERN.get(), AdvancementType.TASK, false, "hang_lantern", "decorate_home");
+		event(saver, lanternAndCouplet, "door_god_ward",
+				ModItems.QIN_QIONG_PRINT.get(), AdvancementType.GOAL, false);
+		AdvancementHolder reunionDumplingLuck = event(saver, lanternAndCouplet, "reunion_dumpling_luck",
+				ModItems.DUMPLING.get(), AdvancementType.GOAL, false, "share_feast", "dumpling_luck");
+		AdvancementHolder stringAndBamboo = event(saver, root, "string_and_bamboo",
+				ModItems.FIRECRACKER_CHAIN.get(), AdvancementType.TASK, false);
+		AdvancementHolder fuseChain = event(saver, root, "fuse_chain",
+				ModItems.FUSE.get(), AdvancementType.GOAL, false);
+		AdvancementHolder redEnvelopeVisit = event(saver, reunionDumplingLuck, "red_envelope_visit",
+				ModItems.RED_ENVELOPE.get(), AdvancementType.TASK, false);
+		event(saver, stringAndBamboo, "nian_boss_clear",
+				ModItems.LION_DANCE_TOKEN.get(), AdvancementType.CHALLENGE, false);
+		event(saver, redEnvelopeVisit, "lantern_festival_finale",
+				ModItems.YUANXIAO.get(), AdvancementType.CHALLENGE, false, "watch_lantern", "solve_riddle", "eat_yuanxiao");
+		event(saver, root, "five_in_one_tick",
+				ModItems.FUSE.get(), AdvancementType.CHALLENGE, false);
+		event(saver, fuseChain, "chain_25_bursts",
+				ModItems.FAST_FUSE.get(), AdvancementType.CHALLENGE, false);
+		event(saver, fuseChain, "long_fuse_32",
+				ModItems.STRONG_FUSE.get(), AdvancementType.GOAL, false);
+		event(saver, root, "triple_two_stage",
+				ModItems.FIRECRACKER_TWO_STAGE.get(), AdvancementType.GOAL, false);
+		event(saver, root, "waxed_underwater_firework",
+				Items.HONEYCOMB, AdvancementType.GOAL, false);
+		event(saver, root, "incense_ignite_firecracker",
+				ModItems.INCENSE.get(), AdvancementType.TASK, false);
+		event(saver, lanternAndCouplet, "three_incense_lit",
+				ModItems.INCENSE_BURNER.get(), AdvancementType.TASK, false);
+		AdvancementHolder basinSkyHigh = event(saver, root, "basin_sky_high",
+				ModItems.IRON_BASIN.get(), AdvancementType.GOAL, false);
+		event(saver, basinSkyHigh, "basin_rider_launch",
+				ModItems.IRON_BASIN.get(), AdvancementType.CHALLENGE, false);
+		event(saver, basinSkyHigh, "basin_impact_kill",
+				ModItems.IRON_BASIN.get(), AdvancementType.GOAL, false);
+		event(saver, basinSkyHigh, "lava_basin_float",
+				Items.LAVA_BUCKET, AdvancementType.CHALLENGE, true);
+		event(saver, basinHead, "basin_helmet_combat",
+				ModItems.IRON_BASIN.get(), AdvancementType.TASK, true);
+		event(saver, root, "slime_glue_mob_detonate",
+				Items.SLIME_BALL, AdvancementType.GOAL, false);
+		event(saver, root, "slime_glue_wall_ceiling",
+				ModItems.FIRECRACKER_CHAIN.get(), AdvancementType.TASK, false);
+		event(saver, root, "last_moment_throw",
+				ModItems.FIRECRACKER_MATCH.get(), AdvancementType.CHALLENGE, false);
+		event(saver, chestPrank, "hopper_or_gui_chest_prank",
+				Items.HOPPER, AdvancementType.GOAL, true);
+		event(saver, chestPrank, "chain_container_blast",
+				Items.CHEST, AdvancementType.CHALLENGE, true);
+		event(saver, root, "rain_snow_dud",
+				ModItems.FIRECRACKER_NORMAL.get(), AdvancementType.TASK, true);
+		event(saver, sparklerNight, "sparkler_relight",
+				ModItems.FIREWORK_SPARKLER.get(), AdvancementType.TASK, false);
+		event(saver, bowShot, "flame_bow_auto_ignite",
+				Items.ENCHANTED_BOOK, AdvancementType.GOAL, false);
+		event(saver, snapPop, "long_range_snap_hit",
+				ModItems.FIRECRACKER_SNAP.get(), AdvancementType.CHALLENGE, false);
+		AdvancementHolder safeViewingDistance = event(saver, root, "safe_viewing_distance",
+				ModItems.FIREWORK_TUBE_NORMAL.get(), AdvancementType.TASK, false);
+		event(saver, safeViewingDistance, "open_air_safe_launch",
+				ModItems.FIREWORK_TUBE_LARGE.get(), AdvancementType.GOAL, false);
+		event(saver, safeViewingDistance, "splash_water_extinguish",
+				Items.SPLASH_POTION, AdvancementType.TASK, false);
+		event(saver, safeViewingDistance, "hand_blast_warning",
+				ModItems.FIRECRACKER_NORMAL.get(), AdvancementType.TASK, true);
+		event(saver, safeViewingDistance, "basin_self_hazard_warning",
+				ModItems.IRON_BASIN.get(), AdvancementType.GOAL, true);
+		event(saver, safeViewingDistance, "no_harm_villager_pet",
+				ModItems.FIRECRACKER_SNAP.get(), AdvancementType.TASK, true);
+		event(saver, lanternAndCouplet, "green_new_year",
+				ModItems.RED_LANTERN.get(), AdvancementType.GOAL, false);
+		event(saver, safeViewingDistance, "civilized_firework_time",
+				Items.CLOCK, AdvancementType.GOAL, false);
+		event(saver, stringAndBamboo, "bamboo_scare_mobs",
+				ModItems.FIRECRACKER_BIG_RED.get(), AdvancementType.TASK, false);
+		event(saver, lanternAndCouplet, "upside_down_fu",
+				ModItems.FU.get(), AdvancementType.TASK, false);
+		event(saver, lanternAndCouplet, "brush_write_couplet",
+				ModItems.WRITING_BRUSH.get(), AdvancementType.TASK, false);
 	}
 
-	private static void generateFestivalPrep(AdvancementHolder root, Consumer<AdvancementHolder> saver,
+	private static AdvancementHolder event(Consumer<AdvancementHolder> saver,
+			AdvancementHolder parent, String name, Item icon, AdvancementType type, boolean hidden, String... criteria) {
+		Advancement.Builder builder = Advancement.Builder.advancement().parent(parent)
+				.display(icon, Component.translatable(titleKey(name)), Component.translatable(descriptionKey(name)),
+						null, type, true, true, hidden);
+		if (name.equals("lantern_festival_finale")) builder.requirements(AdvancementRequirements.Strategy.OR);
+		for (String criterion : criteria.length == 0 ? new String[]{name} : criteria) {
+			builder.addCriterion(criterion, SimpleEventTrigger.createCriterion(ModCriteriaTriggers.festival(criterion)));
+		}
+		return builder.save(saver, id(name).toString());
+	}
+
+	private static AdvancementHolder generateFestivalPrep(AdvancementHolder root, Consumer<AdvancementHolder> saver,
 	                                         HolderLookup.Provider registries) {
 		String prep = FestivalProgress.LABA_PREP.getPath();
 		String blessing = FestivalProgress.KITCHEN_GOD_BLESSING.getPath();
@@ -220,12 +314,13 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
 						List.of(atePorridge, ateGarlic))))
 				.save(saver, FestivalProgress.LABA_PREP.toString());
 
-		Advancement.Builder.advancement()
+		AdvancementHolder kitchenGodBlessing = Advancement.Builder.advancement()
 				.parent(labaPrep)
 				.display(ModItems.KITCHEN_GOD_CANDY.get(), Component.translatable(titleKey(blessing)),
 						Component.translatable(descriptionKey(blessing)), null, AdvancementType.GOAL, true, true, false)
 				.addCriterion("offered_candy",
 						SimpleEventTrigger.createCriterion(ModCriteriaTriggers.KITCHEN_GOD_OFFERING.get()))
 				.save(saver, FestivalProgress.KITCHEN_GOD_BLESSING.toString());
+		return kitchenGodBlessing;
 	}
 }

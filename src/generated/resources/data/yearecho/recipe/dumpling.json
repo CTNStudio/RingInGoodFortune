@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:wheat",
+    "minecraft:porkchop",
+    "minecraft:carrot"
+  ],
+  "result": {
+    "count": 3,
+    "id": "yearecho:dumpling"
+  }
+}

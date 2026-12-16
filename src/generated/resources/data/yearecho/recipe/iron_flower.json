@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:iron_nugget",
+    "minecraft:blaze_powder",
+    "minecraft:stick"
+  ],
+  "result": {
+    "id": "yearecho:iron_flower"
+  }
+}

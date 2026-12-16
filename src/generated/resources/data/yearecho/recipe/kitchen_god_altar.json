@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:smoker",
+    "yearecho:red_paper",
+    "minecraft:brick"
+  ],
+  "result": {
+    "id": "yearecho:kitchen_god_altar"
+  }
+}

@@ -1,7 +1,76 @@
 {
-  "variants": {
-    "": {
-      "model": "yearecho:block/firecracker_big_red"
+  "multipart": [
+    {
+      "apply": {
+        "model": "yearecho:block/festival/firecracker_big_red_floor_1"
+      },
+      "when": {
+        "hanging": "false",
+        "segments": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/firecracker_big_red_hanging_1"
+      },
+      "when": {
+        "hanging": "true",
+        "segments": "1"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/firecracker_big_red_floor_2"
+      },
+      "when": {
+        "hanging": "false",
+        "segments": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/firecracker_big_red_hanging_2"
+      },
+      "when": {
+        "hanging": "true",
+        "segments": "2"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/firecracker_big_red_floor_3"
+      },
+      "when": {
+        "hanging": "false",
+        "segments": "3"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/firecracker_big_red_hanging_3"
+      },
+      "when": {
+        "hanging": "true",
+        "segments": "3"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/firecracker_big_red_floor_4"
+      },
+      "when": {
+        "hanging": "false",
+        "segments": "4"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/firecracker_big_red_hanging_4"
+      },
+      "when": {
+        "hanging": "true",
+        "segments": "4"
+      }
     }
-  }
+  ]
 }

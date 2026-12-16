@@ -1,7 +1,39 @@
 {
-  "variants": {
-    "": {
-      "model": "yearecho:block/caishen_statue"
+  "multipart": [
+    {
+      "apply": {
+        "model": "yearecho:block/festival/caishen_statue"
+      },
+      "when": {
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/caishen_statue",
+        "y": 90
+      },
+      "when": {
+        "facing": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/caishen_statue",
+        "y": 180
+      },
+      "when": {
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "yearecho:block/festival/caishen_statue",
+        "y": 270
+      },
+      "when": {
+        "facing": "west"
+      }
     }
-  }
+  ]
 }

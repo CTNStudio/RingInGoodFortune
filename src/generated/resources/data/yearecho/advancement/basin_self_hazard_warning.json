@@ -1,0 +1,27 @@
+{
+  "parent": "yearecho:safe_viewing_distance",
+  "criteria": {
+    "basin_self_hazard_warning": {
+      "trigger": "yearecho:basin_self_hazard_warning"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.basin_self_hazard_warning.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "id": "yearecho:iron_basin"
+    },
+    "title": {
+      "translate": "advancements.yearecho.basin_self_hazard_warning.title"
+    }
+  },
+  "requirements": [
+    [
+      "basin_self_hazard_warning"
+    ]
+  ],
+  "sends_telemetry_event": true
+}
