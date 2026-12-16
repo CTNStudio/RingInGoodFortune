@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.common.block.firework;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
+import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -124,6 +126,8 @@ public class TwoStageFirecrackerBlock extends Block implements EntityBlock {
 			}
 			firecracker.ignite(player.getUUID());
 			if (firecracker.replaceBlockAndClaimBasin(server, pos, state)) {
+				PyroProgress.entityLit(firecracker, player.getUUID());
+				if (IncenseItem.isLit(stack)) IncenseItem.litCracker(player);
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
 				ModSounds.ignite(server, pos);
 			}

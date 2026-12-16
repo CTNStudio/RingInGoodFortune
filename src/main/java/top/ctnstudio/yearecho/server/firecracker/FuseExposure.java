@@ -1,5 +1,9 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
+import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.server.level.ServerPlayer;
+import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -57,6 +61,7 @@ public final class FuseExposure {
 		}
 		ItemStack updated = copyOnChange ? stack.copy() : stack;
 		if (exposed && roll(level, chance, point)) {
+			if (stack.getItem() instanceof FirecrackerItem) weatherDud(level, fuse, point, chance);
 			SparklerItem.extinguish(updated, FuseState.now(level));
 		} else {
 			ModDataComponents.FUSE.set(updated, fuse.withEnvironmentExposed(exposed));
@@ -140,7 +145,15 @@ public final class FuseExposure {
 		return true;
 	}
 
+	public static void weatherDud(ServerLevel level, FuseState fuse, Vec3 point, float chance) {
+		if (fuse.owner() == null) return;
+		if (chance == SNOW_CHANCE || precipitationAt(level, BlockPos.containing(point)) != Biome.Precipitation.NONE) {
+			FestivalProgress.trigger(level.getServer().getPlayerList().getPlayer(fuse.owner()), "rain_snow_dud");
+		}
+	}
+
 	public static void splash(ServerLevel level, Entity bottle, Vec3 impact) {
+		boolean extinguished = false;
 		AABB area = bottle.getBoundingBox().move(impact.subtract(bottle.position())).inflate(4.0, 2.0, 4.0);
 		for (Entity target : level.getEntities(bottle, area, entity -> entity.isAlive()
 				&& (entity instanceof ItemEntity || entity instanceof ThrownFirecracker
@@ -153,6 +166,7 @@ public final class FuseExposure {
 					Vec3 point = handPoint(player, hand);
 					ItemStack stack = player.getItemInHand(hand);
 					if (area.contains(point) && point.distanceToSqr(impact) < 16.0 && splashStack(level, stack, point)) {
+						extinguished |= stack.getItem() instanceof FirecrackerItem;
 						player.getInventory().setChanged();
 						player.containerMenu.broadcastChanges();
 					}
@@ -161,11 +175,13 @@ public final class FuseExposure {
 				if (target instanceof ItemEntity item && vulnerableFuse(item.getItem()) != null) {
 					ItemStack updated = item.getItem().copy();
 					if (splashStack(level, updated, item.position())) {
+						extinguished |= updated.getItem() instanceof FirecrackerItem;
 						item.setItem(updated);
 					}
 				} else if (target instanceof ThrownFirecracker thrown && vulnerableFuse(thrown.getItem()) != null) {
 					ItemStack updated = thrown.getItem().copy();
 					if (splashStack(level, updated, thrown.position())) {
+						extinguished |= updated.getItem() instanceof FirecrackerItem;
 						thrown.setItem(updated);
 					}
 				} else if (target instanceof FireworkCarrierEntity firework) {
@@ -175,10 +191,17 @@ public final class FuseExposure {
 		}
 		for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(area.minX, area.minY, area.minZ),
 				BlockPos.containing(area.maxX, area.maxY, area.maxZ))) {
-			if (Vec3.atCenterOf(pos).distanceToSqr(impact) < 16.0 && level.hasChunkAt(pos)
-					&& level.getBlockEntity(pos) instanceof FirecrackerBlockEntity firecracker) {
-				firecracker.splashFuse(level, WATER_CHANCE);
+			if (Vec3.atCenterOf(pos).distanceToSqr(impact) >= 16.0 || !level.hasChunkAt(pos)) continue;
+			var block = level.getBlockEntity(pos);
+			if (block instanceof FirecrackerBlockEntity firecracker) {
+				extinguished |= firecracker.splashFuse(level, WATER_CHANCE);
+			} else if (block instanceof FuseWireBlockEntity wire && wire.isBurning()
+					&& roll(level, WATER_CHANCE, Vec3.atCenterOf(pos))) {
+				extinguished |= wire.extinguish(level);
 			}
+		}
+		if (extinguished && bottle instanceof Projectile projectile && projectile.getOwner() instanceof ServerPlayer player) {
+			FestivalProgress.trigger(player, "splash_water_extinguish");
 		}
 	}
 

@@ -62,7 +62,7 @@ void start(inout State s,Group g,int local,int mode,vec3 jitter) {
     if(mode==0) {
         s.pose.xyz=deposit(local,count,jitter);
     } else if(mode==2) {
-        s.pose.xyz=turn(g.rotation,layer(local,10)-vec3(0,1.31,0)+jitter*.09);
+        s.pose.xyz=turn(g.rotation,layer(local,10)-vec3(0,2.,0)+jitter*.09);
         s.rotation=rotateStep(g.rotation,jitter*.35);
     } else if(mode==1) {
         // Feed consecutive layers through the source instead of materialising a whole block at once.

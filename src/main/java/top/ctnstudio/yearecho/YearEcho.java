@@ -10,6 +10,8 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import top.ctnstudio.yearecho.events.FirecrackerPayloadEvents;
 import top.ctnstudio.yearecho.registry.*;
+import top.ctnstudio.yearecho.events.FestivalChildAttributes;
+import top.ctnstudio.yearecho.network.serverbound.SealEnvelopePayload;
 
 @Mod(YearEcho.MOD_ID)
 public final class YearEcho {
@@ -23,6 +25,10 @@ public final class YearEcho {
 		ModSounds.SOUNDS.register(modBus);
 		ModBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
 		ModEntityTypes.ENTITIES.register(modBus);
+		GuzhengMenus.MENUS.register(modBus);
+		EnvelopeMenus.MENUS.register(modBus);
+		modBus.addListener(FestivalChildAttributes::register);
+		SealEnvelopePayload.register();
 		modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(ModCriteriaTriggers::register));
 		FirecrackerPayloadEvents.register();
 		ModRecipeSerializers.SERIALIZERS.register(modBus);

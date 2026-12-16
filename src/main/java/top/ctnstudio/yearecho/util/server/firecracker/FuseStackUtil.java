@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.util.server.firecracker;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -42,6 +43,7 @@ public final class FuseStackUtil {
 			int duration = FirecrackerItem.isMatchCracker(stack)
 					? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
 			next = FuseState.ignite(level, owner, duration).withRemaining(now, blastDuration);
+			PyroProgress.fuseLit(level, next);
 		}
 		ItemStack lit = stack.copy();
 		ModDataComponents.FUSE.set(lit, next.withEnvironmentExposed(true));

@@ -1,0 +1,27 @@
+{
+  "parent": "yearecho:chest_prank",
+  "criteria": {
+    "hopper_or_gui_chest_prank": {
+      "trigger": "yearecho:hopper_or_gui_chest_prank"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.hopper_or_gui_chest_prank.description"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "item": "minecraft:hopper"
+    },
+    "title": {
+      "translate": "advancements.yearecho.hopper_or_gui_chest_prank.title"
+    }
+  },
+  "requirements": [
+    [
+      "hopper_or_gui_chest_prank"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

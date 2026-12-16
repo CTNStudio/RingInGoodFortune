@@ -4,6 +4,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -24,6 +27,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
+import top.ctnstudio.yearecho.registry.ModBlocks;
 import top.ctnstudio.yearecho.registry.ModBlockEntityTypes;
 
 public abstract class FestivalFixture extends Block implements EntityBlock {
@@ -34,6 +39,14 @@ public abstract class FestivalFixture extends Block implements EntityBlock {
 	protected FestivalFixture(Properties properties) {
 		super(properties);
 		registerDefaultState(stateDefinition.any().setValue(LIT, false));
+	}
+
+	@Override
+	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+		if (placer instanceof ServerPlayer player && (state.is(ModBlocks.RED_LANTERN.get())
+				|| state.is(ModBlocks.MEDIUM_RED_LANTERN.get()) || state.is(ModBlocks.LARGE_RED_LANTERN.get()))) {
+			FestivalProgress.trigger(player, "hang_lantern");
+		}
 	}
 
 	public static int light(BlockState state) {

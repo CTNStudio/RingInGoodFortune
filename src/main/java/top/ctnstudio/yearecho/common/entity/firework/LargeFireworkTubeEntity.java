@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.common.entity.firework;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.registry.ModSounds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -78,17 +79,19 @@ public class LargeFireworkTubeEntity extends FireworkCarrierEntity implements Ge
 	}
 
 	public void ignite(@Nullable UUID owner) {
+		if (isSpentTube()) return;
 		freezePhysicsRotation();
 		this.ownerUuid = owner;
 		entityData.set(IGNITED, true);
 		resetFuseExposure();
+		PyroProgress.entityLit(this, owner);
 		setFuseTicks(delay(DEFAULT_FUSE_TICKS));
 		setFlightTicks(0);
 	}
 
 	@Override
 	public void armChainFuse(ServerLevel server, @Nullable UUID owner, long deadline) {
-		if (isRemoved()) {
+		if (isRemoved() || isSpentTube()) {
 			return;
 		}
 		if (!isIgnited()) {
@@ -146,6 +149,7 @@ public class LargeFireworkTubeEntity extends FireworkCarrierEntity implements Ge
 		}
 		ItemStack stack = player.getItemInHand(hand);
 		if (FuseIgnitionUtil.isIgniter(stack)) {
+			if (isSpentTube()) return InteractionResult.PASS;
 			if (isIgnited()) {
 				return InteractionResult.PASS;
 			}
@@ -190,7 +194,7 @@ public class LargeFireworkTubeEntity extends FireworkCarrierEntity implements Ge
 	@Override
 	protected void afterPhysicsTick() {
 		super.afterPhysicsTick();
-		if (isRemoved()) return;
+		if (isRemoved() || isSpentTube()) return;
 		if (level() instanceof ServerLevel server) {
 			if (isChainDetonationDue(server) || FuseIgnitionUtil.isInLavaHazard(server, this)) {
 				clearChainDetonation();

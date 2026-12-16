@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.common.block.firework;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
+import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import top.ctnstudio.yearecho.registry.ModSounds;
 import net.minecraft.core.BlockPos;
@@ -51,6 +53,7 @@ public class FirecrackerChainBlock extends GeoPropBlock {
 	}
 
 	private static void triggerFirecrackerString(ServerLevel server, Vec3 origin, UUID owner) {
+		PyroProgress.stringPop(server, null, owner);
 		Vec3 base = origin.add(0, -0.5, 0);
 		for (int index = 0; index < FireworkLocators.BURSTS.size(); index++) {
 			int delay = index * FirecrackerChainEntity.STRING_POP_INTERVAL_TICKS;
@@ -105,6 +108,7 @@ public class FirecrackerChainBlock extends GeoPropBlock {
 			if (!server.removeBlock(pos, false)) {
 				return InteractionResult.FAIL;
 			}
+			if (IncenseItem.isLit(stack)) IncenseItem.litCracker(player);
 			FuseIgnitionUtil.consumeIgniter(player, hand, stack);
 			spawnBurningString(server, Vec3.atBottomCenterOf(pos), player.getUUID());
 		}

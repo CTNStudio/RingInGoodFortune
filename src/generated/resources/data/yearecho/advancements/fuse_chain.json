@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "fuse_chain": {
+      "trigger": "yearecho:fuse_chain"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.fuse_chain.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "item": "yearecho:fuse"
+    },
+    "title": {
+      "translate": "advancements.yearecho.fuse_chain.title"
+    }
+  },
+  "requirements": [
+    [
+      "fuse_chain"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

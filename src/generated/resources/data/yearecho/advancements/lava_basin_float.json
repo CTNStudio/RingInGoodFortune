@@ -1,0 +1,27 @@
+{
+  "parent": "yearecho:basin_sky_high",
+  "criteria": {
+    "lava_basin_float": {
+      "trigger": "yearecho:lava_basin_float"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.lava_basin_float.description"
+    },
+    "frame": "challenge",
+    "hidden": true,
+    "icon": {
+      "item": "minecraft:lava_bucket"
+    },
+    "title": {
+      "translate": "advancements.yearecho.lava_basin_float.title"
+    }
+  },
+  "requirements": [
+    [
+      "lava_basin_float"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

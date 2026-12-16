@@ -4,7 +4,9 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -27,6 +29,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.registry.ModBlocks;
 
 public class PaperBlock extends Block implements EntityBlock {
@@ -82,7 +85,8 @@ public class PaperBlock extends Block implements EntityBlock {
 		Direction face = face(state);
 		BlockPos back = pos.relative(face.getOpposite());
 		BlockState support = level.getBlockState(back);
-		boolean special = (support.getBlock() instanceof DoorBlock || support.getBlock() instanceof TrapDoorBlock)
+		boolean special = HomeDecoration.chestFront(support, face)
+				|| (support.getBlock() instanceof DoorBlock || support.getBlock() instanceof TrapDoorBlock)
 				&& !support.isFaceSturdy(level, back, face);
 		state = state.setValue(SPECIAL, special);
 		if (state.hasProperty(PART)) {
@@ -104,18 +108,27 @@ public class PaperBlock extends Block implements EntityBlock {
 	}
 
 	@Override
+	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+		if (placer instanceof ServerPlayer player) {
+			int length = state.hasProperty(PART) ? Ink.tiles(PaperItem.read(stack)).size() : 1;
+			HomeDecoration.placed(player, level, pos, state, length);
+		}
+	}
+
+	@Override
 	public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
 		Direction face = face(state);
 		BlockPos back = pos.relative(face.getOpposite());
 		BlockState support = level.getBlockState(back);
-		return support.isFaceSturdy(level, back, face) || support.getBlock() instanceof TrapDoorBlock
+		return state.is(ModBlocks.FU.get()) && HomeDecoration.chestFront(support, face)
+				|| support.isFaceSturdy(level, back, face) || support.getBlock() instanceof TrapDoorBlock
 				|| support.getBlock() instanceof DoorBlock && face.getAxis().isHorizontal();
 	}
 
 	@Override
 	public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level,
 	                              BlockPos pos, BlockPos neighborPos) {
-		if (this instanceof DoorPrintBlock && direction == DoorPrintBlock.partnerDirection(state)) {
+		if (this instanceof DoorPrintBlock && !DoorPrintBlock.onChest(state) && direction == DoorPrintBlock.partnerDirection(state)) {
 			return DoorPrintBlock.updatePartner(state, neighbor);
 		}
 		if (direction == face(state).getOpposite()) {
@@ -129,6 +142,15 @@ public class PaperBlock extends Block implements EntityBlock {
 
 	@Override
 	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		if (state.getValue(SPECIAL) && HomeDecoration.chestFront(level.getBlockState(pos.relative(face(state).getOpposite())), face(state))) {
+			return switch (face(state)) {
+				case NORTH -> box(4, 0, 14, 12, 8, 16);
+				case SOUTH -> box(4, 0, 0, 12, 8, 2);
+				case WEST -> box(14, 0, 4, 16, 8, 12);
+				case EAST -> box(0, 0, 4, 2, 8, 12);
+				default -> throw new IllegalStateException("Vertical chest front");
+			};
+		}
 		if (!(this instanceof Strip)) return switch (face(state)) {
 			case NORTH -> box(4, 4, 14, 12, 12, 16);
 			case SOUTH -> box(4, 4, 0, 12, 12, 2);
@@ -157,7 +179,18 @@ public class PaperBlock extends Block implements EntityBlock {
 		if (!player.getMainHandItem().isEmpty() || !player.mayBuild()) return InteractionResult.PASS;
 		if (this instanceof DoorPrintBlock) return DoorPrintBlock.flip(state, level, pos, player);
 		if (!state.hasProperty(TURN)) return InteractionResult.PASS;
-		if (!level.isClientSide()) level.setBlockAndUpdate(pos, state.setValue(TURN, (state.getValue(TURN) + 1) % 4));
+		if (!level.isClientSide()) {
+			BlockState rotated = state.setValue(TURN, (state.getValue(TURN) + 1) % 4);
+			if (!level.setBlockAndUpdate(pos, rotated)) return InteractionResult.PASS;
+			if (rotated.is(ModBlocks.FU.get()) && player instanceof ServerPlayer serverPlayer) {
+				if (rotated.getValue(TURN) == 2) {
+					FestivalProgress.trigger(serverPlayer, "upside_down_fu");
+					HomeDecoration.chestBlessing(level, pos, face(rotated));
+				} else if (rotated.getValue(TURN) == 0) {
+					HomeDecoration.placed(serverPlayer, level, pos, rotated, 1);
+				}
+			}
+		}
 		return InteractionResult.SUCCESS;
 	}
 

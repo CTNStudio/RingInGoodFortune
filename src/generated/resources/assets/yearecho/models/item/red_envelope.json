@@ -1,6 +1,14 @@
 {
   "parent": "minecraft:item/generated",
+  "overrides": [
+    {
+      "model": "yearecho:item/red_envelope_sealed",
+      "predicate": {
+        "yearecho:sealed": 1.0
+      }
+    }
+  ],
   "textures": {
-    "layer0": "yearecho:block/unfinished"
+    "layer0": "yearecho:item/red_envelope_open"
   }
 }

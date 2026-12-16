@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:safe_viewing_distance",
+  "criteria": {
+    "hand_blast_warning": {
+      "trigger": "yearecho:hand_blast_warning"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.hand_blast_warning.description"
+    },
+    "hidden": true,
+    "icon": {
+      "item": "yearecho:firecracker_normal"
+    },
+    "title": {
+      "translate": "advancements.yearecho.hand_blast_warning.title"
+    }
+  },
+  "requirements": [
+    [
+      "hand_blast_warning"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

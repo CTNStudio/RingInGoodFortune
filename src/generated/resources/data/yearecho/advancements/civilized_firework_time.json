@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:safe_viewing_distance",
+  "criteria": {
+    "civilized_firework_time": {
+      "trigger": "yearecho:civilized_firework_time"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.civilized_firework_time.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "item": "minecraft:clock"
+    },
+    "title": {
+      "translate": "advancements.yearecho.civilized_firework_time.title"
+    }
+  },
+  "requirements": [
+    [
+      "civilized_firework_time"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

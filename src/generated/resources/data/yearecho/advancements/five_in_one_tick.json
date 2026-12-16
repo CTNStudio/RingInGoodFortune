@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "five_in_one_tick": {
+      "trigger": "yearecho:five_in_one_tick"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.five_in_one_tick.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "item": "yearecho:fuse"
+    },
+    "title": {
+      "translate": "advancements.yearecho.five_in_one_tick.title"
+    }
+  },
+  "requirements": [
+    [
+      "five_in_one_tick"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

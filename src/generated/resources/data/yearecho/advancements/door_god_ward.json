@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:lantern_and_couplet",
+  "criteria": {
+    "door_god_ward": {
+      "trigger": "yearecho:door_god_ward"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.door_god_ward.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "item": "yearecho:qin_qiong_print"
+    },
+    "title": {
+      "translate": "advancements.yearecho.door_god_ward.title"
+    }
+  },
+  "requirements": [
+    [
+      "door_god_ward"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.events;
 
+import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
 import top.ctnstudio.yearecho.common.firework.ShowEditing;
 import top.ctnstudio.yearecho.common.firework.ShowPayload;
 import top.ctnstudio.yearecho.common.decoration.Ink;
@@ -48,6 +49,10 @@ public final class FirecrackerPayloadEvents {
 					var player = context.get().getSender();
 					if (player != null) PaperRun.save(player, packet.pos(), packet.revision(), packet.data());
 				}).add();
+		CHANNEL.messageBuilder(GuidePayload.class, 6, NetworkDirection.PLAY_TO_CLIENT)
+				.encoder((packet, buffer) -> buffer.writeVarInt(packet.page()))
+				.decoder(buffer -> new GuidePayload(buffer.readVarInt()))
+				.consumerMainThread((packet, context) -> FirecrackerClientEvents.playEffect(packet)).add();
 		CHANNEL.messageBuilder(HeldTubeLaunchPayload.class, 5, NetworkDirection.PLAY_TO_CLIENT)
 				.encoder((packet, buffer) -> buffer.writeVarInt(packet.playerId()).writeBoolean(packet.offhand()))
 				.decoder(buffer -> new HeldTubeLaunchPayload(buffer.readVarInt(), buffer.readBoolean()))

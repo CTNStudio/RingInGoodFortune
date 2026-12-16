@@ -1,0 +1,25 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "incense_ignite_firecracker": {
+      "trigger": "yearecho:incense_ignite_firecracker"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.incense_ignite_firecracker.description"
+    },
+    "icon": {
+      "item": "yearecho:incense"
+    },
+    "title": {
+      "translate": "advancements.yearecho.incense_ignite_firecracker.title"
+    }
+  },
+  "requirements": [
+    [
+      "incense_ignite_firecracker"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

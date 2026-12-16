@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:lantern_and_couplet",
+  "criteria": {
+    "green_new_year": {
+      "trigger": "yearecho:green_new_year"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.green_new_year.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "item": "yearecho:red_lantern"
+    },
+    "title": {
+      "translate": "advancements.yearecho.green_new_year.title"
+    }
+  },
+  "requirements": [
+    [
+      "green_new_year"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

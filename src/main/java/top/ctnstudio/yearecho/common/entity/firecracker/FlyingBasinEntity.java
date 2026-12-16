@@ -46,6 +46,7 @@ import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.entity.physics.BodyMass;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.events.BasinHeadLandingEvents;
+import top.ctnstudio.yearecho.events.BasinProgressEvents;
 import top.ctnstudio.yearecho.events.EntityGlueTickEvents;
 import top.ctnstudio.yearecho.events.EntityMotionEvents;
 import top.ctnstudio.yearecho.registry.ModCriteriaTriggers;
@@ -93,6 +94,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 	@Nullable
 	private UUID lastLauncher;
 	private long lastLaunchTick = -10L;
+	@Nullable
+	private BasinProgressEvents.Flight progressFlight;
 	private long releaseTick = Long.MIN_VALUE;
 	private boolean releasingForBlast;
 	private @Nullable UUID tntSupport;
@@ -441,6 +444,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		triedHeadTargets.clear();
 		recentImpactHits.clear();
 		lastLauncher = launcher != null ? launcher.getUUID() : null;
+		progressFlight = BasinProgressEvents.launched(this, field, lastLauncher);
 
 		if (level() instanceof ServerLevel server) {
 			EntityMotionEvents.activate(server);
@@ -460,6 +464,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 						&& BasinHeadLandingUtil.standsAbove(riderZone, EntityContactBoxes.at(entity)));
 		double riderY = launchVel.y;
 		for (Entity rider : riders) {
+			if (progressFlight != null && rider instanceof ServerPlayer player) progressFlight.rider(this, player);
 			rider.setDeltaMovement(launchVel.x * 0.85, riderY, launchVel.z * 0.85);
 			rider.setOnGround(false);
 			rider.hurtMarked = true;
@@ -512,6 +517,9 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 			soundingContacts.removeIf(id -> !(server.getEntity(id) instanceof LivingEntity living)
 					|| !living.isAlive() || !EntityContactBoxes.at(this).intersects(EntityContactBoxes.at(living)));
 			refreshTntSupport(server);
+			if (progressFlight != null && (!isAirborne() || onGround() || isFireworkCarried() || tntSupport != null)) {
+				progressFlight = null;
+			}
 			if (needsMotionSampling()) {
 				EntityMotionEvents.activate(server);
 			}
@@ -560,6 +568,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 			return;
 		}
 
+		if (progressFlight != null) progressFlight.checkHeight(server, getY());
 		Vec3 endVelocity = getDeltaMovement();
 		Vec3 impactVelocity = wasFlying && startVelocity.lengthSqr() > endVelocity.lengthSqr() ? startVelocity : endVelocity;
 		boolean impact = (wasFlying || (isAirborne() && !onGround())) && impactVelocity.lengthSqr() > IMPACT_SPEED_SQR_THRESHOLD;
@@ -667,7 +676,11 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 				continue;
 			}
 			recentImpactHits.put(target.getUUID(), now);
+			float before = target.getHealth() + target.getAbsorptionAmount();
 			target.hurt(damageSources().flyIntoWall(), damage);
+			if (progressFlight != null && target.getHealth() + target.getAbsorptionAmount() < before) {
+				progressFlight.damaged(server, target, isBucket());
+			}
 			target.push(vel.x * 0.35, 0.18, vel.z * 0.35);
 			target.hurtMarked = true;
 		}
@@ -751,6 +764,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 
 		setTopSupport(null);
 		clearTntSupport();
+		progressFlight = null;
 		inheritFireworkVelocity(strikeVelocity);
 		setAngularVelocity(getAngVelX() + (float) angularDelta.x, getAngVelY() + (float) angularDelta.y,
 				getAngVelZ() + (float) angularDelta.z);

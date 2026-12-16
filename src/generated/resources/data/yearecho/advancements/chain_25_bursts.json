@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:fuse_chain",
+  "criteria": {
+    "chain_25_bursts": {
+      "trigger": "yearecho:chain_25_bursts"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.chain_25_bursts.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "item": "yearecho:fast_fuse"
+    },
+    "title": {
+      "translate": "advancements.yearecho.chain_25_bursts.title"
+    }
+  },
+  "requirements": [
+    [
+      "chain_25_bursts"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

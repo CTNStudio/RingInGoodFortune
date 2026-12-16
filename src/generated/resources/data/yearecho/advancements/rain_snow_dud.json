@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "rain_snow_dud": {
+      "trigger": "yearecho:rain_snow_dud"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.rain_snow_dud.description"
+    },
+    "hidden": true,
+    "icon": {
+      "item": "yearecho:firecracker_normal"
+    },
+    "title": {
+      "translate": "advancements.yearecho.rain_snow_dud.title"
+    }
+  },
+  "requirements": [
+    [
+      "rain_snow_dud"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

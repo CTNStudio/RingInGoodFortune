@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.common.block.firework;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -123,6 +124,7 @@ public class LargeFireworkTubeBlock extends Block implements EntityBlock {
 			}
 			firework.ignite(player.getUUID());
 			if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
+				PyroProgress.entityLit(firework, player.getUUID());
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
 				ModSounds.ignite(server, pos);
 			}

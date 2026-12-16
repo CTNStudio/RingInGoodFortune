@@ -120,7 +120,13 @@ final class SalvoChecks {
 					tube = restored;
 				}
 			}
-			helper.assertTrue(seen == count && tube.isRemoved(), "Salvo not exhausted");
+			helper.assertTrue(seen == count && !tube.isRemoved() && !tube.isIgnited()
+					&& ShowItems.isSpentTube(tube.recoveryStack()), "Expected a spent tube after the last shot");
+			var empty = (FireworkCarrierEntity) PropPlacement.create(level, stack, player);
+			empty.load(tube.saveWithoutId(new CompoundTag()));
+			empty.armChainFuse(level, player.getUUID(), 0);
+			helper.assertTrue(empty.isSpentTube() && !empty.isIgnited() && ShowItems.progress(empty.recoveryStack()) == count,
+					"Spent tube lost its state on reload or chain ignition");
 		}
 		level.setBlockAndUpdate(pos, ModBlocks.FIREWORK_WORKBENCH.get().defaultBlockState());
 		var rocket = new ItemStack(Items.FIREWORK_ROCKET);
@@ -200,7 +206,11 @@ final class SalvoChecks {
 			for (var launch : rockets) launch.discard();
 			if (round == 0) helper.assertTrue(ShowItems.progress(handheld) == 3, "Handheld lost remaining shots");
 		}
-		helper.assertTrue(handheld.isEmpty(), "Spent handheld was not removed");
+		helper.assertTrue(ShowItems.isSpentTube(player.getItemInHand(hand)), "Missing spent handheld tube");
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.FIRE_CHARGE));
+		candle.use(level, player, hand);
+		helper.assertTrue(!player.isUsingItem() && player.getOffhandItem().getCount() == 1, "Spent tube used an igniter");
+		player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
 		player.setItemInHand(hand, new ItemStack(ModItems.FIREWORK_TUBE_LARGE.get()));
 		ShowBlock.interact(level, pos, player, hand);
 		var large = level.getEntitiesOfClass(LargeFireworkTubeEntity.class, new AABB(pos).inflate(3)).get(0);
@@ -208,7 +218,20 @@ final class SalvoChecks {
 		level.setBlockAndUpdate(pos.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
 		large.tick();
 		helper.assertTrue(large.isIgnited() && large.carriedBasin() == null, "Rack redstone did not start the salvo");
-		large.discard();
+		int remaining = large.getFuseTicks() + 7 * FireworkProgram.DEFAULT_INTERVAL + 5;
+		for (int tick = 0; tick < remaining; tick++) large.tick();
+		helper.assertTrue(large.onRack(pos) && !large.isRemoved() && !large.isIgnited() && large.isSpentTube(),
+				"Powered rack did not retain an empty tube");
+		var launches = level.getEntitiesOfClass(FireworkRocketEntity.class, new AABB(pos).inflate(5));
+		helper.assertTrue(launches.size() == 8, "Powered rack repeated the salvo");
+		for (var launch : launches) launch.discard();
+		ShowBlock.interact(level, pos, player, hand);
+		boolean foundEmpty = false;
+		for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+			ItemStack recoveredTube = player.getInventory().getItem(slot);
+			if (ShowItems.progress(recoveredTube) == 8) foundEmpty = true;
+		}
+		helper.assertTrue(large.isRemoved() && foundEmpty, "Unloading the rack lost the spent tube");
 		level.setBlockAndUpdate(pos.below(), Blocks.AIR.defaultBlockState());
 		level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 	}

@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:bow_shot",
+  "criteria": {
+    "flame_bow_auto_ignite": {
+      "trigger": "yearecho:flame_bow_auto_ignite"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.flame_bow_auto_ignite.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "item": "minecraft:enchanted_book"
+    },
+    "title": {
+      "translate": "advancements.yearecho.flame_bow_auto_ignite.title"
+    }
+  },
+  "requirements": [
+    [
+      "flame_bow_auto_ignite"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

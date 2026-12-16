@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
+import top.ctnstudio.yearecho.registry.ModItemTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +22,7 @@ import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.yearecho.api.firecracker.ChainIgnitable;
 import top.ctnstudio.yearecho.api.physics.PhysicsBody;
 import top.ctnstudio.yearecho.api.tick.StackTicker;
+import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
@@ -74,6 +76,7 @@ public class FirecrackerContainerIndex {
 	}
 
 	public static boolean isExplosiveStack(ItemStack stack) {
+		if (ShowItems.isSpentTube(stack)) return false;
 		return stack.getItem() instanceof FirecrackerItem
 				|| stack.is(ModItems.FIRECRACKER_LARGE.get())
 				|| stack.getItem() instanceof SnapCrackerItem
@@ -81,6 +84,7 @@ public class FirecrackerContainerIndex {
 				|| stack.is(ModItems.FIREWORK_TUBE_NORMAL.get())
 				|| stack.is(ModItems.FIREWORK_TUBE_LARGE.get())
 				|| stack.is(ModItems.FIRECRACKER_TWO_STAGE.get())
+				|| stack.is(ModItems.FIRECRACKER_BIG_RED.get())
 				|| stack.is(ModItems.FIRECRACKER_CHAIN.get());
 	}
 
@@ -105,6 +109,11 @@ public class FirecrackerContainerIndex {
 		}
 	}
 
+	static void settleStack(ServerLevel level, Vec3 center, ItemStack stack, FuseState fuse, @Nullable BlockPos container) {
+		PyroProgress.settle(level, fuse, stack.is(ModItemTags.FIRECRACKERS), container,
+				() -> detonateContainerExplosiveStack(level, center, stack, stack.getCount(), fuse.owner()));
+	}
+
 	public static void detonateContainerExplosiveStack(
 			ServerLevel level,
 			Vec3 center,
@@ -119,7 +128,8 @@ public class FirecrackerContainerIndex {
 			for (int i = 0; i < pops; i++) {
 				FirecrackerExplosion.burstLight(level, center, null, owner, Style.SNAP);
 			}
-		} else if (stack.is(ModItems.FIRECRACKER_CHAIN.get())) {
+		} else if (stack.is(ModItems.FIRECRACKER_CHAIN.get())
+				|| stack.is(ModItems.FIRECRACKER_BIG_RED.get())) {
 			FirecrackerChainBlock.trigger(level, center, owner);
 		} else if (stack.is(ModItems.FIREWORK_TUBE_LARGE.get())) {
 			FirecrackerExplosion.burst(level, center, null, owner, FirecrackerExplosion.DAMAGE_PEAK);
@@ -349,7 +359,7 @@ public class FirecrackerContainerIndex {
 		StackTicker ticker = FirecrackerScheduler.fuseTicker(now, consumed, (stack, triggered) -> {
 			ItemStack snapshot = stack.copy();
 			bursts.add(() -> {
-				detonateContainerExplosiveStack(level, center, snapshot, snapshot.getCount(), triggered.owner());
+				settleStack(level, center, snapshot, triggered, pos);
 				if (!scrambled[0]) {
 					scrambled[0] = true;
 					scrambleAndEject(level, container, pos, triggered.owner());

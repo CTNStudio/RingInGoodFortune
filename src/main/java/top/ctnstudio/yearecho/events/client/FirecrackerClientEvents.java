@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.events.client;
 
+import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
+import top.ctnstudio.yearecho.client.festival.FestivalBook;
 import top.ctnstudio.yearecho.client.decoration.HeldEffects;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -9,6 +11,7 @@ import top.ctnstudio.yearecho.client.decoration.FixtureRenderer;
 import top.ctnstudio.yearecho.client.decoration.SparklerHand;
 import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
 import net.minecraftforge.client.event.RenderHandEvent;
+import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.decoration.PaperItem;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -27,6 +30,7 @@ import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import top.ctnstudio.yearecho.client.render.geo.CaishenRenderer;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.client.effect.firecracker.FirecrackerEffects;
 import top.ctnstudio.yearecho.client.effect.firecracker.PaperDebris;
@@ -113,7 +117,9 @@ public class FirecrackerClientEvents {
 	public static void playEffect(Object effect) {
 		var level = Minecraft.getInstance().level;
 		if (level == null) return;
-		if (effect instanceof HeldTubeLaunchPayload packet) {
+		if (effect instanceof GuidePayload guide) {
+			FestivalBook.open(guide);
+		} else if (effect instanceof HeldTubeLaunchPayload packet) {
 			HeldEffects.launchTube(packet);
 		} else if (effect instanceof FirecrackerBurstPayload packet) {
 			FirecrackerEffects.burst(level, packet.position(), packet.style());
@@ -127,6 +133,9 @@ public class FirecrackerClientEvents {
 	@SubscribeEvent
 	public static void showWaterproofTooltip(ItemTooltipEvent event) {
 		var stack = event.getItemStack();
+		if (ShowItems.isSpentTube(stack)) {
+			event.getToolTip().add(Component.translatable("tooltip.yearecho.empty_tube").withStyle(ChatFormatting.GRAY));
+		}
 		if (IncenseItem.isLit(stack)) {
 			event.getToolTip().add(Component.translatable("tooltip.yearecho.incense_lit").withStyle(ChatFormatting.GOLD));
 		}
@@ -154,6 +163,7 @@ public class FirecrackerClientEvents {
 	public static final class Registration {
 		@SubscribeEvent
 		public static void clientSetup(FMLClientSetupEvent event) {
+			FestivalGiftClient.setup(event);
 			event.enqueueWork(() -> ItemProperties.register(
 					ModItems.FIREWORK_SPARKLER.get(),
 					YearEcho.identifier("lit"),
@@ -186,6 +196,8 @@ public class FirecrackerClientEvents {
 
 		@SubscribeEvent
 		public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+			CaishenRenderer.register(event);
+			FestivalGiftClient.renderers(event);
 			event.registerEntityRenderer(ModEntityTypes.FIRECRACKER_NORMAL.get(), ThrownFirecrackerRenderer::new);
 			event.registerEntityRenderer(ModEntityTypes.FIRECRACKER_LARGE.get(), context -> new ThrownFirecrackerRenderer(context, true));
 			event.registerEntityRenderer(ModEntityTypes.FIRECRACKER_SNAP.get(), ThrownSnapCrackerRenderer::new);
@@ -198,6 +210,7 @@ public class FirecrackerClientEvents {
 			event.registerEntityRenderer(ModEntityTypes.FIREWORK_TUBE_LARGE.get(), LargeFireworkTubeRenderer::new);
 			event.registerEntityRenderer(ModEntityTypes.FLYING_BASIN.get(), FlyingBasinRenderer::new);
 			event.registerEntityRenderer(ModEntityTypes.GRANULAR_PILE.get(), GranularRenderer::new);
+		event.registerEntityRenderer(ModEntityTypes.NIAN_BEAST.get(), NianBeastRenderer::new);
 			event.registerEntityRenderer(ModEntityTypes.PHYSICS_ITEM.get(), PhysicsItemRenderer::new);
 			event.registerBlockEntityRenderer(ModBlockEntityTypes.FIRECRACKER_NORMAL.get(), FirecrackerBlockGeoRenderer::new);
 			event.registerBlockEntityRenderer(ModBlockEntityTypes.GEO_PROP.get(), GeoPropBlockRenderer::new);

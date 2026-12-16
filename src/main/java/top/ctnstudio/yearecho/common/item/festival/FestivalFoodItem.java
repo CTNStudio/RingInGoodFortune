@@ -5,11 +5,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
-public final class FestivalFoodItem extends Item {
-	private final Item container;
+public class FestivalFoodItem extends Item {
+	private final @Nullable Item container;
 
-	public FestivalFoodItem(Item container, Properties properties) {
+	public FestivalFoodItem(@Nullable Item container, Properties properties) {
 		super(properties);
 		this.container = container;
 	}
@@ -17,6 +18,7 @@ public final class FestivalFoodItem extends Item {
 	@Override
 	public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity user) {
 		ItemStack remaining = super.finishUsingItem(stack, level, user);
+		if (container == null) return remaining;
 		if (user instanceof Player player && player.getAbilities().instabuild) return remaining;
 		ItemStack empty = new ItemStack(container);
 		if (remaining.isEmpty()) return empty;

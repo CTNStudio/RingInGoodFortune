@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:cooked_porkchop"
+    },
+    {
+      "item": "minecraft:cocoa_beans"
+    },
+    {
+      "item": "minecraft:allium"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "item": "yearecho:beijing_sauce_pork"
+  }
+}

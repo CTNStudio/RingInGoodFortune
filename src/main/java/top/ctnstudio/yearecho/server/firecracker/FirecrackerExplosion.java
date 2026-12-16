@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.server.firecracker;
 
+import net.minecraft.world.entity.monster.Creeper;
 import top.ctnstudio.yearecho.api.physics.BlastField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -77,6 +78,7 @@ public class FirecrackerExplosion {
 
 	public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
 		if (style == Style.STRING_POP || style == Style.STRING_FINALE) {
+			scareNearby(level, pos, owner);
 			var field = new BlastField(level, pos, SNAP_POWER, 1.0F);
 			for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos, pos).inflate(CHAIN_RADIUS),
 					entity -> canKnockback(entity, pos, CHAIN_RADIUS))) {
@@ -134,6 +136,7 @@ public class FirecrackerExplosion {
 			return;
 		}
 
+		PyroProgress.exploded(level, explosion, source, owner);
 		level.gameEvent(directSource, GameEvent.EXPLODE, pos);
 
 		double scanRadius = Math.max(RETREAT_RADIUS, knockbackRadius);
@@ -148,20 +151,18 @@ public class FirecrackerExplosion {
 		for (Entity entity : affected) {
 			if (entity instanceof LivingEntity living && living.level() == level
 					&& canKnockback(living, pos, knockbackRadius)) {
-				applyBlastImpact(living, explosion.field, damageSource, knockbackRadius, knockbackStrength,
+				applyBlastImpact(level, explosion, living, explosion.field, damageSource, knockbackRadius, knockbackStrength,
 						knockbackMinLift, inWater && living instanceof AbstractFish ? 0.0F : maxDamage);
 			}
 			if (entity instanceof PathfinderMob mob && mob.level() == level && canRetreat(mob, pos)) {
-				Vec3 destination = DefaultRandomPos.getPosAway(mob, RETREAT_DISTANCE, RETREAT_HEIGHT, pos);
-				if (destination != null) {
-					mob.getNavigation().moveTo(destination.x, destination.y, destination.z, RETREAT_SPEED);
-				}
+				retreat(level, mob, pos, owner);
 			}
 		}
 
 		ServerPlayer ownerPlayer = owner == null ? null : level.getServer().getPlayerList().getPlayer(owner);
 		if (shattered && ownerPlayer != null) ModCriteriaTriggers.SHATTER_FRAGILE.trigger(ownerPlayer);
 		handleUnderwaterBlastFishing(level, pos, damageSource, ownerPlayer);
+		PyroProgress.afterDamage(level, explosion);
 
 		FirecrackerPayloadEvents.send(level, new ChunkPos(BlockPos.containing(pos)),
 				new FirecrackerBurstPayload(pos, style));
@@ -196,6 +197,24 @@ public class FirecrackerExplosion {
 		}
 	}
 
+	public static void scareNearby(ServerLevel level, Vec3 pos, UUID owner) {
+		for (PathfinderMob mob : level.getEntitiesOfClass(PathfinderMob.class, new AABB(pos, pos).inflate(RETREAT_RADIUS),
+				candidate -> canRetreat(candidate, pos))) {
+			retreat(level, mob, pos, owner);
+		}
+	}
+
+	private static void retreat(ServerLevel level, PathfinderMob mob, Vec3 pos, UUID owner) {
+		if (!mob.isAlive()) return;
+		boolean eligible = !(mob instanceof Creeper creeper) || creeper.getSwellDir() > 0;
+		Vec3 destination = DefaultRandomPos.getPosAway(mob, RETREAT_DISTANCE, RETREAT_HEIGHT, pos);
+		if (destination != null && destination.distanceToSqr(pos) > mob.distanceToSqr(pos)
+				&& mob.getNavigation().moveTo(destination.x, destination.y, destination.z, RETREAT_SPEED) && eligible) {
+			if (mob instanceof Creeper creeper) creeper.setSwellDir(-1);
+			PyroProgress.award(level, owner, "bamboo_scare_mobs");
+		}
+	}
+
 	private static boolean canRetreat(Entity entity, Vec3 pos) {
 		return entity.getType().is(ModEntityTypeTags.FRIGHTENED_BY_FIRECRACKERS)
 				&& entity.isAlive() && entity.distanceToSqr(pos) <= RETREAT_RADIUS * RETREAT_RADIUS;
@@ -207,6 +226,7 @@ public class FirecrackerExplosion {
 	}
 
 	private static void applyBlastImpact(
+			ServerLevel level, Explosion explosion,
 			LivingEntity living,
 			BlastField field,
 			DamageSource damageSource,
@@ -220,8 +240,8 @@ public class FirecrackerExplosion {
 		}
 		if (maxDamage > 0.0F) {
 			float damage = (float) (maxDamage * falloff);
-			if (damage > 0.0F) {
-				living.hurt(damageSource, damage);
+			if (damage > 0.0F && living.hurt(damageSource, damage)) {
+				PyroProgress.harmed(level, explosion, living);
 			}
 		}
 		if (!living.isAlive()) {

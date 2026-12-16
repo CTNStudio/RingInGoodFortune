@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.common.firework;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
+import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.events.FirecrackerPayloadEvents;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.core.BlockPos;
@@ -42,7 +44,15 @@ public final class ShowItems {
 	}
 
 	public static int progress(ItemStack stack) {
-		return Math.max(0, Math.min(count(stack) - 1, Objects.requireNonNullElse(ModDataComponents.SALVO_INDEX.get(stack), 0)));
+		int fired = Objects.requireNonNullElse(ModDataComponents.SALVO_INDEX.get(stack), 0);
+		if (fired <= 0) return 0;
+		int capacity = count(stack);
+		return capacity > 1 ? Math.min(capacity, fired) : 0;
+	}
+
+	public static boolean isSpentTube(ItemStack stack) {
+		int fired = progress(stack);
+		return fired > 0 && fired == count(stack);
 	}
 
 	public static void progress(ItemStack stack, int index) {
@@ -105,6 +115,12 @@ public final class ShowItems {
 
 	public static boolean launch(ServerLevel level, Entity owner, Vec3 origin, Vec3 axis, Fireworks inherited,
 	                             FireworkProgram program, int index, @Nullable InteractionHand heldHand) {
+		return launch(level, owner, origin, axis, inherited, program, index, heldHand, null, false);
+	}
+
+	public static boolean launch(ServerLevel level, Entity owner, Vec3 origin, Vec3 axis, Fireworks inherited,
+	                             FireworkProgram program, int index, @Nullable InteractionHand heldHand,
+	                             @Nullable FireworkCarrierEntity tube, boolean last) {
 		var payload = new ItemStack(Items.FIREWORK_ROCKET);
 		if (program != null) {
 			apply(payload, new FireworkProgram(1, program.interval(), List.of(program.shot(index))), inherited);
@@ -116,7 +132,9 @@ public final class ShowItems {
 		if (owner != null) rocket.setOwner(owner);
 		rocket.setDeltaMovement(axis.normalize().scale(program == null ? 1.0 : program.shot(index).speed() / 10.0));
 		if (!level.addFreshEntity(rocket)) return false;
+		if (tube != null) PyroProgress.launched(level, rocket, tube, last);
 		if (heldHand != null && owner != null) {
+			PyroProgress.heldShot(level, rocket, owner);
 			FirecrackerPayloadEvents.send(level, owner.chunkPosition(),
 					new HeldTubeLaunchPayload(owner.getId(), heldHand == InteractionHand.OFF_HAND));
 		} else {

@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:fuse_chain",
+  "criteria": {
+    "long_fuse_32": {
+      "trigger": "yearecho:long_fuse_32"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.long_fuse_32.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "item": "yearecho:strong_fuse"
+    },
+    "title": {
+      "translate": "advancements.yearecho.long_fuse_32.title"
+    }
+  },
+  "requirements": [
+    [
+      "long_fuse_32"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

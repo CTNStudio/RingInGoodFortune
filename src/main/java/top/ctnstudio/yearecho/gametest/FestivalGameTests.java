@@ -1,5 +1,23 @@
 package top.ctnstudio.yearecho.gametest;
 
+import java.util.UUID;
+import com.mojang.authlib.GameProfile;
+import net.minecraft.server.level.ServerPlayer;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.Connection;
+import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
+import top.ctnstudio.yearecho.registry.ModEntityTypes;
+import top.ctnstudio.yearecho.common.entity.festival.FestivalChild;
+import top.ctnstudio.yearecho.common.entity.festival.Caishen;
+import top.ctnstudio.yearecho.common.entity.festival.NianBeast;
+import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
+import top.ctnstudio.yearecho.common.block.firecracker.BigRedCrackerBlock;
+import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
+import top.ctnstudio.yearecho.common.block.festival.FeastBlock;
+import top.ctnstudio.yearecho.common.item.festival.RedEnvelopeItem;
+import net.minecraft.world.level.block.Block;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
 import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.common.gameplay.firework.Fireworks;
@@ -48,6 +66,92 @@ import java.util.List;
 @GameTestHolder("yearecho")
 @PrefixGameTestTemplate(false)
 public final class FestivalGameTests {
+	@GameTest(templateNamespace = "minecraft", template = "bastion/mobs/empty", batch = "festival")
+	public static void festivalSettlement(GameTestHelper helper) {
+		var level = helper.getLevel();
+		var pos = helper.absolutePos(new BlockPos(0, 28, 0));
+		var blank = new ItemStack(ModItems.RED_ENVELOPE.get(), 2);
+		var gift = new ItemStack(ModItems.COPPER_COIN.get(), 6);
+		var sealed = RedEnvelopeItem.seal(blank, gift, "新春快乐");
+		helper.assertTrue(!RedEnvelopeItem.sealed(blank) && sealed.getCount() == 1
+				&& !RedEnvelopeItem.accepts(sealed), "Envelope mutated its template or allowed nesting");
+		var taken = RedEnvelopeItem.gift(sealed);
+		helper.assertTrue(taken.is(ModItems.COPPER_COIN.get()) && taken.getCount() == 6, "Wrong envelope contents");
+		taken.shrink(1);
+		helper.assertTrue(RedEnvelopeItem.gift(sealed).getCount() == 6, "Gift aliases the sealed contents");
+		for (var dish : List.of(ModBlocks.WHOLE_FISH.get(), ModBlocks.POON_CHOI.get(), ModBlocks.RICE_CAKE.get())) {
+			var full = dish.defaultBlockState();
+			helper.assertTrue(full.getValue(FeastBlock.SERVINGS) == 4 && Block.getDrops(full, level, pos, null).size() == 1,
+					"Full platter must be recoverable");
+			helper.assertTrue(Block.getDrops(full.setValue(FeastBlock.SERVINGS, 3), level, pos, null).isEmpty(),
+					"A partly eaten dish must not yield a fresh one");
+		}
+		var stand = ModBlocks.GUZHENG_STAND.get().defaultBlockState();
+		var fullStand = stand.setValue(GuzhengStandBlock.HAS_GUZHENG, true);
+		helper.assertTrue(Block.getDrops(stand, level, pos, null).size() == 1 && Block.getDrops(fullStand, level, pos, null)
+				.stream().filter(stack -> stack.is(ModItems.GUZHENG.get())).count() == 1, "Incorrect guzheng return");
+		helper.assertTrue(new NianBeast(ModEntityTypes.NIAN_BEAST.get(), level).isAlive()
+				&& new Caishen(ModEntityTypes.CAISHEN.get(), level).isAlive()
+				&& new FestivalChild(ModEntityTypes.FESTIVAL_CHILD.get(), level).isAlive(), "Missing festival attributes");
+		level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(pos, ModBlocks.FUSE.get().defaultBlockState());
+		var wire = (FuseWireBlockEntity) level.getBlockEntity(pos);
+		helper.assertTrue(wire != null && wire.startBurningFromEdge(level, null, null) && wire.extinguish(level)
+				&& !wire.isBurning() && !wire.extinguish(level), "Extinguishing a fuse must be idempotent");
+		level.setBlockAndUpdate(pos, ModBlocks.FIRECRACKER_BIG_RED.get().defaultBlockState());
+		helper.assertTrue(BigRedCrackerBlock.ignite(level, pos, null) && !BigRedCrackerBlock.ignite(level, pos, null),
+				"Big Red was not lit exactly once");
+		helper.assertTrue(Block.getDrops(level.getBlockState(pos), level, pos, null).isEmpty(), "Lit Big Red duplicated");
+		helper.runAfterDelay(7, () -> helper.assertTrue(level.getBlockState(pos).getValue(BigRedCrackerBlock.SEGMENTS) == 3,
+				"Big Red failed to consume the first segment"));
+		helper.runAfterDelay(23, () -> {
+			helper.assertTrue(level.isEmptyBlock(pos), "Big Red remained after four bursts");
+			level.removeBlock(pos.below(), false);
+			helper.succeed();
+		});
+	}
+
+	@GameTest(templateNamespace = "minecraft", template = "bastion/mobs/empty", batch = "festival")
+	public static void festivalProgression(GameTestHelper helper) {
+		// Forge reads the connection pipeline during login. The vanilla 1.20 helper leaves it null.
+		var server = helper.getLevel().getServer();
+		var player = new ServerPlayer(server, helper.getLevel(), new GameProfile(UUID.randomUUID(), "festival-test"));
+		var connection = new Connection(PacketFlow.SERVERBOUND);
+		var channel = new EmbeddedChannel(connection);
+		server.getPlayerList().placeNewPlayer(connection, player);
+		ChainProgressChecks.verify(helper, player);
+		var manager = helper.getLevel().getServer().getAdvancements();
+		var finale = manager.getAdvancement(YearEcho.identifier("lantern_festival_finale"));
+		var feast = YearEcho.identifier("reunion_dumpling_luck");
+		helper.assertTrue(FestivalProgress.guidePage(player).equals("prepare"), "Unexpected starting page");
+		var level = helper.getLevel();
+		var dumpling = new ItemStack(ModItems.DUMPLING.get());
+		dumpling.finishUsingItem(level, player);
+		helper.assertTrue(!FestivalProgress.hasCompleted(player, feast), "Missing platter condition");
+		var pos = helper.absolutePos(new BlockPos(0, 30, 0));
+		level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+		var platter = ModBlocks.RICE_CAKE.get().defaultBlockState();
+		level.setBlockAndUpdate(pos, platter);
+		player.setPos(pos.east().getCenter());
+		var hit = new BlockHitResult(pos.getCenter(), Direction.UP, pos, false);
+		platter.use(level, player, InteractionHand.MAIN_HAND, hit);
+		platter.use(level, player, InteractionHand.MAIN_HAND, hit);
+		helper.assertTrue(level.getBlockState(pos).getValue(FeastBlock.SERVINGS) == 3, "A stale interaction consumed a second portion");
+		level.removeBlock(pos, false);
+		level.removeBlock(pos.below(), false);
+		helper.assertTrue(FestivalProgress.hasCompleted(player, feast), "Reunion conditions did not combine");
+		for (String path : List.of("watch_lantern", "solve_riddle", "eat_yuanxiao")) {
+			if (path.equals("eat_yuanxiao")) new ItemStack(ModItems.YUANXIAO.get()).finishUsingItem(level, player);
+			else FestivalProgress.trigger(player, path);
+			helper.assertTrue(FestivalProgress.guidePage(player).equals("reunion"), "Finale failed for " + path);
+			player.getAdvancements().revoke(finale, path);
+			helper.assertTrue(!FestivalProgress.hasCompleted(player, finale.getId()), "Finale failed to reset");
+		}
+		server.getPlayerList().remove(player);
+		channel.finishAndReleaseAll();
+		helper.succeed();
+	}
+
 	@GameTest(templateNamespace = "minecraft", template = "bastion/mobs/empty", batch = "festival")
 	public static void lanternAndIncense(GameTestHelper helper) {
 		var level = helper.getLevel();

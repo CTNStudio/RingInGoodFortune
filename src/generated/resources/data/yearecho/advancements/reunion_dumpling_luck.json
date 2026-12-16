@@ -1,0 +1,32 @@
+{
+  "parent": "yearecho:lantern_and_couplet",
+  "criteria": {
+    "dumpling_luck": {
+      "trigger": "yearecho:dumpling_luck"
+    },
+    "share_feast": {
+      "trigger": "yearecho:share_feast"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.reunion_dumpling_luck.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "item": "yearecho:dumpling"
+    },
+    "title": {
+      "translate": "advancements.yearecho.reunion_dumpling_luck.title"
+    }
+  },
+  "requirements": [
+    [
+      "share_feast"
+    ],
+    [
+      "dumpling_luck"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

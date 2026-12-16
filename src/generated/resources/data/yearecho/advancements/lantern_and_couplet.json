@@ -1,0 +1,31 @@
+{
+  "parent": "yearecho:kitchen_god_blessing",
+  "criteria": {
+    "decorate_home": {
+      "trigger": "yearecho:decorate_home"
+    },
+    "hang_lantern": {
+      "trigger": "yearecho:hang_lantern"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.lantern_and_couplet.description"
+    },
+    "icon": {
+      "item": "yearecho:red_lantern"
+    },
+    "title": {
+      "translate": "advancements.yearecho.lantern_and_couplet.title"
+    }
+  },
+  "requirements": [
+    [
+      "hang_lantern"
+    ],
+    [
+      "decorate_home"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

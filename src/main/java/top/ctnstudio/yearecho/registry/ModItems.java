@@ -16,6 +16,12 @@ import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.block.firecracker.FirecrackerBlock;
 import top.ctnstudio.yearecho.common.item.festival.FestivalFoodItem;
 import top.ctnstudio.yearecho.common.item.festival.FestivalGuideItem;
+import top.ctnstudio.yearecho.common.item.festival.SkyMonkeyItem;
+import top.ctnstudio.yearecho.common.item.festival.RedEnvelopeItem;
+import top.ctnstudio.yearecho.common.item.festival.FestivalPerformanceItem;
+import top.ctnstudio.yearecho.common.item.festival.LanternRiddleItem;
+import top.ctnstudio.yearecho.common.item.festival.ReunionFoodItem;
+import org.jetbrains.annotations.Nullable;
 import top.ctnstudio.yearecho.common.item.firecracker.*;
 
 public final class ModItems {
@@ -52,33 +58,42 @@ public final class ModItems {
 			ITEMS.register("kitchen_god_candy", () -> new Item(new Item.Properties()));
 
 	public static final RegistryObject<Item> FIRECRACKER_LARGE = ITEMS.register("firecracker_large", () -> new Item(new Item.Properties()));
+	public static final RegistryObject<SkyMonkeyItem> SKY_MONKEY =
+			ITEMS.register("sky_monkey", () -> new SkyMonkeyItem(new Item.Properties()));
 	public static final RegistryObject<Item> BROOM = ITEMS.register("broom", () -> new Item(new Item.Properties().stacksTo(1)));
 	public static final RegistryObject<Item> RED_PAPER = ITEMS.register("red_paper", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> WRITING_BRUSH = ITEMS.register("writing_brush", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> GUZHENG = ITEMS.register("guzheng", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> SHEET_MUSIC = ITEMS.register("sheet_music", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> DUMPLING = ITEMS.register("dumpling", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> CANDY = ITEMS.register("candy", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> RED_DATE = ITEMS.register("red_date", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> TANGYUAN = ITEMS.register("tangyuan", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> YUANXIAO = ITEMS.register("yuanxiao", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> RED_ENVELOPE = ITEMS.register("red_envelope", () -> new Item(new Item.Properties()));
+	public static final RegistryObject<Item> DUMPLING = dish("dumpling", 5, 0.6F);
+	public static final RegistryObject<Item> CANDY = dish("candy", 1, 0.1F);
+	public static final RegistryObject<Item> RED_DATE = dish("red_date", 2, 0.3F);
+	public static final RegistryObject<Item> TANGYUAN = dish("tangyuan", 6, 0.6F, Items.BOWL);
+	public static final RegistryObject<Item> YUANXIAO = dish("yuanxiao", 6, 0.6F);
+	public static final RegistryObject<Item> LANTERN_RIDDLE = ITEMS.register("lantern_riddle",
+			() -> new LanternRiddleItem(new Item.Properties().stacksTo(1)));
+	public static final RegistryObject<Item> IRON_FLOWER = ITEMS.register("iron_flower",
+			() -> new FestivalPerformanceItem(new Item.Properties().stacksTo(1)));
+	public static final RegistryObject<Item> DRAGON_DANCE = ITEMS.register("dragon_dance",
+			() -> new FestivalPerformanceItem(new Item.Properties().stacksTo(1)));
+	public static final RegistryObject<Item> LION_DANCE = ITEMS.register("lion_dance",
+			() -> new FestivalPerformanceItem(new Item.Properties().stacksTo(1)));
+	public static final RegistryObject<Item> RED_ENVELOPE = ITEMS.register("red_envelope", () -> new RedEnvelopeItem(new Item.Properties()));
 	public static final RegistryObject<Item> COPPER_COIN = ITEMS.register("copper_coin", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> GOLD_INGOT_SYCEE = ITEMS.register("gold_ingot_sycee", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> LUCKY_MONEY = ITEMS.register("lucky_money", () -> new Item(new Item.Properties()));
+	public static final RegistryObject<Item> LUCKY_MONEY = ITEMS.register("lucky_money", () -> new RedEnvelopeItem(new Item.Properties()));
 	public static final RegistryObject<Item> LION_DANCE_TOKEN = ITEMS.register("lion_dance_token", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> GRANDMAS_PICKLED_GREENS = ITEMS.register("grandmas_pickled_greens", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> BEIJING_SAUCE_PORK = ITEMS.register("beijing_sauce_pork", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> PINE_NUT_CORN = ITEMS.register("pine_nut_corn", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> GINGER_COLA = ITEMS.register("ginger_cola", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> BRAISED_LIONS_HEAD = ITEMS.register("braised_lions_head", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> CANDIED_SWEET_POTATO = ITEMS.register("candied_sweet_potato", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> LANGFANG_PORK_GARLIC_SCAPES =
-			ITEMS.register("langfang_pork_garlic_scapes", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> BAODING_BRAISED_CHICKEN = ITEMS.register("baoding_braised_chicken", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> CRISPY_PORK = ITEMS.register("crispy_pork", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> JIANFU_PORK = ITEMS.register("jianfu_pork", () -> new Item(new Item.Properties()));
-	public static final RegistryObject<Item> ROAST_CHICKEN = ITEMS.register("roast_chicken", () -> new Item(new Item.Properties()));
+	public static final RegistryObject<Item> GRANDMAS_PICKLED_GREENS = dish("grandmas_pickled_greens", 4, 0.5F, Items.BOWL);
+	public static final RegistryObject<Item> BEIJING_SAUCE_PORK = dish("beijing_sauce_pork", 7, 0.8F);
+	public static final RegistryObject<Item> PINE_NUT_CORN = dish("pine_nut_corn", 5, 0.5F);
+	public static final RegistryObject<Item> GINGER_COLA = dish("ginger_cola", 3, 0.3F, Items.GLASS_BOTTLE);
+	public static final RegistryObject<Item> BRAISED_LIONS_HEAD = dish("braised_lions_head", 8, 0.8F);
+	public static final RegistryObject<Item> CANDIED_SWEET_POTATO = dish("candied_sweet_potato", 5, 0.5F);
+	public static final RegistryObject<Item> LANGFANG_PORK_GARLIC_SCAPES = dish("langfang_pork_garlic_scapes", 7, 0.7F);
+	public static final RegistryObject<Item> BAODING_BRAISED_CHICKEN = dish("baoding_braised_chicken", 8, 0.8F);
+	public static final RegistryObject<Item> CRISPY_PORK = dish("crispy_pork", 6, 0.7F);
+	public static final RegistryObject<Item> JIANFU_PORK = dish("jianfu_pork", 7, 0.8F);
+	public static final RegistryObject<Item> ROAST_CHICKEN = dish("roast_chicken", 8, 0.8F);
 
 	public static final RegistryObject<BlockItem> FIREWORK_RACK = blockItem(ModBlocks.FIREWORK_RACK);
 	public static final RegistryObject<BlockItem> FIREWORK_WORKBENCH = blockItem(ModBlocks.FIREWORK_WORKBENCH);
@@ -97,8 +112,8 @@ public final class ModItems {
 	public static final RegistryObject<BlockItem> DIAMOND_PAINTING = paperItem(ModBlocks.DIAMOND_PAINTING);
 	public static final RegistryObject<BlockItem> QIN_QIONG_PRINT = paperItem(ModBlocks.QIN_QIONG_PRINT);
 	public static final RegistryObject<BlockItem> YUCHI_GONG_PRINT = paperItem(ModBlocks.YUCHI_GONG_PRINT);
-	public static final RegistryObject<BlockItem> ZHONG_KUI_PRINT = blockItem(ModBlocks.ZHONG_KUI_PRINT);
-	public static final RegistryObject<BlockItem> CAISHEN_PRINT = blockItem(ModBlocks.CAISHEN_PRINT);
+	public static final RegistryObject<BlockItem> ZHONG_KUI_PRINT = paperItem(ModBlocks.ZHONG_KUI_PRINT);
+	public static final RegistryObject<BlockItem> CAISHEN_PRINT = paperItem(ModBlocks.CAISHEN_PRINT);
 	public static final RegistryObject<BlockItem> WHOLE_FISH = blockItem(ModBlocks.WHOLE_FISH);
 	public static final RegistryObject<BlockItem> POON_CHOI = blockItem(ModBlocks.POON_CHOI);
 	public static final RegistryObject<BlockItem> RICE_CAKE = blockItem(ModBlocks.RICE_CAKE);
@@ -113,6 +128,18 @@ public final class ModItems {
 
 	private static RegistryObject<BlockItem> blockItem(RegistryObject<? extends Block> block) {
 		return ITEMS.register(block.getId().getPath(), () -> new BlockItem(block.get(), new Item.Properties()));
+	}
+
+	private static RegistryObject<Item> dish(String name, int nutrition, float saturation) {
+		return dish(name, nutrition, saturation, null);
+	}
+
+	private static RegistryObject<Item> dish(String name, int nutrition, float saturation, @Nullable Item container) {
+		return ITEMS.register(name, () -> {
+			var food = new FoodProperties.Builder().nutrition(nutrition).saturationMod(saturation).alwaysEat();
+			var properties = new Item.Properties().stacksTo(16);
+			return new ReunionFoodItem(properties.food(food.build()), container);
+		});
 	}
 
 	private static RegistryObject<BlockItem> lanternItem(RegistryObject<? extends Block> block) {
