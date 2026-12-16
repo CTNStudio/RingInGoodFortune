@@ -208,8 +208,8 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void afterPhysicsTick() {
+		super.afterPhysicsTick();
 		if (isSalvo()) {
 			if (isRemoved()) return;
 			if (level() instanceof ServerLevel server) {

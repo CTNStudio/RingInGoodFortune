@@ -25,7 +25,7 @@ public final class PaperDebrisRenderer {
 		var buffers = client.renderBuffers().bufferSource();
 		VertexConsumer vertices = buffers.getBuffer(type);
 		for (PaperScrap scrap : scraps) {
-			if (scrap.position.distanceToSqr(camera) <= PaperDebris.RANGE * PaperDebris.RANGE) {
+			if (PaperDebris.visible(scrap, camera)) {
 				draw(event.getPoseStack().last(), vertices, scrap, camera, partial);
 			}
 		}

@@ -20,6 +20,7 @@
 	"client": [
 		"client.PaperPickMixin",
 		"client.ShowBloomMixin",
+		"client.PaperExplosionMixin",
 		"client.BasinHeadLayerMixin",
 		"client.HeldArmMixin",
 		"client.HeldItemLayerMixin",

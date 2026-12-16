@@ -52,6 +52,7 @@ public class FirecrackerExplosion {
 	private static final double LIGHT_KNOCKBACK_RADIUS = 2.5;
 	private static final double LIGHT_KNOCKBACK_STRENGTH = 0.28;
 	private static final double LIGHT_KNOCKBACK_MIN_LIFT = 0.08;
+	private static final double CHAIN_RADIUS = 1.75;
 
 	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
 		burst(level, pos, source, owner, DAMAGE_STANDARD, Style.STANDARD);
@@ -77,6 +78,12 @@ public class FirecrackerExplosion {
 
 	public static void burstLight(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner, Style style) {
 		if (style == Style.STRING_POP || style == Style.STRING_FINALE) {
+			var field = new BlastField(level, pos, SNAP_POWER, 1.0F);
+			for (LivingEntity living : level.getEntitiesOfClass(LivingEntity.class, new AABB(pos, pos).inflate(CHAIN_RADIUS),
+					entity -> canKnockback(entity, pos, CHAIN_RADIUS))) {
+				double falloff = 1.0 - living.distanceToSqr(pos) / (CHAIN_RADIUS * CHAIN_RADIUS);
+				pushAway(living, field, 0.06, 0.012, falloff);
+			}
 			PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(BlockPos.containing(pos)),
 					new FirecrackerBurstPayload(pos, style));
 			return;
@@ -222,7 +229,12 @@ public class FirecrackerExplosion {
 		if (!living.isAlive()) {
 			return;
 		}
-		Vec3 delta = living.getBoundingBox().getCenter().subtract(pos);
+		pushAway(living, field, knockbackStrength, knockbackMinLift, falloff);
+	}
+
+	private static void pushAway(LivingEntity living, BlastField field, double knockbackStrength,
+	                            double knockbackMinLift, double falloff) {
+		Vec3 delta = living.getBoundingBox().getCenter().subtract(field.origin());
 		double length = delta.length();
 		double strength = knockbackStrength * falloff;
 		double pushX = length > 1.0E-4 ? (delta.x / length) * strength : 0.0;

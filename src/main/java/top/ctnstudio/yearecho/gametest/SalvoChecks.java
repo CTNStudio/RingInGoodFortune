@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
@@ -46,9 +47,19 @@ final class SalvoChecks {
 		var box = chain.localContactBounds();
 		helper.assertTrue(box.getXsize() == 0.5 && box.getYsize() == 1 && box.getZsize() == 0.5,
 				"Incorrect chain collision box");
+		var target = new ArmorStand(level, pos.getX() + 1.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+		target.setNoGravity(true);
+		helper.assertTrue(level.addFreshEntity(target), "Could not add chain knockback target");
+		float health = target.getHealth();
 		chain.ignite(level, player.getUUID());
 		for (int tick = 1; tick <= 48; tick++) {
 			chain.tick();
+			if (tick == 2) {
+				var motion = target.getDeltaMovement();
+				helper.assertTrue(motion.x > 0 && motion.length() < 0.1, "Expected a small outward chain push");
+				helper.assertTrue(target.getHealth() == health, "Chain caused damage");
+				target.discard();
+			}
 			helper.assertTrue(chain.getPoppedCount() == tick / 2 && chain.isRemoved() == (tick == 48),
 					"Unexpected chain progress at tick " + tick);
 		}
@@ -175,9 +186,15 @@ final class SalvoChecks {
 		var candle = YearEchoItems.FIREWORK_TUBE_LONG.get();
 		ItemStack handheld = new ItemStack(candle);
 		player.setItemInHand(hand, handheld);
+		player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+		candle.use(level, player, hand);
+		helper.assertTrue(!player.isUsingItem(), "Handheld started without an igniter");
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.FIRE_CHARGE, 2));
 		for (int round = 0; round < 2; round++) {
 			candle.use(level, player, hand);
+			helper.assertTrue(player.isUsingItem() && player.getUsedItemHand() == hand, "Offhand ignition failed");
 			for (int tick = 0; tick <= 26; tick++) candle.onUseTick(level, player, handheld, 72000 - tick);
+			helper.assertTrue(player.getOffhandItem().getCount() == 1 - round, "Expected one fire charge per ignition");
 			player.stopUsingItem();
 			var rockets = level.getEntitiesOfClass(FireworkRocketEntity.class, new AABB(pos).inflate(5));
 			helper.assertTrue(rockets.size() == 3, "Handheld fired wrong number of shots");

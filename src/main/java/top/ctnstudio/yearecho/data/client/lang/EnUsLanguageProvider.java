@@ -20,19 +20,22 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 
 	@Override
 	protected void addTranslations() {
-		add("options.yearecho.granular.title", "Snow & Sand");
-		add("options.yearecho.granular.detail", "Detail: %s / 8");
-		add("options.yearecho.granular.detail.tip", "Level 1 uses merged models only. Higher levels increase the default particle budget and distance.");
-		add("options.yearecho.granular.gpu", "GPU simulation: %s");
-		add("options.yearecho.granular.gpu.tip", "Simulate individual cubes on the GPU. Unsupported hardware or shader packs use merged models.");
-		add("options.yearecho.granular.budget", "Particle limit: %s");
-		add("options.yearecho.granular.budget.tip", "Limits individual cubes per frame. Move fully left to follow detail. Lower limits use less video memory.");
-		add("options.yearecho.granular.range", "Detail distance: %s blocks");
-		add("options.yearecho.granular.range.tip", "Distant piles use merged models. Move fully left to follow detail.");
-		add("options.yearecho.granular.adaptive", "Adaptive detail: %s");
-		add("options.yearecho.granular.adaptive.tip", "Reduce particles during sustained slow frames and recover gradually. Material amounts never change.");
-		add("options.yearecho.granular.auto", "Auto (%s)");
-		add("options.yearecho.granular.reset", "Reset");
+		add("yearecho.configuration.title", "YearEcho Configuration");
+		add("yearecho.configuration.section.yearecho.client.toml", "Client Settings");
+		add("yearecho.configuration.section.yearecho.client.toml.title", "YearEcho Client Settings");
+		add("yearecho.configuration.granular", "Snow & Sand");
+		add("yearecho.configuration.granular.button", "Adjust Quality");
+		add("yearecho.configuration.granular.tooltip", "Adjust how snow and sand piles look on this client.");
+		add("yearecho.configuration.detail", "Detail Level");
+		add("yearecho.configuration.detail.tooltip", "Level 1 uses merged models only. Higher levels increase the default particle limit and detail distance.");
+		add("yearecho.configuration.gpu", "GPU Simulation");
+		add("yearecho.configuration.gpu.tooltip", "Simulate particles on the GPU above detail level 1. Unsupported hardware or shader packs use merged models.");
+		add("yearecho.configuration.budget", "Particle Limit");
+		add("yearecho.configuration.budget.tooltip", "Limit individual particles per frame. Set to 0 to follow the detail level. Lower limits use less video memory.");
+		add("yearecho.configuration.range", "Detail Distance (Blocks)");
+		add("yearecho.configuration.range.tooltip", "Distant piles use merged models. Set to 0 to follow the detail level.");
+		add("yearecho.configuration.adaptive", "Adaptive Detail");
+		add("yearecho.configuration.adaptive.tooltip", "Reduce particles during sustained slow frames and restore them as performance improves. Material amounts stay the same.");
 		add(YearEchoBlocks.FIREWORK_TUBE_LARGE.get(), "Grand Aerial Salute");
 		add(YearEchoBlocks.FIRECRACKER_BIG_RED.get(), "Big Red Firecrackers");
 		add(YearEchoBlocks.CAISHEN_PRINT.get(), "Caishen Door Print");

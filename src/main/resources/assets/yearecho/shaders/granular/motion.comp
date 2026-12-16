@@ -1,109 +1,266 @@
 #version 430 core
 layout(local_size_x=128) in;
-struct Group { vec4 origin; vec4 rotation; vec4 uv; vec4 ranges; vec4 props; };
+struct Group {
+    vec4 origin, rotation, uv, ranges, props, travel, launch, scene, transfer;
+};
+struct State {
+    vec4 pose, previous, rotation, oldRotation, velocity, spin;
+};
 struct Grain { vec4 pose; vec4 drift; };
 layout(std430,binding=0) readonly buffer Groups { Group groups[]; };
-layout(std430,binding=1) readonly buffer Tasks { uint work[]; };
-layout(std430,binding=2) readonly buffer InputGrains { Grain past[]; };
-layout(std430,binding=3) writeonly buffer OutputGrains { Grain grains[]; };
-uniform float delta;
-
+layout(std430,binding=5) readonly buffer Environment { float data[]; };
+vec3 turn(vec4 q,vec3 p) {
+    return p+2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);
+}
 float noise(uint key) {
     key ^= key >> 16; key *= 0x7feb352du; key ^= key >> 15; key *= 0x846ca68bu; key ^= key >> 16;
     return float(key & 65535u)/65535.0-.5;
 }
-
+layout(std430,binding=1) readonly buffer Tasks { int work[]; };
+layout(std430,binding=2) buffer History { State history[]; };
+layout(std430,binding=3) buffer OutputGrains { Grain grains[]; };
 struct Body { vec4 center; vec4 rotation; vec4 speed; vec4 omega; ivec4 link; vec4 nextSpin; };
 layout(std430,binding=4) buffer Contacts { int heads[8192]; Body bodies[]; };
-uniform int rigidLimit;
-uint bucket(ivec3 cell) {
-    return (uint(cell.x)*73856093u ^ uint(cell.y)*19349663u ^ uint(cell.z)*83492791u)&8191u;
+layout(std430,binding=6) buffer Grid { int cells[]; };
+uniform float delta;
+uniform int substep,phase,gridMask;
+
+vec4 read4(int start) {
+    return vec4(data[start],data[start+1],data[start+2],data[start+3]);
 }
-void registerBody(int slot,int particle,Group group,int local,vec3 offset,vec3 speed) {
-    uint key=uint(group.props.z)*4099u+uint(local)*3u;
-    vec3 origin=group.origin.xyz*16.;
-    vec3 center=origin+offset;
-    bool same=bodies[slot].link.z==int(group.props.z)+1 && bodies[slot].link.w==local && local<int(group.ranges.w);
-    vec3 omega=same?bodies[slot].nextSpin.xyz:vec3(noise(key+4u),noise(key+5u),noise(key+6u))*10.;
-    vec4 orientation=same?bodies[slot].rotation:vec4(0,0,0,1);
-    vec3 velocity=speed;
-    if(same && delta>.0001) {
-        vec3 travel=(center-bodies[slot].center.xyz)/delta;
-        if(dot(travel,travel)<40000.)velocity=travel;
-    }
-    orientation=normalize(orientation+.5*delta*vec4(omega*orientation.w+cross(omega,orientation.xyz),-dot(omega,orientation.xyz)));
-    bodies[slot].center=vec4(center,0.);
-    bodies[slot].rotation=orientation;
-    bodies[slot].speed=vec4(velocity,group.props.y);
-    bodies[slot].omega=vec4(omega,0.);
-    int next=atomicExchange(heads[bucket(ivec3(floor(center*.5)))],slot+1);
-    bodies[slot].link=ivec4(next,particle,int(group.props.z)+1,local);
+vec3 layer(int i,int width) {
+    return vec3(float(i%width)-float(width)*.5+.5, float(i/(width*width))+.5,
+                float(i/width%width)-float(width)*.5+.5);
+}
+vec4 rotateStep(vec4 q,vec3 radians) {
+    float angle=length(radians);
+    if(angle<1e-7)return q;
+    vec3 axis=radians*(sin(.5*angle)/angle);
+    float w=cos(.5*angle);
+    return normalize(vec4(w*q.xyz+axis*q.w+cross(axis,q.xyz),w*q.w-dot(axis,q.xyz)));
 }
 
-vec3 layer(int index, int width, int depth) {
-    return vec3(float(index%width)-float(width)*.5+.5, float(index/(width*depth))+.5,
-                float(index/width%depth)-float(depth)*.5+.5);
+// Reconstruct only on first observation. Subsequent deposits retain their last simulated pose.
+vec3 deposit(int local,float count,vec3 jitter) {
+    float radius=max(1.,pow(count*1.5,1./3.));
+    float t=(float(local)+.5)/count;
+    float slice=pow(1.-t,1./3.);
+    float ring=radius*slice*sqrt(.5+jitter.z);
+    float angle=float(local)*2.39996323+jitter.x*.05;
+    float y=.64+(1.-slice)*radius*.86;
+    return vec3(cos(angle)*ring,y,sin(angle)*ring)+jitter*.3;
 }
 
-vec3 mound(int index, int width) {
-    int height=0;
-    while (width>2 && index>=width*width) {
-        index-=width*width;
-        width-=2;
-        height++;
+void start(inout State s,Group g,int local,int mode,vec3 jitter) {
+    float count=g.ranges.y;
+    int width=int(ceil(pow(count,1./3.)-.0001));
+    vec3 point=layer(local,width);
+    s.pose=vec4(point,0);
+    s.rotation=rotateStep(vec4(0,0,0,1),jitter*1.35);
+    s.spin=vec4(jitter*4.,0);
+    s.velocity=vec4(0);
+    if(mode==0) {
+        s.pose.xyz=deposit(local,count,jitter);
+    } else if(mode==2) {
+        s.pose.xyz=turn(g.rotation,layer(local,10)-vec3(0,1.31,0)+jitter*.09);
+        s.rotation=rotateStep(g.rotation,jitter*.35);
+    } else if(mode==1) {
+        // Feed consecutive layers through the source instead of materialising a whole block at once.
+        bool pouring=g.launch.w>0.;
+        bool placed=g.travel.w==0. && g.scene.y>0.;
+        int mouth=pouring ? 8 : width;
+        vec3 layerPoint=layer(local%(mouth*mouth),mouth);
+        float height=placed ? 2.+float(width)*.86 : 1.;
+        float layerAngle=float(local/(mouth*mouth))*2.39996323;
+        mat2 twist=mat2(cos(layerAngle),sin(layerAngle),-sin(layerAngle),cos(layerAngle));
+        s.pose.xyz=vec3(layerPoint.x,height,layerPoint.z)+jitter*.3;
+        s.pose.xz=twist*s.pose.xz;
+        s.pose.w=-float(local/(mouth*mouth))*.022;
+        s.velocity.xyz=g.launch.xyz+jitter*vec3(8,4,8);
+        if(placed)s.velocity.y-=38.;
     }
-    return layer(index,width,width)+vec3(0,height,0);
+    s.previous=s.pose;
+    s.oldRotation=s.rotation;
+}
+
+// Nearest feature of an oriented box, expressed in the moving group's coordinate frame.
+bool collide(inout State s,int base,float snow) {
+    vec3 center=read4(base).xyz;
+    vec3 halfSize=read4(base+4).xyz;
+    vec4 q=read4(base+8);
+    vec3 p=turn(vec4(-q.xyz,q.w),s.pose.xyz-center);
+    vec3 depth=halfSize+vec3(.5)-abs(p);
+    if(min(depth.x,min(depth.y,depth.z))<=0.)return false;
+    int axis=depth.x<depth.y ? 0 : 1;
+    if(depth.z<depth[axis])axis=2;
+    vec3 normal=vec3(0);
+    // Preserve the side of entry when a rotating thin face and neighbour correction
+    // move the centre across the plane in the same substep.
+    vec3 prior=turn(vec4(-q.xyz,q.w),s.previous.xyz-center);
+    float side=p[axis];
+    if(abs(prior[axis])>halfSize[axis] && prior[axis]*side<0.) {
+        side=prior[axis];
+        depth[axis]=halfSize[axis]+.5+abs(p[axis]);
+    }
+    normal[axis]=side<0.?-1.:1.;
+    normal=turn(q,normal);
+    s.pose.xyz+=normal*depth[axis];
+    vec3 carrier=read4(base+12).xyz;
+    vec3 relative=s.velocity.xyz-carrier;
+    float approach=dot(relative,normal);
+    if(approach<0.) {
+        vec3 tangent=relative-approach*normal;
+        float slip=max(0.,1.+approach*mix(.54,.83,snow)/max(.01,length(tangent)));
+        float rebound=approach< -5. ? mix(.23,.04,snow) : 0.;
+        s.velocity.xyz=carrier+tangent*slip-normal*(approach*rebound);
+        s.spin.xyz=s.spin.xyz*.78+cross(normal,tangent)*.1;
+    }
+    if(normal.y>.5 && length(s.velocity.xyz-carrier)<4.) {
+        s.spin.xyz*=.32;
+        s.velocity.xyz=mix(s.velocity.xyz,carrier,.7);
+    }
+    return normal.y>.5;
+}
+void advance(inout State s,Group g,int mode) {
+    if(delta==0.)return;
+    s.previous.xyz=s.pose.xyz;
+    s.oldRotation=s.rotation;
+    if(s.pose.w<0.) {
+        s.pose.w=min(0.,s.pose.w+delta);
+        if(s.pose.w<0.)return;
+    }
+    float snow=g.props.y;
+    int start=int(g.scene.x);
+    int obstacles=g.scene.y>0. ? int(data[start+3]) : 0;
+    if(s.spin.w<12.) {
+        s.velocity.y-=mix(256.,134.4,snow)*delta;
+        s.velocity.xyz*=exp(-mix(.30,1.45,snow)*delta);
+        s.spin.xyz*=exp(-1.75*delta);
+        s.rotation=rotateStep(s.rotation,s.spin.xyz*delta);
+        float speed=length(s.velocity.xyz);
+        int splits=clamp(int(ceil(speed*delta/.6)),1,12);
+        bool supported=false;
+        for(int part=0;part<splits;part++) {
+            s.pose.xyz+=s.velocity.xyz*(delta/float(splits));
+            for(int i=0;i<obstacles;i++) {
+                if(collide(s,start+129+i*16,snow))supported=true;
+            }
+        }
+        if(supported)s.velocity.xz*=mix(.80,.69,snow);
+        s.velocity.w=supported ? 2. : min(1.,s.velocity.w);
+    } else if(substep==0) {
+        // Probe the actual support again when terrain or a nearby collider changes.
+        bool supported=false;
+        vec3 saved=s.pose.xyz;
+        s.pose.y-=.04;
+        for(int i=0;i<obstacles;i++) {
+            if(collide(s,start+129+i*16,snow))supported=true;
+        }
+        s.velocity.w=supported ? 2. : min(1.,s.velocity.w);
+        if(s.velocity.w==0. || distance(s.pose.xyz,saved)>.06) s.spin.w=0.;
+        else s.pose.xyz=saved;
+    }
+    // A missed interaction or a long tracking gap can carry a grain out of the sampled world.
+    // Reconcile only those outliers with a confirmed deposit, never bounce off the group origin.
+    if(mode==0 && g.scene.y>0. && (s.pose.y< -32. || length(s.pose.xz)>40.)) {
+        s.pose.xyz=mix(s.pose.xyz,vec3(0,3,0),min(.25,delta*12.));
+        s.velocity.xyz*=.6;
+        s.spin.w=0.;
+    }
 }
 
 void main() {
-    uint task=work[gl_WorkGroupID.x];
-    uint owner=task>>12;
-    Group group=groups[owner];
-    int local=int((task & 4095u)+gl_LocalInvocationID.x);
-    if(local>=int(group.ranges.y))return;
-    int mode=int(group.origin.w);
-    int side=int(ceil(pow(group.ranges.y,1.0/3.0)-.0001));
-    vec3 offset=layer(local,side,side);
-    float angle=0.;
-    vec3 speed=vec3(0.);
-    if(mode==0) {
-        offset=mound(local,int(group.props.w));
-    } else if(mode==2) {
-        offset=layer(local,10,10)-vec3(0,2,0);
-    } else if(mode==4) {
-        int width=int(ceil(sqrt(group.ranges.y)));
-        offset=layer(local,width,width)-vec3(0.,3.34,0.);
-    } else if(mode==1) {
-        uint key=uint(group.props.z)*4099u+uint(local)*3u;
-        vec3 jitter=vec3(noise(key),noise(key+1u),noise(key+2u));
-        vec3 anchor=offset+vec3(0.,-float(side)*.5,0.);
-        offset=anchor;
-        speed=jitter*vec3(16.,24.,16.);
-        if(local<int(group.ranges.w)) {
-            Grain old=past[int(group.ranges.z)+local];
-            if(old.pose.w!=0.) {
-                offset=old.pose.xyz;
-                speed=old.drift.xyz;
-                angle=old.pose.w;
+    int task=int(gl_WorkGroupID.x)*3;
+    int owner=work[task];
+    int local=work[task+1]+int(gl_LocalInvocationID.x);
+    Group g=groups[owner];
+    if(local>=int(g.ranges.y))return;
+    int slot=work[task+2]+int(gl_LocalInvocationID.x);
+    int index=int(g.ranges.x)+local;
+    int mode=int(g.origin.w);
+    bool compact=mode>=3;
+    State s=history[slot];
+    if(phase==1) {
+        if(!compact && s.pose.w>=0.) {
+            vec3 change=grains[index].pose.xyz-s.pose.xyz;
+            vec3 impulse=grains[index].drift.xyz-s.velocity.xyz;
+            s.pose.xyz=grains[index].pose.xyz;
+            s.velocity.xyz=grains[index].drift.xyz;
+            s.spin.xyz=bodies[index].nextSpin.xyz;
+            // A neighbour may push a grain against a thin moving wall after prediction.
+            // Clip the corrected pose before caching it or deciding to sleep.
+            int start=int(g.scene.x);
+            if(g.scene.y>0. && dot(change,change)>1e-8) {
+                for(int i=0;i<int(data[start+3]);i++) {
+                    if(collide(s,start+129+i*16,g.props.y))s.velocity.w=2.;
+                }
             }
-        }
-        float stepSize=delta/3.;
-        for(int step=0;step<3;step++) {
-            speed.y-=mix(158.,68.,group.props.y)*stepSize;
-            speed+=(anchor+jitter*4.-offset)*65.*stepSize;
-            speed*=exp(-stepSize*4.);
-            offset+=speed*stepSize;
-            if(offset.y< -float(side)*.65) {
-                offset.y=-float(side)*.65;
-                speed.y=abs(speed.y)*.26;
-                speed.xz*=.72;
+            float contacts=bodies[index].nextSpin.w;
+            s.previous.w=mod(abs(contacts),128.);
+            if(s.velocity.w!=2.)s.velocity.w=abs(contacts)>=128. ? 1. : 0.;
+            // Sleep only after the terrain and neighbouring impulses have both been applied.
+            float speed=length(s.velocity.xyz);
+            bool quiet=s.velocity.w>0. && distance(s.previous.xyz,s.pose.xyz)<.068 && speed<3.5 && length(change)<.075 && length(impulse)<4.;
+            s.spin.w=quiet ? min(s.spin.w+.5,12.) : 0.;
+            if(s.spin.w>=12.) {
+                s.pose.xyz=s.previous.xyz;
+                s.velocity.xyz=vec3(0);
+                s.spin.xyz=vec3(0);
             }
+            grains[index].pose.xyz=s.pose.xyz;
+            grains[index].drift.xyz=s.velocity.xyz;
+            history[slot]=s;
         }
-        angle+=delta*(noise(key+5u)*10.);
-        if(angle==0.)angle=.00001;
+        return;
     }
-    int outputIndex=int(group.ranges.x)+local;
-    if(mode==1 && int(group.props.w)+local<rigidLimit)registerBody(int(group.props.w)+local,outputIndex,group,local,offset,speed);
-    grains[outputIndex].pose=vec4(offset,angle);
-    grains[outputIndex].drift=vec4(speed,float(owner));
+    uint key=uint(g.props.z)*4099u+uint(local)*3u;
+    vec3 jitter=vec3(noise(key),noise(key+1u),noise(key+2u));
+    if(substep==0) {
+        bool added=float(local)>=g.ranges.z;
+        bool transferred=added && float(local)<g.ranges.z+g.transfer.w;
+        bool fresh=added && !transferred;
+        if(fresh)start(s,g,local,mode,jitter);
+        else {
+            vec3 shift=transferred?g.transfer.xyz:g.travel.xyz;
+            s.pose.xyz+=shift;
+            s.previous.xyz+=shift;
+            if(g.travel.w>0. && mode==1) {
+                s.velocity.xyz=g.launch.xyz+jitter*vec3(15,10,15);
+                s.spin=vec4(jitter*18.,0);
+                s.velocity.w=0.;
+                s.pose.w=0.;
+            }
+            if(g.ranges.w!=g.origin.w || g.travel.w>0. || dot(shift,shift)>.001)s.spin.w=0.;
+        }
+    }
+    if(compact) {
+        int width=mode==4 ? int(ceil(sqrt(g.ranges.y))) : int(ceil(pow(g.ranges.y,1./3.)-.0001));
+        vec3 p=layer(local,width)+jitter*.08;
+        if(mode==4)p.y-=3.34;
+        s.pose=vec4(turn(g.rotation,p),0);
+        s.previous=s.pose;
+        s.rotation=g.rotation;
+        s.oldRotation=g.rotation;
+        s.velocity=vec4(0);
+        s.spin=vec4(0);
+    } else advance(s,g,mode);
+    history[slot]=s;
+    grains[index].pose=vec4(s.pose.xyz,float(slot));
+    grains[index].drift=vec4(s.velocity.xyz,float(owner));
+    if(delta==0.)return;
+    bodies[index].link=ivec4(0,index,-1,-1);
+    if(compact || s.pose.w<0.)return;
+    vec3 center=g.origin.xyz*16.+s.pose.xyz;
+    bodies[index].center=vec4(center,s.velocity.w);
+    bodies[index].rotation=s.rotation;
+    bodies[index].speed=vec4(s.velocity.xyz,g.props.y);
+    bodies[index].omega=vec4(s.spin.xyz,0.);
+    ivec3 cell=ivec3(floor(center*.5));
+    uint hash=uint(cell.x)*73856093u ^ uint(cell.y)*19349663u ^ uint(cell.z)*83492791u;
+    int bucket=int(hash & uint(gridMask));
+    int next=atomicExchange(cells[bucket],index+1);
+    if(s.spin.w<12.)atomicOr(cells[gridMask+1+bucket],1);
+    bodies[index].nextSpin=vec4(s.spin.xyz,s.previous.w+(s.velocity.w==1.?128.:0.));
+    int simple=g.props.w+float(local)<g.scene.z ? 0 : 1;
+    bodies[index].link=ivec4(next,index,simple,int(s.spin.w));
 }

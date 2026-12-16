@@ -188,8 +188,8 @@ public class LargeFireworkTubeEntity extends FireworkCarrierEntity implements Ge
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void afterPhysicsTick() {
+		super.afterPhysicsTick();
 		if (isRemoved()) return;
 		if (level() instanceof ServerLevel server) {
 			if (isChainDetonationDue(server) || FuseIgnitionUtil.isInLavaHazard(server, this)) {

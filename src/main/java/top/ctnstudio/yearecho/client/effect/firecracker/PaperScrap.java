@@ -27,12 +27,13 @@ final class PaperScrap {
 	private double spin;
 	int light;
 	private int age;
+	private int nextContact;
 	private int expires = -1;
 	boolean resting;
 
-	PaperScrap(Level level, Vec3 origin, RandomSource random) {
+	PaperScrap(Vec3 origin, RandomSource random, int light) {
 		previous = position = origin;
-		updateLight(level, BlockPos.containing(origin));
+		this.light = light;
 		color = REDS[random.nextInt(REDS.length)];
 		checkOffset = random.nextInt(5);
 		halfWidth = 0.013 + random.nextDouble() * 0.017;
@@ -53,6 +54,23 @@ final class PaperScrap {
 		spin = Math.copySign(2.5 * strength, Math.sin(phase));
 	}
 
+	boolean contact(AABB bounds, Vec3 movement) {
+		if (age < nextContact) return false;
+		double speedSquared = movement.lengthSqr();
+		if (speedSquared < 0.0001 && (resting || bounds.contains(previous))) return false;
+		// Sweep in the entity's frame so a fast projectile cannot step over a scrap.
+		if (!touches(bounds, previous.add(movement), position)) return false;
+		Vec3 away = position.subtract(bounds.getCenter()).add(movement);
+		velocity = velocity.scale(0.35);
+		kick(new Vec3(away.x, 0, away.z), Math.min(0.22, 0.045 + Math.sqrt(speedSquared) * 0.35));
+		nextContact = age + 5;
+		return true;
+	}
+
+	static boolean touches(AABB bounds, Vec3 from, Vec3 to) {
+		return bounds.contains(to) || bounds.contains(from) || bounds.clip(from, to).isPresent();
+	}
+
 	int opacity() {
 		return expires < 0 ? 255 : Math.min(255, (expires - age) * 13);
 	}
@@ -67,7 +85,7 @@ final class PaperScrap {
 		if (resting && (age + checkOffset) % 5 != 0) return false;
 		BlockPos pos = BlockPos.containing(position);
 		if (!level.hasChunkAt(pos) || level.getBlockState(pos).is(BlockTags.FIRE)) return true;
-		updateLight(level, pos);
+		light = lightAt(level, pos);
 		var fluid = level.getFluidState(pos);
 		if (fluid.is(FluidTags.LAVA) && position.y < pos.getY() + fluid.getHeight(level, pos)) return true;
 
@@ -96,8 +114,8 @@ final class PaperScrap {
 		return false;
 	}
 
-	private void updateLight(Level level, BlockPos pos) {
-		light = LightTexture.pack(level.getBrightness(LightLayer.BLOCK, pos), level.getBrightness(LightLayer.SKY, pos));
+	static int lightAt(Level level, BlockPos pos) {
+		return LightTexture.pack(level.getBrightness(LightLayer.BLOCK, pos), level.getBrightness(LightLayer.SKY, pos));
 	}
 
 	private void fly() {

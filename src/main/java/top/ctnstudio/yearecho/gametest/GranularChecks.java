@@ -72,10 +72,16 @@ public final class GranularChecks {
 		helper.assertTrue(red.getCount() == 1 && !GranularPile.fill(basin, player, hand), "Basin dose not exclusive");
 		var piles = world.getEntitiesOfClass(GranularPile.class, bounds);
 		helper.assertTrue(piles.stream().mapToInt(GranularPile::units).sum() == 4096 && piles.stream().allMatch(pile -> pile.material().is(Blocks.RED_SAND)), "Overflow not conserved");
+		var overflow = piles.stream().filter(pile -> pile.units() == 3596).findFirst().orElseThrow();
+		helper.assertTrue(overflow.sourceId() == basin.getId() && overflow.motionRevision() > 0
+				&& overflow.position().distanceTo(basin.position()) > .35 && overflow.visualVelocity().x > .08,
+				"Missing rim or launch event for overflow");
 		var right = PilePhysics.pour(new Quaternionf().rotateZ(1.13f), Vec3.ZERO, 500, false);
 		var left = PilePhysics.pour(new Quaternionf().rotateZ(-1.13f), Vec3.ZERO, 500, false);
 		helper.assertTrue(right.released > 0 && right.released == left.released && Math.abs(right.offset.x + left.offset.x) < .001, "Tilt asymmetric");
 		helper.assertTrue(PilePhysics.pour(new Quaternionf(), Vec3.ZERO, 500, false).released == 0, "Stationary leak");
+		var gentle = PilePhysics.pour(new Quaternionf().rotateZ(.65f), Vec3.ZERO, 500, false);
+		helper.assertTrue(gentle.released > 0 && gentle.released < right.released, "Discharge did not follow tilt");
 		player.setShiftKeyDown(true);
 		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_SHOVEL));
 		player.setItemInHand(hand, new ItemStack(Items.SNOW));

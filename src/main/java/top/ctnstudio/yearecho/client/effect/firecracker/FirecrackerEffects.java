@@ -39,6 +39,16 @@ public class FirecrackerEffects {
 			return;
 		}
 		Style resolved = style == null ? Style.STANDARD : style;
+		if (resolved != Style.LAUNCH && resolved != Style.TUBE_LAUNCH) {
+			int scraps = switch (resolved) {
+				case STANDARD, WATER -> 20;
+				case MATCH -> 6;
+				case STRING_POP -> 10;
+				case STRING_FINALE -> 24;
+				default -> 0;
+			};
+			PaperDebris.burst(level, pos, scraps);
+		}
 		switch (resolved) {
 			case MATCH -> burstMatch(level, pos);
 			case SNAP -> burstSnap(level, pos);
@@ -56,11 +66,15 @@ public class FirecrackerEffects {
 		}
 	}
 
+	public static void rocketBurst(Level level, Vec3 pos) {
+		flash(level, pos);
+		PaperDebris.rocketBurst(level, pos);
+	}
+
 	private static void burstStandard(Level level, Vec3 pos) {
 		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
 				SoundSource.BLOCKS, 1.25F, 1.55F, false);
 		flash(level, pos.add(0.0, 0.08, 0.0));
-		PaperDebris.burst(level, pos, 20);
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SPARK));
 		scatter(level, pos, ParticleTypes.SMOKE, 7, 0.14, 0.05, 0.04);
 	}
@@ -82,7 +96,6 @@ public class FirecrackerEffects {
 				SoundSource.BLOCKS, 1.05F, 1.9F, false);
 		flash(level, pos.add(0.0, 0.06, 0.0));
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_MATCH_BURST));
-		PaperDebris.burst(level, pos, 6);
 		scatter(level, pos, ParticleTypes.CRIT, 8, 0.12, 0.14, 0.08);
 		scatter(level, pos, ParticleTypes.SMOKE, 5, 0.10, 0.04, 0.04);
 	}
@@ -106,9 +119,7 @@ public class FirecrackerEffects {
 		} else if (random.nextFloat() < 0.65F) {
 			flash(level, pos.add(0.0, 0.08, 0.0));
 		}
-		PaperDebris.burst(level, pos, finale ? 24 : 10);
 		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, pos, ModParticleEffects.FIRECRACKER_SPARK));
-		scatter(level, pos, ParticleTypes.FLAME, finale ? 10 : 5, 0.16, 0.10, 0.08);
 		scatter(level, pos, ParticleTypes.SMOKE, finale ? 12 : 6, 0.18, 0.06, 0.06);
 		if (finale) {
 			scatter(level, pos.add(0.0, 0.15, 0.0), ParticleTypes.CAMPFIRE_COSY_SMOKE, 4, 0.15, 0.02, 0.05);

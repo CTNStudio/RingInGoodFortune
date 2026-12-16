@@ -35,7 +35,7 @@ public final class GranularRenderer extends EntityRenderer<GranularPile> {
 		var sprite = blocks.getBlockModel(material).getParticleIcon();
 		var shape = pile.sculpture();
 		if (shape == null && GranularPass.enqueue(pile.getId(), pile.units(), pile.grainMode(), relative, rotation,
-				sprite, light, material.is(BlockTags.SNOW))) return;
+				sprite, light, material.is(BlockTags.SNOW), partialTick)) return;
 		poses.pushPose();
 		poses.translate(0, pile.grainLift(), 0);
 		poses.mulPose(rotation);

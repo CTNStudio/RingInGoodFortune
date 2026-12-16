@@ -148,7 +148,8 @@ public final class PropPlacement {
 		boolean slime = player.getOffhandItem().is(Tags.Items.SLIME_BALLS);
 		if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK && !player.isShiftKeyDown()
 				&& stack.is(YearEchoItemTags.FIRECRACKERS) && level.getBlockState(block.getBlockPos()).is(Blocks.DECORATED_POT)) return null;
-		if (stack.getItem() instanceof FirecrackerItem && !player.isShiftKeyDown() && !slime
+		if ((stack.getItem() instanceof FirecrackerItem || stack.is(YearEchoItems.FIREWORK_TUBE_LONG.get()))
+				&& !player.isShiftKeyDown() && !slime
 				&& (stack.has(YearEchoDataComponents.FUSE.get()) || FuseIgnitionUtil.canIgnite(stack, player.getOffhandItem()))) {
 			return null;
 		}

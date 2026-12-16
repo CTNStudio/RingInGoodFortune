@@ -25,6 +25,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -168,9 +169,8 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	}
 
 	@Override
-	protected boolean onGroundContact() {
+	protected boolean onGroundContact(AABB bounds) {
 		if (!isAirborne() || !(level() instanceof ServerLevel server)) return false;
-		var bounds = getBoundingBox();
 		var foot = new Vec3(bounds.getCenter().x, bounds.minY, bounds.getCenter().z);
 		if (!PotTransfer.atMouth(server, foot, getItem(), getOwner())) return false;
 		discard();
@@ -201,6 +201,10 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	public void tick() {
 		if (!level().isClientSide()) updateLaunchContact();
 		super.tick();
+	}
+
+	@Override
+	protected void afterPhysicsTick() {
 		if (!level().isClientSide()) updateLaunchContact();
 		if (!isRemoved() && level() instanceof ServerLevel server) {
 			if (FuseIgnitionUtil.isInLavaHazard(server, this)) {

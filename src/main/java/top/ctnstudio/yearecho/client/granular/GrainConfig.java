@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.client.granular;
 
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class GrainConfig {
@@ -9,7 +11,7 @@ public final class GrainConfig {
 	private static final ModConfigSpec.IntValue BUDGET;
 	private static final ModConfigSpec.IntValue RANGE;
 	private static final ModConfigSpec.BooleanValue ADAPTIVE;
-	private static GrainOptions current;
+	private static volatile GrainOptions current = GrainOptions.DEFAULT;
 
 	static {
 		var builder = new ModConfigSpec.Builder();
@@ -23,21 +25,17 @@ public final class GrainConfig {
 		SPEC = builder.build();
 	}
 
-	public static GrainOptions current() {
-		if (current == null) {
-			if (!SPEC.isLoaded()) return GrainOptions.DEFAULT;
-			current = new GrainOptions(DETAIL.get(), GPU.get(), BUDGET.get(), RANGE.get(), ADAPTIVE.get());
-		}
-		return current;
+	public static void registerListeners(IEventBus modBus) {
+		modBus.addListener(ModConfigEvent.Loading.class, GrainConfig::refresh);
+		modBus.addListener(ModConfigEvent.Reloading.class, GrainConfig::refresh);
 	}
 
-	static void save(GrainOptions options) {
-		DETAIL.set(options.detail);
-		GPU.set(options.gpu);
-		BUDGET.set(options.budget);
-		RANGE.set(options.range);
-		ADAPTIVE.set(options.adaptive);
-		SPEC.save();
-		current = options;
+	private static void refresh(ModConfigEvent event) {
+		if (event.getConfig().getSpec() != SPEC) return;
+		current = new GrainOptions(DETAIL.get(), GPU.get(), BUDGET.get(), RANGE.get(), ADAPTIVE.get());
+	}
+
+	public static GrainOptions current() {
+		return current;
 	}
 }

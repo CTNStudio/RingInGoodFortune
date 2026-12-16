@@ -7,11 +7,14 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import net.minecraft.world.item.component.FireworkExplosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.mesdag.particlestorm.particle.MolangParticleEngine;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
+import top.ctnstudio.yearecho.client.effect.firecracker.FirecrackerEffects;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
 import top.ctnstudio.yearecho.common.resource.ModParticleEffects;
@@ -51,8 +54,18 @@ public final class FireworkEffects {
 	}
 
 	public static void tickFlightEffects(Entity entity) {
-		if (!entity.level().isClientSide()
-				|| !(entity instanceof FireworkCarrierEntity firework)
+		if (!entity.level().isClientSide()) return;
+		if (entity instanceof FireworkRocketEntity rocket) {
+			// Vanilla draws the near trail. Only supplement distant tube shots.
+			if (!inDistantRange(cameraDistanceSquared(rocket.position()))) return;
+			var stack = rocket.getItem();
+			if (!stack.has(YearEchoDataComponents.TUBE_LAUNCH.get())) return;
+			Vec3 speed = rocket.getDeltaMovement().scale(-0.5);
+			rocket.level().addParticle(ParticleTypes.FIREWORK, true, rocket.getX(), rocket.getY(), rocket.getZ(),
+					speed.x, speed.y, speed.z);
+			return;
+		}
+		if (!(entity instanceof FireworkCarrierEntity firework)
 				|| firework.isSalvo() || !firework.isIgnited()
 				|| firework.getFuseTicks() != 0) {
 			return;
@@ -103,7 +116,7 @@ public final class FireworkEffects {
 		if (!level.isClientSide()) {
 			return;
 		}
-		MolangParticleEngine.INSTANCE.addEmitter(new ParticleEmitter(level, center, ModParticleEffects.COMMON_FLASH));
+		FirecrackerEffects.rocketBurst(level, center);
 		if (large) {
 			radial(level, center, ParticleTypes.EXPLOSION, 4, 0.6, 0.05, false);
 		}

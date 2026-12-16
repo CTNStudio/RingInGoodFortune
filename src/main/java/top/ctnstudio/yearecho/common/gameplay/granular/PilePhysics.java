@@ -4,22 +4,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Future;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
-
 public final class PilePhysics {
 	public static final int CAPACITY = 500;
-	private static final ThreadPoolExecutor WORKER = new ThreadPoolExecutor(0, 1, 5, TimeUnit.SECONDS,
-			new ArrayBlockingQueue<>(256), task -> {
-		Thread thread = new Thread(task, "Festival granular solver");
-		thread.setDaemon(true);
-		thread.setPriority(Thread.NORM_PRIORITY - 1);
-		return thread;
-	});
 
 	public static final class Step {
 		public final int released;
@@ -50,23 +36,17 @@ public final class PilePhysics {
 				}
 			}
 		}
-		int release = Math.min(Math.max(0, units - retained), snow ? 125 : 100);
+		int excess = Math.max(0, units - retained);
+		double slope = Math.max(0.0, horizontal + down.y * friction);
+		double flow = Math.min(1.0, 0.12 + slope * (snow ? 0.36 : 0.55));
+		int release = excess < 16 ? excess : (int) Math.ceil(excess * flow);
 		float extent = down.y > .5f || side < 1e-5 ? 0 : (float) (6.5 / side);
 		Vector3f lip = rotation.transform(new Vector3f(down.x * extent, 3.5f, down.z * extent));
 		Vec3 offset = new Vec3(lip.x, lip.y, lip.z).scale(1.0 / 16);
 		return new Step(release, offset, motion.add(offset.scale(.28)).add(0, -.05, 0));
 	}
 
-	public static Future<Step> submit(Quaternionf rotation, Vec3 motion, int units, boolean snow) {
-		// A flight step is just drag and gravity. Queue latency must not skip simulation ticks.
-		if (rotation == null) {
-			Vec3 velocity = motion.scale(snow ? .93 : .985).add(0, snow ? -.021 : -.04, 0);
-			return CompletableFuture.completedFuture(new Step(0, Vec3.ZERO, velocity));
-		}
-		try {
-			return WORKER.submit(() -> pour(rotation, motion, units, snow));
-		} catch (RejectedExecutionException full) {
-			return null;
-		}
+	public static Vec3 flight(Vec3 velocity, boolean snow) {
+		return velocity.scale(snow ? .93 : .985).add(0, snow ? -.021 : -.04, 0);
 	}
 }
