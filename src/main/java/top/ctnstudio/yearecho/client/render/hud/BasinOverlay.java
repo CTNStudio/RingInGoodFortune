@@ -3,12 +3,20 @@ package top.ctnstudio.yearecho.client.render.hud;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import top.ctnstudio.yearecho.client.decoration.BasinHeadwear;
 
 public final class BasinOverlay {
-	public static int maskHeight(BasinHeadwear headwear, int screenHeight) {
-		return Math.round(screenHeight * (headwear == BasinHeadwear.BUCKET ? 0.45F : 0.40F));
+	private static final Identifier PUMPKIN_BLUR = Identifier.withDefaultNamespace("textures/misc/pumpkinblur.png");
+
+	public static int solidHeight(BasinHeadwear headwear, int screenHeight) {
+		return Math.round(screenHeight * (headwear == BasinHeadwear.BUCKET ? 0.40F : 0.26F));
+	}
+
+	public static int fadeHeight(int screenHeight) {
+		return Math.round(screenHeight * 0.20F);
 	}
 
 	public static void render(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
@@ -20,11 +28,9 @@ public final class BasinOverlay {
 		if (headwear == null) return;
 
 		int width = graphics.guiWidth();
-		int bottom = maskHeight(headwear, graphics.guiHeight());
-		int rim = bottom / 3;
-		int middle = bottom * 2 / 3;
-		graphics.fillGradient(0, 0, width, rim, 0xFF000000, 0xF0000000);
-		graphics.fillGradient(0, rim, width, middle, 0xF0000000, 0x80000000);
-		graphics.fillGradient(0, middle, width, bottom, 0x80000000, 0x00000000);
+		int solid = solidHeight(headwear, graphics.guiHeight());
+		int fade = fadeHeight(graphics.guiHeight());
+		graphics.fill(0, 0, width, solid, 0xFF000000);
+		graphics.blit(RenderPipelines.GUI_TEXTURED, PUMPKIN_BLUR, 0, solid, 79.0F, 13.0F, width, fade, 4, 40, 256, 256);
 	}
 }
