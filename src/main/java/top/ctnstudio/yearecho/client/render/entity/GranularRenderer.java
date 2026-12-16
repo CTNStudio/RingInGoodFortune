@@ -1,10 +1,9 @@
 package top.ctnstudio.yearecho.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
-import net.minecraft.tags.BlockTags;
-import top.ctnstudio.yearecho.client.render.granular.GranularPass;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -27,22 +26,21 @@ public final class GranularRenderer extends EntityRenderer<GranularPile> {
 	@Override
 	public void render(GranularPile pile, float yaw, float partialTick, PoseStack poses, MultiBufferSource buffer, int light) {
 		if (pile.units() <= 0) return;
-		var client = Minecraft.getInstance();
-		var relative = pile.getPosition(partialTick).add(0, pile.grainLift(), 0).subtract(client.gameRenderer.getMainCamera().getPosition());
 		var rotation = pile.basinId() >= 0 && pile.level().getEntity(pile.basinId()) instanceof FlyingBasinEntity holder
 				? EntityContactBoxes.rotation(holder, partialTick) : pile.grainRotation(partialTick);
 		var material = pile.material().is(Blocks.SNOW) ? Blocks.SNOW_BLOCK.defaultBlockState() : pile.material();
 		var sprite = blocks.getBlockModel(material).getParticleIcon();
-		var shape = pile.sculpture();
-		if (shape == null && GranularPass.enqueue(pile.getId(), pile.units(), pile.grainMode(), relative, rotation,
-				sprite, light, material.is(BlockTags.SNOW), partialTick)) return;
 		poses.pushPose();
-		poses.translate(0, pile.grainLift(), 0);
 		poses.mulPose(rotation);
 		var vertices = new PileVertices(poses.last(), buffer.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS)), sprite, light);
-		if (shape != null) PileShape.sculpted(vertices, shape);
-		else PileShape.draw(vertices, pile.units(), pile.grainMode());
+		PileShape.draw(vertices, pile.units(), pile.grainMode());
 		poses.popPose();
+	}
+
+	public static void grain(BlockState material, PoseStack poses, MultiBufferSource buffer, int light, float size) {
+		var sprite = Minecraft.getInstance().getBlockRenderer().getBlockModel(material).getParticleIcon();
+		var vertices = new PileVertices(poses.last(), buffer.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS)), sprite, light);
+		PileUv.box(vertices,-size/2,-size/2,-size/2,size,size,size);
 	}
 
 	@Override

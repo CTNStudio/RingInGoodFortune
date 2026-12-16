@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import top.ctnstudio.yearecho.client.decoration.HeldEffects;
+import top.ctnstudio.yearecho.client.render.granular.GranularPass;
 
 @Mixin(ItemInHandLayer.class)
 public abstract class HeldItemLayerMixin {
@@ -20,7 +21,7 @@ public abstract class HeldItemLayerMixin {
 			target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"), cancellable = true)
 	private void yearEcho$heldTip(LivingEntity actor, ItemStack stack, ItemDisplayContext display,
 	                                       HumanoidArm arm, PoseStack poses, MultiBufferSource buffers, int light, CallbackInfo callback) {
-		if (actor instanceof Player player && HeldEffects.thirdPerson(player, stack, arm, poses, buffers, light)) {
+		if (actor instanceof Player player && (GranularPass.captureHand(player, stack, arm, poses) || HeldEffects.thirdPerson(player, stack, arm, poses, buffers, light))) {
 			poses.popPose();
 			callback.cancel();
 		}

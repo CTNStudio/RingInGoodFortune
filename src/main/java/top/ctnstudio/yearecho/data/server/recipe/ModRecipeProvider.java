@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.data.server.recipe;
 
+import net.minecraft.world.level.ItemLike;
 import top.ctnstudio.yearecho.common.recipe.StickyFirecrackerRecipe;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
@@ -116,6 +117,17 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_heavy_weighted_pressure_plate", has(Items.HEAVY_WEIGHTED_PRESSURE_PLATE))
 				.save(recipeOutput);
 
+		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, YearEchoItems.GRAIN_SHOVEL.get())
+				.pattern("III").pattern(" I ").pattern(" S ").define('I', Items.IRON_INGOT).define('S', Items.STICK)
+				.unlockedBy("has_iron", has(Items.IRON_INGOT)).save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, YearEchoItems.DUSTPAN.get())
+				.pattern(" S ").pattern("I I").pattern("WWW").define('I', Items.IRON_NUGGET)
+				.define('S', Items.STICK).define('W', Items.OAK_SLAB)
+				.unlockedBy("has_slab", has(Items.OAK_SLAB)).save(recipeOutput);
+		ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, YearEchoItems.TRASH_BIN.get())
+				.pattern("I I").pattern("I I").pattern("WWW").define('I', Items.IRON_INGOT).define('W', Items.OAK_SLAB)
+				.unlockedBy("has_iron", has(Items.IRON_INGOT)).save(recipeOutput);
+
 		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, YearEchoItems.BROOM.get())
 				.pattern(" S ")
 				.pattern(" S ")
@@ -170,6 +182,13 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.save(recipeOutput, YearEcho.id("unwaxing").toString());
 	}
 
+
+	private void festivalRecipe(RecipeOutput output, ItemLike result, int count, ItemLike... ingredients) {
+		ShapelessRecipeBuilder recipe = ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, result, count);
+		for (ItemLike ingredient : ingredients) recipe.requires(ingredient);
+		recipe.unlockedBy("has_material", has(ingredients[0])).save(output);
+	}
+
 	private void buildFestivalPrepRecipes(RecipeOutput output) {
 		ShapelessRecipeBuilder.shapeless(RecipeCategory.FOOD, YearEchoItems.LABA_PORRIDGE.get())
 				.requires(Tags.Items.CROPS_WHEAT)
@@ -196,5 +215,58 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.requires(Tags.Items.DYES_RED)
 				.unlockedBy("has_book", has(Items.BOOK))
 				.save(output);
+
+		festivalRecipe(output, YearEchoItems.FIRECRACKER_LARGE.get(), 1, YearEchoItems.FIRECRACKER_NORMAL.get(), YearEchoItems.FIRECRACKER_NORMAL.get(), Items.PAPER);
+		festivalRecipe(output, YearEchoItems.FIRECRACKER_BIG_RED.get(), 1, YearEchoItems.FIRECRACKER_CHAIN.get(), YearEchoItems.FIRECRACKER_CHAIN.get(), YearEchoItems.RED_PAPER.get());
+		festivalRecipe(output, YearEchoItems.SKY_MONKEY.get(), 1, YearEchoItems.FIRECRACKER_NORMAL.get(), Items.STICK, Items.FEATHER);
+		festivalRecipe(output, YearEchoItems.RED_PAPER.get(), 1, Items.PAPER, Items.RED_DYE);
+		festivalRecipe(output, YearEchoItems.WRITING_BRUSH.get(), 1, Items.BAMBOO, Items.FEATHER, Items.INK_SAC);
+		festivalRecipe(output, YearEchoItems.VERTICAL_COUPLET.get(), 2, YearEchoItems.RED_PAPER.get(), YearEchoItems.RED_PAPER.get(), Items.INK_SAC);
+		festivalRecipe(output, YearEchoItems.COUPLET_BANNER.get(), 1, YearEchoItems.RED_PAPER.get(), YearEchoItems.RED_PAPER.get(), Items.GOLD_NUGGET);
+		festivalRecipe(output, YearEchoItems.FU.get(), 1, YearEchoItems.RED_PAPER.get(), Items.INK_SAC);
+		festivalRecipe(output, YearEchoItems.DIAMOND_PAINTING.get(), 1, YearEchoItems.RED_PAPER.get(), Items.PAPER);
+		festivalRecipe(output, YearEchoItems.PAPER_CUT.get(), 1, YearEchoItems.RED_PAPER.get(), Items.RED_DYE);
+		festivalRecipe(output, YearEchoItems.QIN_QIONG_PRINT.get(), 1, YearEchoItems.RED_PAPER.get(), Items.PAPER, Items.IRON_NUGGET);
+		festivalRecipe(output, YearEchoItems.YUCHI_GONG_PRINT.get(), 1, YearEchoItems.RED_PAPER.get(), Items.PAPER, Items.CHARCOAL);
+		festivalRecipe(output, YearEchoItems.ZHONG_KUI_PRINT.get(), 1, YearEchoItems.RED_PAPER.get(), Items.PAPER, Items.ROTTEN_FLESH);
+		festivalRecipe(output, YearEchoItems.CAISHEN_PRINT.get(), 1, YearEchoItems.RED_PAPER.get(), Items.PAPER, Items.GOLD_NUGGET);
+		festivalRecipe(output, YearEchoItems.RED_LANTERN.get(), 1, YearEchoItems.RED_PAPER.get(), Items.TORCH, Items.STRING);
+		festivalRecipe(output, YearEchoItems.FESTIVAL_LANTERN.get(), 1, YearEchoItems.RED_PAPER.get(), Items.GLOWSTONE_DUST, Items.STRING);
+		festivalRecipe(output, YearEchoItems.MEDIUM_RED_LANTERN.get(), 1, YearEchoItems.RED_LANTERN.get(), YearEchoItems.RED_LANTERN.get(), Items.BAMBOO);
+		festivalRecipe(output, YearEchoItems.LARGE_RED_LANTERN.get(), 1, YearEchoItems.MEDIUM_RED_LANTERN.get(), YearEchoItems.RED_LANTERN.get(), Items.BAMBOO);
+		festivalRecipe(output, YearEchoItems.MEDIUM_FESTIVAL_LANTERN.get(), 1, YearEchoItems.FESTIVAL_LANTERN.get(), YearEchoItems.FESTIVAL_LANTERN.get(), Items.BAMBOO);
+		festivalRecipe(output, YearEchoItems.LARGE_FESTIVAL_LANTERN.get(), 1, YearEchoItems.MEDIUM_FESTIVAL_LANTERN.get(), YearEchoItems.FESTIVAL_LANTERN.get(), Items.BAMBOO);
+		festivalRecipe(output, YearEchoItems.INCENSE.get(), 3, Items.STICK, Items.CHARCOAL, Items.WHEAT);
+		festivalRecipe(output, YearEchoItems.INCENSE_BURNER.get(), 1, Items.BRICK, Items.BRICK, Items.BOWL);
+		festivalRecipe(output, YearEchoItems.KITCHEN_GOD_ALTAR.get(), 1, Items.SMOKER, YearEchoItems.RED_PAPER.get(), Items.BRICK);
+		festivalRecipe(output, YearEchoItems.CAISHEN_STATUE.get(), 1, YearEchoItems.CAISHEN_PRINT.get(), Items.GOLD_INGOT, Items.STONE);
+		festivalRecipe(output, YearEchoItems.GUZHENG.get(), 1, Items.STRING, Items.STRING, Items.STRING, Items.OAK_SLAB, Items.BAMBOO);
+		festivalRecipe(output, YearEchoItems.GUZHENG_STAND.get(), 1, Items.OAK_SLAB, Items.STICK, Items.STICK);
+		festivalRecipe(output, YearEchoItems.RED_ENVELOPE.get(), 1, YearEchoItems.RED_PAPER.get(), Items.GOLD_NUGGET);
+		festivalRecipe(output, YearEchoItems.COPPER_COIN.get(), 4, Items.COPPER_INGOT, Items.IRON_NUGGET);
+		festivalRecipe(output, YearEchoItems.GOLD_INGOT_SYCEE.get(), 1, Items.GOLD_INGOT, Items.GOLD_INGOT, Items.GOLD_NUGGET);
+		festivalRecipe(output, YearEchoItems.LANTERN_RIDDLE.get(), 1, Items.PAPER, Items.INK_SAC, Items.STRING);
+		festivalRecipe(output, YearEchoItems.IRON_FLOWER.get(), 1, Items.IRON_NUGGET, Items.BLAZE_POWDER, Items.STICK);
+		festivalRecipe(output, YearEchoItems.DRAGON_DANCE.get(), 1, YearEchoItems.RED_PAPER.get(), Items.BAMBOO, Items.STRING, Items.GOLD_NUGGET);
+		festivalRecipe(output, YearEchoItems.LION_DANCE.get(), 1, YearEchoItems.RED_PAPER.get(), Items.BAMBOO, Items.STRING, Items.RED_DYE);
+		festivalRecipe(output, YearEchoItems.WHOLE_FISH.get(), 1, Items.COOKED_COD, Items.CARROT, Items.BOWL);
+		festivalRecipe(output, YearEchoItems.POON_CHOI.get(), 1, Items.COOKED_PORKCHOP, Items.COOKED_CHICKEN, Items.CARROT, Items.BOWL);
+		festivalRecipe(output, YearEchoItems.RICE_CAKE.get(), 1, Items.WHEAT, Items.WHEAT, Items.SUGAR, Items.BOWL);
+		festivalRecipe(output, YearEchoItems.DUMPLING.get(), 3, Items.WHEAT, Items.PORKCHOP, Items.CARROT);
+		festivalRecipe(output, YearEchoItems.CANDY.get(), 2, Items.SUGAR, Items.HONEY_BOTTLE);
+		festivalRecipe(output, YearEchoItems.RED_DATE.get(), 2, Items.SWEET_BERRIES, Items.SUGAR);
+		festivalRecipe(output, YearEchoItems.TANGYUAN.get(), 1, Items.WHEAT, Items.SUGAR, Items.BOWL);
+		festivalRecipe(output, YearEchoItems.YUANXIAO.get(), 1, Items.WHEAT, Items.SUGAR, Items.COCOA_BEANS);
+		festivalRecipe(output, YearEchoItems.BEIJING_SAUCE_PORK.get(), 1, Items.COOKED_PORKCHOP, Items.COCOA_BEANS, Items.ALLIUM);
+		festivalRecipe(output, YearEchoItems.PINE_NUT_CORN.get(), 1, Items.WHEAT, Items.PUMPKIN_SEEDS, Items.CARROT);
+		festivalRecipe(output, YearEchoItems.GINGER_COLA.get(), 1, Items.GLASS_BOTTLE, Items.SUGAR, Items.COCOA_BEANS, Items.CARROT);
+		festivalRecipe(output, YearEchoItems.BRAISED_LIONS_HEAD.get(), 1, Items.COOKED_PORKCHOP, Items.WHEAT, Items.BEETROOT);
+		festivalRecipe(output, YearEchoItems.CANDIED_SWEET_POTATO.get(), 1, Items.BAKED_POTATO, Items.SUGAR, Items.HONEY_BOTTLE);
+		festivalRecipe(output, YearEchoItems.GRANDMAS_PICKLED_GREENS.get(), 1, Items.DRIED_KELP, Items.BEETROOT, Items.BOWL);
+		festivalRecipe(output, YearEchoItems.LANGFANG_PORK_GARLIC_SCAPES.get(), 1, Items.COOKED_PORKCHOP, Items.ALLIUM, Items.CARROT);
+		festivalRecipe(output, YearEchoItems.BAODING_BRAISED_CHICKEN.get(), 1, Items.COOKED_CHICKEN, Items.COCOA_BEANS, Items.ALLIUM);
+		festivalRecipe(output, YearEchoItems.CRISPY_PORK.get(), 1, Items.COOKED_PORKCHOP, Items.WHEAT, Items.EGG);
+		festivalRecipe(output, YearEchoItems.JIANFU_PORK.get(), 1, Items.COOKED_PORKCHOP, Items.BROWN_MUSHROOM, Items.SUGAR);
+		festivalRecipe(output, YearEchoItems.ROAST_CHICKEN.get(), 1, Items.COOKED_CHICKEN, Items.HONEY_BOTTLE);
 	}
 }

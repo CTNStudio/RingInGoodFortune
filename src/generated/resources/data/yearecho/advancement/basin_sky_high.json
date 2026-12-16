@@ -1,0 +1,27 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "basin_sky_high": {
+      "trigger": "yearecho:basin_sky_high"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.basin_sky_high.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "yearecho:iron_basin"
+    },
+    "title": {
+      "translate": "advancements.yearecho.basin_sky_high.title"
+    }
+  },
+  "requirements": [
+    [
+      "basin_sky_high"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

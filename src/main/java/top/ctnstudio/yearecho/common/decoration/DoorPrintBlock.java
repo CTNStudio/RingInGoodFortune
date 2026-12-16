@@ -11,6 +11,9 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -20,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 
 import static net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF;
 
-public final class DoorPrintBlock extends PaperBlock {
+public class DoorPrintBlock extends PaperBlock {
 	private static final MapCodec<DoorPrintBlock> CODEC = simpleCodec(DoorPrintBlock::new);
 	public static final BooleanProperty FLIPPED = BooleanProperty.create("flipped");
 
@@ -30,8 +33,40 @@ public final class DoorPrintBlock extends PaperBlock {
 	}
 
 	@Override
-	protected MapCodec<DoorPrintBlock> codec() {
+	protected MapCodec<? extends DoorPrintBlock> codec() {
 		return CODEC;
+	}
+
+	public static final class Caishen extends DoorPrintBlock {
+		private static final MapCodec<Caishen> CODEC = simpleCodec(Caishen::new);
+		private static final BooleanProperty CHEST = BooleanProperty.create("chest");
+
+		public Caishen(Properties properties) {
+			super(properties);
+			registerDefaultState(defaultBlockState().setValue(CHEST, false));
+		}
+
+		@Override
+		protected MapCodec<Caishen> codec() {
+			return CODEC;
+		}
+
+		@Override
+		protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+			super.createBlockStateDefinition(builder);
+			builder.add(CHEST);
+		}
+	}
+
+	static boolean onChest(BlockState state) {
+		return state.hasProperty(Caishen.CHEST) && state.getValue(Caishen.CHEST);
+	}
+
+	@Override
+	public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+		if (level.isClientSide() || state.getValue(DOUBLE_BLOCK_HALF) != DoubleBlockHalf.LOWER
+				|| !HomeDecoration.wardAnchor(state)) return null;
+		return (world, pos, print, entity) -> HomeDecoration.tickWard(world, pos, print);
 	}
 
 	@Override
@@ -44,6 +79,7 @@ public final class DoorPrintBlock extends PaperBlock {
 		Direction face = face(state);
 		BlockPos back = pos.relative(face.getOpposite());
 		BlockState support = level.getBlockState(back);
+		if (onChest(state)) return HomeDecoration.chestFront(support, face);
 		return support.isFaceSturdy(level, back, face) || support.getBlock() instanceof DoorBlock;
 	}
 
@@ -54,6 +90,10 @@ public final class DoorPrintBlock extends PaperBlock {
 		BlockPos pos = context.getClickedPos();
 		Level level = context.getLevel();
 		BlockState state = defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, face);
+		if (this instanceof Caishen && HomeDecoration.chestFront(level.getBlockState(pos.relative(face.getOpposite())), face)) {
+			state = state.setValue(Caishen.CHEST, true).setValue(SPECIAL, true);
+			return PaperItem.canPlaceTile(context, state, pos) ? state : null;
+		}
 		if (!PaperItem.canPlaceTile(context, state, pos)) return null;
 		BlockState support = level.getBlockState(pos.relative(face.getOpposite()));
 		boolean upper = support.getBlock() instanceof DoorBlock && support.getValue(DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER;
@@ -69,13 +109,14 @@ public final class DoorPrintBlock extends PaperBlock {
 	}
 
 	private static boolean paired(BlockState state, BlockState other) {
-		return other.is(state.getBlock()) && face(state) == face(other)
+		return other.is(state.getBlock()) && !onChest(other) && face(state) == face(other)
 				&& state.getValue(DOUBLE_BLOCK_HALF) != other.getValue(DOUBLE_BLOCK_HALF);
 	}
 
 	static boolean place(BlockPlaceContext context, BlockState state) {
 		Level level = context.getLevel();
 		BlockPos pos = context.getClickedPos();
+		if (onChest(state)) return level.setBlock(pos, state, 11);
 		BlockPos partner = pos.relative(partnerDirection(state));
 		BlockState previous = level.getBlockState(pos);
 		BlockState other = refresh(state.cycle(DOUBLE_BLOCK_HALF), level, partner);
@@ -90,6 +131,8 @@ public final class DoorPrintBlock extends PaperBlock {
 	}
 
 	static InteractionResult flip(BlockState state, Level level, BlockPos pos, Player player) {
+		if (onChest(state)) return level.isClientSide() || level.setBlockAndUpdate(pos, state.cycle(FLIPPED))
+				? InteractionResult.SUCCESS : InteractionResult.PASS;
 		BlockPos partner = pos.relative(partnerDirection(state));
 		if (!paired(state, level.getBlockState(partner)) || !level.mayInteract(player, partner)) return InteractionResult.PASS;
 		if (!level.isClientSide() && !level.setBlockAndUpdate(pos, state.cycle(FLIPPED))) return InteractionResult.PASS;

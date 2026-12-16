@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.events.client;
 
+import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
+import top.ctnstudio.yearecho.client.festival.FestivalBook;
 import top.ctnstudio.yearecho.client.decoration.HeldEffects;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.bus.api.EventPriority;
@@ -10,6 +12,7 @@ import top.ctnstudio.yearecho.client.decoration.FixtureRenderer;
 import top.ctnstudio.yearecho.client.decoration.SparklerHand;
 import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import top.ctnstudio.yearecho.common.firework.ShowItems;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.decoration.PaperItem;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -29,7 +32,11 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import top.ctnstudio.yearecho.client.render.geo.CaishenRenderer;
 import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainSync;
+import top.ctnstudio.yearecho.client.granular.VesselIcon;
 import top.ctnstudio.yearecho.client.effect.firecracker.FirecrackerEffects;
 import top.ctnstudio.yearecho.client.effect.firecracker.PaperDebris;
 import top.ctnstudio.yearecho.client.effect.firecracker.PaperDebrisRenderer;
@@ -59,6 +66,7 @@ import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 public class FirecrackerClientEvents {
 	@SubscribeEvent
 	public static void clientSetup(FMLClientSetupEvent event) {
+		FestivalGiftClient.setup(event);
 		event.enqueueWork(() -> ItemProperties.register(
 				YearEchoItems.FIREWORK_SPARKLER.get(),
 				YearEcho.id("lit"),
@@ -80,7 +88,9 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void renderSparklerHand(RenderHandEvent event) {
-		SparklerHand.render(event);
+		var player = net.minecraft.client.Minecraft.getInstance().player;
+		if (player != null && GranularPass.worldHeld(player, event.getItemStack())) event.setCanceled(true);
+		else SparklerHand.render(event);
 	}
 
 	@SubscribeEvent
@@ -88,10 +98,6 @@ public class FirecrackerClientEvents {
 		PaperRenderer.open(event);
 	}
 
-	@SubscribeEvent
-	public static void sweepPaper(InputEvent.InteractionKeyMappingTriggered event) {
-		PaperDebris.sweep(event);
-	}
 
 	@SubscribeEvent
 	public static void tickPaper(ClientTickEvent.Post event) {
@@ -121,6 +127,9 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void registerPayload(RegisterPayloadHandlersEvent event) {
+		GrainSync.register(event, (packet, context) -> GranularPass.snapshot(context.player().level(), packet));
+		GrainMessage.Action.register(event, (packet, context) -> GranularPass.action(context.player().level(), packet));
+		GuidePayload.register(event, (payload, context) -> FestivalBook.open(payload));
 		HeldTubeLaunchPayload.register(event, (payload, context) -> HeldEffects.launchTube(payload));
 		FirecrackerBurstPayload.register(event, (payload, context) ->
 				FirecrackerEffects.burst(context.player().level(), payload.position(), payload.style()));
@@ -132,6 +141,9 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void registerDecorations(RegisterItemDecorationsEvent event) {
+		var contents = new VesselIcon();
+		event.register(YearEchoItems.DUSTPAN.get(), contents);
+		event.register(YearEchoItems.IRON_BASIN.get(), contents);
 		IItemDecorator fuseBar = (graphics, font, stack, itemX, itemY) -> {
 			FirecrackerFuseBar.draw(graphics, stack, itemX + 2, itemY + 13);
 			return false;
@@ -144,6 +156,9 @@ public class FirecrackerClientEvents {
 	@SubscribeEvent
 	public static void showWaterproofTooltip(ItemTooltipEvent event) {
 		var stack = event.getItemStack();
+		if (ShowItems.isSpentTube(stack)) {
+			event.getToolTip().add(Component.translatable("tooltip.yearecho.empty_tube").withStyle(ChatFormatting.GRAY));
+		}
 		if (IncenseItem.isLit(stack)) {
 			event.getToolTip().add(Component.translatable("tooltip.yearecho.incense_lit").withStyle(ChatFormatting.GOLD));
 		}
@@ -183,6 +198,8 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+		CaishenRenderer.register(event);
+		FestivalGiftClient.renderers(event);
 		event.registerEntityRenderer(YearEchoEntityTypes.FIRECRACKER_NORMAL.get(), ThrownFirecrackerRenderer::new);
 		event.registerEntityRenderer(YearEchoEntityTypes.FIRECRACKER_LARGE.get(), context -> new ThrownFirecrackerRenderer(context, true));
 		event.registerEntityRenderer(YearEchoEntityTypes.FIRECRACKER_SNAP.get(), ThrownSnapCrackerRenderer::new);
@@ -195,6 +212,7 @@ public class FirecrackerClientEvents {
 		event.registerEntityRenderer(YearEchoEntityTypes.FIREWORK_TUBE_LARGE.get(), LargeFireworkTubeRenderer::new);
 		event.registerEntityRenderer(YearEchoEntityTypes.FLYING_BASIN.get(), FlyingBasinRenderer::new);
 		event.registerEntityRenderer(YearEchoEntityTypes.GRANULAR_PILE.get(), GranularRenderer::new);
+		event.registerEntityRenderer(YearEchoEntityTypes.NIAN_BEAST.get(), NianBeastRenderer::new);
 		event.registerEntityRenderer(YearEchoEntityTypes.PHYSICS_ITEM.get(), PhysicsItemRenderer::new);
 		event.registerBlockEntityRenderer(YearEchoBlockEntityTypes.FIRECRACKER_NORMAL.get(), FirecrackerBlockGeoRenderer::new);
 		event.registerBlockEntityRenderer(YearEchoBlockEntityTypes.GEO_PROP.get(), GeoPropBlockRenderer::new);

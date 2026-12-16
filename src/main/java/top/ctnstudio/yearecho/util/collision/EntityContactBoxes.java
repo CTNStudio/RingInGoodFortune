@@ -16,12 +16,14 @@ import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecra
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 public final class EntityContactBoxes {
 	public static final double BROAD_PHASE_MARGIN = 1.0;
 	private static final double MODEL_UNIT = 1.0 / 16.0;
+	private static final double RIM_CENTER_Y = 5.4;
 
 	public static OrientedBox at(Entity entity) {
 		return at(entity, entity.position(), 1.0F);
@@ -86,17 +88,13 @@ public final class EntityContactBoxes {
 		return basin.isBucket() ? YearEchoEntityTypes.BUCKET_HEIGHT : YearEchoEntityTypes.BASIN_HEIGHT;
 	}
 
-	private static double basinWidth(FlyingBasinEntity basin) {
-		return basin.isBucket() ? YearEchoEntityTypes.BUCKET_WIDTH : YearEchoEntityTypes.BASIN_WIDTH;
+	private static double bodyWidth(FlyingBasinEntity basin) {
+		return basin.isBucket() ? YearEchoEntityTypes.BUCKET_WIDTH : YearEchoEntityTypes.BASIN_BODY_WIDTH;
 	}
 
+	// Grain positions are relative to the geometric pivot. BodyMass integrates the actual parts separately.
 	public static Vec3 localBodyCenter(FlyingBasinEntity basin) {
-		double width = basinWidth(basin);
-		double height = basinHeight(basin);
-		double baseVolume = width * width;
-		double wallVolume = (4.0 * width - 4.0) * (height - 1.0);
-		double centerY = (baseVolume * 0.5 + wallVolume * (height + 1.0) * 0.5) / (baseVolume + wallVolume);
-		return new Vec3(0.0, centerY * MODEL_UNIT * basinScale(basin), basinOffsetZ(basin));
+		return new Vec3(0.0, pivotY(basin), basinOffsetZ(basin));
 	}
 
 	public static Vec3 worldBodyCenter(FlyingBasinEntity basin) {
@@ -148,9 +146,9 @@ public final class EntityContactBoxes {
 
 	private static OrientedBox basinBox(FlyingBasinEntity basin, Vec3 position, float partialTick, boolean includeWalls) {
 		double unit = MODEL_UNIT * basinScale(basin);
-		double width = basinWidth(basin);
+		double width = bodyWidth(basin);
 		double height = basinHeight(basin);
-		double half = width * 0.5;
+		double outerHalf = (basin.isBucket() ? width : YearEchoEntityTypes.BASIN_WIDTH) * unit * 0.5;
 		double pivot = height * unit * 0.5;
 		double offsetZ = basinOffsetZ(basin);
 		Quaternionf rotation = rotation(basin, partialTick);
@@ -158,21 +156,34 @@ public final class EntityContactBoxes {
 		Vec3 axisY = axis(rotation, new Vector3f(0.0F, 1.0F, 0.0F));
 		Vec3 axisZ = axis(rotation, new Vector3f(0.0F, 0.0F, 1.0F));
 		Vec3 center = transformPosition(new Vec3(0.0, pivot, offsetZ), position, pivot, rotation);
-		OrientedBox shell = new OrientedBox(center, new Vec3(half * unit, pivot, half * unit), axisX, axisY, axisZ);
+		OrientedBox shell = new OrientedBox(center, new Vec3(outerHalf, pivot, outerHalf), axisX, axisY, axisZ);
 		if (!includeWalls) {
 			return shell;
 		}
-		double wallCenter = (half - 0.5) * unit;
-		Vec3 endWall = new Vec3(half * unit, (height - 1.0) * unit * 0.5, unit * 0.5);
-		Vec3 sideWall = new Vec3(unit * 0.5, endWall.y, (half - 1.0) * unit);
-		Vec3 walls = center.add(axisY.scale(unit * 0.5));
-		return shell.withParts(List.of(
-				new OrientedBox(center.add(axisY.scale(unit * 0.5 - pivot)),
-						new Vec3(half * unit, unit * 0.5, half * unit), axisX, axisY, axisZ),
-				new OrientedBox(walls.add(axisZ.scale(-wallCenter)), endWall, axisX, axisY, axisZ),
-				new OrientedBox(walls.add(axisZ.scale(wallCenter)), endWall, axisX, axisY, axisZ),
-				new OrientedBox(walls.add(axisX.scale(-wallCenter)), sideWall, axisX, axisY, axisZ),
-				new OrientedBox(walls.add(axisX.scale(wallCenter)), sideWall, axisX, axisY, axisZ)));
+		double bodyHalf = width * unit * 0.5;
+		List<OrientedBox> parts = new ArrayList<>(basin.isBucket() ? 5 : 9);
+		parts.add(new OrientedBox(center.add(axisY.scale(unit * 0.5 - pivot)),
+				new Vec3(bodyHalf, unit * 0.5, bodyHalf), axisX, axisY, axisZ));
+		addRing(parts, shell, unit * 0.5, bodyHalf, bodyHalf - unit, pivot - unit * 0.5);
+		if (!basin.isBucket()) {
+			// Only the outer pixel of the 14x14 rim is opaque. Keep the opening clear.
+			addRing(parts, shell, RIM_CENTER_Y * unit - pivot, outerHalf, bodyHalf, unit * 0.5);
+		}
+		return shell.withParts(parts);
+	}
+
+	private static void addRing(List<OrientedBox> parts, OrientedBox shell, double offsetY,
+			double outerHalf, double innerHalf, double halfHeight) {
+		Vec3 x = shell.axisX(), y = shell.axisY(), z = shell.axisZ();
+		Vec3 center = shell.center().add(y.scale(offsetY));
+		double offset = (outerHalf + innerHalf) * 0.5;
+		double thickness = (outerHalf - innerHalf) * 0.5;
+		Vec3 end = new Vec3(outerHalf, halfHeight, thickness);
+		Vec3 side = new Vec3(thickness, halfHeight, innerHalf);
+		parts.add(new OrientedBox(center.add(z.scale(-offset)), end, x, y, z));
+		parts.add(new OrientedBox(center.add(z.scale(offset)), end, x, y, z));
+		parts.add(new OrientedBox(center.add(x.scale(-offset)), side, x, y, z));
+		parts.add(new OrientedBox(center.add(x.scale(offset)), side, x, y, z));
 	}
 
 	public static <Body extends Entity & PhysicsBody> Vec3 localToWorldPosition(Body prop, Vec3 local, float partialTick) {

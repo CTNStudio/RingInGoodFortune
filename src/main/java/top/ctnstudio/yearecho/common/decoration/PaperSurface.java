@@ -19,8 +19,14 @@ public final class PaperSurface {
 	public final Vec3 center;
 	public final int turn;
 	public final boolean flipped;
+	public final boolean chest;
 
 	private PaperSurface(BlockState state, Direction normal, Vec3 center) {
+		this(state, normal, center, false);
+	}
+
+	private PaperSurface(BlockState state, Direction normal, Vec3 center, boolean chest) {
+		this.chest = chest;
 		this.state = state;
 		this.normal = normal;
 		this.center = center;
@@ -46,6 +52,11 @@ public final class PaperSurface {
 		if (!state.getValue(PaperBlock.SPECIAL)) return new PaperSurface(state, face, center.subtract(axis.scale(0.495)));
 		BlockPos support = pos.relative(face.getOpposite());
 		BlockState panel = level.getBlockState(support);
+		if (HomeDecoration.chestFront(panel, face)) {
+			// Stay below the latch and clear of the lid throughout its swing.
+			Vec3 front = center.subtract(axis.scale(0.5 + 1.0 / 16 - 0.002)).add(0, -0.25, 0);
+			return new PaperSurface(state, face, front, true);
+		}
 		Direction closed;
 		Direction opened;
 		if (panel.getBlock() instanceof DoorBlock) {

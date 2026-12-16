@@ -15,6 +15,25 @@
         }
       ],
       "rolls": 1.0
+    },
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "block": "yearecho:guzheng_stand",
+          "condition": "minecraft:block_state_property",
+          "properties": {
+            "has_guzheng": "true"
+          }
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "yearecho:guzheng"
+        }
+      ],
+      "rolls": 1.0
     }
   ],
   "random_sequence": "yearecho:blocks/guzheng_stand"

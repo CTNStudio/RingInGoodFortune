@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.common.block.firework;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -129,6 +130,7 @@ public class LargeFireworkTubeBlock extends Block implements EntityBlock {
 			}
 			firework.ignite(player.getUUID());
 			if (firework.replaceBlockAndClaimBasin(server, pos, state)) {
+				PyroProgress.entityLit(firework, player.getUUID());
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
 				YearEchoSounds.ignite(server, pos);
 			}

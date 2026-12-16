@@ -57,11 +57,17 @@ float inverseMass(vec3 first,vec3 second,vec3 axis) {
 void main() {
     int index=int(gl_GlobalInvocationID.x);
     if(index>=activeCount || bodies[index].link.w<0)return;
+    bool loose=bodies[index].link.z>=2;
     float lift=0.;
+    vec2 downhill=vec2(0);
+    vec3 gradient=vec3(0);
+    float supportWeight=0.;
+    float bonds=0.;
     vec3 center=bodies[index].center.xyz;
     mat3 own=basis(bodies[index].rotation);
     ivec3 home=ivec3(floor(center*.5));
-    if(gridMask!=0 && bodies[index].link.w>=12) {
+    if(!countOnly && bodies[index].omega.w<0.)return;
+    if(countOnly && gridMask!=0 && bodies[index].link.w>=12) {
         // Sleeping grains remain in the hash as obstacles. Only active neighbours require a new solve.
         bool disturbed=false;
         for(int i=0;i<27;i++) {
@@ -71,7 +77,11 @@ void main() {
                 break;
             }
         }
-        if(!disturbed)return;
+        if(!disturbed) {
+            // Both passes see the same neighbour grid until the next integration step.
+            bodies[index].omega.w=-1.;
+            return;
+        }
     }
     vec3 correction=vec3(0), impulse=vec3(0), spin=vec3(0);
     int hits=0;
@@ -85,14 +95,40 @@ void main() {
             vec3 target=bodies[other].center.xyz;
             if(any(notEqual(ivec3(floor(target*.5)),cell)))continue;
             vec3 diff=center-target;
-            if(dot(diff,diff)>=3.)continue;
-            if(!countOnly && diff.y>.28 && diff.y<1.03 && dot(diff,diff)<1.07 && bodies[other].center.w>0.)bearing=true;
+            float distance2=dot(diff,diff);
+            // A compact, two-grain density kernel estimates the free surface even between interlocking cubes.
+            if(loose && !countOnly && distance2<4.)gradient+=diff*(1.-distance2*.25);
+            if(distance2>=3.)continue;
+            if(!countOnly && diff.y>.28 && diff.y<1.03 && distance2<1.07 && bodies[other].center.w>0.)bearing=true;
+            bool snowPair=loose && min(bodies[index].speed.w,bodies[other].speed.w)>.75;
+            // Only neighbours in contact share momentum. A broken bond has no target to spring back to.
+            bool freePair=bodies[index].center.w==0. && bodies[other].center.w==0.;
+            if(snowPair && !countOnly && distance2<1.54 && distance2>.00001) {
+                vec3 relative=bodies[index].speed.xyz-bodies[other].speed.xyz;
+                float speed2=dot(relative,relative);
+                if(speed2<196.) {
+                    vec3 axis=diff*inversesqrt(distance2);
+                    float away=dot(relative,axis);
+                    float strength=(1.-smoothstep(1.12,1.54,distance2))*(1.-smoothstep(49.,196.,speed2));
+                    float share=strength/max(3.,max(bodies[index].omega.w,bodies[other].omega.w));
+                    if(!freePair) {
+                        // Compression from a foot or a tool forms a firm bond. Fresh snowfall still spreads.
+                        float packedSnow=smoothstep(.825,.91,bodies[index].speed.w);
+                        bonds+=strength*packedSnow;
+                        share*=mix(.13,.75,packedSnow);
+                    }
+                    vec3 shear=relative-axis*away;
+                    impulse-=(axis*max(0.,away)*.78+shear*.38)*share;
+                    spin+=(bodies[other].omega.xyz-bodies[index].omega.xyz)*(.12*share);
+                }
+            }
             float depth;vec3 normal;
             bool ordered=index<other;
-            bool simple=bodies[index].link.z==1 || bodies[other].link.z==1;
+            bool simple=(bodies[index].link.z&1)!=0 || (bodies[other].link.z&1)!=0;
             mat3 foreign;
             if(simple) {
-                float d=length(diff);
+                if(distance2>=1.)continue;
+                float d=sqrt(distance2);
                 depth=1.-d;
                 if(depth<=0.)continue;
                 normal=d>1e-6 ? (ordered?diff:-diff)/d : vec3(0,1,0);
@@ -103,7 +139,16 @@ void main() {
             worst=max(worst,depth);
             if(!countOnly && diff.y>0. && bodies[other].center.w>0.) {
                 float lateral=dot(diff.xz,diff.xz);
-                if(lateral<.69)lift=max(lift,sqrt(.95-lateral)-diff.y);
+                if(lateral<.69) {
+                    float overlap=sqrt(.95-lateral)-diff.y;
+                    lift=max(lift,overlap);
+                    // A resting grain still has a support normal when no penetration correction is needed.
+                    if(loose && diff.y>.28 && distance2<1.07) {
+                        float load=max(overlap,.025);
+                        downhill+=diff.xz*load;
+                        supportWeight+=load;
+                    }
+                }
             }
             hits++;
             if(countOnly)continue;
@@ -115,15 +160,17 @@ void main() {
                          +cross(bodies[index].omega.xyz,left)-cross(bodies[other].omega.xyz,right);
             float closing=dot(relative,normal);
             float snow=max(bodies[index].speed.w,bodies[other].speed.w);
-            float bounce=mix(.24,.06,snow);
+            float bounce=snowPair && freePair ? .015 : mix(.24,.06,snow);
             if(closing>-.5)bounce=0.;
             float force=max(0.,-(1.+bounce)*closing)/inverseMass(left,right,normal);
-            vec3 change=force*normal;
+            // Damp separation for slow contacts in snow and wet sand. Fast impacts break the bond.
+            float adhesion=snow*clamp(closing,0.,1.5)*max(0.,1.-closing/6.)*(snowPair && freePair ? .5 : .32);
+            vec3 change=(force-adhesion)*normal;
             vec3 shear=relative-normal*closing;
             float speed=length(shear);
             if(speed>.0001) {
                 vec3 tangent=shear/speed;
-                change-=tangent*min(mix(.48,.85,snow)*force,speed/inverseMass(left,right,tangent));
+                change-=tangent*min(mix(.48,.85,snow)*(force+adhesion),speed/inverseMass(left,right,tangent));
             }
             // Use the same relaxation for both ends of every contact, even in uneven piles.
             float weight=1./max(1.,max(bodies[index].omega.w,bodies[other].omega.w));
@@ -145,12 +192,43 @@ void main() {
 
     grains[particle].pose.xyz+=correction*weight;
     grains[particle].drift.xyz+=impulse*weight;
-    if(gridMask!=0 && lift>0.) {
+    if(gridMask!=0 && (loose ? supportWeight>0. : lift>0.)) {
         bearing=true;
-        grains[particle].pose.y+=max(0.,min(.28,lift)-correction.y);
-        grains[particle].drift.y=max(0.,grains[particle].drift.y);
-        grains[particle].drift.xz*=vec2(.82);
-        spin-=.25*bodies[index].omega.xyz;
+        if(loose) {
+            vec2 slope=downhill/max(supportWeight,.00001);
+            float height=max(.25,sqrt(max(0.,1.-dot(slope,slope))));
+            vec3 normal=normalize(vec3(slope.x,height,slope.y));
+            vec3 velocity=grains[particle].drift.xyz;
+            float approach=min(0.,dot(normal,velocity));
+            // Static friction stops slow motion on a supported slope. Excess tangential speed slides downhill.
+            vec3 tangent=velocity-normal*approach;
+            float friction=mix(.045,.085,bodies[index].speed.w)+.48*min(1.,bonds);
+            float speed=length(tangent);
+            grains[particle].drift.xyz=tangent*max(0.,1.+approach*friction/max(.001,speed));
+            // Distributed support absorbs small impulses inside a pile. Free surfaces can still slide.
+            if((hits>=3 && speed<5. && dot(slope,slope)<.16) || (bonds>.6 && speed<3.5)) {
+                grains[particle].drift.xyz*=.25;
+                spin-=bodies[index].omega.xyz*.28;
+            }
+            grains[particle].pose.xyz+=normal*max(0.,min(.2,lift*height)-dot(correction,normal));
+        } else {
+            grains[particle].pose.y+=max(0.,min(.28,lift)-correction.y);
+            grains[particle].drift.y=max(0.,grains[particle].drift.y);
+            grains[particle].drift.xz*=vec2(.82);
+            spin-=.25*bodies[index].omega.xyz;
+        }
+    }
+    if(loose && bearing && bodies[index].center.w<2.) {
+        // Terrain takes the load at the base. Above it, a surface steeper than the friction angle yields sideways.
+        float side=length(gradient.xz);
+        float friction=mix(.55,.76,bodies[index].speed.w);
+        float excess=side-max(.5,gradient.y)*friction-min(.85,bonds*.45);
+        if(excess>.55) {
+            vec2 outward=gradient.xz/side;
+            float slide=clamp((excess-.55)*.75,0.,1.);
+            grains[particle].pose.xz+=outward*(slide*delta*6.);
+            grains[particle].drift.xz+=outward*(slide*delta*100.);
+        }
     }
     bodies[index].nextSpin=vec4(clamp(bodies[index].omega.xyz+spin*weight,vec3(-30),vec3(30)),
              gridMask==0 ? float(hits) : (worst>.14 ? -1. : 1.)*(min(float(hits),127.)+(bearing?128.:0.)));

@@ -8,8 +8,12 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.common.entity.festival.Caishen;
+import top.ctnstudio.yearecho.common.entity.festival.CaishenProjectile;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
+import top.ctnstudio.yearecho.common.entity.festival.NianBeast;
+import top.ctnstudio.yearecho.common.entity.festival.FestivalChild;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
@@ -30,7 +34,8 @@ public final class YearEchoEntityTypes {
 	public static final AABB FIREWORK_TUBE_LARGE_BOUNDS = body(10.0, 15.0, 10.0);
 	public static final AABB FIRECRACKER_CHAIN_BOUNDS = body(8.0, 16.0, 8.0);
 	public static final AABB PHYSICS_ITEM_BOUNDS = body(5.0, 5.0, 5.0);
-	public static final double BASIN_WIDTH = 12.0;
+	public static final double BASIN_WIDTH = 14.0;
+	public static final double BASIN_BODY_WIDTH = 12.0;
 	public static final double BASIN_HEIGHT = 6.0;
 	public static final double BUCKET_WIDTH = 10.0;
 	public static final double BUCKET_HEIGHT = 11.0;
@@ -39,6 +44,8 @@ public final class YearEchoEntityTypes {
 
 	public static final DeferredRegister<EntityType<?>> ENTITIES =
 			DeferredRegister.create(Registries.ENTITY_TYPE, YearEcho.MOD_ID);
+	public static final DeferredHolder<EntityType<?>, EntityType<FestivalChild>> FESTIVAL_CHILD = registerMiscEntity(
+			"festival_child", FestivalChild::new, 0.55F, 1.25F, 8, 3);
 
 	public static final DeferredHolder<EntityType<?>, EntityType<ThrownFirecracker>> FIRECRACKER_NORMAL = registerMiscEntity(
 			"firecracker_normal", ThrownFirecracker::new, (float) FIRECRACKER_NORMAL_BOUNDS.getXsize(),
@@ -58,14 +65,23 @@ public final class YearEchoEntityTypes {
 	public static final DeferredHolder<EntityType<?>, EntityType<LargeFireworkTubeEntity>> FIREWORK_TUBE_LARGE = registerMiscEntity(
 			"firework_tube_large", LargeFireworkTubeEntity::new, 0.65F, 0.95F, 10, 1);
 	public static final DeferredHolder<EntityType<?>, EntityType<FlyingBasinEntity>> FLYING_BASIN = registerMiscEntity(
-			"flying_basin", FlyingBasinEntity::new, 0.75F, 0.4F, 8, 1);
+			"flying_basin", FlyingBasinEntity::new, (float) BASIN_WIDTH / 16, (float) BASIN_HEIGHT / 16, 8, 1);
 	public static final DeferredHolder<EntityType<?>, EntityType<GranularPile>> GRANULAR_PILE = registerMiscEntity(
-			"granular_pile", GranularPile::new, 0.42F, 0.16F, 5, 2);
+			"granular_pile", GranularPile::new, 0.42F, 0.16F, 10, 2);
 
 	public static final DeferredHolder<EntityType<?>, EntityType<FirecrackerChainEntity>> FIRECRACKER_CHAIN = registerFirecrackerChain(
 			"firecracker_chain", FIRECRACKER_CHAIN_BOUNDS);
 	public static final DeferredHolder<EntityType<?>, EntityType<PhysicsItemEntity>> PHYSICS_ITEM = registerMiscEntity(
 			"physics_item", PhysicsItemEntity::new, 0.32F, 0.32F, 6, 1);
+
+	public static final DeferredHolder<EntityType<?>, EntityType<Caishen>> CAISHEN = registerMiscEntity(
+			"caishen", Caishen::new, .9F, 2.25F, 10, 2);
+	public static final DeferredHolder<EntityType<?>, EntityType<CaishenProjectile>> CAISHEN_PROJECTILE = registerMiscEntity(
+			"caishen_projectile", CaishenProjectile::new, .38F, .38F, 6, 1);
+
+	public static final DeferredHolder<EntityType<?>, EntityType<NianBeast>> NIAN_BEAST =
+			ENTITIES.register("nian_beast", id -> EntityType.Builder.of(NianBeast::new, MobCategory.CREATURE)
+					.sized(2.2F, 2.1F).clientTrackingRange(10).updateInterval(2).build(id.toString()));
 
 	private static AABB body(double width, double height, double depth) {
 		double halfWidth = width / 32.0;

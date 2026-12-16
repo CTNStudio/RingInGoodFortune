@@ -14,10 +14,21 @@ import java.util.LinkedHashMap;
 import static org.lwjgl.opengl.GL43C.*;
 
 public final class GrainBatch implements AutoCloseable {
-	public static final int LOOSE = 0, AIR = 1, BASIN = 2, PACKED = 3, WALL = 4, CLUMP = 5;
+	public static final int LOOSE = 0, AIR = 1, BASIN = 2, WALL = 4;
 	private static final int STRIDE = 36;
 	private static final int PAGE = 128;
-	private static final int STATE_BYTES = 96;
+	private static final int STATE_BYTES = 112;
+	static final int WORLD = 6;
+	private int staging, stagingCapacity;
+	private int stagedCount, lastCount;
+	private long fence;
+	private boolean sampleRequested, hasWorld, capturePositions, measureBounds;
+	private boolean reusable, previousWorld;
+	private int previousGroups;
+	private IntBuffer sampled;
+	static final int WIDTH = 72;
+	static final int COVERAGE_WORDS = WIDTH * WIDTH * WIDTH / 32;
+	private int coverage;
 	private static final int MAX_GROUPS = 60000;
 	private static final int[] FACES = {0,2,3,0,3,1,4,5,7,4,7,6,0,4,6,0,6,2,1,3,7,1,7,5,0,1,5,0,5,4,2,6,7,2,7,3};
 	private static final double STEP = 1.0 / 120.0;
@@ -43,6 +54,7 @@ public final class GrainBatch implements AutoCloseable {
 	private static final class Track {
 		final int[] slots = new int[4096 / PAGE];
 		int used, units, mode, revision, seen = -1, row, nextUnits, nextMode, nextRevision, source;
+		int activeUntil;
 		double x, y, z, nextX, nextY, nextZ;
 
 		void commit() {
@@ -88,6 +100,7 @@ public final class GrainBatch implements AutoCloseable {
 		try {
 			compute = program("motion.comp");
 			contacts = program("contacts.comp");
+			coverage = program("coverage.comp");
 			draw = program("cube.vert", "cube.frag");
 			matrixUniform = glGetUniformLocation(draw, "viewProjection");
 			deltaUniform = glGetUniformLocation(compute, "delta");
@@ -120,7 +133,14 @@ public final class GrainBatch implements AutoCloseable {
 					if (stream == null) throw new IOException("Missing " + name);
 					int shader = glCreateShader(type);
 					try {
-						glShaderSource(shader, new String(stream.readAllBytes(), StandardCharsets.UTF_8));
+						String source = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+					if (source.contains("#include world")) {
+						try (var include = GrainBatch.class.getResourceAsStream("/assets/yearecho/shaders/granular/world.glsl")) {
+							if (include == null) throw new IOException("Missing world.glsl");
+							source = source.replace("#include world", new String(include.readAllBytes(), StandardCharsets.UTF_8));
+						}
+					}
+					glShaderSource(shader, source);
 						glCompileShader(shader);
 						if (glGetShaderi(shader, GL_COMPILE_STATUS) == 0) throw new IOException(name + glGetShaderInfoLog(shader));
 						glAttachShader(program, shader);
@@ -149,6 +169,14 @@ public final class GrainBatch implements AutoCloseable {
 	                   float qx, float qy, float qz, float qw, float u0, float v0, float u1, float v1,
 	                   float light, boolean snow, double worldX, double worldY, double worldZ, int revision,
 	                   int source, float vx, float vy, float vz, float[] environment, int length) {
+		return add(id, units, mode, east, up, south, qx, qy, qz, qw, u0, v0, u1, v1, light, snow,
+				worldX, worldY, worldZ, revision, source, vx, vy, vz, environment, length, 0, false);
+	}
+
+	boolean add(int id, int units, int mode, float east, float up, float south,
+	            float qx, float qy, float qz, float qw, float u0, float v0, float u1, float v1,
+	            float light, boolean snow, double worldX, double worldY, double worldZ, int revision,
+	            int source, float vx, float vy, float vz, float[] environment, int length, float climate, boolean idle) {
 		int required = (units + PAGE - 1) / PAGE;
 		if (units < 1 || units > 4096 || units > limit - count || groupCount >= MAX_GROUPS
 				|| work.remaining() < required * 3 || scene.remaining() < length) return false;
@@ -158,6 +186,8 @@ public final class GrainBatch implements AutoCloseable {
 			if (track.used == 0) history.remove(id);
 			return false;
 		}
+		if (track.row != groupCount || track.seen != frame - 1 || track.revision != revision
+				|| track.units != units || mode != WORLD || track.x != worldX || track.y != worldY || track.z != worldZ) reusable = false;
 		track.seen = frame;
 		track.row = groupCount;
 		track.nextUnits = units;
@@ -169,7 +199,7 @@ public final class GrainBatch implements AutoCloseable {
 		track.nextZ = worldZ;
 		visible[groupCount] = track;
 		boolean event = track.revision != revision;
-		if (event && source >= 0 && units > track.units) transfers.add(track);
+		if (event && source != -1 && units > track.units) transfers.add(track);
 		float dx = (float) (track.x - worldX) * 16;
 		float dy = (float) (track.y - worldY) * 16;
 		float dz = (float) (track.z - worldZ) * 16;
@@ -178,13 +208,15 @@ public final class GrainBatch implements AutoCloseable {
 		groups.put(qx).put(qy).put(qz).put(qw);
 		groups.put(u0).put(v0).put(u1).put(v1);
 		groups.put(count).put(units).put(retained).put(track.mode);
-		groups.put(light).put(snow ? 1 : 0).put(id & 0xffffff).put(mode == AIR || mode == BASIN ? rigidCount : rigidLimit);
+		groups.put(light).put(snow ? 1 : 0).put(id & 0xffffff).put(mode == AIR || mode == BASIN || mode == WORLD ? rigidCount : rigidLimit);
 		groups.put(dx).put(dy).put(dz).put(event ? 1 : 0);
-		groups.put(vx * 320).put(vy * 320).put(vz * 320).put(source >= 0 ? 1 : 0);
-		groups.put(scene.position()).put(length).put(rigidLimit).put(0);
+		boolean sliding = id < -1 && mode == LOOSE && track.mode == LOOSE && retained > 0;
+		groups.put(vx * 320).put(vy * 320).put(vz * 320).put(sliding ? -1 : source >= 0 ? 1 : 0);
+		if (event || retained != units || !idle) track.activeUntil = frame + 90;
+		groups.put(scene.position()).put(length).put(rigidLimit).put(frame < track.activeUntil ? climate : 2);
 		groups.put(0).put(0).put(0).put(0);
 		if (length > 0) scene.put(environment, 0, length);
-		if (mode == AIR || mode == BASIN) rigidCount = Math.min(rigidLimit, rigidCount + units);
+		if (mode == AIR || mode == BASIN || mode == WORLD) rigidCount = Math.min(rigidLimit, rigidCount + units);
 		for (int page = 0; page < required; page++) {
 			work.put(groupCount).put(page * PAGE).put(track.slots[page] * PAGE);
 		}
@@ -192,6 +224,126 @@ public final class GrainBatch implements AutoCloseable {
 		count += units;
 		groupCount++;
 		return true;
+	}
+
+	int hardwareLimit() { return hardwareLimit; }
+	int pageLimit() { return Math.min(maxPages, 65535); }
+
+	void world(float[] values, int length) {
+		hasWorld = true;
+		if (scene.capacity() < length) scene = MemoryUtil.memRealloc(scene, length);
+		scene.put(values, 0, length);
+	}
+
+	void snowImpact() {
+		groups.put((groupCount - 1) * STRIDE + 27, 3f);
+	}
+
+	void restored() {
+		groups.put((groupCount - 1) * STRIDE + 27, 2f);
+	}
+
+	void appearance(float scale, float detailDistance, float activeDistance) {
+		int row = (groupCount - 1) * STRIDE;
+		groups.put(row + 32, scale);
+		groups.put(row + 33, detailDistance);
+		groups.put(row + 34, activeDistance);
+	}
+
+	void clearLoose(boolean fade) {
+		groups.put((groupCount - 1) * STRIDE + 31, fade ? -2 : -1);
+		reusable = false;
+	}
+
+	void gravel() {
+		groups.put((groupCount - 1) * STRIDE + 29, -1f);
+	}
+
+	// Frequent samples carry coverage only. Periodic archive samples also pack signed coordinates.
+	boolean requestSample() { return requestSample(false); }
+
+	boolean requestSample(boolean positions) { return requestSample(positions, false); }
+
+	boolean requestSample(boolean positions, boolean bounds) {
+		if (fence != 0 || count == 0) return false;
+		measureBounds = bounds;
+		sampleRequested = true;
+		capturePositions = positions;
+		return true;
+	}
+
+	private void stage(float[] matrix) {
+		lastCount = count;
+		if (!sampleRequested) return;
+		sampleRequested = false;
+		if (staging == 0) staging = glGenBuffers();
+		stagedCount = COVERAGE_WORDS + groupCount * 3;
+		int positionOffset = capturePositions ? stagedCount : 0;
+		if (capturePositions) stagedCount += count * 2;
+		int boundsOffset = measureBounds ? stagedCount : 0;
+		if (measureBounds) stagedCount += 8;
+		glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, staging);
+		if (stagedCount > stagingCapacity) {
+			stagingCapacity = Math.min(COVERAGE_WORDS + MAX_GROUPS * 3 + hardwareLimit * 2 + 8,
+					Integer.highestOneBit(stagedCount - 1) * 2);
+			glBufferData(GL_SHADER_STORAGE_BUFFER, stagingCapacity * 4L, GL_STREAM_READ);
+		}
+		glClearBufferSubData(GL_SHADER_STORAGE_BUFFER, GL_R32UI, 0, stagedCount * 4L, GL_RED_INTEGER, GL_UNSIGNED_INT, (IntBuffer)null);
+		glUseProgram(coverage);
+		if (measureBounds) glUniformMatrix4fv(glGetUniformLocation(coverage, "viewProjection"), false, matrix);
+		glUniform1i(glGetUniformLocation(coverage, "boundsOffset"), boundsOffset);
+		glUniform1i(glGetUniformLocation(coverage, "positionOffset"), positionOffset);
+		glDispatchCompute(tasks, 1, 1);
+		glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
+		glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, buffers[5]);
+		fence = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+	}
+
+	void cancelSample() {
+		if (fence != 0) glDeleteSync(fence);
+		fence = 0;
+		sampleRequested = false;
+	}
+
+	IntBuffer pollSample() {
+		if (fence == 0) return null;
+		int status = glClientWaitSync(fence, 0, 0);
+		if (status == GL_TIMEOUT_EXPIRED) return null;
+		glDeleteSync(fence);
+		fence = 0;
+		if (status == GL_WAIT_FAILED) throw new IllegalStateException("Particle staging fence failed");
+		int old = glGetInteger(GL_COPY_READ_BUFFER);
+		try {
+			if (sampled == null) sampled = MemoryUtil.memAllocInt(stagedCount);
+			if (sampled.capacity() < stagedCount) sampled = MemoryUtil.memRealloc(sampled, stagedCount);
+			sampled.clear().limit(stagedCount);
+			glBindBuffer(GL_COPY_READ_BUFFER, staging);
+			glGetBufferSubData(GL_COPY_READ_BUFFER, 0, sampled);
+			return sampled;
+		} finally {
+			glBindBuffer(GL_COPY_READ_BUFFER, old);
+		}
+	}
+
+	// A backend change is rare. Transfer a bounded tail of the last drawn poses once, then release the GPU buffers.
+	float[] fallbackSnapshot() {
+		int count = Math.min(lastCount, 16384);
+		float[] result = new float[count * 8];
+		if (count == 0) return result;
+		int old = glGetInteger(GL_COPY_READ_BUFFER);
+		try {
+			glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
+			glBindBuffer(GL_COPY_READ_BUFFER, buffers[3]);
+			glGetBufferSubData(GL_COPY_READ_BUFFER, (lastCount - count) * 32L, result);
+		} finally {
+			glBindBuffer(GL_COPY_READ_BUFFER, old);
+		}
+		return result;
+	}
+
+	void release(int id) {
+		Track old = history.remove(id);
+		if (old != null) while (old.used > 0) free.add(old.slots[--old.used]);
 	}
 
 	private void allocate() {
@@ -281,9 +433,17 @@ public final class GrainBatch implements AutoCloseable {
 		for (int slot = 0; slot < 7; slot++) {
 			glBindBufferBase(GL_SHADER_STORAGE_BUFFER, slot, buffers[slot < 4 ? slot : slot + 1]);
 		}
+		// A zero-step frame with identical world groups can reuse the previous instance buffer.
+		boolean cached = reusable && previousWorld && previousGroups == groupCount && scene.get(5) == 0;
+		previousWorld = hasWorld;
+		previousGroups = groupCount;
 		remainder += Math.min(0.075, Math.max(0, seconds));
 		int steps = (int) (remainder / STEP);
 		remainder -= steps * STEP;
+		if (steps == 0 && cached) {
+			for (int i = 0; i < groupCount; i++) visible[i] = null;
+			return;
+		}
 		glUseProgram(compute);
 		glUniform1i(glGetUniformLocation(compute, "gridMask"), hashSize - 1);
 		glUniform1f(deltaUniform, steps > 0 ? (float) STEP : 0);
@@ -349,9 +509,13 @@ public final class GrainBatch implements AutoCloseable {
 		scene.clear();
 		transfers.clear();
 		count = groupCount = tasks = rigidCount = 0;
+		hasWorld = false;
+		reusable = true;
 	}
 
 	public void reset() {
+		cancelSample();
+		previousWorld = false;
 		endFrame();
 		lastRigidCount = pages = 0;
 		remainder = 0;
@@ -386,6 +550,7 @@ public final class GrainBatch implements AutoCloseable {
 		}
 		try {
 			simulate(seconds);
+			stage(matrix);
 			if (!drawScene) return;
 			if (color != 0) {
 				glBindFramebuffer(GL_DRAW_FRAMEBUFFER, target);
@@ -409,7 +574,19 @@ public final class GrainBatch implements AutoCloseable {
 			glDisable(GL_BLEND);
 			glEnable(GL_CULL_FACE);
 			glBindVertexArray(vao);
+			int contactPass = glGetUniformLocation(draw, "contactPass");
+			glUniform1i(contactPass, 0);
 			glDrawElementsInstanced(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0L, count);
+			if (hasWorld) {
+				int src = glGetInteger(GL_BLEND_SRC_RGB), dst = glGetInteger(GL_BLEND_DST_RGB);
+				int srcAlpha = glGetInteger(GL_BLEND_SRC_ALPHA), dstAlpha = glGetInteger(GL_BLEND_DST_ALPHA);
+				glEnable(GL_BLEND);
+				glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ZERO,GL_ONE);
+				glDepthMask(false);
+				glUniform1i(contactPass, 1);
+				glDrawArraysInstanced(GL_TRIANGLES, 0, 6, count);
+				glBlendFuncSeparate(src,dst,srcAlpha,dstAlpha);
+			}
 		} finally {
 			glBindBuffer(GL_COPY_READ_BUFFER, oldRead);
 			glBindBuffer(GL_COPY_WRITE_BUFFER, oldWrite);
@@ -441,6 +618,9 @@ public final class GrainBatch implements AutoCloseable {
 
 	@Override
 	public void close() {
+		if (fence != 0) glDeleteSync(fence);
+		if (staging != 0) glDeleteBuffers(staging);
+		if (sampled != null) MemoryUtil.memFree(sampled);
 		if (groups != null) MemoryUtil.memFree(groups);
 		if (work != null) MemoryUtil.memFree(work);
 		if (scene != null) MemoryUtil.memFree(scene);
@@ -453,6 +633,7 @@ public final class GrainBatch implements AutoCloseable {
 		glDeleteSamplers(sampler);
 		if (compute != 0) glDeleteProgram(compute);
 		if (contacts != 0) glDeleteProgram(contacts);
+		if (coverage != 0) glDeleteProgram(coverage);
 		if (draw != 0) glDeleteProgram(draw);
 	}
 }

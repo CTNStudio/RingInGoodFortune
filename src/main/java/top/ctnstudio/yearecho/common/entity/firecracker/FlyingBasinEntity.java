@@ -19,7 +19,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
@@ -47,6 +48,7 @@ import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
 import top.ctnstudio.yearecho.common.entity.physics.BodyMass;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.events.BasinHeadLandingEvents;
+import top.ctnstudio.yearecho.events.BasinProgressEvents;
 import top.ctnstudio.yearecho.events.EntityGlueTickEvents;
 import top.ctnstudio.yearecho.events.EntityMotionEvents;
 import top.ctnstudio.yearecho.registry.YearEchoCriteriaTriggers;
@@ -83,6 +85,13 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 	private static final int TNT_RESTORE_GRACE_TICKS = 2;
 	private static final double TNT_CONTACT_TOLERANCE = 0.06;
 	private static final double TNT_POSITION_EPSILON_SQR = 1.0E-8;
+	private static final EntityDataAccessor<Integer> VESSEL = SynchedEntityData.defineId(FlyingBasinEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<CompoundTag> CARGO = SynchedEntityData.defineId(FlyingBasinEntity.class, EntityDataSerializers.COMPOUND_TAG);
+	public GrainSnapshot cargo() { return GrainSnapshot.load(entityData.get(CARGO), true); }
+	public void cargo(GrainSnapshot snapshot) { entityData.set(CARGO, snapshot.save()); }
+	public int vesselId() { return entityData.get(VESSEL); }
+	public void vesselId(int id) { entityData.set(VESSEL, id); }
+
 	private static final EntityDataAccessor<Boolean> IS_BUCKET = SynchedEntityData.defineId(
 			FlyingBasinEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Optional<UUID>> TNT_SUPPORT = SynchedEntityData.defineId(
@@ -94,6 +103,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 	@Nullable
 	private UUID lastLauncher;
 	private long lastLaunchTick = -10L;
+	@Nullable
+	private BasinProgressEvents.Flight progressFlight;
 	private long releaseTick = Long.MIN_VALUE;
 	private boolean releasingForBlast;
 	private @Nullable UUID tntSupport;
@@ -381,6 +392,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(IS_BUCKET, false);
+		builder.define(VESSEL, 0);
+		builder.define(CARGO, new CompoundTag());
 		builder.define(TNT_SUPPORT, Optional.empty());
 	}
 
@@ -442,6 +455,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		triedHeadTargets.clear();
 		recentImpactHits.clear();
 		lastLauncher = launcher != null ? launcher.getUUID() : null;
+		progressFlight = BasinProgressEvents.launched(this, field, lastLauncher);
 
 		if (level() instanceof ServerLevel server) {
 			EntityMotionEvents.activate(server);
@@ -461,6 +475,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 						&& BasinHeadLandingUtil.standsAbove(riderZone, EntityContactBoxes.at(entity)));
 		double riderY = launchVel.y;
 		for (Entity rider : riders) {
+			if (progressFlight != null && rider instanceof ServerPlayer player) progressFlight.rider(this, player);
 			rider.setDeltaMovement(launchVel.x * 0.85, riderY, launchVel.z * 0.85);
 			rider.setOnGround(false);
 			rider.hurtMarked = true;
@@ -513,6 +528,9 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 			soundingContacts.removeIf(id -> !(server.getEntity(id) instanceof LivingEntity living)
 					|| !living.isAlive() || !EntityContactBoxes.at(this).intersects(EntityContactBoxes.at(living)));
 			refreshTntSupport(server);
+			if (progressFlight != null && (!isAirborne() || onGround() || isFireworkCarried() || tntSupport != null)) {
+				progressFlight = null;
+			}
 			if (needsMotionSampling()) {
 				EntityMotionEvents.activate(server);
 			}
@@ -561,6 +579,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 			return;
 		}
 
+		if (progressFlight != null) progressFlight.checkHeight(server, getY());
 		Vec3 endVelocity = getDeltaMovement();
 		Vec3 impactVelocity = wasFlying && startVelocity.lengthSqr() > endVelocity.lengthSqr() ? startVelocity : endVelocity;
 		boolean impact = (wasFlying || (isAirborne() && !onGround())) && impactVelocity.lengthSqr() > IMPACT_SPEED_SQR_THRESHOLD;
@@ -668,7 +687,11 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 				continue;
 			}
 			recentImpactHits.put(target.getUUID(), now);
+			float before = target.getHealth() + target.getAbsorptionAmount();
 			target.hurt(damageSources().flyIntoWall(), damage);
+			if (progressFlight != null && target.getHealth() + target.getAbsorptionAmount() < before) {
+				progressFlight.damaged(server, target, isBucket());
+			}
 			target.push(vel.x * 0.35, 0.18, vel.z * 0.35);
 			target.hurtMarked = true;
 		}
@@ -676,6 +699,10 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 
 	private void equipOntoHead(ServerLevel server, ServerPlayer target) {
 		ItemStack helmet = isBucket() ? new ItemStack(Items.BUCKET) : new ItemStack(YearEchoItems.IRON_BASIN.get());
+		if (!isBucket()) {
+			GrainTool.identify(helmet, vesselId());
+			cargo().write(helmet);
+		}
 		target.setItemSlot(EquipmentSlot.HEAD, helmet);
 		server.playSound(null, target.getX(), target.getY() + target.getEyeHeight(), target.getZ(),
 				SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.7F, 1.6F);
@@ -698,8 +725,19 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 
 	@Override
 	public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand) {
-		if (GranularPile.fill(this, player, hand)) return InteractionResult.SUCCESS;
-		ItemStack item = new ItemStack(isBucket() ? Items.BUCKET : YearEchoItems.IRON_BASIN.get());
+		if (!isBucket() && !isRemoved() && !player.isSpectator() && PropInteractionUtil.hasEmptyInteractionHand(player, hand)) {
+			if (level() instanceof ServerLevel server) {
+				var basin = new ItemStack(YearEchoItems.IRON_BASIN.get());
+				GrainTool.identify(basin, vesselId());
+				cargo().write(basin);
+				player.setItemInHand(hand, basin);
+				discard();
+				server.playSound(null, blockPosition(), SoundEvents.LANTERN_BREAK, SoundSource.BLOCKS, .7f, 1.1f);
+			}
+			return InteractionResult.sidedSuccess(level().isClientSide);
+		}
+		if (!isBucket()) return InteractionResult.PASS;
+		ItemStack item = new ItemStack(Items.BUCKET);
 		return PropInteractionUtil.recover(this, player, hand, item, SoundEvents.LANTERN_BREAK, 0.7F, 1.1F);
 	}
 
@@ -752,6 +790,7 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 
 		setTopSupport(null);
 		clearTntSupport();
+		progressFlight = null;
 		inheritFireworkVelocity(strikeVelocity);
 		setAngularVelocity(getAngVelX() + (float) angularDelta.x, getAngVelY() + (float) angularDelta.y,
 				getAngVelZ() + (float) angularDelta.z);
@@ -770,6 +809,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 	protected void readAdditionalSaveData(CompoundTag tag) {
 		super.readAdditionalSaveData(tag);
 		setBucket(tag.getBoolean(IS_BUCKET_TAG));
+		vesselId(tag.getInt("VesselId"));
+		cargo(GrainSnapshot.load(tag.getCompound("BasinLoad"), true));
 		if (tag.getBoolean("Inverted")) {
 			setPhysicsRotation(getPhysicsRotation(1.0F).rotateZ((float) Math.PI));
 		}
@@ -796,6 +837,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 	protected void addAdditionalSaveData(CompoundTag tag) {
 		super.addAdditionalSaveData(tag);
 		tag.putBoolean(IS_BUCKET_TAG, isBucket());
+		tag.putInt("VesselId", vesselId());
+		if (!cargo().empty()) tag.put("BasinLoad", entityData.get(CARGO).copy());
 		if (tntSupport != null) {
 			tag.putUUID(TNT_SUPPORT_TAG, tntSupport);
 			if (lastTntTop != null) {

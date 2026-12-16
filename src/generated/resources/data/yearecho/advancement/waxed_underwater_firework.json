@@ -1,0 +1,27 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "waxed_underwater_firework": {
+      "trigger": "yearecho:waxed_underwater_firework"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.waxed_underwater_firework.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "minecraft:honeycomb"
+    },
+    "title": {
+      "translate": "advancements.yearecho.waxed_underwater_firework.title"
+    }
+  },
+  "requirements": [
+    [
+      "waxed_underwater_firework"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

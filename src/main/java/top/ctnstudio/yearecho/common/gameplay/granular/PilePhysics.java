@@ -40,8 +40,9 @@ public final class PilePhysics {
 		double slope = Math.max(0.0, horizontal + down.y * friction);
 		double flow = Math.min(1.0, 0.12 + slope * (snow ? 0.36 : 0.55));
 		int release = excess < 16 ? excess : (int) Math.ceil(excess * flow);
-		float extent = down.y > .5f || side < 1e-5 ? 0 : (float) (6.5 / side);
-		Vector3f lip = rotation.transform(new Vector3f(down.x * extent, 3.5f, down.z * extent));
+		// The rim ends at y=5.9, just inside the walls at y=6. Keep inverted outlets above the floor.
+		float extent = down.y > .5f || side < 1e-5 ? 0 : (float) (7.0 / side);
+		Vector3f lip = rotation.transform(new Vector3f(down.x * extent, 2.9f, down.z * extent));
 		Vec3 offset = new Vec3(lip.x, lip.y, lip.z).scale(1.0 / 16);
 		return new Step(release, offset, motion.add(offset.scale(.28)).add(0, -.05, 0));
 	}

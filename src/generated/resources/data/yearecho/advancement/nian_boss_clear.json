@@ -1,0 +1,27 @@
+{
+  "parent": "yearecho:string_and_bamboo",
+  "criteria": {
+    "nian_boss_clear": {
+      "trigger": "yearecho:nian_boss_clear"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.nian_boss_clear.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "yearecho:lion_dance_token"
+    },
+    "title": {
+      "translate": "advancements.yearecho.nian_boss_clear.title"
+    }
+  },
+  "requirements": [
+    [
+      "nian_boss_clear"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.common.entity.projectile.firecracker;
 
+import top.ctnstudio.yearecho.common.decoration.IncenseItem;
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.server.firecracker.PotTransfer;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
@@ -220,6 +222,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 				lit.set(YearEchoDataComponents.FUSE.get(), FuseState.ignite(server, ownerUuid, fuseDuration()));
 				setItem(lit);
 				YearEchoSounds.ignite(server, this);
+				PyroProgress.lit(server, ownerUuid);
 			}
 			FuseExposure.tickThrown(server, this);
 			checkFuse(server);
@@ -270,6 +273,7 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 				setItem(lit);
 				ownerUuid = player.getUUID();
 				YearEchoSounds.ignite(server, this);
+				PyroProgress.lit(server, ownerUuid);
 				checkFuse(server);
 			}
 			return InteractionResult.sidedSuccess(level().isClientSide);
@@ -281,8 +285,10 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 				lit.set(YearEchoDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), fuseDuration()));
 				setItem(lit);
 				ownerUuid = player.getUUID();
+				if (IncenseItem.isLit(held)) IncenseItem.litCracker(player);
 				FuseIgnitionUtil.consumeIgniter(player, hand, held);
 				YearEchoSounds.ignite(server, this);
+				PyroProgress.lit(server, ownerUuid);
 				checkFuse(server);
 			}
 			return InteractionResult.sidedSuccess(level().isClientSide);

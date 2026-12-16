@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "yearecho:block/dustpan",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "yearecho:block/dustpan"
+    },
+    "facing=south": {
+      "model": "yearecho:block/dustpan",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "yearecho:block/dustpan",
+      "y": 270
+    }
+  }
+}

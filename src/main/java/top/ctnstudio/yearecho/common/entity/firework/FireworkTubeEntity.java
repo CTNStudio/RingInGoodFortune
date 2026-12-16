@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.common.entity.firework;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import net.minecraft.world.level.gameevent.GameEvent;
 import top.ctnstudio.yearecho.client.firework.BloomEffects;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram;
@@ -87,10 +88,12 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 	}
 
 	public void ignite(@Nullable UUID owner) {
+		if (isSpentTube()) return;
 		freezePhysicsRotation();
 		this.ownerUuid = owner;
 		setIgnited(true);
 		resetFuseExposure();
+		PyroProgress.entityLit(this, owner);
 		setFuseTicks(delay(DEFAULT_FUSE_TICKS));
 		setFlightTicks(0);
 		if (!isSalvo()) claimBasin();
@@ -98,7 +101,7 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 
 	@Override
 	public void armChainFuse(ServerLevel server, @Nullable UUID owner, long deadline) {
-		if (isRemoved()) {
+		if (isRemoved() || isSpentTube()) {
 			return;
 		}
 		if (!isIgnited()) {
@@ -176,6 +179,7 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 		}
 		ItemStack stack = player.getItemInHand(hand);
 		if (FuseIgnitionUtil.isIgniter(stack)) {
+			if (isSpentTube()) return InteractionResult.PASS;
 			if (level() instanceof ServerLevel server) {
 				ignite(player.getUUID());
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
@@ -211,7 +215,7 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 	protected void afterPhysicsTick() {
 		super.afterPhysicsTick();
 		if (isSalvo()) {
-			if (isRemoved()) return;
+			if (isRemoved() || isSpentTube()) return;
 			if (level() instanceof ServerLevel server) {
 				if (isChainDetonationDue(server) || FuseIgnitionUtil.isInLavaHazard(server, this)) {
 					clearChainDetonation();
@@ -328,6 +332,7 @@ public class FireworkTubeEntity extends FireworkCarrierEntity implements GeoEnti
 			var damageSource = new FireworkRocketEntity(server, owner, getX(), getY(), getZ(), recoveryStack());
 			((FireworkRocketInvoker) damageSource).yearEcho$damage();
 		}
+		PyroProgress.bloom(server, this, ownerUuid);
 		discard();
 	}
 

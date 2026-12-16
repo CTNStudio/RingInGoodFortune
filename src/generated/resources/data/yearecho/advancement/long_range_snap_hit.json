@@ -1,0 +1,27 @@
+{
+  "parent": "yearecho:snap_pop",
+  "criteria": {
+    "long_range_snap_hit": {
+      "trigger": "yearecho:long_range_snap_hit"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.long_range_snap_hit.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "yearecho:firecracker_snap"
+    },
+    "title": {
+      "translate": "advancements.yearecho.long_range_snap_hit.title"
+    }
+  },
+  "requirements": [
+    [
+      "long_range_snap_hit"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

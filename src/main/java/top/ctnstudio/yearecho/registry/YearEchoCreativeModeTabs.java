@@ -89,10 +89,13 @@ public final class YearEchoCreativeModeTabs {
 					YearEchoItems.YUCHI_GONG_PRINT.get(), YearEchoItems.ZHONG_KUI_PRINT.get(), YearEchoItems.CAISHEN_PRINT.get(),
 					YearEchoItems.KITCHEN_GOD_ALTAR.get(), YearEchoItems.CAISHEN_STATUE.get(), YearEchoItems.GUZHENG_STAND.get());
 			add(Section.OTHER,
+					YearEchoItems.GRAIN_SHOVEL.get(), YearEchoItems.DUSTPAN.get(), YearEchoItems.TRASH_BIN.get(),
 					YearEchoItems.IRON_BASIN.get(), YearEchoItems.BROOM.get(), YearEchoItems.FESTIVAL_GUIDE.get(), YearEchoItems.RED_PAPER.get(),
 					YearEchoItems.WRITING_BRUSH.get(), YearEchoItems.GUZHENG.get(), YearEchoItems.SHEET_MUSIC.get(),
 					YearEchoItems.RED_ENVELOPE.get(), YearEchoItems.COPPER_COIN.get(), YearEchoItems.GOLD_INGOT_SYCEE.get(),
-					YearEchoItems.LUCKY_MONEY.get(), YearEchoItems.LION_DANCE_TOKEN.get());
+					YearEchoItems.LUCKY_MONEY.get(), YearEchoItems.LION_DANCE_TOKEN.get(),
+					YearEchoItems.LANTERN_RIDDLE.get(), YearEchoItems.IRON_FLOWER.get(), YearEchoItems.DRAGON_DANCE.get(),
+					YearEchoItems.LION_DANCE.get(), YearEchoItems.SKY_MONKEY.get());
 		}
 
 		private static void add(Section section, Item... items) {

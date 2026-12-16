@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.util.firecracker;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
@@ -11,6 +12,7 @@ import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.firework.LongFireworkTubeItem;
+import top.ctnstudio.yearecho.common.firework.ShowItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
@@ -92,7 +94,7 @@ public final class FuseIgnitionUtil {
 	}
 
 	public static boolean canIgnite(ItemStack target, ItemStack source) {
-		if (target.getItem() instanceof SnapCrackerItem) return false;
+		if (target.getItem() instanceof SnapCrackerItem || ShowItems.isSpentTube(target)) return false;
 		if (IncenseItem.isLit(source)) {
 			return target.getItem() instanceof FirecrackerItem || target.getItem() instanceof SparklerItem
 					|| target.getItem() instanceof LongFireworkTubeItem || target.getItem() instanceof IncenseItem;
@@ -147,6 +149,7 @@ public final class FuseIgnitionUtil {
 			player.setItemInHand(hand, lit);
 			returnUnlitRemainder(player.getInventory(), stack);
 		}
+		if (lit.getItem() instanceof FirecrackerItem) PyroProgress.lit(server, player.getUUID());
 		YearEchoSounds.ignite(server, player);
 		return false;
 	}

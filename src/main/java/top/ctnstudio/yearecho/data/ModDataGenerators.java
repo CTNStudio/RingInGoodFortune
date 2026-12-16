@@ -1,5 +1,12 @@
 package top.ctnstudio.yearecho.data;
 
+import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
+import top.ctnstudio.yearecho.registry.YearEchoItems;
+import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
+import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
@@ -38,7 +45,13 @@ public final class ModDataGenerators {
 		generator.addProvider(event.includeServer(), new ModRecipeProvider(output, registries));
 		generator.addProvider(event.includeServer(), new ModAdvancementProvider(output, registries, existingFiles));
 		generator.addProvider(event.includeServer(), new LootTableProvider(output, Set.of(),
-				List.of(new LootTableProvider.SubProviderEntry(ModBlockLoot::new, LootContextParamSets.BLOCK)),
+				List.of(new LootTableProvider.SubProviderEntry(ModBlockLoot::new, LootContextParamSets.BLOCK),
+						new LootTableProvider.SubProviderEntry(lookup -> tables -> {
+							var coins = LootItem.lootTableItem(YearEchoItems.COPPER_COIN.get())
+									.apply(SetItemCountFunction.setCount(UniformGenerator.between(3, 6)));
+							tables.accept(YearEchoEntityTypes.NIAN_BEAST.get().getDefaultLootTable(),
+									LootTable.lootTable().withPool(LootPool.lootPool().add(coins)));
+						}, LootContextParamSets.ENTITY)),
 				registries));
 	}
 }

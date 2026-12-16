@@ -2,12 +2,14 @@ package top.ctnstudio.yearecho.common.decoration;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
@@ -94,9 +96,19 @@ public final class PaperRun {
 		PaperRun run = editable(player, pos, revision);
 		if (run == null) return;
 		List<String> tiles = Ink.tiles(data);
-		if (tiles.size() != run.tiles.size()) return;
+		if (tiles.size() != run.tiles.size() || tiles.equals(run.tiles)) return;
+		List<PaperEntity> targets = new ArrayList<>(tiles.size());
 		for (int index = 0; index < tiles.size(); index++) {
-			if (level.getBlockEntity(run.start.relative(run.step, index)) instanceof PaperEntity tile) tile.setInk(tiles.get(index));
+			if (!(level.getBlockEntity(run.start.relative(run.step, index)) instanceof PaperEntity tile)) return;
+			targets.add(tile);
+		}
+		boolean written = false;
+		for (int index = 0; index < tiles.size(); index++) {
+			if (!written) written = Ink.addsInk(run.tiles.get(index), tiles.get(index));
+			targets.get(index).setInk(tiles.get(index));
+		}
+		if (written && player instanceof ServerPlayer serverPlayer) {
+			FestivalProgress.trigger(serverPlayer, "brush_write_couplet");
 		}
 	}
 

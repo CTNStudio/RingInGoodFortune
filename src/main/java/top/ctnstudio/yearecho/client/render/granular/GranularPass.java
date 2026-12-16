@@ -1,40 +1,44 @@
 package top.ctnstudio.yearecho.client.render.granular;
 
 import com.mojang.logging.LogUtils;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.world.entity.HumanoidArm;
+import org.joml.Vector3f;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import top.ctnstudio.yearecho.client.effect.firecracker.PaperDebris;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainClear;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainSync;
+import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
+import top.ctnstudio.yearecho.registry.YearEchoItems;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.slf4j.Logger;
 import top.ctnstudio.yearecho.client.granular.GrainConfig;
-import top.ctnstudio.yearecho.client.granular.GrainOptions;
-import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
-import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 public final class GranularPass {
 	private static final Logger LOGGER = LogUtils.getLogger();
-	private static GrainOptions options = GrainOptions.DEFAULT;
-	private static int budget = options.limit(), slowFrames, fastFrames;
 	private static final float[] MATRIX = new float[16];
 	private static GrainBatch batch;
-	private static boolean failed, requested, ready;
-	private static Object world;
+	private static GrainWorld world;
+	private static ClientLevel level;
+	private static GrainFallback fallback;
+	private static boolean failed;
 	private static long lastFrame;
 	private static Method shaders;
 	private static Object iris;
-	private static boolean checked, compatible;
-	private static final Map<GranularPile, GrainEnvironment> environments = new WeakHashMap<>();
-	private static final float[] samples = GrainEnvironment.buffer();
+	private static boolean checked;
 
 	private static boolean shaderPackActive() throws ReflectiveOperationException {
 		if (!checked) {
@@ -53,102 +57,136 @@ public final class GranularPass {
 		return shaders != null && Boolean.TRUE.equals(shaders.invoke(iris));
 	}
 
-	public static boolean enqueue(int id, int units, int mode, Vec3 relative, Quaternionf orientation,
-	                              TextureAtlasSprite sprite, int light, boolean snow, float partialTick) {
-		if (options != GrainConfig.current() || !options.enabled() || failed
-				|| relative.lengthSqr() > options.distance() * options.distance()) return false;
-		requested = true;
-		var client = Minecraft.getInstance();
-		if (!ready || batch == null || client.level == null || client.level != world || units > budget - batch.size()
-				|| !(client.level.getEntity(id) instanceof GranularPile pile)) return false;
-		Vec3 eye = client.gameRenderer.getMainCamera().getPosition();
-		Vec3 origin = relative.add(eye);
-		if (mode == GrainBatch.BASIN && client.level.getEntity(pile.basinId()) instanceof FlyingBasinEntity basin) {
-			origin = EntityContactBoxes.localToWorldPosition(basin, EntityContactBoxes.localBodyCenter(basin), partialTick);
-			relative = origin.subtract(eye);
+	private static GrainWorld current(ClientLevel next) {
+		if (level != next) {
+			clear();
+			level = next;
+			world = new GrainWorld(next);
+			fallback = new GrainFallback();
 		}
-		Vec3 velocity = pile.visualVelocity();
-		GrainEnvironment surroundings = environments.computeIfAbsent(pile, ignored -> new GrainEnvironment());
-		int length = surroundings.write(samples, pile, origin, partialTick);
-		float shade = .06f + .94f * Math.max(light & 255, light >>> 16 & 255) / 240f;
-		boolean accepted = batch.add(id, units, mode, (float) relative.x, (float) relative.y, (float) relative.z,
-				orientation.x, orientation.y, orientation.z, orientation.w, sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1(),
-				shade, snow, origin.x, origin.y, origin.z, pile.motionRevision(), pile.sourceId(),
-				(float) velocity.x, (float) velocity.y, (float) velocity.z, samples, length);
-		return accepted && !compatible;
+		return world;
+	}
+
+	public static boolean inVessel(Vec3 position) { return world != null && world.tools.contains(position); }
+
+	static ToolScene tools() { return world == null ? null : world.tools; }
+
+	public static void snapshot(Level source, GrainSync message) {
+		if (!(source instanceof ClientLevel client) || source != Minecraft.getInstance().level
+				|| !source.dimension().location().equals(message.dimension())) return;
+		var scene = current(client);
+		if (message.kind() != GrainSync.CLEAR) {
+			scene.archive.receive(message);
+			return;
+		}
+		int mask = (int) message.key();
+		scene.archive.cleared(message.namespace());
+		scene.clear(mask, batch);
+		fallback.clear(mask, scene.tools);
+		if ((mask & GrainClear.PAPER) != 0) PaperDebris.clearLoose(scene.tools::contains);
+	}
+
+	public static void action(Level source, GrainMessage.Action action) {
+		if (source instanceof ClientLevel client && source == Minecraft.getInstance().level) current(client).action(action);
+	}
+
+	public static void blast(Level source, Vec3 center) {
+		if (source instanceof ClientLevel client && source == Minecraft.getInstance().level) current(client).tools.blast(center);
+	}
+
+	public static boolean captureHand(Player player, ItemStack stack, HumanoidArm arm, PoseStack poses) {
+		if (!worldHeld(player, stack)) return false;
+		Minecraft client = Minecraft.getInstance();
+		if (client.level == null || player.level() != client.level) return false;
+		if (player == client.getCameraEntity() && client.options.getCameraType().isFirstPerson()) return false;
+		// ItemInHandLayer has already applied the arm animation, the slim-arm offset and the grip translation.
+		Vector3f offset = poses.last().pose().getTranslation(new Vector3f());
+		Vec3 hand = client.gameRenderer.getMainCamera().getPosition().add(offset.x, offset.y, offset.z);
+		if (player.distanceToSqr(hand) > 9) return false;
+		current(client.level).tools.grip(player.getId(), arm, hand);
+		return true;
+	}
+
+	public static SweepPath stroke(Player player) {
+		var stroke = world == null ? null : world.tools.stroke(player.getId());
+		return stroke == null ? null : stroke.path();
+	}
+
+	public static double strokePhase(Player player, float partial) {
+		var stroke = world == null ? null : world.tools.stroke(player.getId());
+		return stroke == null ? -1 : stroke.phase(player.level().getGameTime() + partial);
+	}
+
+	public static boolean worldHeld(Player player, ItemStack stack) {
+		return GrainTool.vessel(stack)
+				|| stack.is(YearEchoItems.GRAIN_SHOVEL.get()) && player.isUsingItem() && player.getUseItem().is(YearEchoItems.GRAIN_SHOVEL.get())
+				|| stack.is(YearEchoItems.BROOM.get()) && world != null && world.tools.sweeping(player.getId());
 	}
 
 	public static void finish(RenderLevelStageEvent event) {
-		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
-		if (!RenderSystem.isOnRenderThread()) return;
-		GrainOptions updated = GrainConfig.current();
-		if (options != updated) {
-			options = updated;
-			budget = options.limit();
-			if (batch != null) batch.quality(budget, options.detail);
-			requested = failed = false;
-		}
-		if (!options.enabled() || failed) return;
+		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || !RenderSystem.isOnRenderThread()) return;
 		var client = Minecraft.getInstance();
-		if (world != client.level) {
-			clear();
-			world = client.level;
-		}
-		if (!requested || world == null) {
-			lastFrame = 0;
-			return;
-		}
-		requested = false;
+		if (client.level == null || client.player == null) return;
+		current(client.level);
+		Vec3 eye = event.getCamera().getPosition();
+		float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
+		var buffers = client.renderBuffers().bufferSource();
+		var poses = event.getPoseStack();
+		var view = new Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix());
+		world.tools.update(level,partial,eye,poses,buffers);
+		if (!world.tools.changes.isEmpty()) PaperDebris.transfer();
+		world.archive.tick();
+		world.archive.restoreTools(world.tools);
+		var options = GrainConfig.current();
+		long now = System.nanoTime();
+		float elapsed = client.isPaused() || lastFrame == 0 ? 0 : Math.min(.075f,(now-lastFrame)*1e-9f);
+		lastFrame = now;
 		try {
-			boolean wasCompatible = compatible;
-			compatible = shaderPackActive();
-			var scene = client.getMainRenderTarget();
-			int atlas = client.getTextureManager().getTexture(InventoryMenu.BLOCK_ATLAS).getId();
-			new Matrix4f(event.getProjectionMatrix()).mul(event.getModelViewMatrix()).get(MATRIX);
-			if (batch == null) {
-				if (!GrainBatch.supported()) { failed = true; return; }
-				batch = new GrainBatch(options.limit(), Math.min(8192, 128 << (options.detail - 1)));
-				LOGGER.info("Granular GPU active: budget={}, range={}", options.limit(), options.distance());
+			boolean compute = options.enabled() && !failed && !shaderPackActive();
+			if (!compute && batch != null) {
+				world.fallback(batch, fallback);
+				batch.close();
+				batch = null;
 			}
-			int light = RenderSystem.getShaderTexture(2);
-			if (light == 0) {
-				client.gameRenderer.lightTexture().turnOnLightLayer();
-				batch.lightmap(RenderSystem.getShaderTexture(2));
-				RenderSystem.setShaderTexture(2, 0);
-			} else batch.lightmap(light);
-			long now = System.nanoTime();
-			float elapsed = client.isPaused() || lastFrame == 0 ? 0 : (now - lastFrame) * 1e-9f;
-			if (options.adaptive && elapsed > 0 && elapsed < .25f) {
-				slowFrames = elapsed > .025f ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-				fastFrames = elapsed < .019f ? fastFrames + 1 : 0;
-				if (slowFrames >= 8) {
-					budget = Math.min(options.limit(), Math.max(4096, budget / 2));
-					slowFrames = 0;
-				} else if (fastFrames >= 90) {
-					budget = Math.min(options.limit(), budget + Math.max(4096, budget / 4));
-					fastFrames = 0;
+			if (compute && (batch != null || !world.pending().isEmpty())) {
+				if (batch == null) {
+					if (!GrainBatch.supported()) throw new IllegalStateException("OpenGL compute unavailable");
+					batch = new GrainBatch(options.limit());
+					LOGGER.info("World grain simulation active, limit {}",batch.hardwareLimit());
+				}
+				float stepSeconds = world.submit(batch,eye,options,partial,elapsed,view);
+				if (batch.size() > 0) {
+					var scene = client.getMainRenderTarget();
+					int atlas = client.getTextureManager().getTexture(InventoryMenu.BLOCK_ATLAS).getId();
+					view.get(MATRIX);
+					int light = RenderSystem.getShaderTexture(2);
+					if (light == 0) client.gameRenderer.lightTexture().turnOnLightLayer();
+					batch.lightmap(RenderSystem.getShaderTexture(2));
+					if (light == 0) RenderSystem.setShaderTexture(2,0);
+					batch.render(MATRIX,atlas,stepSeconds,scene.getColorTextureId(),scene.getDepthTextureId(),scene.width,scene.height,world.visible());
 				}
 			}
-			lastFrame = now;
-			batch.render(MATRIX, atlas, elapsed, scene.getColorTextureId(), scene.getDepthTextureId(), scene.width, scene.height, !wasCompatible);
-			ready = true;
 		} catch (IOException | RuntimeException | ReflectiveOperationException | LinkageError problem) {
 			failed = true;
-			LOGGER.warn("Granular GPU disabled, using merged models", problem);
-			clear();
+			LOGGER.warn("World grain GPU pass failed, using client particle fallback",problem);
+			if (batch != null) batch.close();
+			batch = null;
 		}
+		fallback.render(level,world,eye,poses,buffers,partial,view);
+		world.observe(fallback, batch != null && !failed);
 	}
 
 	public static void clear() {
+		if (world != null) world.archive.close();
 		lastFrame = 0;
-		budget = options.limit();
-		slowFrames = fastFrames = 0;
-		ready = false;
+		level = null;
 		world = null;
-		environments.clear();
-		compatible = false;
-		if (batch != null && RenderSystem.isOnRenderThread()) {
-			batch.close();
+		fallback = null;
+		failed = false;
+		if (batch != null) {
+			var closing = batch;
+			if (RenderSystem.isOnRenderThread()) closing.close();
+			else RenderSystem.recordRenderCall(closing::close);
 			batch = null;
 		}
 	}

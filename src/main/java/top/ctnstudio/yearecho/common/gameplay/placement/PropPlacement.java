@@ -1,5 +1,9 @@
 package top.ctnstudio.yearecho.common.gameplay.placement;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
+import net.minecraft.world.entity.LivingEntity;
+import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
+import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import top.ctnstudio.yearecho.registry.YearEchoItemTags;
 import net.neoforged.neoforge.common.Tags;
@@ -36,6 +40,8 @@ import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
@@ -52,7 +58,7 @@ public final class PropPlacement {
 	private static final List<Vec3> FACE_OFFSETS = faceOffsets();
 
 	public static InteractionResult place(Player player, InteractionHand hand, HitResult hit) {
-		if (hand != InteractionHand.MAIN_HAND) {
+		if (hand != InteractionHand.MAIN_HAND && !player.getItemInHand(hand).is(YearEchoItems.IRON_BASIN.get())) {
 			return InteractionResult.PASS;
 		}
 		ItemStack stack = player.getItemInHand(hand);
@@ -81,6 +87,7 @@ public final class PropPlacement {
 				&& contact.normal.y > 0.99 && !basin.trySupportOnTnt(server, tnt)) {
 			return InteractionResult.FAIL;
 		}
+		var activeFuse = FuseStackUtil.explosiveFuse(stack);
 		if (stack.has(YearEchoDataComponents.FUSE.get())) {
 			if (prop instanceof FireworkTubeEntity firework) firework.ignite(player.getUUID());
 			if (prop instanceof TwoStageFirecrackerEntity cracker) cracker.ignite(player.getUUID());
@@ -90,8 +97,18 @@ public final class PropPlacement {
 		if (!server.addFreshEntity(prop) || prop.isRemoved()) {
 			return InteractionResult.FAIL;
 		}
+		if (player.getAbilities().instabuild && stack.is(YearEchoItems.IRON_BASIN.get())) GrainTool.identify(stack, 0);
 		if (!player.getAbilities().instabuild || stack.has(YearEchoDataComponents.FUSE.get())) {
 			stack.shrink(1);
+		}
+		if (slime && prop instanceof TwoStageFirecrackerEntity stage && contact.support instanceof LivingEntity) {
+			stage.markSlimePlacement(player.getUUID());
+		}
+		if (slime && prop instanceof FirecrackerChainEntity chain && contact.support == null && contact.blockFace() != Direction.UP) {
+			chain.markSlimePlacement(player.getUUID());
+		}
+		if (activeFuse != null && (prop instanceof FireworkCarrierEntity || prop instanceof FirecrackerChainEntity)) {
+			PyroProgress.transferred(server, prop, activeFuse);
 		}
 		if (slime && !sticky && !player.getAbilities().instabuild) {
 			player.getOffhandItem().shrink(1);
@@ -395,7 +412,7 @@ public final class PropPlacement {
 		} else if (hanging || player.isShiftKeyDown() && wall) {
 			up = WORLD_UP;
 			front = wall ? normal : heading;
-		} else if (player.isShiftKeyDown()) {
+		} else if (player.isShiftKeyDown() && !stack.is(YearEchoItems.IRON_BASIN.get())) {
 			up = normal.scale(-1.0);
 		}
 		front = front.subtract(up.scale(front.dot(up))).normalize();
@@ -407,7 +424,7 @@ public final class PropPlacement {
 	}
 
 	public static boolean canPlace(Player player, ItemStack stack) {
-		return isPlaceable(stack) && (!stack.is(Items.FIREWORK_ROCKET) || player.isShiftKeyDown());
+		return isPlaceable(stack) && (player.isShiftKeyDown() || !stack.is(Items.FIREWORK_ROCKET) && !stack.is(YearEchoItems.IRON_BASIN.get()));
 	}
 
 	public static boolean isPlaceable(ItemStack stack) {
@@ -433,6 +450,10 @@ public final class PropPlacement {
 		if (isBasin(stack)) {
 			FlyingBasinEntity basin = new FlyingBasinEntity(YearEchoEntityTypes.FLYING_BASIN.get(), level);
 			basin.setBucket(stack.is(Items.BUCKET));
+			if (!basin.isBucket()) {
+				basin.vesselId(GrainTool.vesselId(stack));
+				basin.cargo(GrainSnapshot.read(stack));
+			}
 			return basin;
 		}
 		boolean large = stack.is(YearEchoItems.FIRECRACKER_LARGE.get());

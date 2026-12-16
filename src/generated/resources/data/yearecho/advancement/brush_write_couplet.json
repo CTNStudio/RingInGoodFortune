@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:lantern_and_couplet",
+  "criteria": {
+    "brush_write_couplet": {
+      "trigger": "yearecho:brush_write_couplet"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.brush_write_couplet.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "yearecho:writing_brush"
+    },
+    "title": {
+      "translate": "advancements.yearecho.brush_write_couplet.title"
+    }
+  },
+  "requirements": [
+    [
+      "brush_write_couplet"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

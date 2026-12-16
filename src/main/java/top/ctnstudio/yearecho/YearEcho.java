@@ -4,6 +4,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import top.ctnstudio.yearecho.registry.*;
+import top.ctnstudio.yearecho.events.FestivalChildAttributes;
+import top.ctnstudio.yearecho.network.serverbound.SealEnvelopePayload;
 
 @Mod(YearEcho.MOD_ID)
 public final class YearEcho {
@@ -16,6 +18,10 @@ public final class YearEcho {
 		YearEchoSounds.SOUNDS.register(modBus);
 		YearEchoBlockEntityTypes.BLOCK_ENTITIES.register(modBus);
 		YearEchoEntityTypes.ENTITIES.register(modBus);
+		GuzhengMenus.MENUS.register(modBus);
+		EnvelopeMenus.MENUS.register(modBus);
+		modBus.addListener(FestivalChildAttributes::register);
+		modBus.addListener(SealEnvelopePayload::register);
 		YearEchoCriteriaTriggers.TRIGGERS.register(modBus);
 		YearEchoRecipeSerializers.SERIALIZERS.register(modBus);
 		YearEchoCreativeModeTabs.register(modBus);

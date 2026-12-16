@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:string_and_bamboo",
+  "criteria": {
+    "bamboo_scare_mobs": {
+      "trigger": "yearecho:bamboo_scare_mobs"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.bamboo_scare_mobs.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "yearecho:firecracker_big_red"
+    },
+    "title": {
+      "translate": "advancements.yearecho.bamboo_scare_mobs.title"
+    }
+  },
+  "requirements": [
+    [
+      "bamboo_scare_mobs"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

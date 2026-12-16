@@ -2,6 +2,7 @@ package top.ctnstudio.yearecho.registry;
 
 import top.ctnstudio.yearecho.common.decoration.FestivalFixture;
 import top.ctnstudio.yearecho.common.decoration.PaperEntity;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainCell;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -37,11 +38,15 @@ public final class YearEchoBlockEntityTypes {
 							YearEchoBlocks.FAST_FUSE.get(),
 							YearEchoBlocks.STRONG_FUSE.get()).build(null));
 
+	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GrainCell>> GRAIN_CELL =
+			BLOCK_ENTITIES.register("grain_cell", () -> BlockEntityType.Builder.of(GrainCell::new, YearEchoBlocks.DUSTPAN.get()).build(null));
+
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PaperEntity>> PAPER =
 			BLOCK_ENTITIES.register("paper", () ->
 					BlockEntityType.Builder.of(PaperEntity::new,
 							YearEchoBlocks.FU.get(), YearEchoBlocks.DIAMOND_PAINTING.get(),
 							YearEchoBlocks.QIN_QIONG_PRINT.get(), YearEchoBlocks.YUCHI_GONG_PRINT.get(),
+							YearEchoBlocks.ZHONG_KUI_PRINT.get(), YearEchoBlocks.CAISHEN_PRINT.get(),
 							YearEchoBlocks.VERTICAL_COUPLET.get(),
 							YearEchoBlocks.COUPLET_BANNER.get()).build(null));
 

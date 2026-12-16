@@ -1,0 +1,27 @@
+{
+  "parent": "yearecho:safe_viewing_distance",
+  "criteria": {
+    "open_air_safe_launch": {
+      "trigger": "yearecho:open_air_safe_launch"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.open_air_safe_launch.description"
+    },
+    "frame": "goal",
+    "icon": {
+      "count": 1,
+      "id": "yearecho:firework_tube_large"
+    },
+    "title": {
+      "translate": "advancements.yearecho.open_air_safe_launch.title"
+    }
+  },
+  "requirements": [
+    [
+      "open_air_safe_launch"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

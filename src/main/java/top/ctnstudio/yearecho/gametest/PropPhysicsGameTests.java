@@ -143,9 +143,17 @@ public final class PropPhysicsGameTests {
 	@GameTest(template = EMPTY_TEMPLATE, batch = BATCH)
 	public static void propBoundsReadyAfterConstruction(GameTestHelper helper) {
 		var level = helper.getLevel();
+		var basin = new FlyingBasinEntity(YearEchoEntityTypes.FLYING_BASIN.get(), level);
+		var shape = EntityContactBoxes.at(basin);
+		helper.assertTrue(shape.halfExtents().equals(new Vec3(7.0 / 16, 3.0 / 16, 7.0 / 16)), "Wrong basin bounds");
+		Vec3 foot = basin.position();
+		var inside = EntityContactBoxes.clip(shape, foot.add(0, 1, 0), foot.add(0, -1, 0));
+		var lip = EntityContactBoxes.clip(shape, foot.add(.4, 1, 0), foot.add(.4, -1, 0));
+		helper.assertTrue(inside.isPresent() && Math.abs(inside.get().position().y - foot.y - 1.0 / 16) < 1e-6, "Basin opening blocked");
+		helper.assertTrue(lip.isPresent() && Math.abs(lip.get().position().y - foot.y - 5.9 / 16) < 1e-6, "Basin rim missed");
 		List<PhysicsPropEntity> props = List.of(
 				new ThrownFirecracker(YearEchoEntityTypes.FIRECRACKER_NORMAL.get(), level),
-				new FlyingBasinEntity(YearEchoEntityTypes.FLYING_BASIN.get(), level),
+				basin,
 				new FireworkTubeEntity(YearEchoEntityTypes.FIREWORK_TUBE_NORMAL.get(), level),
 				new FirecrackerChainEntity(YearEchoEntityTypes.FIRECRACKER_CHAIN.get(), level));
 		for (PhysicsPropEntity prop : props) {

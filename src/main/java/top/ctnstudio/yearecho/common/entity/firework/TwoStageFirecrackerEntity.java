@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.common.entity.firework;
 
+import top.ctnstudio.yearecho.common.decoration.IncenseItem;
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.common.resource.FireworkLocators;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import net.minecraft.core.BlockPos;
@@ -68,6 +70,11 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 
 	@Nullable
 	private UUID ownerUuid;
+	private UUID slimePlacer;
+
+	public void markSlimePlacement(UUID placer) {
+		slimePlacer = placer;
+	}
 
 	public TwoStageFirecrackerEntity(EntityType<? extends TwoStageFirecrackerEntity> type, Level level) {
 		super(type, level);
@@ -94,6 +101,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		this.ownerUuid = owner;
 		setIgnited(true);
 		resetFuseExposure();
+		PyroProgress.entityLit(this, owner);
 		setFuseTicks(DEFAULT_FUSE_TICKS);
 		setFlightTicks(0);
 		claimBasin();
@@ -190,6 +198,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		if (FuseIgnitionUtil.isIgniter(stack)) {
 			if (level() instanceof ServerLevel server) {
 				ignite(player.getUUID());
+				if (IncenseItem.isLit(stack)) IncenseItem.litCracker(player);
 				FuseIgnitionUtil.consumeIgniter(player, hand, stack);
 				YearEchoSounds.ignite(server, this);
 			}
@@ -280,6 +289,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 	}
 
 	private void launchGroundStage(ServerLevel server) {
+		if (!isGlued()) slimePlacer = null;
 		detachGlue();
 		Vec3 launchPos = position();
 		server.gameEvent(this, GameEvent.EXPLODE, launchPos);
@@ -299,6 +309,10 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 			this.ownerUuid = owner;
 		}
 		detonateAerial(server);
+	}
+
+	public void awardSlimePlacement(ServerLevel server) {
+		if (isGlued() || getFlightTicks() > 0) PyroProgress.award(server, slimePlacer, "slime_glue_mob_detonate");
 	}
 
 	private void detonateAerial(ServerLevel server) {
@@ -354,6 +368,7 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		setFuseTicks(tag.getInt(FUSE_TICKS_TAG));
 		setFlightTicks(tag.getInt(FLIGHT_TICKS_TAG));
 		ownerUuid = tag.hasUUID(OWNER_TAG) ? tag.getUUID(OWNER_TAG) : null;
+		slimePlacer = tag.hasUUID("SlimePlacer") ? tag.getUUID("SlimePlacer") : null;
 	}
 
 	@Override
@@ -364,6 +379,9 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		tag.putInt(FLIGHT_TICKS_TAG, getFlightTicks());
 		if (ownerUuid != null) {
 			tag.putUUID(OWNER_TAG, ownerUuid);
+		}
+		if (slimePlacer != null) {
+			tag.putUUID("SlimePlacer", slimePlacer);
 		}
 	}
 }

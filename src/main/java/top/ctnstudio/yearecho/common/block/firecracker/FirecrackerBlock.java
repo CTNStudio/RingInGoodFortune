@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.common.block.firecracker;
 
+import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -180,6 +181,7 @@ public class FirecrackerBlock extends BaseEntityBlock {
 		if (level instanceof ServerLevel server && level.getBlockEntity(position) instanceof FirecrackerBlockEntity blockEntity
 				&& blockEntity.ignite(server, player.getUUID())) {
 			YearEchoSounds.ignite(server, position);
+			if (IncenseItem.isLit(stack)) IncenseItem.litCracker(player);
 			FuseIgnitionUtil.consumeIgniter(player, hand, stack);
 		}
 

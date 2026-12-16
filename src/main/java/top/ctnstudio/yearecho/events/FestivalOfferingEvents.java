@@ -12,7 +12,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
-import top.ctnstudio.yearecho.registry.YearEchoCriteriaTriggers;
+import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID)
@@ -21,8 +21,9 @@ public final class FestivalOfferingEvents {
 
 	@SubscribeEvent(priority = EventPriority.LOWEST)
 	public static void offerKitchenGodCandy(PlayerInteractEvent.RightClickBlock event) {
-		if (event.getEntity().isSpectator() || !event.getItemStack().is(YearEchoItems.KITCHEN_GOD_CANDY.get())
-				|| !event.getLevel().getBlockState(event.getPos()).is(Blocks.SMOKER)) {
+		if (event.getEntity().isSpectator() || !event.getItemStack().is(YearEchoItems.KITCHEN_GOD_CANDY.get())) return;
+		var target = event.getLevel().getBlockState(event.getPos());
+		if (!target.is(Blocks.SMOKER) && !target.is(YearEchoBlocks.KITCHEN_GOD_ALTAR.get())) {
 			return;
 		}
 
@@ -41,7 +42,7 @@ public final class FestivalOfferingEvents {
 			return;
 		}
 
-		YearEchoCriteriaTriggers.KITCHEN_GOD_OFFERING.get().trigger(player);
+		FestivalProgress.trigger(player, "kitchen_god_blessing");
 		if (FestivalProgress.hasCompleted(player, FestivalProgress.KITCHEN_GOD_BLESSING)) {
 			if (!player.getAbilities().instabuild) {
 				event.getItemStack().shrink(1);

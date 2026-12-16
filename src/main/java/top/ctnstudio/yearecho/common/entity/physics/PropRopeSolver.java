@@ -693,9 +693,12 @@ public final class PropRopeSolver {
 			if (connection == null || connection.broken) return result;
 			// Constraint projections can cancel a full tick of motion at a loaded joint.
 			// Dissipate only the untravelled speed, never turn penetration correction into velocity.
-			double speed = result.length();
-			double distance = center.distanceTo(initialCenter);
-			return speed > distance ? result.scale(0.5 + 0.5 * distance / speed) : result;
+			double speedSquared = result.lengthSqr();
+			if (speedSquared <= EPSILON * EPSILON) return Vec3.ZERO;
+			// Sideways projection and rebound cannot justify retaining velocity into a taut joint.
+			double travelled = center.subtract(initialCenter).dot(result);
+			double retained = Math.clamp(travelled / speedSquared, 0.0, 1.0);
+			return result.scale(0.25 + 0.75 * retained);
 		}
 
 		private Vec3 localPoint(Vec3 point) {

@@ -1,0 +1,26 @@
+{
+  "parent": "yearecho:root",
+  "criteria": {
+    "string_and_bamboo": {
+      "trigger": "yearecho:string_and_bamboo"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.string_and_bamboo.description"
+    },
+    "icon": {
+      "count": 1,
+      "id": "yearecho:firecracker_chain"
+    },
+    "title": {
+      "translate": "advancements.yearecho.string_and_bamboo.title"
+    }
+  },
+  "requirements": [
+    [
+      "string_and_bamboo"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

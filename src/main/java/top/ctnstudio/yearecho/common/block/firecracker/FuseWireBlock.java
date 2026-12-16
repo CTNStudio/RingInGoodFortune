@@ -162,6 +162,7 @@ public final class FuseWireBlock extends BaseEntityBlock {
 		Block block = state.getBlock();
 		return block instanceof FuseWireBlock
 				|| block instanceof FirecrackerBlock
+				|| block instanceof BigRedCrackerBlock
 				|| block instanceof FirecrackerChainBlock
 				|| block instanceof FireworkTubeBlock
 				|| block instanceof LargeFireworkTubeBlock

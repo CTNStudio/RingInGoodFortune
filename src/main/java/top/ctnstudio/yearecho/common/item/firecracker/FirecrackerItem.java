@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.common.item.firecracker;
 
+import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerAdhesion;
 import net.minecraft.network.chat.Component;
 import top.ctnstudio.yearecho.registry.YearEchoSounds;
@@ -53,6 +54,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 		if (player.level() instanceof ServerLevel server) {
 			stack.set(YearEchoDataComponents.FUSE.get(), FuseState.ignite(server, player.getUUID(), duration));
 			YearEchoSounds.ignite(server, player);
+			PyroProgress.lit(server, player.getUUID());
 		} else if (player.getAbilities().instabuild) {
 			stack.set(YearEchoDataComponents.FUSE.get(), FuseState.igniteAt(player.level().getGameTime(), player.getUUID(), duration));
 			player.playSound(YearEchoSounds.IGNITE.get(), 0.85F, 1.0F);
@@ -63,7 +65,11 @@ public class FirecrackerItem extends FirecrackerPropItem {
 	private static boolean igniteStackInGui(ItemStack stack, ItemStack source, Slot slot, Player player) {
 		if (!FuseIgnitionUtil.canIgnite(stack, source) || !igniteStack(stack, player)) return false;
 		if (player.level() instanceof ServerLevel server) {
-			consumeGuiIgniter(player, source);
+			if (slot.getItem() == stack && (slot.container instanceof BlockEntity || slot.container instanceof CompoundContainer)) {
+				PyroProgress.containerRoute(server, stack);
+			}
+			if (IncenseItem.isLit(source)) IncenseItem.litCracker(player);
+		consumeGuiIgniter(player, source);
 			notifyGuiContainer(server, slot.container, player);
 			player.containerMenu.broadcastChanges();
 		}
@@ -150,6 +156,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 
 		InteractionHand opposite = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
 		if (IncenseItem.isLit(player.getItemInHand(opposite)) && igniteStack(stack, player)) {
+			IncenseItem.litCracker(player);
 			player.containerMenu.broadcastChanges();
 			return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
 		}
@@ -214,6 +221,7 @@ public class FirecrackerItem extends FirecrackerPropItem {
 				FirecrackerTrajectoryUtil.throwSpeed(USE_TICKS - timeLeft), 0.0F);
 
 		if (server.addFreshEntity(thrown)) {
+			PyroProgress.lateThrow(server, stack, thrown, player.getUUID());
 			FuseIgnitionUtil.consumeLaunched(player, stack);
 			thrown.checkFuse(server);
 		}

@@ -1,0 +1,35 @@
+{
+  "parent": "yearecho:red_envelope_visit",
+  "criteria": {
+    "eat_yuanxiao": {
+      "trigger": "yearecho:eat_yuanxiao"
+    },
+    "solve_riddle": {
+      "trigger": "yearecho:solve_riddle"
+    },
+    "watch_lantern": {
+      "trigger": "yearecho:watch_lantern"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.yearecho.lantern_festival_finale.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "count": 1,
+      "id": "yearecho:yuanxiao"
+    },
+    "title": {
+      "translate": "advancements.yearecho.lantern_festival_finale.title"
+    }
+  },
+  "requirements": [
+    [
+      "watch_lantern",
+      "solve_riddle",
+      "eat_yuanxiao"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

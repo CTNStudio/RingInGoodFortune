@@ -49,7 +49,9 @@ public final class PaperModels implements DataProvider {
 			states.add("variants", variants);
 			tasks.add(DataProvider.saveStable(cache, states, assets.resolve("blockstates/" + name + ".json")));
 		}
-		for (var print : List.of(YearEchoBlocks.QIN_QIONG_PRINT, YearEchoBlocks.YUCHI_GONG_PRINT)) {
+		windowCutout(cache, tasks);
+		for (var print : List.of(YearEchoBlocks.QIN_QIONG_PRINT, YearEchoBlocks.YUCHI_GONG_PRINT,
+				YearEchoBlocks.ZHONG_KUI_PRINT, YearEchoBlocks.CAISHEN_PRINT)) {
 			String name = print.getId().getPath();
 			JsonObject variants = new JsonObject();
 			for (DoubleBlockHalf half : DoubleBlockHalf.values()) {
@@ -69,6 +71,26 @@ public final class PaperModels implements DataProvider {
 			tasks.add(DataProvider.saveStable(cache, states, assets.resolve("blockstates/" + name + ".json")));
 		}
 		return CompletableFuture.allOf(tasks.toArray(CompletableFuture[]::new));
+	}
+
+	private void windowCutout(CachedOutput cache, List<CompletableFuture<?>> tasks) {
+		String name = YearEchoBlocks.PAPER_CUT.getId().getPath();
+		JsonObject variants = new JsonObject();
+		String pane = name + "_pane";
+		JsonObject paper = faceModel(BLOCK + name + "_panel", 0, false);
+		JsonObject element = paper.getAsJsonArray("elements").get(0).getAsJsonObject();
+		// A pane ends seven pixels behind the shared block boundary.
+		element.add("from", JsonParser.parseString("[0,0,-7]"));
+		element.add("to", JsonParser.parseString("[16,16,-6.95]"));
+		element.getAsJsonObject("faces").add("north", JsonParser.parseString("{\"uv\":[16,0,0,16],\"texture\":\"#particle\"}"));
+		tasks.add(DataProvider.saveStable(cache, paper, assets.resolve("models/block/" + pane + ".json")));
+		for (Direction face : Direction.Plane.HORIZONTAL) {
+			variants.add("pane=false,facing=" + face.getSerializedName(), variant("festival/" + name, face));
+			variants.add("pane=true,facing=" + face.getSerializedName(), variant(pane, face));
+		}
+		JsonObject states = new JsonObject();
+		states.add("variants", variants);
+		tasks.add(DataProvider.saveStable(cache, states, assets.resolve("blockstates/" + name + ".json")));
 	}
 
 	private CompletableFuture<?> special(CachedOutput cache, JsonObject variants, String key, String name, String texture) {
