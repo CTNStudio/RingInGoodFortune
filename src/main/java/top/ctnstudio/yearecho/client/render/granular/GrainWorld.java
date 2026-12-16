@@ -253,7 +253,7 @@ final class GrainWorld {
 			for (var page : sampling) {
 				var start = page.start;
 				int life = (int)Math.clamp(page.expires - capture.time, 1, RegionLedger.LIFETIME);
-				boolean far = !page.carried && page.nearest > 96 * 96 && archive.ready(now);
+				boolean far = !page.carried && page.nearest > 96 * 96 && archive.ready();
 				for (int i = 0; i < start.count; i++) {
 					int xy = snapshot.get(), z = snapshot.get();
 					if (z == 0 || page.retiring >= 0) continue;

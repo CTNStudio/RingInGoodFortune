@@ -177,7 +177,6 @@ public final class GranularPass {
 	}
 
 	public static void clear() {
-		if (world != null) world.archive.close();
 		lastFrame = 0;
 		level = null;
 		world = null;

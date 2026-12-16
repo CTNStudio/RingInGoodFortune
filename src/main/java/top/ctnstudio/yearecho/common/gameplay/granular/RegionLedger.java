@@ -29,7 +29,7 @@ public final class RegionLedger extends SavedData {
 	public UUID namespace() { return namespace; }
 
 	public void clear(int mask) {
-		// Reject late uploads and prevent disconnected clients from reusing pre-clear disk snapshots.
+		// Reject late uploads from clients still using the previous generation.
 		namespace = UUID.randomUUID();
 		var iterator = chunks.entrySet().iterator();
 		while (iterator.hasNext()) {

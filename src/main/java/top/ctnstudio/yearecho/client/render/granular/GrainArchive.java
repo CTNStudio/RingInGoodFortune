@@ -36,7 +36,8 @@ final class GrainArchive {
 	private final ClientLevel level;
 	private final GrainWorld world;
 	private UUID namespace = GrainSync.UNASSIGNED;
-	private RegionCache cache;
+	// Bound to this ClientLevel. Only the server supplies state when a player joins a world.
+	private final LinkedHashMap<Long, RegionLedger.Entry> recent = new LinkedHashMap<>();
 	private final Map<Long, GrainSync> replies = new HashMap<>();
 	private final Map<Long, Long> requested = new HashMap<>();
 	private final Map<Long, Long> revisions = new HashMap<>();
@@ -55,9 +56,8 @@ final class GrainArchive {
 	}
 
 	void cleared(UUID next) {
-		if (cache != null) cache.discard();
+		recent.clear();
 		namespace = next;
-		cache = new RegionCache(next);
 		replies.clear();
 		requested.clear();
 		revisions.clear();
@@ -69,10 +69,7 @@ final class GrainArchive {
 
 	void receive(GrainSync message) {
 		if (!message.dimension().equals(level.dimension().location()) || !message.snapshot().valid(false)) return;
-		if (cache == null) {
-			namespace = message.namespace();
-			cache = new RegionCache(namespace);
-		}
+		if (!ready()) namespace = message.namespace();
 		if (!namespace.equals(message.namespace())) return;
 		long key = message.key();
 		var pending = writing.remove(key);
@@ -80,20 +77,20 @@ final class GrainArchive {
 		if (message.kind() == GrainSync.ACK) {
 			if (pending == null) return;
 			revisions.put(key, message.version());
-			cache.put(key, new RegionLedger.Entry(message.version(), message.tick(), pending.snapshot()));
+			remember(key, new RegionLedger.Entry(message.version(), message.tick(), pending.snapshot()));
 			if (pending.snapshot().empty()) clearing.remove(key);
 		} else {
 			replies.put(key, message);
 		}
 	}
 
-	boolean ready(long now) { return cache != null && cache.ready(now); }
+	boolean ready() { return !GrainSync.UNASSIGNED.equals(namespace); }
 
-	void close() {
-		if (cache != null) {
-			writing.forEach(cache::put);
-			cache.flush(level.getGameTime(), true);
-		}
+	private void remember(long key, RegionLedger.Entry entry) {
+		recent.remove(key);
+		if (entry.snapshot().empty()) return;
+		recent.put(key, entry);
+		if (recent.size() > RegionLedger.LIMIT) recent.pollFirstEntry();
 	}
 
 	private void send(int kind, long key, long version, long tick, GrainSnapshot snapshot) {
@@ -107,24 +104,21 @@ final class GrainArchive {
 		var player = Minecraft.getInstance().player;
 		if (player == null || player.level() != level) return;
 		var center = player.chunkPosition();
-		if (cache != null && cache.ready(now)) {
-			for (var message : replies.values()) {
-				long key = message.key();
-				var entry = new RegionLedger.Entry(message.version(), message.tick(), message.snapshot());
-				var local = cache.get(key);
-				if (local != null && local.version() == entry.version() && local.tick() >= entry.tick()
-						&& now - local.tick() <= RegionLedger.LIFETIME) entry = local;
-				if (!resident.contains(key) && !clearing.contains(key) && !entry.snapshot().empty() && level.hasChunk(ChunkPos.getX(key), ChunkPos.getZ(key))) {
-					restore(key, entry, now);
-					resident.add(key);
-					populated.add(key);
-				}
-				if (!entry.snapshot().empty() || local != null) cache.put(key, entry);
-				revisions.put(key, message.version());
+		for (var message : replies.values()) {
+			long key = message.key();
+			var entry = new RegionLedger.Entry(message.version(), message.tick(), message.snapshot());
+			var local = recent.get(key);
+			if (local != null && local.version() == entry.version() && local.tick() >= entry.tick()
+					&& now - local.tick() <= RegionLedger.LIFETIME) entry = local;
+			if (!resident.contains(key) && !clearing.contains(key) && !entry.snapshot().empty() && level.hasChunk(ChunkPos.getX(key), ChunkPos.getZ(key))) {
+				restore(key, entry, now);
+				resident.add(key);
+				populated.add(key);
 			}
-			replies.clear();
-			cache.flush(now, false);
+			if (!entry.snapshot().empty() || local != null) remember(key, entry);
+			revisions.put(key, message.version());
 		}
+		replies.clear();
 		requested.values().removeIf(time -> now - time > 80);
 		writing.values().removeIf(entry -> now - entry.tick() > 80);
 		revisions.keySet().removeIf(k -> !resident.contains(k) && center.getChessboardDistance(new ChunkPos(k)) > 3);
@@ -306,7 +300,7 @@ final class GrainArchive {
 					lastReport.put(v.id(), time);
 				}
 			}
-			if (cache == null || !cache.ready(time)) return;
+			if (!ready()) return;
 			clearing.removeIf(key -> !revisions.containsKey(key) && !writing.containsKey(key));
 			for (long key : populated) if (!ground.containsKey(key)) clearing.add(key);
 			for (long key : clearing) ground.computeIfAbsent(key, ignored -> new Histogram());
@@ -323,10 +317,10 @@ final class GrainArchive {
 					populated.remove(key);
 					resident.remove(key);
 				}
-				var old = cache.get(key);
+				var old = recent.get(key);
 				if (!retained.contains(key) && !value.empty()) {
 					long version = revisions.getOrDefault(key, old == null ? 0L : old.version());
-					cache.put(key, new RegionLedger.Entry(version, time, value));
+					remember(key, new RegionLedger.Entry(version, time, value));
 					revisions.remove(key);
 					continue;
 				}
