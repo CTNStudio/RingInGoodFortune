@@ -24,3 +24,6 @@ item.yearecho:festival_firework=Firework
 entity.yearecho.festival_firework=Firework
 item.yearecho:big_firework=Big Firework
 entity.yearecho.big_firework=Big Firework
+item.yearecho:iron_basin=Iron Basin
+entity.yearecho.flying_basin=Iron Basin
+entity.yearecho:flying_basin.name=Iron Basin

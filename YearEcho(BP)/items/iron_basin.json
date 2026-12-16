@@ -1,0 +1,14 @@
+{
+  "format_version": "1.21.3",
+  "minecraft:item": {
+    "description": {
+      "identifier": "yearecho:iron_basin",
+      "menu_category": { "category": "items" }
+    },
+    "components": {
+      "minecraft:icon": "yearecho:iron_basin",
+      "minecraft:max_stack_size": 1,
+      "minecraft:entity_placer": { "entity": "yearecho:flying_basin" }
+    }
+  }
+}

@@ -34,6 +34,9 @@
     },
     "yearecho:big_firework": {
       "textures": "textures/items/big_firework"
+    },
+    "yearecho:iron_basin": {
+      "textures": "textures/items/iron_basin"
     }
   }
 }

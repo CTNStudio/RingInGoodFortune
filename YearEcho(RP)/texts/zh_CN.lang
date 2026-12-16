@@ -24,3 +24,6 @@ item.yearecho:festival_firework=烟花
 entity.yearecho.festival_firework=烟花
 item.yearecho:big_firework=大烟花
 entity.yearecho.big_firework=大烟花
+item.yearecho:iron_basin=铁盆
+entity.yearecho.flying_basin=铁盆
+entity.yearecho:flying_basin.name=铁盆

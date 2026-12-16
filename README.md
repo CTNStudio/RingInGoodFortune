@@ -1,6 +1,8 @@
 # 年声送福（YearEcho）
 
-CTNStudio 的 Minecraft 国际基岩版 Add-On 项目。`bedrock/international_dev` 面向国际基岩版，粒子特效计划使用基岩版原生粒子系统。当前分支只有可导入的包骨架（两侧 `manifest.json` 与中文语言文件，资源包另有二踢脚的模型与贴图），还没有玩法内容。
+CTNStudio 的 Minecraft 国际基岩版 Add-On 项目。`bedrock/international_dev` 面向国际基岩版，粒子特效使用基岩版原生粒子系统。
+
+铁盆模型与 64×64 实体贴图由零星大队长制作，物品图标由星零大队长绘制。使用铁盆物品放置，敲击可推动，潜行敲击可收回。原生碰撞盒按外沿宽 14、高 6 模型单位设置。
 
 ## 命名约定
 
