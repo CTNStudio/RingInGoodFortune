@@ -26,7 +26,7 @@ public final class PaperDebrisRenderer {
 		RenderType type = RenderTypes.entityTranslucent(WHITE, false);
 		var visible = new ArrayList<Quad>();
 		for (PaperScrap scrap : scraps) {
-			if (scrap.position.distanceToSqr(camera) <= PaperDebris.RANGE * PaperDebris.RANGE) {
+			if (PaperDebris.visible(scrap, camera)) {
 				visible.add(new Quad(scrap, camera, partial));
 			}
 		}

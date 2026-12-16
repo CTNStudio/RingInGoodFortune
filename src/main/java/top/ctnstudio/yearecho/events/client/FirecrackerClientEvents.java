@@ -3,6 +3,7 @@ package top.ctnstudio.yearecho.events.client;
 import top.ctnstudio.yearecho.client.decoration.SparklerModel;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 import top.ctnstudio.yearecho.client.decoration.BasinHeadwear;
+import top.ctnstudio.yearecho.client.decoration.HeldEffects;
 import net.minecraft.client.Minecraft;
 import top.ctnstudio.yearecho.client.decoration.FixtureRenderer;
 import top.ctnstudio.yearecho.client.decoration.SparklerHand;
@@ -25,12 +26,11 @@ import top.ctnstudio.yearecho.client.render.hud.BasinOverlay;
 import top.ctnstudio.yearecho.client.render.item.FirecrackerFuseBar;
 import top.ctnstudio.yearecho.client.render.placement.PropPlacementPreview;
 import top.ctnstudio.yearecho.client.render.granular.GranularPass;
-import top.ctnstudio.yearecho.client.granular.GrainScreen;
-import net.neoforged.neoforge.client.event.ScreenEvent;
 import top.ctnstudio.yearecho.client.render.trajectory.FirecrackerTrajectoryPreview;
 import top.ctnstudio.yearecho.registry.ModItemTags;
 import top.ctnstudio.yearecho.events.FirecrackerWorldEvents;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
+import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
 import top.ctnstudio.yearecho.network.clientbound.FireworkBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.TwoStageBurstPayload;
 import top.ctnstudio.yearecho.registry.ModBlockEntityTypes;
@@ -53,12 +53,6 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
 public class FirecrackerClientEvents {
-	@SubscribeEvent
-	public static void addGrainOptions(ScreenEvent.Init.Post event) {
-		GrainScreen.addShortcut(event);
-	}
-
-
 	@SubscribeEvent
 	public static void entityTick(EntityTickEvent.Post event) {
 		FirecrackerWorldEvents.itemTicked(event);
@@ -110,6 +104,7 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void registerPayload(RegisterPayloadHandlersEvent event) {
+		HeldTubeLaunchPayload.register(event, (payload, context) -> HeldEffects.launchTube(payload));
 		FirecrackerBurstPayload.register(event, (payload, context) ->
 				FirecrackerEffects.burst(context.player().level(), payload.position(), payload.style()));
 		FireworkBurstPayload.register(event, (payload, context) ->

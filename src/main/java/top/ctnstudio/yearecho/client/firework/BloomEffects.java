@@ -5,6 +5,7 @@ import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.client.particle.SimpleAnimatedParticle;
+import top.ctnstudio.yearecho.client.effect.firecracker.FirecrackerEffects;
 import top.ctnstudio.yearecho.common.firework.ShowItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleTypes;
@@ -44,6 +45,7 @@ public final class BloomEffects {
 	}
 
 	public static void physical(Entity rocket, ItemStack stack) {
+		FirecrackerEffects.rocketBurst(rocket.level(), rocket.position());
 		var program = FireworkProgram.decode(ShowItems.data(stack));
 		if (program != null && !program.shot(0).usesVanillaBloom()) {
 			start(rocket, stack, program.shot(0));

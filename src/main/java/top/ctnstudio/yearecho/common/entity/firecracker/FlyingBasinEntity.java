@@ -6,6 +6,7 @@ import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.util.GeckoLibUtil;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkCarrierEntity;
+import top.ctnstudio.yearecho.common.entity.physics.BodyMass;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.events.BasinHeadLandingEvents;
 import top.ctnstudio.yearecho.events.EntityGlueTickEvents;
@@ -528,7 +529,6 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		super.tick();
 		if (startLevel instanceof ServerLevel server
 				&& start != null
-				&& usesRopeSolver()
 				&& EntityGlueTickEvents.afterMotion(server, this,
 				() -> finishMotion(startLevel, startPosition, startVelocity, wasFlying, start))) {
 			return;
@@ -764,31 +764,10 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 
 	private Vec3 strikeAngularVelocityDegrees(Vec3 hitPosition, Vec3 strikeVelocity) {
 		OrientedBox body = EntityContactBoxes.at(this);
-		Vec3 center = EntityContactBoxes.worldBodyCenter(this);
-		Vec3 axisX = body.axisX();
-		Vec3 axisY = body.axisY();
-		Vec3 axisZ = body.axisZ();
-		double mass = 0.0;
-		double inertiaX = 0.0;
-		double inertiaY = 0.0;
-		double inertiaZ = 0.0;
-		for (OrientedBox part : body.parts()) {
-			Vec3 half = part.halfExtents();
-			double partMass = 8.0 * half.x * half.y * half.z;
-			Vec3 offset = part.center().subtract(center);
-			double offsetX = offset.dot(axisX);
-			double offsetY = offset.dot(axisY);
-			double offsetZ = offset.dot(axisZ);
-			mass += partMass;
-			inertiaX += partMass * ((half.y * half.y + half.z * half.z) / 3.0 + offsetY * offsetY + offsetZ * offsetZ);
-			inertiaY += partMass * ((half.x * half.x + half.z * half.z) / 3.0 + offsetX * offsetX + offsetZ * offsetZ);
-			inertiaZ += partMass * ((half.x * half.x + half.y * half.y) / 3.0 + offsetX * offsetX + offsetY * offsetY);
-		}
-
-		Vec3 angularImpulse = hitPosition.subtract(center).cross(strikeVelocity.scale(mass * PLAYER_STRIKE_SPIN_FACTOR));
-		return axisX.scale(Math.toDegrees(angularImpulse.dot(axisX) / inertiaX))
-				.add(axisY.scale(Math.toDegrees(angularImpulse.dot(axisY) / inertiaY)))
-				.add(axisZ.scale(Math.toDegrees(angularImpulse.dot(axisZ) / inertiaZ)));
+		BodyMass mass = new BodyMass(body);
+		Vec3 impulse = strikeVelocity.scale(PLAYER_STRIKE_SPIN_FACTOR / mass.inverseMass);
+		Vec3 torque = hitPosition.subtract(mass.center).cross(impulse);
+		return mass.angularResponse(body, torque).scale(180.0 / Math.PI);
 	}
 
 	@Override

@@ -10,6 +10,7 @@ import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
 import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
+import top.ctnstudio.yearecho.common.firework.LongFireworkTubeItem;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 import top.ctnstudio.yearecho.registry.ModDataComponents;
 import top.ctnstudio.yearecho.registry.ModItemTags;
@@ -94,7 +95,7 @@ public final class FuseIgnitionUtil {
 		if (target.getItem() instanceof SnapCrackerItem) return false;
 		if (IncenseItem.isLit(source)) {
 			return target.getItem() instanceof FirecrackerItem || target.getItem() instanceof SparklerItem
-					|| target.getItem() instanceof IncenseItem;
+					|| target.getItem() instanceof LongFireworkTubeItem || target.getItem() instanceof IncenseItem;
 		}
 		return isIgniter(source);
 	}

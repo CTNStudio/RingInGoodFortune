@@ -228,8 +228,8 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void afterPhysicsTick() {
+		super.afterPhysicsTick();
 		if (isRemoved()) {
 			return;
 		}

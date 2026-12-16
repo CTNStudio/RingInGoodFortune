@@ -29,6 +29,7 @@ public final class GranularRenderer extends EntityRenderer<GranularPile, Granula
 		private int id, mode;
 		private GrainSculpture sculpture;
 		private double lift;
+		private float partialTick;
 		private boolean snow;
 		private TextureAtlasSprite sprite;
 	}
@@ -42,6 +43,7 @@ public final class GranularRenderer extends EntityRenderer<GranularPile, Granula
 		state.units = pile.units();
 		state.sculpture = pile.sculpture();
 		state.id = pile.getId();
+		state.partialTick = partialTick;
 		state.mode = pile.grainMode();
 		state.lift = pile.grainLift();
 		state.snow = pile.material().is(BlockTags.SNOW);
@@ -55,7 +57,7 @@ public final class GranularRenderer extends EntityRenderer<GranularPile, Granula
 	public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
 		if (state.units <= 0) return;
 		if (state.sculpture == null && GranularPass.enqueue(state.id, state.units, state.mode, new Vec3(state.x, state.y + state.lift, state.z).subtract(camera.pos),
-				state.rotation, state.sprite, state.lightCoords, state.snow)) return;
+				state.rotation, state.sprite, state.lightCoords, state.snow, state.partialTick)) return;
 		poses.pushPose();
 		poses.translate(0, state.lift, 0);
 		poses.mulPose(state.rotation);

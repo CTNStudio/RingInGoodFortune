@@ -156,8 +156,7 @@ public final class FirecrackerChainEntity extends PhysicsPropEntity implements G
 	}
 
 	@Override
-	public void tick() {
-		super.tick();
+	protected void afterPhysicsTick() {
 		if (isRemoved() || !(level() instanceof ServerLevel server)) {
 			return;
 		}

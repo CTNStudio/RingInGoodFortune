@@ -310,6 +310,10 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 			}
 		}
 		super.tick();
+	}
+
+	@Override
+	protected void afterPhysicsTick() {
 		if (level() instanceof ServerLevel server
 				&& !isRemoved()
 				&& isIgnited()

@@ -4,11 +4,14 @@ struct Grain { vec4 pose; vec4 drift; };
 struct Body { vec4 center; vec4 rotation; vec4 speed; vec4 omega; ivec4 link; vec4 nextSpin; };
 layout(std430,binding=3) buffer Result { Grain grains[]; };
 layout(std430,binding=4) buffer Contacts { int heads[8192]; Body bodies[]; };
+layout(std430,binding=6) readonly buffer Grid { int cells[]; };
+uniform int gridMask;
 uniform int activeCount;
 uniform float delta;
+uniform bool countOnly;
 
 uint bucket(ivec3 cell) {
-    return (uint(cell.x)*73856093u ^ uint(cell.y)*19349663u ^ uint(cell.z)*83492791u)&8191u;
+    return (uint(cell.x)*73856093u ^ uint(cell.y)*19349663u ^ uint(cell.z)*83492791u)&uint(gridMask==0?8191:gridMask);
 }
 vec3 turn(vec4 rotation,vec3 point) {
     return point+2.*cross(rotation.xyz,cross(rotation.xyz,point)+rotation.w*point);
@@ -53,48 +56,102 @@ float inverseMass(vec3 first,vec3 second,vec3 axis) {
 }
 void main() {
     int index=int(gl_GlobalInvocationID.x);
-    if(index>=activeCount)return;
+    if(index>=activeCount || bodies[index].link.w<0)return;
+    float lift=0.;
     vec3 center=bodies[index].center.xyz;
     mat3 own=basis(bodies[index].rotation);
     ivec3 home=ivec3(floor(center*.5));
+    if(gridMask!=0 && bodies[index].link.w>=12) {
+        // Sleeping grains remain in the hash as obstacles. Only active neighbours require a new solve.
+        bool disturbed=false;
+        for(int i=0;i<27;i++) {
+            ivec3 neighbor=home+ivec3(i%3,i/3%3,i/9)-1;
+            if(cells[gridMask+1+int(bucket(neighbor))]!=0) {
+                disturbed=true;
+                break;
+            }
+        }
+        if(!disturbed)return;
+    }
     vec3 correction=vec3(0), impulse=vec3(0), spin=vec3(0);
     int hits=0;
+    float worst=0.;
+    bool bearing=false;
     for(int scan=0;scan<27;scan++) {
         ivec3 cell=home+ivec3(scan%3,scan/3%3,scan/9)-1;
-        for(int other=heads[bucket(cell)]-1;other>=0;other=bodies[other].link.x-1) {
+        int head=gridMask==0 ? heads[bucket(cell)] : cells[bucket(cell)];
+        for(int other=head-1;other>=0;other=bodies[other].link.x-1) {
             if(other==index)continue;
             vec3 target=bodies[other].center.xyz;
             if(any(notEqual(ivec3(floor(target*.5)),cell)))continue;
             vec3 diff=center-target;
             if(dot(diff,diff)>=3.)continue;
-            mat3 foreign=basis(bodies[other].rotation);
+            if(!countOnly && diff.y>.28 && diff.y<1.03 && dot(diff,diff)<1.07 && bodies[other].center.w>0.)bearing=true;
             float depth;vec3 normal;
             bool ordered=index<other;
-            if(!contact(ordered?own:foreign,ordered?foreign:own,ordered?diff:-diff,depth,normal))continue;
+            bool simple=bodies[index].link.z==1 || bodies[other].link.z==1;
+            mat3 foreign;
+            if(simple) {
+                float d=length(diff);
+                depth=1.-d;
+                if(depth<=0.)continue;
+                normal=d>1e-6 ? (ordered?diff:-diff)/d : vec3(0,1,0);
+            } else {
+                foreign=basis(bodies[other].rotation);
+                if(!contact(ordered?own:foreign,ordered?foreign:own,ordered?diff:-diff,depth,normal))continue;
+            }
+            worst=max(worst,depth);
+            if(!countOnly && diff.y>0. && bodies[other].center.w>0.) {
+                float lateral=dot(diff.xz,diff.xz);
+                if(lateral<.69)lift=max(lift,sqrt(.95-lateral)-diff.y);
+            }
+            hits++;
+            if(countOnly)continue;
             if(!ordered)normal=-normal;
-            vec3 left=(support(own,-normal)+support(foreign,normal)-diff)*.5;
+            bearing=bearing || (normal.y>.45 && bodies[other].center.w>0. && diff.y>0.);
+            vec3 left=simple ? -.5*diff : (support(own,-normal)+support(foreign,normal)-diff)*.5;
             vec3 right=left+diff;
             vec3 relative=bodies[index].speed.xyz-bodies[other].speed.xyz
                          +cross(bodies[index].omega.xyz,left)-cross(bodies[other].omega.xyz,right);
             float closing=dot(relative,normal);
-            float bounce=mix(.24,.06,max(bodies[index].speed.w,bodies[other].speed.w));
+            float snow=max(bodies[index].speed.w,bodies[other].speed.w);
+            float bounce=mix(.24,.06,snow);
+            if(closing>-.5)bounce=0.;
             float force=max(0.,-(1.+bounce)*closing)/inverseMass(left,right,normal);
             vec3 change=force*normal;
             vec3 shear=relative-normal*closing;
             float speed=length(shear);
             if(speed>.0001) {
                 vec3 tangent=shear/speed;
-                change-=tangent*min(.48*force,speed/inverseMass(left,right,tangent));
+                change-=tangent*min(mix(.48,.85,snow)*force,speed/inverseMass(left,right,tangent));
             }
-            correction+=normal*(depth*.5);
-            impulse+=change;
-            spin+=6.*cross(left,change);
-            hits++;
+            // Use the same relaxation for both ends of every contact, even in uneven piles.
+            float weight=1./max(1.,max(bodies[index].omega.w,bodies[other].omega.w));
+            // Propagate vertical loads up from supported grains, without forcing a lower layer through the floor.
+            float share=.5;
+            if(normal.y>.45 && bodies[other].center.w>0.)share=1.;
+            if(normal.y<-.45 && bodies[index].center.w>0.)share=0.;
+            correction+=normal*(max(0.,depth-.002)*share*weight);
+            impulse+=change*weight;
+            spin+=6.*cross(left,change)*weight;
         }
     }
+    if(countOnly) {
+        bodies[index].omega.w=float(hits);
+        return;
+    }
     int particle=bodies[index].link.y;
-    float weight=delta>0.?inversesqrt(float(max(hits,1))):0.;
+    float weight=delta>0.?1.:0.;
+
     grains[particle].pose.xyz+=correction*weight;
     grains[particle].drift.xyz+=impulse*weight;
-    bodies[index].nextSpin=vec4(clamp(bodies[index].omega.xyz+spin*weight,vec3(-30),vec3(30)),float(hits));
+    if(gridMask!=0 && lift>0.) {
+        bearing=true;
+        grains[particle].pose.y+=max(0.,min(.28,lift)-correction.y);
+        grains[particle].drift.y=max(0.,grains[particle].drift.y);
+        grains[particle].drift.xz*=vec2(.82);
+        spin-=.25*bodies[index].omega.xyz;
+    }
+    bodies[index].nextSpin=vec4(clamp(bodies[index].omega.xyz+spin*weight,vec3(-30),vec3(30)),
+             gridMask==0 ? float(hits) : (worst>.14 ? -1. : 1.)*(min(float(hits),127.)+(bearing?128.:0.)));
 }

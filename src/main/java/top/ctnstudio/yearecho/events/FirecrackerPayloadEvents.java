@@ -2,6 +2,7 @@ package top.ctnstudio.yearecho.events;
 
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
+import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
 import top.ctnstudio.yearecho.network.clientbound.FireworkBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.TwoStageBurstPayload;
 import net.neoforged.api.distmarker.Dist;
@@ -13,6 +14,9 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public final class FirecrackerPayloadEvents {
 	@SubscribeEvent
 	public static void registerPayload(RegisterPayloadHandlersEvent event) {
+		HeldTubeLaunchPayload.register(event, (payload, context) -> {
+			throw new IllegalStateException("Clientbound tube launch received on a dedicated server");
+		});
 		FirecrackerBurstPayload.register(event, (payload, context) -> {
 			throw new IllegalStateException("Clientbound firecracker effect received on a dedicated server");
 		});

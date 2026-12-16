@@ -14,6 +14,7 @@ import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
 
 public final class SparklerModel {
 	static FixtureMesh shoulderTube;
+	private static Vector3f tubeMouth;
 	private static SparklerModel incense;
 	private static SparklerModel unlit;
 	private static SparklerModel burning;
@@ -26,11 +27,17 @@ public final class SparklerModel {
 
 	public static void reload(ResourceManager resources) {
 		shoulderTube = new FixtureMesh(ModGeoResources.texture("firework_tube_long"));
-		shoulderTube.bake(FixtureMesh.geometry(resources, YearEcho.identifier("geckolib/models/entity/firework/tube/long.json")), "tube", 0);
+		var tube = FixtureMesh.geometry(resources, YearEcho.identifier("geckolib/models/entity/firework/tube/long.json"));
+		shoulderTube.bake(tube, "tube", 0);
+		tubeMouth = FixtureMesh.locator(tube, "launch_points", "launch_01");
 		var rod = FixtureMesh.geometry(resources, "held_sparkler");
 		unlit = new SparklerModel(rod, "firework_sparkler");
 		burning = new SparklerModel(rod, "firework_sparkler_lit");
 		incense = new SparklerModel(FixtureMesh.geometry(resources, "held_incense"), "incense");
+	}
+
+	static Vector3f tubeMouth(PoseStack poses) {
+		return poses.last().pose().transformPosition(new Vector3f(tubeMouth));
 	}
 
 	SparklerModel(JsonObject geometry, String name) {

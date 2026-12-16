@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import top.ctnstudio.yearecho.api.firework.FireworkProgram;
 import top.ctnstudio.yearecho.registry.ModSounds;
+import top.ctnstudio.yearecho.util.firecracker.FuseIgnitionUtil;
 
 public final class LongFireworkTubeItem extends Item {
 	public LongFireworkTubeItem(Properties properties) {
@@ -19,8 +20,14 @@ public final class LongFireworkTubeItem extends Item {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		InteractionHand ignitionHand = FuseIgnitionUtil.findIgnitionHand(player, hand);
+		if (ignitionHand == null || player.isUsingItem()) return InteractionResult.PASS;
 		player.startUsingItem(hand);
-		if (level instanceof ServerLevel server) ModSounds.ignite(server, player);
+		if (!player.isUsingItem()) return InteractionResult.FAIL;
+		if (level instanceof ServerLevel server) {
+			FuseIgnitionUtil.consumeIgniter(player, ignitionHand, player.getItemInHand(ignitionHand));
+			ModSounds.ignite(server, player);
+		}
 		return InteractionResult.CONSUME;
 	}
 
@@ -44,7 +51,7 @@ public final class LongFireworkTubeItem extends Item {
 		var origin = player.getEyePosition().add(axis.scale(local.y - 0.425))
 				.add(side.scale(local.x)).add(axis.cross(side).scale(local.z));
 		if (!ShowItems.launch(server, player, origin, axis,
-				ShowItems.inherited(stack), program, fired)) return;
+				ShowItems.inherited(stack), program, fired, player.getUsedItemHand())) return;
 		if (fired + 1 < ShowItems.count(stack)) {
 			ShowItems.progress(stack, fired + 1);
 		} else {

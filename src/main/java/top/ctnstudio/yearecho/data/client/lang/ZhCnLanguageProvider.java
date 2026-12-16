@@ -19,19 +19,22 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 
 	@Override
 	protected void addTranslations() {
-		add("options.yearecho.granular.title", "雪沙画质");
-		add("options.yearecho.granular.detail", "画质等级：%s / 8");
-		add("options.yearecho.granular.detail.tip", "1 级只显示合并模型。提高等级可增加颗粒数量和显示距离。");
-		add("options.yearecho.granular.gpu", "GPU 颗粒模拟：%s");
-		add("options.yearecho.granular.gpu.tip", "使用显卡模拟细小的立方体。设备不支持或启用不兼容的光影时，自动使用合并模型。");
-		add("options.yearecho.granular.budget", "颗粒上限：%s");
-		add("options.yearecho.granular.budget.tip", "限制同一帧中单独绘制的颗粒数。向左拉到底可跟随画质，降低上限可节省显存。");
-		add("options.yearecho.granular.range", "细分距离：%s 格");
-		add("options.yearecho.granular.range.tip", "更远的雪沙堆使用合并模型。向左拉到底可跟随画质。");
-		add("options.yearecho.granular.adaptive", "自动降档：%s");
-		add("options.yearecho.granular.adaptive.tip", "持续卡顿时减少颗粒，帧率稳定后逐步恢复，不影响实际雪沙数量。");
-		add("options.yearecho.granular.auto", "跟随画质（%s）");
-		add("options.yearecho.granular.reset", "恢复默认");
+		add("yearecho.configuration.title", "年声送福配置");
+		add("yearecho.configuration.section.yearecho.client.toml", "客户端配置");
+		add("yearecho.configuration.section.yearecho.client.toml.title", "年声送福客户端配置");
+		add("yearecho.configuration.granular", "雪沙画质");
+		add("yearecho.configuration.granular.button", "调整画质");
+		add("yearecho.configuration.granular.tooltip", "调整雪堆和沙堆的显示效果，仅对本机生效。");
+		add("yearecho.configuration.detail", "画质等级");
+		add("yearecho.configuration.detail.tooltip", "1 级只显示合并模型。提高等级可增加默认颗粒上限和细分距离。");
+		add("yearecho.configuration.gpu", "GPU 颗粒模拟");
+		add("yearecho.configuration.gpu.tooltip", "画质等级高于 1 时使用显卡模拟颗粒。设备或光影不兼容时自动使用合并模型。");
+		add("yearecho.configuration.budget", "颗粒上限");
+		add("yearecho.configuration.budget.tooltip", "限制每帧单独绘制的颗粒数。设为 0 时跟随画质等级，降低上限可节省显存。");
+		add("yearecho.configuration.range", "细分距离（格）");
+		add("yearecho.configuration.range.tooltip", "更远的雪沙堆使用合并模型。设为 0 时按画质等级自动调整距离。");
+		add("yearecho.configuration.adaptive", "自动降档");
+		add("yearecho.configuration.adaptive.tooltip", "持续卡顿时减少颗粒，帧率稳定后逐步恢复，不影响实际雪沙数量。");
 		add(ModBlocks.FIREWORK_TUBE_LARGE.get(), "大礼花");
 		add(ModBlocks.FIRECRACKER_BIG_RED.get(), "大地红");
 		add(ModBlocks.CAISHEN_PRINT.get(), "财神门画");

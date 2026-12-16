@@ -20,7 +20,7 @@ public abstract class HeldArmMixin {
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
 	private void yearEcho$raiseArms(HumanoidRenderState state, CallbackInfo callback) {
 		if (!(state instanceof AvatarRenderState)) return;
-		HeldEffects.pose(leftArm, state.leftHandItemStack, true, state.ageInTicks);
-		HeldEffects.pose(rightArm, state.rightHandItemStack, false, state.ageInTicks);
+		HeldEffects.pose(leftArm, state.leftHandItemStack, true, state.ageInTicks, state.xRot);
+		HeldEffects.pose(rightArm, state.rightHandItemStack, false, state.ageInTicks, state.xRot);
 	}
 }

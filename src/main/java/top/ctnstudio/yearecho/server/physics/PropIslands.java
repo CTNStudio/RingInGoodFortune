@@ -68,7 +68,8 @@ public final class PropIslands {
 				join(index, groupIndices.putIfAbsent(group, index));
 			}
 			AABB extent = body.getBoundingBox();
-			AABB area = body.isPhysicsSleeping() ? extent : extent.inflate(PropRopeSolver.MAX_SPEED + extent.getSize());
+			AABB area = body.isPhysicsSleeping() ? extent : extent.inflate(Math.min(PropRopeSolver.MAX_SPEED, body.estimatedTravel())
+					+ extent.getSize() + 0.25);
 			connectCells(index, area);
 		}
 		for (int index = 0; index < bodies.size(); index++) {
