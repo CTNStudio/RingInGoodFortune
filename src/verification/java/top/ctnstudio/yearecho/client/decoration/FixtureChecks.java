@@ -167,11 +167,14 @@ public final class FixtureChecks {
 	}
 
 	private static void checkHeadwear() throws IOException {
-		if (BasinOverlay.maskHeight(BasinHeadwear.BASIN, 267) != 107 || BasinOverlay.maskHeight(BasinHeadwear.BASIN, 1080) != 432) {
-			throw new AssertionError("Basin mask must cover the top 40% only");
+		if (BasinOverlay.solidHeight(BasinHeadwear.BASIN, 267) != 69 || BasinOverlay.solidHeight(BasinHeadwear.BASIN, 1080) != 281) {
+			throw new AssertionError("Basin must obscure the top 26% of the screen");
 		}
-		if (BasinOverlay.maskHeight(BasinHeadwear.BUCKET, 267) != 120 || BasinOverlay.maskHeight(BasinHeadwear.BUCKET, 1080) != 486) {
-			throw new AssertionError("Bucket mask must cover the top 45% only");
+		if (BasinOverlay.solidHeight(BasinHeadwear.BUCKET, 267) != 107 || BasinOverlay.solidHeight(BasinHeadwear.BUCKET, 1080) != 432) {
+			throw new AssertionError("Bucket must obscure the top 40% of the screen");
+		}
+		if (BasinOverlay.fadeHeight(267) != 53 || BasinOverlay.fadeHeight(1080) != 216) {
+			throw new AssertionError("Both masks must fade over 20% of the screen");
 		}
 		for (var headwear : BasinHeadwear.values()) {
 			boolean bucket = headwear == BasinHeadwear.BUCKET;
