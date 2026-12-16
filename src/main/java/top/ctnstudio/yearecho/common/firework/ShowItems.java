@@ -4,6 +4,9 @@ import top.ctnstudio.yearecho.events.FirecrackerPayloadEvents;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.core.BlockPos;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
+import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
+import net.minecraft.world.InteractionHand;
+import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.world.item.FireworkRocketItem;
@@ -97,6 +100,11 @@ public final class ShowItems {
 
 	public static boolean launch(ServerLevel level, Entity owner, Vec3 origin, Vec3 axis, Fireworks inherited,
 	                             FireworkProgram program, int index) {
+		return launch(level, owner, origin, axis, inherited, program, index, null);
+	}
+
+	public static boolean launch(ServerLevel level, Entity owner, Vec3 origin, Vec3 axis, Fireworks inherited,
+	                             FireworkProgram program, int index, @Nullable InteractionHand heldHand) {
 		var payload = new ItemStack(Items.FIREWORK_ROCKET);
 		if (program != null) {
 			apply(payload, new FireworkProgram(1, program.interval(), List.of(program.shot(index))), inherited);
@@ -108,8 +116,13 @@ public final class ShowItems {
 		if (owner != null) rocket.setOwner(owner);
 		rocket.setDeltaMovement(axis.normalize().scale(program == null ? 1.0 : program.shot(index).speed() / 10.0));
 		if (!level.addFreshEntity(rocket)) return false;
-		FirecrackerPayloadEvents.send(level, new ChunkPos(BlockPos.containing(origin)),
-				new FirecrackerBurstPayload(origin, FirecrackerBurstPayload.Style.TUBE_LAUNCH));
+		if (heldHand != null && owner != null) {
+			FirecrackerPayloadEvents.send(level, owner.chunkPosition(),
+					new HeldTubeLaunchPayload(owner.getId(), heldHand == InteractionHand.OFF_HAND));
+		} else {
+			FirecrackerPayloadEvents.send(level, new ChunkPos(BlockPos.containing(origin)),
+					new FirecrackerBurstPayload(origin, FirecrackerBurstPayload.Style.TUBE_LAUNCH));
+		}
 		return true;
 	}
 }

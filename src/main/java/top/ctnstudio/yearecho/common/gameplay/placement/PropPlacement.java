@@ -144,7 +144,8 @@ public final class PropPlacement {
 		}
 		Level level = player.level();
 		boolean slime = player.getOffhandItem().is(ModCommonItemTags.SLIME_BALLS);
-		if (stack.getItem() instanceof FirecrackerItem && !player.isShiftKeyDown() && !slime
+		if ((stack.getItem() instanceof FirecrackerItem || stack.is(ModItems.FIREWORK_TUBE_LONG.get()))
+				&& !player.isShiftKeyDown() && !slime
 				&& (ModDataComponents.FUSE.has(stack) || FuseIgnitionUtil.canIgnite(stack, player.getOffhandItem()))) {
 			return null;
 		}

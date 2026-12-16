@@ -29,6 +29,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.api.physics.PhysicsBody;
+import top.ctnstudio.yearecho.api.physics.PhysicsMaterial;
 import top.ctnstudio.yearecho.events.EntityGlueTickEvents;
 import top.ctnstudio.yearecho.events.EntityMotionEvents;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
@@ -99,6 +100,8 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 	private @Nullable PropRestState rest;
 	private boolean physicsSleeping;
 	private long skippedFreeTick = Long.MIN_VALUE;
+	private Vec3 force = Vec3.ZERO;
+	private Vec3 torque = Vec3.ZERO;
 	private @Nullable Set<PhysicsPropEntity> sleepingRiders;
 	private BlockPos glueBlock;
 	private Vec3 glueHitPoint;
@@ -675,15 +678,61 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		}
 	}
 
-	final void applyRopeContactImpulse(Vec3 worldPoint, Vec3 impulse) {
-		if (!ropeMovable() || impulse.lengthSqr() <= 1.0E-8) {
-			return;
-		}
-		OrientedBox box = EntityContactBoxes.at(this);
-		Vec3 lever = worldPoint.subtract(box.center());
-		Vec3 angularDegrees = lever.cross(impulse).scale(Math.toDegrees(contactInverseInertia(box)));
-		applyLinearImpulse(impulse);
-		addSpin(limitLength(angularDegrees, MAX_CONTACT_TORQUE_DEG));
+	/** Apply an impulse at a world point. Linear units are blocks per tick, angular units are radians internally. */
+	public final void applyImpulseAt(Vec3 worldPoint, Vec3 impulse) {
+		if (!respondsToPhysics() || !(level() instanceof ServerLevel) || !finite(worldPoint)
+				|| !finite(impulse) || impulse.lengthSqr() == 0.0) return;
+		OrientedBox shape = EntityContactBoxes.at(this);
+		BodyMass mass = new BodyMass(shape, physicsMaterial());
+		Vec3 torque = worldPoint.subtract(mass.center).cross(impulse);
+		applyLinearImpulse(impulse.scale(mass.inverseMass));
+		addSpin(mass.angularResponse(shape, torque).scale(180.0 / Math.PI));
+	}
+
+	public final double estimatedTravel() {
+		double speed = getDeltaMovement().length();
+		return force == Vec3.ZERO ? speed : speed + force.length() * massProperties().inverseMass;
+	}
+
+	public final BodyMass massProperties() {
+		return new BodyMass(EntityContactBoxes.at(this), physicsMaterial());
+	}
+
+	public final Vec3 velocityAt(Vec3 worldPoint) {
+		Vec3 arm = worldPoint.subtract(massProperties().center);
+		return getDeltaMovement().add(angularVelocity().scale(Math.PI / 180.0).cross(arm));
+	}
+
+	/** Accumulate for one simulation tick. Call once per tick for a sustained force. */
+	public final void applyForceAt(Vec3 worldPoint, Vec3 appliedForce) {
+		if (!(level() instanceof ServerLevel) || !respondsToPhysics() || !finite(worldPoint)
+				|| !finite(appliedForce) || appliedForce.lengthSqr() == 0) return;
+		wakePhysics();
+		force = force.add(appliedForce);
+		torque = torque.add(worldPoint.subtract(massProperties().center).cross(appliedForce));
+	}
+
+	public final void applyTorque(Vec3 appliedTorque) {
+		if (!(level() instanceof ServerLevel) || !respondsToPhysics()
+				|| !finite(appliedTorque) || appliedTorque.lengthSqr() == 0) return;
+		wakePhysics();
+		torque = torque.add(appliedTorque);
+	}
+
+	private static boolean finite(Vec3 vector) {
+		return Double.isFinite(vector.lengthSqr());
+	}
+
+	final Vec3 takeForce() {
+		Vec3 total = force;
+		force = Vec3.ZERO;
+		return total;
+	}
+
+	final Vec3 takeTorque() {
+		Vec3 total = torque;
+		torque = Vec3.ZERO;
+		return total;
 	}
 
 	final void finishRopeContactTick(
@@ -760,6 +809,10 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		return anchor;
 	}
 
+	protected boolean onGroundContact(AABB bounds) {
+		return false;
+	}
+
 	protected double getPhysicsGravity() {
 		return 0.05;
 	}
@@ -768,8 +821,12 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		return 0.985;
 	}
 
+	public PhysicsMaterial physicsMaterial() {
+		return PhysicsMaterial.DEFAULT;
+	}
+
 	protected double getBounceRestitution() {
-		return 0.22;
+		return physicsMaterial().restitution;
 	}
 
 	protected double getTangentDamping() {
@@ -857,7 +914,16 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 	@Override
 	public void tick() {
 		super.tick();
+		tickPhysics();
+		if (!(level() instanceof ServerLevel server) || !EntityGlueTickEvents.afterMotion(server, this, this::afterPhysicsTick)) {
+			afterPhysicsTick();
+		}
+	}
 
+	protected void afterPhysicsTick() {
+	}
+
+	private void tickPhysics() {
 		previousRotation.set(rotation);
 
 		if (level().isClientSide) {
@@ -884,6 +950,9 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		}
 
 		if (level() instanceof ServerLevel server) {
+			if (!respondsToPhysics()) {
+				force = torque = Vec3.ZERO;
+			}
 			if (entityGlue != null) {
 				resolveRopeAnchor(server);
 			} else if (glueBlock != null && (isPassenger() || (level().hasChunkAt(glueBlock)
@@ -895,9 +964,9 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 				if (entityGlue != null) EntityGlueTickEvents.deferFixed(server, this);
 				return;
 			}
-			if (usesRopeSolver()) {
+			if (usesRopeSolver() || shouldJoinIsland()) {
 				if (ropeMovable()) {
-					setTopSupport(null);
+					if (isGlued()) setTopSupport(null);
 					EntityGlueTickEvents.defer(server, this);
 				} else {
 					wakePhysics();
@@ -966,6 +1035,14 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		entityData.set(CONTACT_ROTATION, new Quaternionf(rotation), true);
 	}
 
+	private boolean shouldJoinIsland() {
+		if (!isAddedToWorld() || !respondsToPhysics() || sticksOnContact()) return false;
+		if (topSupport != null && !(topSupport instanceof PhysicsPropEntity)) return false;
+		double bottom = getBoundingBox().minY;
+		double fall = Math.min(0.0, getDeltaMovement().y - getPhysicsGravity());
+		return !Double.isFinite(fluidSurface(bottom)) && !Double.isFinite(fluidSurface(bottom + fall));
+	}
+
 	private boolean respondsToPhysics() {
 		return !isRigidlyAttached() && isAlive() && !isRemoved() && !isPassenger() && !skipsFreePropPhysics() && shouldSimulatePhysics();
 	}
@@ -1008,6 +1085,12 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 			return;
 		}
 
+		if (force != Vec3.ZERO || torque != Vec3.ZERO) {
+			OrientedBox shape = EntityContactBoxes.at(this);
+			BodyMass mass = new BodyMass(shape, physicsMaterial());
+			applyLinearImpulse(takeForce().scale(mass.inverseMass));
+			addSpin(mass.angularResponse(shape, takeTorque()).scale(180.0 / Math.PI));
+		}
 		boolean sticky = sticksOnContact();
 		if (!sticky) pushNearbyEntities();
 		float angX = getAngVelX();
@@ -1048,7 +1131,7 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		Vec3 prevVel = getDeltaMovement();
 		double drag = getAirDrag();
 		double vx = prevVel.x * drag;
-		double vy = prevVel.y - getPhysicsGravity();
+		double vy = prevVel.y - (isNoGravity() ? 0.0 : getPhysicsGravity());
 		double vz = prevVel.z * drag;
 
 		double surface = Math.max(currentFluidSurface, fluidSurface(currentBottom + Math.min(0.0, vy)));
@@ -1364,7 +1447,7 @@ public abstract class PhysicsPropEntity extends Entity implements PhysicsBody {
 		FreeMotion.separate(this, null);
 	}
 
-	private static Vec3 contactVelocity(Entity other) {
+	static Vec3 contactVelocity(Entity other) {
 		if (!(other instanceof Player player)) return other.getDeltaMovement();
 		Vec3 travel = player.position().subtract(player.xo, player.yo, player.zo);
 		if (travel.lengthSqr() > 1.0) return Vec3.ZERO;

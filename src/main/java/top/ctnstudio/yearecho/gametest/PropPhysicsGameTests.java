@@ -17,6 +17,8 @@ import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FireworkTubeEntity;
 import top.ctnstudio.yearecho.common.entity.firework.FirecrackerChainEntity;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
+import top.ctnstudio.yearecho.common.entity.physics.PropRopeSolver;
+import top.ctnstudio.yearecho.util.collision.ContactManifold;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.registry.ModEntityTypes;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
@@ -65,6 +67,9 @@ public final class PropPhysicsGameTests {
 		var touching = cube.move(new Vec3(3, 0, 0));
 		helper.assertTrue(touching.firstImpact(pane, new Vec3(-1, 0, 0)) == null, "Moving away blocked");
 		helper.assertTrue(touching.firstImpact(pane, new Vec3(0, 0, 1)) == null, "Wall slide blocked");
+		var patch = ContactManifold.points(cube, cube.move(new Vec3(0.8, 0.4, 0.5)), new Vec3(-1, 0, 0));
+		helper.assertTrue(patch.size() == 4 && patch.stream().allMatch(p -> p.y >= 0.4 && p.y <= 1.0
+				&& p.z >= 0.5 && p.z <= 1.0), "Contact patch extends beyond the shared face");
 		var floor = helper.absolutePos(new BlockPos(0, 16, 0));
 		for (int offset = -2; offset <= 6; offset++) level.setBlockAndUpdate(floor.above(offset), Blocks.AIR.defaultBlockState());
 		level.setBlockAndUpdate(floor, Blocks.OAK_TRAPDOOR.defaultBlockState());
@@ -77,6 +82,39 @@ public final class PropPhysicsGameTests {
 					"Continuous ground collision failed: " + prop.getType() + " / " + prop.position());
 		}
 		level.setBlockAndUpdate(floor, Blocks.AIR.defaultBlockState());
+		var left = new ThrownFirecracker(ModEntityTypes.FIRECRACKER_NORMAL.get(), level);
+		var right = new ThrownFirecracker(ModEntityTypes.FIRECRACKER_NORMAL.get(), level);
+		Vec3 origin = floor.getCenter().add(0, 3, 0);
+		left.setPos(origin.add(-1.5, 0, 0));
+		right.setPos(origin.add(1.5, 0, 0));
+		left.setDeltaMovement(12, 0, 0);
+		right.setDeltaMovement(-12, 0, 0);
+		PropRopeSolver.step(level, List.of(right, left));
+		helper.assertTrue(left.getX() < right.getX() && left.getDeltaMovement().x < -0.1 && right.getDeltaMovement().x > 0.1,
+				"Fast bodies crossed or failed to rebound");
+		helper.assertTrue(Math.abs(left.getDeltaMovement().x + right.getDeltaMovement().x) < 1.0E-5,
+				"Pair impulse changed total horizontal momentum");
+		var block = new FirecrackerChainEntity(ModEntityTypes.FIRECRACKER_CHAIN.get(), level);
+		block.setPos(origin);
+		Vec3 center = EntityContactBoxes.at(block).center();
+		block.applyImpulseAt(center, new Vec3(0.1, 0, 0));
+		helper.assertTrue(block.getDeltaMovement().x > 0 && block.getAngVelZ() == 0, "Central impulse created torque");
+		block.applyImpulseAt(center.add(0, 0.4, 0), new Vec3(-0.1, 0, 0));
+		helper.assertTrue(block.getDeltaMovement().lengthSqr() < 1.0E-10 && block.getAngVelZ() > 0,
+				"Off-centre impulse lost torque");
+		helper.assertTrue(block.velocityAt(center.add(0, .4, 0)).x < 0, "Missing angular point velocity");
+		block.setNoGravity(true);
+		block.setAngularVelocity(0, 0, 0);
+		block.applyForceAt(center, new Vec3(0, .05, 0));
+		block.applyForceAt(center, new Vec3(0, .05, 0));
+		block.applyTorque(new Vec3(0, .001, 0));
+		PropRopeSolver.step(level, List.of(block));
+		double speed = block.getDeltaMovement().y;
+		float spin = block.getAngVelY();
+		helper.assertTrue(Math.abs(speed - .1) < 1.0E-6 && spin > 0, "Force accumulation or torque failed");
+		PropRopeSolver.step(level, List.of(block));
+		helper.assertTrue(Math.abs(block.getDeltaMovement().y - speed) < 1.0E-6 && block.getAngVelY() < spin,
+				"Force or torque was applied twice");
 		helper.succeed();
 	}
 

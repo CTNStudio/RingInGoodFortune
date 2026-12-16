@@ -38,10 +38,10 @@ import top.ctnstudio.yearecho.common.gameplay.granular.PilePhysics;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainSculpture;
 import top.ctnstudio.yearecho.registry.ModEntityTypes;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
+import top.ctnstudio.yearecho.util.collision.EntityMovementContacts;
+import top.ctnstudio.yearecho.util.collision.OrientedBox;
 
 import java.util.UUID;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Future;
 
 public final class GranularPile extends Entity {
 	private static final EntityDataAccessor<BlockState> MATERIAL = SynchedEntityData.defineId(GranularPile.class, EntityDataSerializers.BLOCK_STATE);
@@ -51,13 +51,15 @@ public final class GranularPile extends Entity {
 	private static final EntityDataAccessor<Boolean> PACKED = SynchedEntityData.defineId(GranularPile.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Direction> FACE = SynchedEntityData.defineId(GranularPile.class, EntityDataSerializers.DIRECTION);
 	private static final EntityDataAccessor<String> SCULPTURE = SynchedEntityData.defineId(GranularPile.class, EntityDataSerializers.STRING);
+	private static final EntityDataAccessor<Integer> MOTION = SynchedEntityData.defineId(GranularPile.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> REVISION = SynchedEntityData.defineId(GranularPile.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> SOURCE = SynchedEntityData.defineId(GranularPile.class, EntityDataSerializers.INT);
 	private GrainSculpture sculpture;
 	private String cachedGeometry = "";
 	private int attachedTicks;
 	private int freeTicks;
 	private UUID carrier;
 	private int missingTicks;
-	private Future<PilePhysics.Step> pending;
 	private Quaternionf sampled;
 	private boolean balanced;
 
@@ -74,12 +76,33 @@ public final class GranularPile extends Entity {
 		entityData.define(PACKED, false);
 		entityData.define(FACE, Direction.UP);
 		entityData.define(SCULPTURE, "");
+		entityData.define(MOTION, 0);
+		entityData.define(REVISION, 0);
+		entityData.define(SOURCE, -1);
 	}
 
 	public BlockState material() { return entityData.get(MATERIAL); }
 	public int units() { return entityData.get(UNITS); }
 	public boolean resting() { return entityData.get(REST); }
 	public int basinId() { return entityData.get(BASIN); }
+	public int motionRevision() { return entityData.get(REVISION); }
+	public int sourceId() { return entityData.get(SOURCE); }
+
+	// One launch snapshot per disturbance. Movement packets never steer individual grains.
+	public Vec3 visualVelocity() {
+		int packed = entityData.get(MOTION);
+		return new Vec3(packed << 22 >> 22, packed << 12 >> 22, packed << 2 >> 22).scale(1.0 / 64);
+	}
+
+	private static int component(double speed) {
+		return (int) Math.max(-511, Math.min(511, Math.round(speed * 64))) & 1023;
+	}
+
+	private void signal(Vec3 velocity, int source) {
+		entityData.set(SOURCE, source);
+		entityData.set(MOTION, component(velocity.x) | component(velocity.y) << 10 | component(velocity.z) << 20);
+		entityData.set(REVISION, motionRevision() + 1);
+	}
 	public boolean compacted() { return entityData.get(PACKED); }
 	public boolean isSnow() { return material().is(BlockTags.SNOW); }
 	public Direction surface() { return entityData.get(FACE); }
@@ -202,8 +225,10 @@ public final class GranularPile extends Entity {
 		}
 		if (!server.addFreshEntity(pile)) return false;
 		if (total > load) {
-			GranularPile overflow = create(server, state, total - load, position.add(0, .25, 0));
-			overflow.setDeltaMovement(.11, .04, 0);
+			Vec3 rim = EntityContactBoxes.localToWorldPosition(basin, new Vec3(.39, .40, 0), 1);
+			GranularPile overflow = create(server, state, total - load, rim);
+			overflow.launch(new Vec3(.11, .04, 0));
+			overflow.entityData.set(SOURCE, basin.getId());
 			if (!server.addFreshEntity(overflow)) {
 				pile.discard();
 				return false;
@@ -217,7 +242,6 @@ public final class GranularPile extends Entity {
 		freeTicks = 0;
 		carrier = null;
 		entityData.set(BASIN, -1);
-		pending = null;
 		balanced = false;
 	}
 
@@ -228,10 +252,11 @@ public final class GranularPile extends Entity {
 		if (step.released == units()) {
 			detach();
 			setPos(exit);
-			setDeltaMovement(step.velocity);
+			launch(step.velocity);
 		} else {
 			GranularPile stream = create(server, material(), step.released, exit);
 			stream.setDeltaMovement(step.velocity);
+			stream.signal(step.velocity, getId());
 			if (server.addFreshEntity(stream)) entityData.set(UNITS, units() - step.released);
 		}
 	}
@@ -246,6 +271,7 @@ public final class GranularPile extends Entity {
 			if (Math.abs(other.getY() - getY()) > .125 || other.distanceToSqr(this) > .64) continue;
 			int transfer = Math.min(4096 - other.units(), units());
 			other.entityData.set(UNITS, other.units() + transfer);
+			other.signal(Vec3.ZERO, getId());
 			entityData.set(UNITS, units() - transfer);
 			if (units() == 0) {
 				discard();
@@ -257,7 +283,7 @@ public final class GranularPile extends Entity {
 	private void launch(Vec3 motion) {
 		if (sculpture() != null) sculpt(null);
 		if (compacted()) setYRot((float) Math.toDegrees(Math.atan2(motion.x, motion.z)));
-		pending = null;
+		signal(motion, -1);
 		entityData.set(REST, false);
 		entityData.set(FACE, Direction.UP);
 		attachedTicks = freeTicks = 0;
@@ -289,7 +315,7 @@ public final class GranularPile extends Entity {
 			GranularPile load = inside.get(0);
 			if (load.material() == material() && load.units() + units() <= PilePhysics.CAPACITY) {
 				load.entityData.set(UNITS, load.units() + units());
-				load.pending = null;
+				load.signal(Vec3.ZERO, getId());
 				load.balanced = false;
 				discard();
 				return true;
@@ -310,6 +336,19 @@ public final class GranularPile extends Entity {
 		return true;
 	}
 
+	private boolean hasSupport() {
+		Vec3 down = new Vec3(0, -.02, 0);
+		AABB probe = getBoundingBox().move(down);
+		if (!level().noCollision(this, probe)) return true;
+		// Vanilla noCollision omits the multipart props which clipped the falling pile.
+		OrientedBox shape = OrientedBox.fromAabb(probe);
+		for (OrientedBox part : EntityMovementContacts.find(this, down, getBoundingBox())) {
+			Vec3 lift = shape.minimumTranslationVector(part);
+			if (lift != null && lift.y > .5 * lift.length()) return true;
+		}
+		return false;
+	}
+
 	@Override
 	public void tick() {
 		super.tick();
@@ -321,22 +360,10 @@ public final class GranularPile extends Entity {
 			launch(new Vec3(face.getStepX() * .04, -.03, face.getStepZ() * .04));
 		}
 		if (resting()) {
-			if ((tickCount + getId()) % 6 != 0) return;
-			if (level().noCollision(this, getBoundingBox().move(0, -.02, 0))) launch(Vec3.ZERO);
-			else {
-				if (!compacted() && sculpture() == null) {
-					for (var player : server.getEntitiesOfClass(Player.class, getBoundingBox(),
-							candidate -> !candidate.isSpectator() && candidate.getDeltaMovement().horizontalDistanceSqr() > .006)) {
-						Vec3 movement = player.getDeltaMovement();
-						launch(new Vec3(movement.x, 0, movement.z).normalize().scale(.09).add(0, .06, 0));
-						break;
-					}
-				}
-				if (resting()) return;
-			}
+			// Footprints and local displacement are visual. Only loss of support moves the saved pile.
+			if ((tickCount + getId()) % 6 != 0 || hasSupport()) return;
+			launch(Vec3.ZERO);
 		}
-		Quaternionf rotation = null;
-		Vec3 motion = getDeltaMovement();
 		if (carrier != null) {
 			if (!(server.getEntity(carrier) instanceof FlyingBasinEntity basin) || basin.isBucket() || !basin.isAlive()) {
 				if (++missingTicks > 10) detach();
@@ -345,47 +372,28 @@ public final class GranularPile extends Entity {
 			missingTicks = 0;
 			entityData.set(BASIN, basin.getId());
 			setPos(EntityContactBoxes.worldBodyCenter(basin));
-			rotation = new Quaternionf(EntityContactBoxes.rotation(basin, 1));
-			motion = basin.getDeltaMovement();
+			Quaternionf rotation = EntityContactBoxes.rotation(basin, 1);
 			if (balanced && Math.abs(sampled.dot(rotation)) > .99999f) return;
+			sampled = new Quaternionf(rotation);
+			eject(server, PilePhysics.pour(rotation, basin.getDeltaMovement(), units(), isSnow()));
+			return;
 		}
-		if (pending != null) {
-			if (!pending.isDone()) return;
-			PilePhysics.Step step;
-			try {
-				step = pending.get();
-			} catch (InterruptedException interrupted) {
-				Thread.currentThread().interrupt();
-				return;
-			} catch (ExecutionException failure) {
-				throw new IllegalStateException("Granular step failed", failure.getCause());
-			} finally {
-				pending = null;
-			}
-			if (carrier != null) {
-				if (Math.abs(sampled.dot(rotation)) > .98f) eject(server, step);
-				if (carrier == null || balanced) return;
-			} else {
-				motion = step.velocity;
-				setDeltaMovement(motion);
-				Vec3 previous = position();
-				move(MoverType.SELF, motion);
-				if (compacted()) setXRot((float) ((getXRot() + motion.length() * 60) % 360));
-				freeTicks++;
-				if (catchInBasin(server, previous)) return;
-				if (compacted() && (horizontalCollision || verticalCollision) && motion.lengthSqr() > .12) {
-					entityData.set(PACKED, false);
-					server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, material()), getX(), getY(), getZ(), 10, .13, .08, .13, .06);
-				}
-				if (touchWall(previous, motion)) return;
-				if (onGround()) { settle(server); return; }
-				if (horizontalCollision) motion = new Vec3(0, motion.y, 0);
-				if (verticalCollision) motion = new Vec3(motion.x, 0, motion.z);
-			}
+		// Only the material group's coarse trajectory is needed for collection and world interaction.
+		Vec3 motion = PilePhysics.flight(getDeltaMovement(), isSnow());
+		setDeltaMovement(motion);
+		Vec3 previous = position();
+		move(MoverType.SELF, motion);
+		if (compacted()) setXRot((float) ((getXRot() + motion.length() * 60) % 360));
+		freeTicks++;
+		if (catchInBasin(server, previous)) return;
+		if (compacted() && (horizontalCollision || verticalCollision) && motion.lengthSqr() > .12) {
+			entityData.set(PACKED, false);
+			server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, material()), getX(), getY(), getZ(), 10, .13, .08, .13, .06);
 		}
-		sampled = rotation;
-		balanced = false;
-		pending = PilePhysics.submit(rotation, motion, units(), isSnow());
+		if (touchWall(previous, motion)) return;
+		if (onGround()) { settle(server); return; }
+		if (horizontalCollision) setDeltaMovement(0, getDeltaMovement().y, 0);
+		if (verticalCollision) setDeltaMovement(getDeltaMovement().multiply(1, 0, 1));
 	}
 
 	public static void scatter(ServerLevel server, BlastField field, double radius) {
@@ -402,6 +410,7 @@ public final class GranularPile extends Entity {
 				int count = pile.units() / 2;
 				GranularPile part = create(server, pile.material(), count, pile.position());
 				part.setDeltaMovement(velocity.add(.11, .08, -.12));
+				part.signal(part.getDeltaMovement(), pile.getId());
 				if (server.addFreshEntity(part)) {
 					pile.entityData.set(UNITS, pile.units() - count);
 					splits--;

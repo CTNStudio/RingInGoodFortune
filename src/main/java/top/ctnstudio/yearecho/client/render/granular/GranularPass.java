@@ -12,9 +12,14 @@ import org.joml.Quaternionf;
 import org.slf4j.Logger;
 import top.ctnstudio.yearecho.client.granular.GrainConfig;
 import top.ctnstudio.yearecho.client.granular.GrainOptions;
+import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
+import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 public final class GranularPass {
 	private static final Logger LOGGER = LogUtils.getLogger();
@@ -27,7 +32,9 @@ public final class GranularPass {
 	private static long lastFrame;
 	private static Method shaders;
 	private static Object iris;
-	private static boolean checked;
+	private static boolean checked, compatible;
+	private static final Map<GranularPile, GrainEnvironment> environments = new WeakHashMap<>();
+	private static final float[] samples = GrainEnvironment.buffer();
 
 	private static boolean shaderPackActive() throws ReflectiveOperationException {
 		if (!checked) {
@@ -47,14 +54,28 @@ public final class GranularPass {
 	}
 
 	public static boolean enqueue(int id, int units, int mode, Vec3 relative, Quaternionf orientation,
-	                              TextureAtlasSprite sprite, int light, boolean snow) {
+	                              TextureAtlasSprite sprite, int light, boolean snow, float partialTick) {
 		if (options != GrainConfig.current() || !options.enabled() || failed
 				|| relative.lengthSqr() > options.distance() * options.distance()) return false;
 		requested = true;
-		if (!ready || batch == null || Minecraft.getInstance().level != world || units > budget - batch.size()) return false;
-		float shade = .25f + .75f * Math.max(light & 255, light >>> 16 & 255) / 240f;
-		return batch.add(id, units, mode, (float) relative.x, (float) relative.y, (float) relative.z,
-				orientation.x, orientation.y, orientation.z, orientation.w, sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1(), shade, snow);
+		var client = Minecraft.getInstance();
+		if (!ready || batch == null || client.level == null || client.level != world || units > budget - batch.size()
+				|| !(client.level.getEntity(id) instanceof GranularPile pile)) return false;
+		Vec3 eye = client.gameRenderer.getMainCamera().getPosition();
+		Vec3 origin = relative.add(eye);
+		if (mode == GrainBatch.BASIN && client.level.getEntity(pile.basinId()) instanceof FlyingBasinEntity basin) {
+			origin = EntityContactBoxes.localToWorldPosition(basin, EntityContactBoxes.localBodyCenter(basin), partialTick);
+			relative = origin.subtract(eye);
+		}
+		Vec3 velocity = pile.visualVelocity();
+		GrainEnvironment surroundings = environments.computeIfAbsent(pile, ignored -> new GrainEnvironment());
+		int length = surroundings.write(samples, pile, origin, partialTick);
+		float shade = .06f + .94f * Math.max(light & 255, light >>> 16 & 255) / 240f;
+		boolean accepted = batch.add(id, units, mode, (float) relative.x, (float) relative.y, (float) relative.z,
+				orientation.x, orientation.y, orientation.z, orientation.w, sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1(),
+				shade, snow, origin.x, origin.y, origin.z, pile.motionRevision(), pile.sourceId(),
+				(float) velocity.x, (float) velocity.y, (float) velocity.z, samples, length);
+		return accepted && !compatible;
 	}
 
 	public static void finish(RenderLevelStageEvent event) {
@@ -63,7 +84,8 @@ public final class GranularPass {
 		GrainOptions updated = GrainConfig.current();
 		if (options != updated) {
 			options = updated;
-			clear();
+			budget = options.limit();
+			if (batch != null) batch.quality(budget, options.detail);
 			requested = failed = false;
 		}
 		if (!options.enabled() || failed) return;
@@ -73,17 +95,13 @@ public final class GranularPass {
 			world = client.level;
 		}
 		if (!requested || world == null) {
-			if (batch != null) batch.reset();
-			ready = false;
+			lastFrame = 0;
 			return;
 		}
 		requested = false;
 		try {
-			if (shaderPackActive()) {
-				ready = false;
-				if (batch != null) batch.reset();
-				return;
-			}
+			boolean wasCompatible = compatible;
+			compatible = shaderPackActive();
 			var scene = client.getMainRenderTarget();
 			int atlas = client.getTextureManager().getTexture(InventoryMenu.BLOCK_ATLAS).getId();
 			new Matrix4f(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose()).get(MATRIX);
@@ -92,6 +110,12 @@ public final class GranularPass {
 				batch = new GrainBatch(options.limit(), Math.min(8192, 128 << (options.detail - 1)));
 				LOGGER.info("Granular GPU active: budget={}, range={}", options.limit(), options.distance());
 			}
+			int light = RenderSystem.getShaderTexture(2);
+			if (light == 0) {
+				client.gameRenderer.lightTexture().turnOnLightLayer();
+				batch.lightmap(RenderSystem.getShaderTexture(2));
+				RenderSystem.setShaderTexture(2, 0);
+			} else batch.lightmap(light);
 			long now = System.nanoTime();
 			float elapsed = client.isPaused() || lastFrame == 0 ? 0 : (now - lastFrame) * 1e-9f;
 			if (options.adaptive && elapsed > 0 && elapsed < .25f) {
@@ -106,7 +130,7 @@ public final class GranularPass {
 				}
 			}
 			lastFrame = now;
-			batch.render(MATRIX, atlas, elapsed, scene.getColorTextureId(), scene.getDepthTextureId(), scene.width, scene.height);
+			batch.render(MATRIX, atlas, elapsed, scene.getColorTextureId(), scene.getDepthTextureId(), scene.width, scene.height, !wasCompatible);
 			ready = true;
 		} catch (IOException | RuntimeException | ReflectiveOperationException | LinkageError problem) {
 			failed = true;
@@ -121,6 +145,8 @@ public final class GranularPass {
 		slowFrames = fastFrames = 0;
 		ready = false;
 		world = null;
+		environments.clear();
+		compatible = false;
 		if (batch != null && RenderSystem.isOnRenderThread()) {
 			batch.close();
 			batch = null;

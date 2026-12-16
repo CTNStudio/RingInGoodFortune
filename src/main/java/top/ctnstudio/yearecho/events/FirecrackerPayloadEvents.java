@@ -16,6 +16,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import top.ctnstudio.yearecho.YearEcho;
 import top.ctnstudio.yearecho.events.client.FirecrackerClientEvents;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
+import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
 import top.ctnstudio.yearecho.network.clientbound.FireworkBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.TwoStageBurstPayload;
 
@@ -47,6 +48,10 @@ public final class FirecrackerPayloadEvents {
 					var player = context.get().getSender();
 					if (player != null) PaperRun.save(player, packet.pos(), packet.revision(), packet.data());
 				}).add();
+		CHANNEL.messageBuilder(HeldTubeLaunchPayload.class, 5, NetworkDirection.PLAY_TO_CLIENT)
+				.encoder((packet, buffer) -> buffer.writeVarInt(packet.playerId()).writeBoolean(packet.offhand()))
+				.decoder(buffer -> new HeldTubeLaunchPayload(buffer.readVarInt(), buffer.readBoolean()))
+				.consumerMainThread((packet, context) -> FirecrackerClientEvents.playEffect(packet)).add();
 		CHANNEL.messageBuilder(FirecrackerBurstPayload.class, 0, NetworkDirection.PLAY_TO_CLIENT)
 				.encoder((packet, buffer) -> writePosition(buffer, packet.position()).writeEnum(packet.style()))
 				.decoder(buffer -> new FirecrackerBurstPayload(readPosition(buffer), buffer.readEnum(FirecrackerBurstPayload.Style.class)))

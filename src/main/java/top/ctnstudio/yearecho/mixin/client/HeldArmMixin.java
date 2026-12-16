@@ -23,7 +23,7 @@ public abstract class HeldArmMixin {
 	                                         float yaw, float pitch, CallbackInfo callback) {
 		if (!(actor instanceof Player player)) return;
 		boolean left = player.getMainArm() == HumanoidArm.LEFT;
-		HeldEffects.pose(leftArm, left ? player.getMainHandItem() : player.getOffhandItem(), true, time);
-		HeldEffects.pose(rightArm, left ? player.getOffhandItem() : player.getMainHandItem(), false, time);
+		HeldEffects.pose(leftArm, left ? player.getMainHandItem() : player.getOffhandItem(), true, time, pitch);
+		HeldEffects.pose(rightArm, left ? player.getOffhandItem() : player.getMainHandItem(), false, time, pitch);
 	}
 }

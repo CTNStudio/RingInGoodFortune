@@ -3,15 +3,12 @@ package top.ctnstudio.yearecho.client.granular;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.client.event.ScreenEvent;
 
 import java.util.function.IntConsumer;
 
@@ -29,16 +26,6 @@ public final class GrainScreen extends Screen {
 		super(Component.translatable(KEY + "title"));
 		this.parent = parent;
 		load(GrainConfig.current());
-	}
-
-	public static void addShortcut(ScreenEvent.Init.Post event) {
-		if (!(event.getScreen() instanceof OptionsScreen options)) return;
-		for (var child : event.getListenersList()) {
-			if (child instanceof AbstractWidget widget && widget.getX() < 96 && widget.getY() < 25
-					&& widget.getY() + widget.getHeight() > 5) return;
-		}
-		event.addListener(Button.builder(Component.translatable(KEY + "title"), button ->
-				Minecraft.getInstance().setScreen(new GrainScreen(options))).bounds(5, 5, 90, 20).build());
 	}
 
 	private void load(GrainOptions options) {

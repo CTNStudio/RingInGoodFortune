@@ -33,7 +33,10 @@ public final class EntityGlueTickEvents {
 		if (participants == null || !participants.pending.contains(prop)) {
 			return false;
 		}
-		participants.afterMotion.put(prop, action);
+		participants.afterMotion.merge(prop, action, (first, next) -> () -> {
+			first.run();
+			if (!prop.isRemoved()) next.run();
+		});
 		return true;
 	}
 
@@ -199,7 +202,7 @@ public final class EntityGlueTickEvents {
 				continue;
 			}
 			if (!participants.pending.contains(member) || !member.isAlive()
-					|| member.level() != level || !member.usesRopeSolver()) {
+					|| member.level() != level) {
 				member.wakePhysics();
 			} else {
 				member.validatePhysicsSleep();

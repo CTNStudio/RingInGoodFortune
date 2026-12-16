@@ -41,13 +41,12 @@ import top.ctnstudio.yearecho.client.render.hud.BasinOverlay;
 import top.ctnstudio.yearecho.client.render.item.FirecrackerFuseBar;
 import top.ctnstudio.yearecho.client.render.placement.PropPlacementPreview;
 import top.ctnstudio.yearecho.client.render.granular.GranularPass;
-import top.ctnstudio.yearecho.client.granular.GrainScreen;
-import net.minecraftforge.client.event.ScreenEvent;
 import top.ctnstudio.yearecho.client.render.trajectory.FirecrackerTrajectoryPreview;
 import top.ctnstudio.yearecho.common.gameplay.firework.Fireworks;
 import top.ctnstudio.yearecho.common.item.firecracker.SparklerItem;
 import top.ctnstudio.yearecho.registry.ModItemTags;
 import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload;
+import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
 import top.ctnstudio.yearecho.network.clientbound.FireworkBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.TwoStageBurstPayload;
 import top.ctnstudio.yearecho.registry.ModBlockEntityTypes;
@@ -58,12 +57,6 @@ import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 
 @EventBusSubscriber(modid = YearEcho.MOD_ID, value = Dist.CLIENT)
 public class FirecrackerClientEvents {
-	@SubscribeEvent
-	public static void addGrainOptions(ScreenEvent.Init.Post event) {
-		GrainScreen.addShortcut(event);
-	}
-
-
 	public static void entityTick(Entity entity) {
 		FirecrackerEffects.tickSparks(entity);
 		IgnitionSparks.tick(entity);
@@ -120,7 +113,9 @@ public class FirecrackerClientEvents {
 	public static void playEffect(Object effect) {
 		var level = Minecraft.getInstance().level;
 		if (level == null) return;
-		if (effect instanceof FirecrackerBurstPayload packet) {
+		if (effect instanceof HeldTubeLaunchPayload packet) {
+			HeldEffects.launchTube(packet);
+		} else if (effect instanceof FirecrackerBurstPayload packet) {
 			FirecrackerEffects.burst(level, packet.position(), packet.style());
 		} else if (effect instanceof FireworkBurstPayload packet) {
 			FireworkEffects.burst(level, packet.position(), packet.large(), packet.explosions());

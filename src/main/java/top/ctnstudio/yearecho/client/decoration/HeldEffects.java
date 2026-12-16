@@ -14,6 +14,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
+import top.ctnstudio.yearecho.client.effect.firecracker.FirecrackerEffects;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
+import top.ctnstudio.yearecho.network.clientbound.HeldTubeLaunchPayload;
 import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
@@ -25,13 +28,15 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 public final class HeldEffects {
-	private enum Effect { INCENSE, FIREWORK_SPARKLER, CRACKER }
+	private enum Effect { INCENSE, FIREWORK_SPARKLER, CRACKER, TUBE }
+	private record TubeMouth(Vec3 position, long tick, boolean firstPerson) {}
+	private static final Map<Player, TubeMouth[]> TUBE_MOUTHS = new WeakHashMap<>();
 
 	private static final Map<Player, long[]> LAST_EMISSION = new WeakHashMap<>();
 
-	public static void pose(ModelPart arm, ItemStack stack, boolean left, float time) {
+	public static void pose(ModelPart arm, ItemStack stack, boolean left, float time, float pitch) {
 		if (stack.getItem() instanceof LongFireworkTubeItem) {
-			arm.xRot = -1.38F;
+			arm.xRot = (float) Math.toRadians(pitch - 90.0F);
 			arm.yRot = left ? -0.06F : 0.06F;
 			arm.zRot = 0;
 			return;
@@ -59,9 +64,9 @@ public final class HeldEffects {
 			poses.mulPose(Axis.YP.rotationDegrees(-180));
 			poses.mulPose(Axis.XP.rotationDegrees(90));
 			poses.translate(-side * 0.025, -0.34, -0.215);
-			poses.mulPose(Axis.XP.rotationDegrees(-16 - player.getXRot()));
 			poses.scale(1.0F, 1.18F, 1.0F);
 			SparklerModel.shoulderTube.draw(poses, buffers, light);
+			tubeMouth(player, arm, poses, false);
 			return true;
 		}
 		boolean sparkler = stack.getItem() instanceof SparklerItem;
@@ -94,11 +99,33 @@ public final class HeldEffects {
 		else handFov = degrees;
 	}
 
+	public static void launchTube(HeldTubeLaunchPayload payload) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.level == null || !(client.level.getEntity(payload.playerId()) instanceof Player player)) return;
+		TubeMouth[] mouths = TUBE_MOUTHS.get(player);
+		if (mouths == null) return;
+		HumanoidArm arm = payload.offhand() ? player.getMainArm().getOpposite() : player.getMainArm();
+		TubeMouth mouth = mouths[arm.ordinal()];
+		if (mouth == null || client.level.getGameTime() - mouth.tick() > 2
+				|| !matchesView(client, player, mouth.firstPerson())) return;
+		FirecrackerEffects.burst(client.level, mouth.position(), Style.TUBE_LAUNCH);
+	}
+
+	static void tubeMouth(Player player, HumanoidArm arm, PoseStack poses, boolean firstPerson) {
+		Vector3f tip = SparklerModel.tubeMouth(poses);
+		if (firstPerson) projectHand(tip);
+		emit(player, arm, tip, Effect.TUBE, firstPerson);
+	}
+
 	static void firstPerson(Player player, boolean left, boolean sparkler, Vector3f tip) {
+		projectHand(tip);
+		emit(player, left ? HumanoidArm.LEFT : HumanoidArm.RIGHT, tip, sparkler ? Effect.FIREWORK_SPARKLER : Effect.INCENSE, true);
+	}
+
+	private static void projectHand(Vector3f tip) {
 		float scale = (float) (Math.tan(Math.toRadians(worldFov) * 0.5) / Math.tan(Math.toRadians(handFov) * 0.5));
 		var rotation = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
 		toCameraOffset(tip, rotation, scale);
-		emit(player, left ? HumanoidArm.LEFT : HumanoidArm.RIGHT, tip, sparkler ? Effect.FIREWORK_SPARKLER : Effect.INCENSE, true);
 	}
 
 	static void toCameraOffset(Vector3f tip, Quaternionf rotation, float scale) {
@@ -115,6 +142,12 @@ public final class HeldEffects {
 		Vec3 position = camera.getPosition().add(tip.x, tip.y, tip.z);
 		if (player.distanceToSqr(position) > 16) return;
 		long now = player.level().getGameTime();
+		// Keep the last rendered mouth for the final shot, which consumes the held stack.
+		if (effect == Effect.TUBE) {
+			TubeMouth[] mouths = TUBE_MOUTHS.computeIfAbsent(player, ignored -> new TubeMouth[2]);
+			mouths[arm.ordinal()] = new TubeMouth(position, now, firstPerson);
+			return;
+		}
 		long[] last = LAST_EMISSION.computeIfAbsent(player, ignored -> new long[]{-1, -1});
 		if (last[arm.ordinal()] == now) return;
 		last[arm.ordinal()] = now;

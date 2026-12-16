@@ -189,6 +189,10 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	public void tick() {
 		if (!level().isClientSide()) updateLaunchContact();
 		super.tick();
+	}
+
+	@Override
+	protected void afterPhysicsTick() {
 		if (!level().isClientSide()) updateLaunchContact();
 		if (!isRemoved() && level() instanceof ServerLevel server) {
 			if (FuseIgnitionUtil.isInLavaHazard(server, this)) {
