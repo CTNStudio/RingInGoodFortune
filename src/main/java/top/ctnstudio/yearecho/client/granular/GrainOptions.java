@@ -22,7 +22,7 @@ public final class GrainOptions {
 
 	public int limit() {
 		if (budget != 0) return budget;
-		return detail == 8 ? 1572864 : 8192 << detail;
+		return 4096 * detail;
 	}
 
 	public int distance() { return range == 0 ? 8 * detail : range; }

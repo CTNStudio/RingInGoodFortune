@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.events;
 
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainSync;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
 import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
 import top.ctnstudio.yearecho.common.firework.ShowEditing;
 import top.ctnstudio.yearecho.common.firework.ShowPayload;
@@ -22,11 +24,38 @@ import top.ctnstudio.yearecho.network.clientbound.FireworkBurstPayload;
 import top.ctnstudio.yearecho.network.clientbound.TwoStageBurstPayload;
 
 public final class FirecrackerPayloadEvents {
-	private static final String PROTOCOL = "1";
+	private static final String PROTOCOL = "2";
 	public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
 			YearEcho.identifier("effects"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
+	public static void sendNear(ServerLevel level, double x, double y, double z, double range, GrainMessage.Action action) {
+		CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(x, y, z, range, level.dimension())), action);
+	}
+
 	public static void register() {
+		CHANNEL.messageBuilder(GrainMessage.class, 7, NetworkDirection.PLAY_TO_SERVER)
+				.encoder((packet, buffer) -> buffer.writeInt(packet.size()).writeBoolean(packet.offhand()))
+				.decoder(buffer -> new GrainMessage(buffer.readInt(), buffer.readBoolean()))
+				.consumerMainThread((packet, context) -> packet.apply(context.get().getSender())).add();
+		CHANNEL.messageBuilder(GrainMessage.Action.class, 8, NetworkDirection.PLAY_TO_CLIENT)
+				.encoder((action, buffer) -> {
+					buffer.writeVarInt(action.actor()).writeByte(action.kind());
+					writePosition(buffer, action.position());
+					writePosition(buffer, action.direction());
+					buffer.writeVarInt(action.value()).writeVarInt(action.extra());
+				})
+				.decoder(buffer -> new GrainMessage.Action(buffer.readVarInt(), buffer.readByte(), readPosition(buffer),
+						readPosition(buffer), buffer.readVarInt(), buffer.readVarInt()))
+				.consumerMainThread((action, context) -> FirecrackerClientEvents.receive(action)).add();
+		CHANNEL.messageBuilder(GrainSync.class, 9).encoder(GrainSync::encode).decoder(GrainSync::decode)
+				.consumerMainThread((packet, context) -> {
+					var player = context.get().getSender();
+					if (player == null) FirecrackerClientEvents.receive(packet);
+					else {
+						var reply = packet.apply(player);
+						if (reply != null) CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), reply);
+					}
+				}).add();
 		CHANNEL.messageBuilder(ShowPayload.class, 4, NetworkDirection.PLAY_TO_SERVER)
 				.encoder((packet, buffer) -> {
 					buffer.writeBlockPos(packet.pos());
@@ -59,7 +88,7 @@ public final class FirecrackerPayloadEvents {
 				.consumerMainThread((packet, context) -> FirecrackerClientEvents.playEffect(packet)).add();
 		CHANNEL.messageBuilder(FirecrackerBurstPayload.class, 0, NetworkDirection.PLAY_TO_CLIENT)
 				.encoder((packet, buffer) -> writePosition(buffer, packet.position()).writeEnum(packet.style()))
-				.decoder(buffer -> new FirecrackerBurstPayload(readPosition(buffer), buffer.readEnum(FirecrackerBurstPayload.Style.class)))
+				.decoder(buffer -> new FirecrackerBurstPayload(readPosition(buffer), FirecrackerBurstPayload.Style.fromId(buffer.readVarInt())))
 				.consumerMainThread((packet, context) -> FirecrackerClientEvents.playEffect(packet)).add();
 		CHANNEL.messageBuilder(FireworkBurstPayload.class, 1, NetworkDirection.PLAY_TO_CLIENT)
 				.encoder((packet, buffer) -> {

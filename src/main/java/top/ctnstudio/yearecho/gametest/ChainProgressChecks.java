@@ -45,7 +45,7 @@ final class ChainProgressChecks {
 		ServerLevel level = helper.getLevel();
 		UUID owner = player.getUUID();
 		level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
-		level.setBlockAndUpdate(pos, ModBlocks.FUSE.get().defaultBlockState());
+		level.setBlockAndUpdate(pos, ModBlocks.GREEN_FUSE.get().defaultBlockState());
 		var wire = (FuseWireBlockEntity) level.getBlockEntity(pos);
 		helper.assertTrue(wire != null && wire.startBurningFromEdge(level, null, owner), "Wire failed to light");
 		// Forward the active branch through 31 steps; keep only its live endpoint at the save boundary.

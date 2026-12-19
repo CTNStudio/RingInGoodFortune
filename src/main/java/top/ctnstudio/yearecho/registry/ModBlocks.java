@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.registry;
 
+import top.ctnstudio.yearecho.common.gameplay.granular.TrashBinBlock;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainBlock;
 import top.ctnstudio.yearecho.common.block.festival.CaishenStatueBlock;
 import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
 import top.ctnstudio.yearecho.common.firework.ShowBlock;
@@ -28,6 +30,10 @@ import top.ctnstudio.yearecho.common.block.firework.TwoStageFirecrackerBlock;
 public final class ModBlocks {
 	public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, YearEcho.MOD_ID);
 
+	public static final RegistryObject<GrainBlock> DUSTPAN = BLOCKS.register("dustpan", () ->
+			new GrainBlock(blockProperties(.6f, SoundType.WOOD).noCollission().pushReaction(PushReaction.BLOCK)));
+	public static final RegistryObject<TrashBinBlock> TRASH_BIN = BLOCKS.register("trash_bin", () ->
+			new TrashBinBlock(blockProperties(1.5f, SoundType.METAL).pushReaction(PushReaction.BLOCK)));
 	public static final RegistryObject<FirecrackerBlock> FIRECRACKER_NORMAL = BLOCKS.register(
 			"firecracker_normal", () -> new FirecrackerBlock(bambooProperties(0.2F)));
 	public static final RegistryObject<FirecrackerBlock> FIRECRACKER_MATCH = BLOCKS.register(
@@ -51,12 +57,14 @@ public final class ModBlocks {
 					bambooProperties(0.25F)));
 
 
-	public static final RegistryObject<FuseWireBlock> FUSE = BLOCKS.register(
-			"fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.STANDARD));
-	public static final RegistryObject<FuseWireBlock> FAST_FUSE = BLOCKS.register(
-			"fast_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.FAST));
-	public static final RegistryObject<FuseWireBlock> STRONG_FUSE = BLOCKS.register(
-			"strong_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.STRONG));
+	public static final RegistryObject<FuseWireBlock> GREEN_FUSE = BLOCKS.register(
+			"green_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.GREEN));
+	public static final RegistryObject<FuseWireBlock> YELLOW_FUSE = BLOCKS.register(
+			"yellow_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.YELLOW));
+	public static final RegistryObject<FuseWireBlock> RED_FUSE = BLOCKS.register(
+			"red_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.RED));
+	public static final RegistryObject<FuseWireBlock> WHITE_FUSE = BLOCKS.register(
+			"white_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.WHITE));
 
 	public static final RegistryObject<FestivalFixture.Lantern> RED_LANTERN = BLOCKS.register(
 			"red_lantern", () -> new FestivalFixture.Lantern(fuseProperties()

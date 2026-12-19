@@ -19,6 +19,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import top.ctnstudio.yearecho.api.physics.PhysicsBody;
 import top.ctnstudio.yearecho.registry.ModEntityTypes;
+import top.ctnstudio.yearecho.util.collision.OrientedBox;
 import top.ctnstudio.yearecho.util.collision.PropPoseUtil;
 
 
@@ -56,6 +57,19 @@ public final class PhysicsItemEntity extends ItemEntity implements PhysicsBody {
 	@Override
 	public void setAngularVelocity(float pitch, float yaw, float roll) {
 		spin.set(pitch, yaw, roll);
+	}
+
+	public Vec3 velocityAtOffset(Vec3 arm) {
+		return getDeltaMovement().add(new Vec3(spin).scale(Math.PI / 180).cross(arm));
+	}
+
+	public void applyContactImpulse(OrientedBox shape, BodyMass mass, Vec3 arm, Vec3 impulse) {
+		Vec3 change = impulse.scale(mass.inverseMass);
+		setDeltaMovement(getDeltaMovement().add(change));
+		spin.add(mass.angularResponse(shape, arm.cross(impulse)).scale(180 / Math.PI).toVector3f());
+		if (change.y > .01) setAirborne(true);
+		hasImpulse = true;
+		hurtMarked = true;
 	}
 
 	@Override

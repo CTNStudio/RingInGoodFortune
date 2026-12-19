@@ -68,8 +68,8 @@ public final class ModCreativeModeTabs {
 					ModItems.FIRECRACKER_SNAP.get(), ModItems.FIRECRACKER_TWO_STAGE.get(), ModItems.FIRECRACKER_CHAIN.get(),
 					ModItems.FIRECRACKER_BIG_RED.get(), ModItems.FIREWORK_TUBE_NORMAL.get(), ModItems.FIREWORK_TUBE_LARGE.get(),
 					ModItems.FIREWORK_TUBE_LONG.get(), ModItems.FIREWORK_SPARKLER.get(), Items.FIREWORK_ROCKET,
-					ModItems.FIREWORK_RACK.get(), ModItems.FIREWORK_WORKBENCH.get(), ModItems.FUSE.get(),
-					ModItems.FAST_FUSE.get(), ModItems.STRONG_FUSE.get(), ModItems.LIGHTER.get());
+					ModItems.FIREWORK_RACK.get(), ModItems.FIREWORK_WORKBENCH.get(), ModItems.GREEN_FUSE.get(),
+					ModItems.YELLOW_FUSE.get(), ModItems.RED_FUSE.get(), ModItems.WHITE_FUSE.get(), ModItems.LIGHTER.get());
 			add(Section.FOOD,
 					ModItems.LABA_PORRIDGE.get(), ModItems.LABA_GARLIC.get(), ModItems.KITCHEN_GOD_CANDY.get(),
 					ModItems.DUMPLING.get(), ModItems.CANDY.get(), ModItems.RED_DATE.get(), ModItems.TANGYUAN.get(),
@@ -89,6 +89,7 @@ public final class ModCreativeModeTabs {
 					ModItems.YUCHI_GONG_PRINT.get(), ModItems.ZHONG_KUI_PRINT.get(), ModItems.CAISHEN_PRINT.get(),
 					ModItems.KITCHEN_GOD_ALTAR.get(), ModItems.CAISHEN_STATUE.get(), ModItems.GUZHENG_STAND.get());
 			add(Section.OTHER,
+					ModItems.GRAIN_SHOVEL.get(), ModItems.DUSTPAN.get(), ModItems.TRASH_BIN.get(),
 					ModItems.IRON_BASIN.get(), ModItems.BROOM.get(), ModItems.FESTIVAL_GUIDE.get(), ModItems.RED_PAPER.get(),
 					ModItems.WRITING_BRUSH.get(), ModItems.GUZHENG.get(), ModItems.SHEET_MUSIC.get(),
 					ModItems.RED_ENVELOPE.get(), ModItems.COPPER_COIN.get(), ModItems.GOLD_INGOT_SYCEE.get(),

@@ -1,0 +1,69 @@
+#version 430 core
+layout(local_size_x=128) in;
+struct Group { vec4 origin, rotation, uv, ranges, props, travel, launch, scene, transfer; };
+struct State { vec4 pose, previous, rotation, oldRotation, velocity, spin, surface; };
+layout(std430,binding=0) readonly buffer Groups { Group groups[]; };
+layout(std430,binding=1) readonly buffer Tasks { int work[]; };
+layout(std430,binding=2) readonly buffer History { State history[]; };
+layout(std430,binding=5) readonly buffer Environment { float data[]; };
+// The contact scratch buffer is free after the last physics pass. The first 32 bytes
+// hold a padded DrawElementsIndirectCommand, followed by the compact draw records.
+layout(std430,binding=4) buffer DrawList { uint elements, instances; uint padding[6]; vec4 records[]; };
+shared vec4 centers[128];
+shared int choices[128];
+shared uint pageCount, pageStart;
+
+#include world
+
+void main() {
+    int task=int(gl_WorkGroupID.x)*3;
+    int owner=work[task];
+    Group g=groups[owner];
+    int lane=int(gl_LocalInvocationID.x);
+    if(lane==0)pageCount=0u;
+    if(task==0 && lane==0)elements=36u;
+    int local=work[task+1]+lane;
+    int slot=work[task+2]+lane;
+    int size=min(128,int(g.ranges.y)-work[task+1]);
+    // One page belongs to one material and one emission. Do not stitch across deposits,
+    // fading edges, suspended cargo, wall attachments, or the distance LOD transition.
+    bool visible=lane<size;
+    centers[lane]=vec4(0);
+    if(visible && g.origin.w==6.) {
+        State s=history[slot];
+        visible=s.pose.w>=0. && s.surface.w==0. && s.surface.z>0.;
+        if(visible && s.spin.w>=12. && s.surface.y>=0. && s.surface.z>=1. && g.transfer.x>=1.
+                && s.velocity.w>0. && worldCohesion(g,s.surface)>.75
+                && length(g.origin.xyz+s.pose.xyz/16.)<max(14.,g.transfer.y)-1.) {
+            centers[lane]=vec4(s.pose.xyz,1.);
+        }
+    }
+    barrier();
+    int best=-1;
+    if(centers[lane].w>0.) {
+        // Only nearby emission siblings compete. Reciprocal choice caps each patch at two.
+        float score=1.32;
+        for(int i=max(0,lane-12);i<=min(size-1,lane+12);i++) {
+            vec3 d=centers[i].xyz-centers[lane].xyz;
+            float d2=dot(d,d);
+            if(centers[i].w>0. && abs(d.y)<.22 && d2>.64 && d2<score) {
+                best=i;
+                score=d2;
+            }
+        }
+    }
+    choices[lane]=best;
+    barrier();
+    int partner=-1;
+    if(best>=0 && choices[best]==lane) {
+        if(best<lane)visible=false;
+        partner=work[task+2]+best;
+    }
+    // Reserve one consecutive span per page, even in a mixed snow/sand batch.
+    uint offset=0u;
+    if(visible)offset=atomicAdd(pageCount,1u);
+    barrier();
+    if(lane==0)pageStart=atomicAdd(instances,pageCount);
+    barrier();
+    if(visible)records[pageStart+offset]=vec4(slot,owner,local,partner);
+}

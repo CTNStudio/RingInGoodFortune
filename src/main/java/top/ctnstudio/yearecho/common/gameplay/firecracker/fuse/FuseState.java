@@ -20,25 +20,29 @@ public final class FuseState {
 			Codec.intRange(1, Integer.MAX_VALUE).fieldOf("duration").forGetter(FuseState::duration),
 			Codec.LONG.fieldOf("deadline").forGetter(FuseState::deadline),
 			UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(state -> Optional.ofNullable(state.owner())),
-			Codec.BOOL.optionalFieldOf("environment_exposed", false).forGetter(FuseState::wasEnvironmentExposed)
-	).apply(instance, (id, duration, deadline, owner, exposed) -> new FuseState(id, duration, deadline, owner.orElse(null), exposed)));
+			Codec.BOOL.optionalFieldOf("environment_exposed", false).forGetter(FuseState::wasEnvironmentExposed),
+			Codec.BOOL.optionalFieldOf("blast_ignited", false).forGetter(FuseState::isBlastIgnited)
+	).apply(instance, (id, duration, deadline, owner, exposed, blast) -> new FuseState(id, duration, deadline, owner.orElse(null), exposed, blast)));
+	// Only the server chooses the burst effect. Keep the existing client fuse layout.
 	private final UUID id;
 	private final int duration;
 	private final long deadline;
 	@Nullable
 	private final UUID owner;
 	private final boolean environmentExposed;
+	private final boolean blastIgnited;
 
 	public FuseState(UUID id, int duration, long deadline, @Nullable UUID owner) {
-		this(id, duration, deadline, owner, false);
+		this(id, duration, deadline, owner, false, false);
 	}
 
-	private FuseState(UUID id, int duration, long deadline, @Nullable UUID owner, boolean environmentExposed) {
+	private FuseState(UUID id, int duration, long deadline, @Nullable UUID owner, boolean environmentExposed, boolean blastIgnited) {
 		this.id = id;
 		this.duration = duration;
 		this.deadline = deadline;
 		this.owner = owner;
 		this.environmentExposed = environmentExposed;
+		this.blastIgnited = blastIgnited;
 	}
 
 	public static long now(ServerLevel level) {
@@ -55,6 +59,18 @@ public final class FuseState {
 
 	public static FuseState igniteAt(long gameTime, @Nullable UUID owner, int duration) {
 		return new FuseState(UUID.randomUUID(), duration, gameTime + duration, owner);
+	}
+
+	public static FuseState igniteFromBlast(long now, @Nullable UUID owner, int duration) {
+		return new FuseState(UUID.randomUUID(), duration, now + DEFAULT_BLAST_DURATION, owner, true, true);
+	}
+
+	public boolean isBlastIgnited() {
+		return blastIgnited;
+	}
+
+	public FuseState withNewId() {
+		return new FuseState(UUID.randomUUID(), duration, deadline, owner, environmentExposed, blastIgnited);
 	}
 
 	public UUID id() {
@@ -83,7 +99,7 @@ public final class FuseState {
 	}
 
 	public FuseState withRemaining(long now, int remaining) {
-		return new FuseState(id, duration, now + Mth.clamp(remaining, 0, duration), owner, environmentExposed);
+		return new FuseState(id, duration, now + Mth.clamp(remaining, 0, duration), owner, environmentExposed, blastIgnited);
 	}
 
 	public boolean wasEnvironmentExposed() {
@@ -91,7 +107,7 @@ public final class FuseState {
 	}
 
 	public FuseState withEnvironmentExposed(boolean exposed) {
-		return new FuseState(id, duration, deadline, owner, exposed);
+		return new FuseState(id, duration, deadline, owner, exposed, blastIgnited);
 	}
 
 	@Override
@@ -105,13 +121,14 @@ public final class FuseState {
 		return duration == that.duration
 				&& deadline == that.deadline
 				&& environmentExposed == that.environmentExposed
+				&& blastIgnited == that.blastIgnited
 				&& Objects.equals(id, that.id)
 				&& Objects.equals(owner, that.owner);
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(id, duration, deadline, owner, environmentExposed);
+		return Objects.hash(id, duration, deadline, owner, environmentExposed, blastIgnited);
 	}
 
 	@Override

@@ -15,6 +15,6 @@ public final class FuseWireColorEvents {
 		event.register((state, level, pos, tintIndex) ->
 						tintIndex == 0 && state.getBlock() instanceof FuseWireBlock wire
 								? 0xFF000000 | wire.tier().colorRgb() : -1,
-				ModBlocks.FUSE.get(), ModBlocks.FAST_FUSE.get(), ModBlocks.STRONG_FUSE.get());
+				ModBlocks.GREEN_FUSE.get(), ModBlocks.YELLOW_FUSE.get(), ModBlocks.RED_FUSE.get(), ModBlocks.WHITE_FUSE.get());
 	}
 }

@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.mixin.client;
 
+import top.ctnstudio.yearecho.client.render.granular.GrainPose;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.HumanoidArm;
@@ -15,6 +16,7 @@ import top.ctnstudio.yearecho.client.decoration.HeldEffects;
 
 @Mixin(HumanoidModel.class)
 public abstract class HeldArmMixin {
+	@Shadow @Final public ModelPart body;
 	@Shadow @Final public ModelPart leftArm;
 	@Shadow @Final public ModelPart rightArm;
 
@@ -22,6 +24,7 @@ public abstract class HeldArmMixin {
 	private void yearEcho$raiseArms(LivingEntity actor, float swing, float amount, float time,
 	                                         float yaw, float pitch, CallbackInfo callback) {
 		if (!(actor instanceof Player player)) return;
+		GrainPose.animate(player, leftArm, rightArm, body, time, pitch);
 		boolean left = player.getMainArm() == HumanoidArm.LEFT;
 		HeldEffects.pose(leftArm, left ? player.getMainHandItem() : player.getOffhandItem(), true, time, pitch);
 		HeldEffects.pose(rightArm, left ? player.getOffhandItem() : player.getMainHandItem(), false, time, pitch);

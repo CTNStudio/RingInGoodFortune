@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.registry;
 
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
 import top.ctnstudio.yearecho.common.firework.LongFireworkTubeItem;
 import top.ctnstudio.yearecho.common.decoration.ClusterLantern;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
@@ -42,9 +43,10 @@ public final class ModItems {
 			"lighter",
 			() -> new LighterItem(new Item.Properties()));
 	public static final RegistryObject<BlockItem> FIRECRACKER_CHAIN = registerFirecrackerPropItem(ModBlocks.FIRECRACKER_CHAIN);
-	public static final RegistryObject<BlockItem> FUSE = blockItem(ModBlocks.FUSE);
-	public static final RegistryObject<BlockItem> FAST_FUSE = blockItem(ModBlocks.FAST_FUSE);
-	public static final RegistryObject<BlockItem> STRONG_FUSE = blockItem(ModBlocks.STRONG_FUSE);
+	public static final RegistryObject<BlockItem> GREEN_FUSE = blockItem(ModBlocks.GREEN_FUSE);
+	public static final RegistryObject<BlockItem> YELLOW_FUSE = blockItem(ModBlocks.YELLOW_FUSE);
+	public static final RegistryObject<BlockItem> RED_FUSE = blockItem(ModBlocks.RED_FUSE);
+	public static final RegistryObject<BlockItem> WHITE_FUSE = blockItem(ModBlocks.WHITE_FUSE);
 
 	public static final RegistryObject<FestivalGuideItem> FESTIVAL_GUIDE =
 			ITEMS.register("festival_guide", () -> new FestivalGuideItem(new Item.Properties().stacksTo(1)));
@@ -60,7 +62,10 @@ public final class ModItems {
 	public static final RegistryObject<Item> FIRECRACKER_LARGE = ITEMS.register("firecracker_large", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<SkyMonkeyItem> SKY_MONKEY =
 			ITEMS.register("sky_monkey", () -> new SkyMonkeyItem(new Item.Properties()));
-	public static final RegistryObject<Item> BROOM = ITEMS.register("broom", () -> new Item(new Item.Properties().stacksTo(1)));
+	public static final RegistryObject<GrainTool> BROOM = ITEMS.register("broom", GrainTool::new);
+	public static final RegistryObject<GrainTool> GRAIN_SHOVEL = ITEMS.register("grain_shovel", GrainTool::new);
+	public static final RegistryObject<GrainTool> DUSTPAN = ITEMS.register("dustpan", GrainTool::new);
+	public static final RegistryObject<BlockItem> TRASH_BIN = ITEMS.register("trash_bin", () -> new BlockItem(ModBlocks.TRASH_BIN.get(), new Item.Properties()));
 	public static final RegistryObject<Item> RED_PAPER = ITEMS.register("red_paper", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> WRITING_BRUSH = ITEMS.register("writing_brush", () -> new Item(new Item.Properties()));
 	public static final RegistryObject<Item> GUZHENG = ITEMS.register("guzheng", () -> new Item(new Item.Properties()));

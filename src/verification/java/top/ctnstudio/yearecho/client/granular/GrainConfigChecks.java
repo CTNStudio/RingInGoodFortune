@@ -8,13 +8,13 @@ import java.nio.file.Files;
 public final class GrainConfigChecks {
 	public static void main(String[] args) throws IOException {
 		var defaults = GrainOptions.DEFAULT;
-		if (defaults.limit() != 131072 || defaults.distance() != 32 || !defaults.enabled() || !defaults.adaptive) {
+		if (defaults.limit() != 16384 || defaults.distance() != 32 || !defaults.enabled() || !defaults.adaptive) {
 			throw new AssertionError("Wrong defaults");
 		}
 		for (int detail = 1; detail <= 8; detail++) {
 			var options = new GrainOptions(detail, true, 0, 0, true);
 			if (options.enabled() != (detail > 1) || options.distance() != 8 * detail
-					|| options.limit() != (detail == 8 ? 1572864 : 8192 << detail)) throw new AssertionError("Preset " + detail);
+					|| options.limit() != 4096 * detail) throw new AssertionError("Preset " + detail);
 		}
 		var path = Files.createTempFile("grain-options-", ".toml");
 		try {

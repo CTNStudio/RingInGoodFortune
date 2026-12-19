@@ -38,15 +38,20 @@ public class FirecrackerEffects {
 			return;
 		}
 		Style resolved = style == null ? Style.STANDARD : style;
+		if (resolved.isPriming()) {
+			var fragments = resolved == Style.PRIME ? ModParticleEffects.FIRECRACKER_SNAP_FRAGMENTS : ModParticleEffects.FIRECRACKER_BURST;
+			FestivalParticles.emit(level, pos, fragments);
+			return;
+		}
 		if (resolved != Style.LAUNCH && resolved != Style.TUBE_LAUNCH) {
 			int scraps = switch (resolved) {
-				case STANDARD, WATER -> 20;
+				case STANDARD, WATER, INSTANT, LARGE -> 20;
 				case MATCH -> 6;
 				case STRING_POP -> 10;
 				case STRING_FINALE -> 24;
 				default -> 0;
 			};
-			PaperDebris.burst(level, pos, scraps);
+			PaperDebris.burst(level, pos, scraps, resolved.blast());
 		}
 		switch (resolved) {
 			case MATCH -> burstMatch(level, pos);
@@ -55,11 +60,11 @@ public class FirecrackerEffects {
 			case STRING_FINALE -> burstString(level, pos, true);
 			case TUBE_LAUNCH -> FestivalParticles.emit(level, pos, ModParticleEffects.FIREWORK_LAUNCH_SPARK);
 			case LAUNCH -> FireworkEffects.launchSmoke(level, pos);
-			case STANDARD, WATER -> {
+			case STANDARD, WATER, INSTANT, LARGE -> {
 				if (level.getFluidState(BlockPos.containing(pos)).is(FluidTags.WATER)) {
 					burstWater(level, pos);
 				} else {
-					burstStandard(level, pos);
+					burstStandard(level, pos, resolved == Style.INSTANT);
 				}
 			}
 		}
@@ -70,10 +75,12 @@ public class FirecrackerEffects {
 		PaperDebris.rocketBurst(level, pos);
 	}
 
-	private static void burstStandard(Level level, Vec3 pos) {
+	private static void burstStandard(Level level, Vec3 pos, boolean instant) {
 		level.playLocalSound(pos.x, pos.y, pos.z, SoundEvents.FIREWORK_ROCKET_BLAST,
 				SoundSource.BLOCKS, 1.25F, 1.55F, false);
 		flash(level, pos.add(0.0, 0.08, 0.0));
+		var fragments = instant ? ModParticleEffects.FIRECRACKER_SNAP_FRAGMENTS : ModParticleEffects.FIRECRACKER_BURST;
+		FestivalParticles.emit(level, pos, fragments);
 		FestivalParticles.emit(level, pos, ModParticleEffects.FIRECRACKER_SPARK);
 		scatter(level, pos, ParticleTypes.SMOKE, 7, 0.14, 0.05, 0.04);
 	}
@@ -95,6 +102,7 @@ public class FirecrackerEffects {
 				SoundSource.BLOCKS, 1.05F, 1.9F, false);
 		flash(level, pos.add(0.0, 0.06, 0.0));
 		FestivalParticles.emit(level, pos, ModParticleEffects.FIRECRACKER_MATCH_BURST);
+		FestivalParticles.emit(level, pos, ModParticleEffects.FIRECRACKER_SNAP_FRAGMENTS);
 		scatter(level, pos, ParticleTypes.CRIT, 8, 0.12, 0.14, 0.08);
 		scatter(level, pos, ParticleTypes.SMOKE, 5, 0.10, 0.04, 0.04);
 	}
@@ -102,6 +110,7 @@ public class FirecrackerEffects {
 	private static void burstSnap(Level level, Vec3 pos) {
 		flash(level, pos);
 		FestivalParticles.emit(level, pos, ModParticleEffects.FIRECRACKER_SNAP_BURST);
+		FestivalParticles.emit(level, pos, ModParticleEffects.FIRECRACKER_SNAP_FRAGMENTS);
 		scatter(level, pos, ParticleTypes.CRIT, 5, 0.08, 0.10, 0.06);
 		scatter(level, pos, ParticleTypes.POOF, 4, 0.08, 0.03, 0.03);
 	}
@@ -119,6 +128,7 @@ public class FirecrackerEffects {
 			flash(level, pos.add(0.0, 0.08, 0.0));
 		}
 		FestivalParticles.emit(level, pos, ModParticleEffects.FIRECRACKER_SPARK);
+		FestivalParticles.emit(level, pos, ModParticleEffects.FIRECRACKER_CHAIN_BURST);
 		scatter(level, pos, ParticleTypes.SMOKE, finale ? 12 : 6, 0.18, 0.06, 0.06);
 		if (finale) {
 			scatter(level, pos.add(0.0, 0.15, 0.0), ParticleTypes.CAMPFIRE_COSY_SMOKE, 4, 0.15, 0.02, 0.05);

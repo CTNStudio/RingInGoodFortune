@@ -1,5 +1,8 @@
 package top.ctnstudio.yearecho.events.client;
 
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainSync;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
+import top.ctnstudio.yearecho.client.granular.VesselIcon;
 import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
 import top.ctnstudio.yearecho.client.festival.FestivalBook;
 import top.ctnstudio.yearecho.client.decoration.HeldEffects;
@@ -12,6 +15,7 @@ import top.ctnstudio.yearecho.client.decoration.SparklerHand;
 import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
 import net.minecraftforge.client.event.RenderHandEvent;
 import top.ctnstudio.yearecho.common.firework.ShowItems;
+import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.decoration.PaperItem;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
@@ -21,6 +25,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.IItemDecorator;
@@ -74,7 +79,9 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void renderSparklerHand(RenderHandEvent event) {
-		SparklerHand.render(event);
+		var player = net.minecraft.client.Minecraft.getInstance().player;
+		if (player != null && GranularPass.worldHeld(player, event.getItemStack())) event.setCanceled(true);
+		else SparklerHand.render(event);
 	}
 
 	@SubscribeEvent
@@ -82,10 +89,6 @@ public class FirecrackerClientEvents {
 		PaperRenderer.open(event);
 	}
 
-	@SubscribeEvent
-	public static void sweepPaper(InputEvent.InteractionKeyMappingTriggered event) {
-		PaperDebris.sweep(event);
-	}
 
 	@SubscribeEvent
 	public static void tickPaper(TickEvent.ClientTickEvent event) {
@@ -133,6 +136,10 @@ public class FirecrackerClientEvents {
 	@SubscribeEvent
 	public static void showWaterproofTooltip(ItemTooltipEvent event) {
 		var stack = event.getItemStack();
+		if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof FuseWireBlock wire) {
+			event.getToolTip().add(Component.translatable("tooltip.yearecho.fuse_speed", wire.tier().burnTicks())
+					.withStyle(ChatFormatting.GRAY));
+		}
 		if (ShowItems.isSpentTube(stack)) {
 			event.getToolTip().add(Component.translatable("tooltip.yearecho.empty_tube").withStyle(ChatFormatting.GRAY));
 		}
@@ -164,6 +171,7 @@ public class FirecrackerClientEvents {
 		@SubscribeEvent
 		public static void clientSetup(FMLClientSetupEvent event) {
 			FestivalGiftClient.setup(event);
+			event.enqueueWork(GranularPass::prepare);
 			event.enqueueWork(() -> ItemProperties.register(
 					ModItems.FIREWORK_SPARKLER.get(),
 					YearEcho.identifier("lit"),
@@ -172,6 +180,9 @@ public class FirecrackerClientEvents {
 
 		@SubscribeEvent
 		public static void registerDecorations(RegisterItemDecorationsEvent event) {
+		var contents = new VesselIcon();
+		event.register(ModItems.DUSTPAN.get(), contents);
+		event.register(ModItems.IRON_BASIN.get(), contents);
 			IItemDecorator fuseBar = (graphics, font, stack, itemX, itemY) -> {
 				FirecrackerFuseBar.draw(graphics, stack, itemX + 2, itemY + 13);
 				return false;
@@ -217,6 +228,16 @@ public class FirecrackerClientEvents {
 			event.registerBlockEntityRenderer(ModBlockEntityTypes.FUSE_WIRE.get(), FuseWireBlockEntityRenderer::new);
 			event.registerBlockEntityRenderer(ModBlockEntityTypes.PAPER.get(), context -> new PaperRenderer());
 			event.registerBlockEntityRenderer(ModBlockEntityTypes.FESTIVAL_FIXTURE.get(), context -> new FixtureRenderer());
+		}
+	}
+
+	public static void receive(GrainMessage.Action action) {
+		GranularPass.action(net.minecraft.client.Minecraft.getInstance().level, action);
+	}
+
+	public static void receive(GrainSync packet) {
+		if (packet.kind() == GrainSync.DATA || packet.kind() == GrainSync.ACK || packet.kind() == GrainSync.CLEAR) {
+			GranularPass.snapshot(net.minecraft.client.Minecraft.getInstance().level, packet);
 		}
 	}
 }

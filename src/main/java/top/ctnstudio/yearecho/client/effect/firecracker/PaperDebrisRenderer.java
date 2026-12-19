@@ -37,8 +37,8 @@ public final class PaperDebrisRenderer {
 		double yaw = scrap.oldYaw + (scrap.yaw - scrap.oldYaw) * partial;
 		double tilt = scrap.oldTilt + (scrap.tilt - scrap.oldTilt) * partial;
 		double sin = Math.sin(yaw), cos = Math.cos(yaw);
-		Vec3 length = new Vec3(cos * Math.cos(tilt), Math.sin(tilt), sin * Math.cos(tilt)).scale(scrap.halfLength);
-		Vec3 width = new Vec3(sin, 0, -cos).scale(scrap.halfWidth);
+		Vec3 length = new Vec3(cos * Math.cos(tilt), Math.sin(tilt), sin * Math.cos(tilt)).scale(scrap.halfLength * scrap.drawScale(partial));
+		Vec3 width = new Vec3(sin, 0, -cos).scale(scrap.halfWidth * scrap.drawScale(partial));
 		Vec3 normal = new Vec3(-cos * Math.sin(tilt), Math.cos(tilt), -sin * Math.sin(tilt));
 		if (normal.y < 0) normal = normal.scale(-1);
 		Vec3 end = center.add(length);
@@ -52,7 +52,7 @@ public final class PaperDebrisRenderer {
 	private static void vertex(PoseStack.Pose pose, VertexConsumer vertices, Vec3 point, Vec3 normal, PaperScrap scrap) {
 		int color = scrap.color;
 		vertices.vertex(pose.pose(), (float) point.x, (float) point.y, (float) point.z)
-				.color(color >> 16, color >> 8 & 255, color & 255, scrap.opacity())
+				.color(color >> 16, color >> 8 & 255, color & 255, 255)
 				.uv(0.125F, 0.125F)
 				.overlayCoords(OverlayTexture.NO_OVERLAY)
 				.uv2(scrap.light)

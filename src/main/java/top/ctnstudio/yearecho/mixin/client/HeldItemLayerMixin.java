@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.mixin.client;
 
+import top.ctnstudio.yearecho.client.render.granular.GranularPass;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
@@ -20,7 +21,7 @@ public abstract class HeldItemLayerMixin {
 			target = "Lnet/minecraft/client/renderer/ItemInHandRenderer;renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V"), cancellable = true)
 	private void yearEcho$heldTip(LivingEntity actor, ItemStack stack, ItemDisplayContext display,
 	                                       HumanoidArm arm, PoseStack poses, MultiBufferSource buffers, int light, CallbackInfo callback) {
-		if (actor instanceof Player player && HeldEffects.thirdPerson(player, stack, arm, poses, buffers, light)) {
+		if (actor instanceof Player player && (GranularPass.captureHand(player, stack, arm, poses) || HeldEffects.thirdPerson(player, stack, arm, poses, buffers, light))) {
 			poses.popPose();
 			callback.cancel();
 		}

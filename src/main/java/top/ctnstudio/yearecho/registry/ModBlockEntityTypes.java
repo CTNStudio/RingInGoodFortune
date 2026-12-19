@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.registry;
 
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainCell;
 import top.ctnstudio.yearecho.common.decoration.FestivalFixture;
 import top.ctnstudio.yearecho.common.decoration.PaperEntity;
 import net.minecraft.core.registries.Registries;
@@ -16,6 +17,8 @@ public final class ModBlockEntityTypes {
 	public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
 			DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, YearEcho.MOD_ID);
 
+	public static final RegistryObject<BlockEntityType<GrainCell>> GRAIN_CELL =
+			BLOCK_ENTITIES.register("grain_cell", () -> BlockEntityType.Builder.of(GrainCell::new, ModBlocks.DUSTPAN.get()).build(null));
 	public static final RegistryObject<BlockEntityType<FirecrackerBlockEntity>> FIRECRACKER_NORMAL =
 			BLOCK_ENTITIES.register("firecracker_normal", () ->
 					BlockEntityType.Builder.of(FirecrackerBlockEntity::new,
@@ -33,9 +36,10 @@ public final class ModBlockEntityTypes {
 	public static final RegistryObject<BlockEntityType<FuseWireBlockEntity>> FUSE_WIRE =
 			BLOCK_ENTITIES.register("fuse_wire", () ->
 					BlockEntityType.Builder.of(FuseWireBlockEntity::new,
-							ModBlocks.FUSE.get(),
-							ModBlocks.FAST_FUSE.get(),
-							ModBlocks.STRONG_FUSE.get()).build(null));
+							ModBlocks.GREEN_FUSE.get(),
+							ModBlocks.YELLOW_FUSE.get(),
+							ModBlocks.RED_FUSE.get(),
+							ModBlocks.WHITE_FUSE.get()).build(null));
 
 	public static final RegistryObject<BlockEntityType<PaperEntity>> PAPER =
 			BLOCK_ENTITIES.register("paper", () ->

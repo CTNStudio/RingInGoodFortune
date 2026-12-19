@@ -35,9 +35,12 @@ import top.ctnstudio.yearecho.common.entity.firework.*;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
+import top.ctnstudio.yearecho.registry.ModBlocks;
 import top.ctnstudio.yearecho.registry.ModDataComponents;
 import top.ctnstudio.yearecho.registry.ModEntityTypes;
 import top.ctnstudio.yearecho.registry.ModItems;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
 import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
@@ -54,7 +57,7 @@ public final class PropPlacement {
 	private static final List<Vec3> FACE_OFFSETS = faceOffsets();
 
 	public static InteractionResult place(Player player, InteractionHand hand, HitResult hit) {
-		if (hand != InteractionHand.MAIN_HAND) {
+		if (hand != InteractionHand.MAIN_HAND && !player.getItemInHand(hand).is(ModItems.IRON_BASIN.get())) {
 			return InteractionResult.PASS;
 		}
 		ItemStack stack = player.getItemInHand(hand);
@@ -93,6 +96,7 @@ public final class PropPlacement {
 		if (!server.addFreshEntity(prop) || prop.isRemoved()) {
 			return InteractionResult.FAIL;
 		}
+		if (player.getAbilities().instabuild && stack.is(ModItems.IRON_BASIN.get())) GrainTool.identify(stack, 0);
 		if (!player.getAbilities().instabuild || ModDataComponents.FUSE.has(stack)) {
 			stack.shrink(1);
 		}
@@ -182,6 +186,7 @@ public final class PropPlacement {
 		if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult block) {
 			BlockPos pos = block.getBlockPos();
 			var state = level.getBlockState(pos);
+			if (stack.is(ModItems.IRON_BASIN.get()) && state.is(ModBlocks.TRASH_BIN.get())) return null;
 			if (stack.is(Items.BUCKET) && (state.getBlock() instanceof AbstractCauldronBlock || state.is(Blocks.POWDER_SNOW))) {
 				return null;
 			}
@@ -405,7 +410,7 @@ public final class PropPlacement {
 		} else if (hanging || player.isShiftKeyDown() && wall) {
 			up = WORLD_UP;
 			front = wall ? normal : heading;
-		} else if (player.isShiftKeyDown()) {
+		} else if (player.isShiftKeyDown() && !loadedBasin(stack)) {
 			up = normal.scale(-1.0);
 		}
 		front = front.subtract(up.scale(front.dot(up))).normalize();
@@ -416,8 +421,12 @@ public final class PropPlacement {
 		return stack.is(ModItems.IRON_BASIN.get()) || stack.is(Items.BUCKET);
 	}
 
+	private static boolean loadedBasin(ItemStack stack) {
+		return stack.is(ModItems.IRON_BASIN.get()) && GrainSnapshot.hasLoad(stack);
+	}
+
 	public static boolean canPlace(Player player, ItemStack stack) {
-		return isPlaceable(stack) && (!stack.is(Items.FIREWORK_ROCKET) || player.isShiftKeyDown());
+		return isPlaceable(stack) && (player.isShiftKeyDown() || !stack.is(Items.FIREWORK_ROCKET) && !loadedBasin(stack));
 	}
 
 	public static boolean isPlaceable(ItemStack stack) {
@@ -443,6 +452,10 @@ public final class PropPlacement {
 		if (isBasin(stack)) {
 			FlyingBasinEntity basin = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), level);
 			basin.setBucket(stack.is(Items.BUCKET));
+			if (!basin.isBucket()) {
+				basin.vesselId(GrainTool.vesselId(stack));
+				basin.cargo(GrainSnapshot.read(stack));
+			}
 			return basin;
 		}
 		boolean large = stack.is(ModItems.FIRECRACKER_LARGE.get());
