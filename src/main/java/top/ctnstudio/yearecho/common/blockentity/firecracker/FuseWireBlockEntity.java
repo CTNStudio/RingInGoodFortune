@@ -67,7 +67,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 
 	private int elapsedTicks;
 	private int blastBurnTicks;
-	private long blastIgnitionTick;
+	private long ignitionTick = Long.MIN_VALUE;
 	private boolean activatedCenter;
 	private int propagatedMask;
 	@Nullable
@@ -132,7 +132,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 
 	public int getTierBurnTicks() {
 		return getBlockState().getBlock() instanceof FuseWireBlock wire
-				? wire.tier().burnTicks() : FuseWireBlock.Tier.STANDARD.burnTicks();
+				? wire.tier().burnTicks() : FuseWireBlock.Tier.GREEN.burnTicks();
 	}
 
 	public boolean isBlastIgnited() {
@@ -219,7 +219,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			maxTicks = Math.max(maxTicks, armFinishes[index]);
 		}
 		if (!anyArm && maxTicks <= 0.0F) {
-			maxTicks = isBlastIgnited() ? blastBurnTicks : Math.max(2.0F, tierBurnTicks * 0.5F);
+			maxTicks = isBlastIgnited() ? blastBurnTicks : Math.max(1.0F, tierBurnTicks * 0.5F);
 		}
 		burnDuration = Math.max(1.0F, maxTicks);
 		timingState = state;
@@ -260,6 +260,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			return;
 		}
 		clientBurning = true;
+		ignitionTick = level.getGameTime();
 		clientIgnitionBatch = entry == null ? new ClientIgnitionBatch(this) : batch;
 		if (clientIgnitionBatch != null) {
 			clientIgnitionBatch.members.add(this);
@@ -292,7 +293,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			return;
 		}
 		checkClientIgnitionRejection();
-		if (!clientBurning || clientFinished) {
+		if (!clientBurning || clientFinished || clientLevel.getGameTime() == ignitionTick) {
 			return;
 		}
 		clientTicks++;
@@ -361,7 +362,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 			@Nullable UUID owner,
 			int blastDuration) {
 		this.blastBurnTicks = blastDuration;
-		this.blastIgnitionTick = server.getGameTime();
+		this.ignitionTick = server.getGameTime();
 		this.burning = true;
 		resetArmEntries();
 		this.elapsedTicks = 0;
@@ -409,13 +410,14 @@ public final class FuseWireBlockEntity extends BlockEntity {
 	}
 
 	public void tickServer(ServerLevel server) {
-		if (!burning || isRemoved()) return;
+		// A newly lit neighbor may still have its block entity tick ahead of it.
+		if (!burning || isRemoved() || server.getGameTime() == ignitionTick) return;
 		PyroProgress.advanceWire(server, worldPosition, ownerUuid, () -> advanceWire(server));
 	}
 
 	private void advanceWire(ServerLevel server) {
 		if (isBlastIgnited()) {
-			elapsedTicks = (int) Math.clamp(server.getGameTime() - blastIgnitionTick, 0L, blastBurnTicks);
+			elapsedTicks = (int) Math.clamp(server.getGameTime() - ignitionTick, 0L, blastBurnTicks);
 			if (elapsedTicks >= blastBurnTicks) {
 				finishAndRemove(server);
 			}
@@ -638,7 +640,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 		tag.putInt(PROPAGATED_MASK_TAG, propagatedMask);
 		if (isBlastIgnited()) {
 			tag.putInt(BLAST_BURN_TICKS_TAG, blastBurnTicks);
-			tag.putLong(BLAST_IGNITION_TICK_TAG, blastIgnitionTick);
+			tag.putLong(BLAST_IGNITION_TICK_TAG, ignitionTick);
 		}
 		if (ownerUuid != null) {
 			tag.putUUID(OWNER_TAG, ownerUuid);
@@ -657,7 +659,7 @@ public final class FuseWireBlockEntity extends BlockEntity {
 
 		burning = serverBurning;
 		blastBurnTicks = serverBlastBurnTicks;
-		blastIgnitionTick = tag.getLong(BLAST_IGNITION_TICK_TAG);
+		ignitionTick = tag.getLong(BLAST_IGNITION_TICK_TAG);
 		elapsedTicks = serverElapsed;
 		activatedCenter = tag.getBoolean(ACTIVATED_CENTER_TAG);
 		propagatedMask = serverPropagated;

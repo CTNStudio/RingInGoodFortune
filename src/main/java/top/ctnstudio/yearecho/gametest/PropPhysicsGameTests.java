@@ -1,6 +1,8 @@
 package top.ctnstudio.yearecho.gametest;
 
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -34,6 +36,7 @@ import top.ctnstudio.yearecho.util.collision.ContactManifold;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
+import top.ctnstudio.yearecho.util.collision.EntityMovementContacts;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -138,6 +141,59 @@ public final class PropPhysicsGameTests {
 			level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
 		}
 		helper.succeed();
+	}
+
+	@GameTest(template = EMPTY_TEMPLATE, batch = BATCH, timeoutTicks = TEST_TIMEOUT_TICKS)
+	public static void playerCrossesBasinRims(GameTestHelper helper) {
+		BlockPos origin = new BlockPos(0, 32, 0);
+		inTickingArea(helper, origin, 3, 3, () -> {
+			var level = helper.getLevel();
+			var first = new FlyingBasinEntity(YearEchoEntityTypes.FLYING_BASIN.get(), level);
+			var next = new FlyingBasinEntity(YearEchoEntityTypes.FLYING_BASIN.get(), level);
+			var player = helper.makeMockPlayer(GameType.SURVIVAL);
+			Vec3 base = helper.absolutePos(origin).getBottomCenter().add(0, .8, 0);
+			Vec3 start = base.add(.125, .375, 0);
+			Vec3 stride = new Vec3(.05, 0, .06);
+			BlockPos roof = BlockPos.containing(start).above(2);
+			first.setPos(base);
+			next.setPos(base.add(.875, .1, 0));
+			try {
+				helper.assertTrue(level.addFreshEntity(first) && level.addFreshEntity(next), "Basin fixture spawn");
+				player.setPos(start);
+				player.setOnGround(false);
+				player.move(MoverType.SELF, stride);
+				helper.assertTrue(player.position().distanceTo(start.add(stride).add(0, .09375, 0)) < .001,
+						"Lost support at basin seam " + player.position().subtract(start));
+				double top = player.getY();
+				player.move(MoverType.SELF, new Vec3(0, -.078, 0));
+				helper.assertTrue(player.onGround() && Math.abs(player.getY() - top) < .001, "Unstable rim support");
+				player.setPos(start);
+				player.move(MoverType.SELF, stride.add(0, .42, 0));
+				helper.assertTrue(Math.abs(player.getY() - start.y - .42) < .001, "Jump gained extra step height");
+				player.setPos(start);
+				player.setOnGround(false);
+				level.setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
+				player.move(MoverType.SELF, stride);
+				helper.assertTrue(player.getX() < start.x + .013 && player.getY() <= start.y + .001, "Stepped into ceiling");
+				player.setPos(start);
+				player.move(MoverType.SELF, new Vec3(.2, 0, .06));
+				helper.assertTrue(player.getX() < start.x + .013 && player.getY() <= start.y + .001, "Crossed rim below ceiling");
+				// The server sees the tilted basin .02 blocks to the left of the client prediction.
+				first.setPhysicsRotation(new Quaternionf().rotateZ((float)Math.toRadians(5)));
+				first.setPos(base.add(-.02, 0, 0));
+				player.setPos(base.add(-.3, .34705034, 0));
+				AABB before = player.getBoundingBox();
+				AABB predicted = before.move(.12, .0392649, .08);
+				helper.assertTrue(!EntityMovementContacts.hasNewPropCollision(player, predicted, before), "Shallow slope rejected");
+				helper.assertTrue(EntityMovementContacts.hasNewPropCollision(player, predicted.move(0, -.05, 0), before),
+						"Deep overlap accepted");
+			} finally {
+				first.discard();
+				next.discard();
+				level.removeBlock(roof, false);
+			}
+			helper.succeed();
+		});
 	}
 
 	@GameTest(template = EMPTY_TEMPLATE, batch = BATCH)

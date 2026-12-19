@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -58,8 +59,12 @@ public abstract class EntityMovementCollisionMixin {
 			return original.call(mover, motion, box, level, shapes);
 		}
 		shared.set(contacts);
+		AABB swept = box.expandTowards(motion);
+		if (mover instanceof Player && motion.y <= 0 && motion.horizontalDistanceSqr() > 0) {
+			swept = swept.expandTowards(0, mover.maxUpStep(), 0);
+		}
 		return EntityMovementContacts.clip(mover, motion, box,
-				collectColliders(mover, level, shapes, box.expandTowards(motion)), contacts);
+				collectColliders(mover, level, shapes, swept), contacts);
 	}
 
 	@WrapOperation(

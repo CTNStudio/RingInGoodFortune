@@ -34,9 +34,10 @@ public final class YearEchoBlockEntityTypes {
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FuseWireBlockEntity>> FUSE_WIRE =
 			BLOCK_ENTITIES.register("fuse_wire", () ->
 					BlockEntityType.Builder.of(FuseWireBlockEntity::new,
-							YearEchoBlocks.FUSE.get(),
-							YearEchoBlocks.FAST_FUSE.get(),
-							YearEchoBlocks.STRONG_FUSE.get()).build(null));
+							YearEchoBlocks.GREEN_FUSE.get(),
+							YearEchoBlocks.YELLOW_FUSE.get(),
+							YearEchoBlocks.RED_FUSE.get(),
+							YearEchoBlocks.WHITE_FUSE.get()).build(null));
 
 	public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GrainCell>> GRAIN_CELL =
 			BLOCK_ENTITIES.register("grain_cell", () -> BlockEntityType.Builder.of(GrainCell::new, YearEchoBlocks.DUSTPAN.get()).build(null));

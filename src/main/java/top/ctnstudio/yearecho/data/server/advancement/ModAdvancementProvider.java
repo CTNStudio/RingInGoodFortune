@@ -263,7 +263,7 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 			AdvancementHolder stringAndBamboo = event(saver, existingFiles, root, "string_and_bamboo",
 					YearEchoItems.FIRECRACKER_CHAIN.get(), AdvancementType.TASK, false);
 			AdvancementHolder fuseChain = event(saver, existingFiles, root, "fuse_chain",
-					YearEchoItems.FUSE.get(), AdvancementType.GOAL, false);
+					YearEchoItems.GREEN_FUSE.get(), AdvancementType.GOAL, false);
 			AdvancementHolder redEnvelopeVisit = event(saver, existingFiles, reunionDumplingLuck, "red_envelope_visit",
 					YearEchoItems.RED_ENVELOPE.get(), AdvancementType.TASK, false);
 			event(saver, existingFiles, stringAndBamboo, "nian_boss_clear",
@@ -271,11 +271,11 @@ public final class ModAdvancementProvider extends AdvancementProvider {
 			event(saver, existingFiles, redEnvelopeVisit, "lantern_festival_finale",
 					YearEchoItems.YUANXIAO.get(), AdvancementType.CHALLENGE, false, "watch_lantern", "solve_riddle", "eat_yuanxiao");
 			event(saver, existingFiles, root, "five_in_one_tick",
-					YearEchoItems.FUSE.get(), AdvancementType.CHALLENGE, false);
+					YearEchoItems.GREEN_FUSE.get(), AdvancementType.CHALLENGE, false);
 			event(saver, existingFiles, fuseChain, "chain_25_bursts",
-					YearEchoItems.FAST_FUSE.get(), AdvancementType.CHALLENGE, false);
+					YearEchoItems.YELLOW_FUSE.get(), AdvancementType.CHALLENGE, false);
 			event(saver, existingFiles, fuseChain, "long_fuse_32",
-					YearEchoItems.STRONG_FUSE.get(), AdvancementType.GOAL, false);
+					YearEchoItems.RED_FUSE.get(), AdvancementType.GOAL, false);
 			event(saver, existingFiles, root, "triple_two_stage",
 					YearEchoItems.FIRECRACKER_TWO_STAGE.get(), AdvancementType.GOAL, false);
 			event(saver, existingFiles, root, "waxed_underwater_firework",

@@ -26,6 +26,7 @@ import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownSnapCracker;
 import top.ctnstudio.yearecho.mixin.entity.ServerPlayerTeleportSequenceAccessor;
+import top.ctnstudio.yearecho.server.physics.GrainToolContacts;
 import top.ctnstudio.yearecho.util.collision.EntityContactBoxes;
 import top.ctnstudio.yearecho.util.collision.EntityMovementContacts;
 import top.ctnstudio.yearecho.util.collision.OrientedBox;
@@ -187,6 +188,7 @@ public final class EntityMotionEvents {
 	@SubscribeEvent(priority = EventPriority.HIGHEST)
 	public static void afterVehicleTicks(LevelTickEvent.Post event) {
 		if (event.getLevel() instanceof ServerLevel server) {
+			for (ServerPlayer player : server.players()) GrainToolContacts.tick(server, player);
 			finishWakeSamples(server);
 		}
 	}

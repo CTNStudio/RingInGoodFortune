@@ -42,9 +42,10 @@ public final class YearEchoItems {
 			"lighter",
 			() -> new LighterItem(new Item.Properties()));
 	public static final DeferredItem<BlockItem> FIRECRACKER_CHAIN = registerFirecrackerPropItem(YearEchoBlocks.FIRECRACKER_CHAIN);
-	public static final DeferredItem<BlockItem> FUSE = ITEMS.registerSimpleBlockItem(YearEchoBlocks.FUSE);
-	public static final DeferredItem<BlockItem> FAST_FUSE = ITEMS.registerSimpleBlockItem(YearEchoBlocks.FAST_FUSE);
-	public static final DeferredItem<BlockItem> STRONG_FUSE = ITEMS.registerSimpleBlockItem(YearEchoBlocks.STRONG_FUSE);
+	public static final DeferredItem<BlockItem> GREEN_FUSE = ITEMS.registerSimpleBlockItem(YearEchoBlocks.GREEN_FUSE);
+	public static final DeferredItem<BlockItem> YELLOW_FUSE = ITEMS.registerSimpleBlockItem(YearEchoBlocks.YELLOW_FUSE);
+	public static final DeferredItem<BlockItem> RED_FUSE = ITEMS.registerSimpleBlockItem(YearEchoBlocks.RED_FUSE);
+	public static final DeferredItem<BlockItem> WHITE_FUSE = ITEMS.registerSimpleBlockItem(YearEchoBlocks.WHITE_FUSE);
 
 	public static final DeferredItem<FestivalGuideItem> FESTIVAL_GUIDE =
 			ITEMS.register("festival_guide", () -> new FestivalGuideItem(new Item.Properties().stacksTo(1)));

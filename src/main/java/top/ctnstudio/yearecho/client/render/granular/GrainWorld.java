@@ -36,6 +36,7 @@ final class GrainWorld {
 	private long nextObservation;
 	private boolean observed;
 	private boolean moving = true;
+	private long blastUntil;
 	private boolean awake = true;
 	private long lastStep = Long.MIN_VALUE;
 	private Vec3 sampleEye;
@@ -353,7 +354,7 @@ final class GrainWorld {
 		boolean sameView = measuredEye != null && measuredEye.distanceToSqr(eye) < .0025 && measuredView.equals(view, .002f);
 		visible = changed || bounds == null || bounds.distanceToSqr(eye) < (distance+8.)*(distance+8.)
 				&& (!sameView || inView || fastMotion);
-		boolean idle = !fastMotion && !changed && !filtering && tools.boxes.isEmpty();
+		boolean idle = now >= blastUntil && !fastMotion && !changed && !filtering && tools.boxes.isEmpty();
 		if (!visible && idle && lastStep == now) return 0;
 		for (var page : pages) {
 			if (!page.sampled) {
@@ -365,7 +366,9 @@ final class GrainWorld {
 		for (var change : tools.changes) if (change.kind()==ToolScene.RESTORE) terrain.request(change.vessel().center(),1);
 		terrain.prepare(eye,partial,distance,tools);
 		// A zero-time pass still updates the view and draws cached poses. Recheck the world at least once per tick.
-		boolean interaction = changed || filtering || terrain.needsStep();
+		// A pending GPU readback may still describe the sleeping scene from before the explosion.
+		if (tools.hasBlasts()) blastUntil = now + 20;
+		boolean interaction = changed || filtering || now < blastUntil || terrain.needsStep();
 		if ((!awake || !fastMotion) && !interaction) {
 			if (lastStep == now) seconds = 0;
 			else if (seconds > 0) seconds = 1f / 120;

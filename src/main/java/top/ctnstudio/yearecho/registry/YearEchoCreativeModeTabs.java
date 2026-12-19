@@ -68,8 +68,8 @@ public final class YearEchoCreativeModeTabs {
 					YearEchoItems.FIRECRACKER_SNAP.get(), YearEchoItems.FIRECRACKER_TWO_STAGE.get(), YearEchoItems.FIRECRACKER_CHAIN.get(),
 					YearEchoItems.FIRECRACKER_BIG_RED.get(), YearEchoItems.FIREWORK_TUBE_NORMAL.get(), YearEchoItems.FIREWORK_TUBE_LARGE.get(),
 					YearEchoItems.FIREWORK_TUBE_LONG.get(), YearEchoItems.FIREWORK_SPARKLER.get(), Items.FIREWORK_ROCKET,
-					YearEchoItems.FIREWORK_RACK.get(), YearEchoItems.FIREWORK_WORKBENCH.get(), YearEchoItems.FUSE.get(),
-					YearEchoItems.FAST_FUSE.get(), YearEchoItems.STRONG_FUSE.get(), YearEchoItems.LIGHTER.get());
+					YearEchoItems.FIREWORK_RACK.get(), YearEchoItems.FIREWORK_WORKBENCH.get(), YearEchoItems.GREEN_FUSE.get(),
+					YearEchoItems.YELLOW_FUSE.get(), YearEchoItems.RED_FUSE.get(), YearEchoItems.WHITE_FUSE.get(), YearEchoItems.LIGHTER.get());
 			add(Section.FOOD,
 					YearEchoItems.LABA_PORRIDGE.get(), YearEchoItems.LABA_GARLIC.get(), YearEchoItems.KITCHEN_GOD_CANDY.get(),
 					YearEchoItems.DUMPLING.get(), YearEchoItems.CANDY.get(), YearEchoItems.RED_DATE.get(), YearEchoItems.TANGYUAN.get(),

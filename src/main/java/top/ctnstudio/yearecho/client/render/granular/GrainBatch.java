@@ -40,11 +40,15 @@ public final class GrainBatch implements AutoCloseable {
 	private int contacts, rigidCount, lastRigidCount;
 	private IntBuffer work;
 	private FloatBuffer groups, scene;
-	private int compute, draw, vao, sampler, target;
+	private int compute, join, draw, vao, sampler, target;
+	private boolean hasSnow;
 	private int matrixUniform, deltaUniform;
 	private int capacity, pages, allocatedPages, count, tasks, groupCount, lightmap;
 	private int hashSize, frame;
 	private double remainder;
+	private boolean advanced;
+
+	boolean advanced() { return advanced; }
 	private final ArrayDeque<Integer> free = new ArrayDeque<>();
 	private final LinkedHashMap<Integer, Track> history = new LinkedHashMap<>(256, .75f, true);
 	private final Track[] visible = new Track[MAX_GROUPS];
@@ -85,6 +89,21 @@ public final class GrainBatch implements AutoCloseable {
 				&& glGetInteger(GL_MAX_VERTEX_SHADER_STORAGE_BLOCKS) >= 4;
 	}
 
+	static GrainBatch prepare(int budget) throws IOException {
+		var batch = new GrainBatch(budget);
+		try {
+			// Exercise the compute path without drawing into the game framebuffer.
+			batch.world(new float[10], 10);
+			batch.add(0, 1, WORLD, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, false);
+			batch.render(null, 0, (float) STEP, 0, 0, 0, 0, false);
+			batch.reset();
+			return batch;
+		} catch (RuntimeException | Error failure) {
+			batch.close();
+			throw failure;
+		}
+	}
+
 	public GrainBatch(int budget) throws IOException {
 		this(budget, 4096);
 	}
@@ -101,6 +120,7 @@ public final class GrainBatch implements AutoCloseable {
 			compute = program("motion.comp");
 			contacts = program("contacts.comp");
 			coverage = program("coverage.comp");
+			join = program("join.comp");
 			draw = program("cube.vert", "cube.frag");
 			matrixUniform = glGetUniformLocation(draw, "viewProjection");
 			deltaUniform = glGetUniformLocation(compute, "delta");
@@ -188,6 +208,7 @@ public final class GrainBatch implements AutoCloseable {
 		}
 		if (track.row != groupCount || track.seen != frame - 1 || track.revision != revision
 				|| track.units != units || mode != WORLD || track.x != worldX || track.y != worldY || track.z != worldZ) reusable = false;
+		hasSnow |= mode == WORLD && snow && units > 1;
 		track.seen = frame;
 		track.row = groupCount;
 		track.nextUnits = units;
@@ -439,6 +460,7 @@ public final class GrainBatch implements AutoCloseable {
 		previousGroups = groupCount;
 		remainder += Math.min(0.075, Math.max(0, seconds));
 		int steps = (int) (remainder / STEP);
+		advanced = steps > 0;
 		remainder -= steps * STEP;
 		if (steps == 0 && cached) {
 			for (int i = 0; i < groupCount; i++) visible[i] = null;
@@ -509,7 +531,7 @@ public final class GrainBatch implements AutoCloseable {
 		scene.clear();
 		transfers.clear();
 		count = groupCount = tasks = rigidCount = 0;
-		hasWorld = false;
+		hasWorld = hasSnow = false;
 		reusable = true;
 	}
 
@@ -521,6 +543,26 @@ public final class GrainBatch implements AutoCloseable {
 		remainder = 0;
 		history.clear();
 		free.clear();
+	}
+
+	// Build the visible snow pairs after simulation and archive sampling. The contact
+	// workspace can now hold the command and one 16-byte record per original grain.
+	private void drawJoined() {
+		int oldIndirect = glGetInteger(GL_DRAW_INDIRECT_BUFFER_BINDING);
+		try {
+			glBindBuffer(GL_DRAW_INDIRECT_BUFFER, buffers[5]);
+			glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
+			glClearBufferSubData(GL_DRAW_INDIRECT_BUFFER, GL_R32UI, 0, 20, GL_RED_INTEGER, GL_UNSIGNED_INT, (IntBuffer)null);
+			glUseProgram(join);
+			glDispatchCompute(tasks, 1, 1);
+			glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT);
+			glUseProgram(draw);
+			glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, buffers[5]);
+			glDrawElementsIndirect(GL_TRIANGLES, GL_UNSIGNED_INT, 0L);
+		} finally {
+			glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, buffers[3]);
+			glBindBuffer(GL_DRAW_INDIRECT_BUFFER, oldIndirect);
+		}
 	}
 
 	public void render(float[] matrix, int atlas, float seconds, int color, int depth, int width, int height) {
@@ -576,8 +618,12 @@ public final class GrainBatch implements AutoCloseable {
 			glBindVertexArray(vao);
 			int contactPass = glGetUniformLocation(draw, "contactPass");
 			glUniform1i(contactPass, 0);
-			glDrawElementsInstanced(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0L, count);
+			int joined = glGetUniformLocation(draw, "joined");
+			glUniform1i(joined, hasSnow ? 1 : 0);
+			if (hasSnow) drawJoined();
+			else glDrawElementsInstanced(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0L, count);
 			if (hasWorld) {
+				glUniform1i(joined, 0);
 				int src = glGetInteger(GL_BLEND_SRC_RGB), dst = glGetInteger(GL_BLEND_DST_RGB);
 				int srcAlpha = glGetInteger(GL_BLEND_SRC_ALPHA), dstAlpha = glGetInteger(GL_BLEND_DST_ALPHA);
 				glEnable(GL_BLEND);
@@ -634,6 +680,7 @@ public final class GrainBatch implements AutoCloseable {
 		if (compute != 0) glDeleteProgram(compute);
 		if (contacts != 0) glDeleteProgram(contacts);
 		if (coverage != 0) glDeleteProgram(coverage);
+		if (join != 0) glDeleteProgram(join);
 		if (draw != 0) glDeleteProgram(draw);
 	}
 }

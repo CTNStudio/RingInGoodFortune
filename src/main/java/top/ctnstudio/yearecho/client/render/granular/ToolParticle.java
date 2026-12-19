@@ -12,6 +12,7 @@ public class ToolParticle {
 	private int shrinking = -1;
 
 	public boolean hidden() { return stored != 0; }
+	public boolean retiring() { return shrinking >= 0; }
 	public void retire() { if (shrinking < 0) shrinking = 10; }
 	public boolean expired() { return shrinking == 0 || shrinking > 0 && --shrinking == 0; }
 	public float scale(float partial) {
@@ -42,16 +43,30 @@ public class ToolParticle {
 	}
 
 	protected boolean contacts(double radius) {
+		return contacts(radius, false);
+	}
+
+	protected boolean contacts(double radius, boolean vesselsOnly) {
 		var scene = GranularPass.tools();
 		if (scene == null || hidden()) return false;
 		boolean supported = false;
 		for (var box : scene.boxes) {
-			if (box.kind==BLAST) continue;
+			if (box.kind == BLAST || vesselsOnly && box.kind != VESSEL) continue;
 			Vec3 delta = position.subtract(box.center);
 			if (delta.lengthSqr()>box.half.lengthSqr()+1) continue;
 			Vec3 p = new Vec3(box.rotation.transformInverse(delta.toVector3f()));
 			Vec3 depth = box.half.add(radius,radius,radius).subtract(Math.abs(p.x),Math.abs(p.y),Math.abs(p.z));
-			if (depth.x<=0 || depth.y<=0 || depth.z<=0) continue;
+			if (depth.x <= 0 || depth.z <= 0) continue;
+			boolean floor = box.kind == VESSEL && box.half.y < box.half.x && box.half.y < box.half.z;
+			// A tick can cross the centre of a thin floor. Resolve from the side we entered on.
+			if (floor && p.y < 0 && previous != null) {
+				Vec3 prior = new Vec3(box.rotation.transformInverse(previous.subtract(box.center).toVector3f()));
+				if (prior.y >= box.half.y && Math.abs(prior.x) < box.half.x && Math.abs(prior.z) < box.half.z) {
+					depth = new Vec3(depth.x, box.half.y + radius - p.y, depth.z);
+					p = new Vec3(p.x, -p.y, p.z);
+				}
+			}
+			if (depth.y <= (floor ? -1e-5 : 0)) continue;
 			if (box.kind == BODY || box.kind == FOOT) {
 				Vec3 away = delta.multiply(1,0,1).normalize();
 				double impact = box.kind == FOOT ? Math.clamp(-box.velocity.y,0,.4) : 0;
@@ -70,10 +85,20 @@ public class ToolParticle {
 			else if (depth.x<depth.z) normal = new Vec3(Math.copySign(1,p.x),0,0);
 			else normal = new Vec3(0,0,Math.copySign(1,p.z));
 			normal = new Vec3(box.rotation.transform(normal.toVector3f()));
-			position = position.add(normal.scale(Math.min(depth.x,Math.min(depth.y,depth.z))));
-			Vec3 relative = velocity.subtract(box.velocity);
-			velocity = box.velocity.add(relative.subtract(normal.scale(Math.min(0,relative.dot(normal)))).scale(.68));
-			supported |= normal.y>.45;
+			position = position.add(normal.scale(Math.max(0, Math.min(depth.x,Math.min(depth.y,depth.z)))));
+			Vec3 arm = position.subtract(box.center).subtract(normal.scale(radius));
+			Vec3 carrier = box.velocity.add(box.angular.cross(arm));
+			Vec3 relative = velocity.subtract(carrier);
+			double approach = relative.dot(normal);
+			if (approach > 1e-5) continue;
+			Vec3 tangent = relative.subtract(normal.scale(approach));
+			double slip = .68;
+			if (floor && normal.y > .5) {
+				double traction = normal.y > .85 ? .045 : .006;
+				slip = Math.max(0, 1 - traction / Math.max(.0001, tangent.length()));
+				supported = true;
+			}
+			velocity = carrier.add(tangent.scale(slip));
 			resting = false;
 		}
 		return supported;

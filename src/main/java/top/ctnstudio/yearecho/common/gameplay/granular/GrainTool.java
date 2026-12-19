@@ -32,6 +32,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.server.physics.GrainToolContacts;
 
 import java.util.List;
 
@@ -187,6 +188,8 @@ public class GrainTool extends Item {
 			Vec3 at = SweepPath.target(player, hit.getLocation(), 1);
 			boolean gather = player.isShiftKeyDown();
 			boolean reverse = gather ? player.getMainArm() == HumanoidArm.LEFT : (elapsed / STROKE_TICKS & 1) != 0;
+			GrainToolContacts.start(player, new SweepPath(at, Vec3.directionFromRotation(0, player.getYRot()),
+					radius(stack), gather, reverse));
 			GrainMessage.send(server, player, GrainMessage.SWEEP, at, size(stack), (gather ? 1 : 0) | (reverse ? 2 : 0));
 			server.playSound(null, BlockPos.containing(at), SoundEvents.BRUSH_GENERIC, SoundSource.PLAYERS, .55f, 1.1f);
 		}

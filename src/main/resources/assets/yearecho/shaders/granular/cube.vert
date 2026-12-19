@@ -5,7 +5,6 @@ struct Group {
 struct State {
     vec4 pose, previous, rotation, oldRotation, velocity, spin, surface;
 };
-struct Grain { vec4 pose; vec4 drift; };
 layout(std430,binding=0) readonly buffer Groups { Group groups[]; };
 layout(std430,binding=5) readonly buffer Environment { float data[]; };
 vec3 turn(vec4 q,vec3 p) {
@@ -16,7 +15,8 @@ float noise(uint key) {
     return float(key & 65535u)/65535.0-.5;
 }
 layout(std430,binding=2) readonly buffer History { State history[]; };
-layout(std430,binding=3) readonly buffer OutputGrains { Grain grains[]; };
+layout(std430,binding=3) readonly buffer OutputGrains { vec4 records[]; };
+uniform bool joined;
 layout(binding=1) uniform sampler2D lightmap;
 uniform bool useLightmap;
 uniform bool contactPass;
@@ -58,9 +58,11 @@ vec3 lightAt(Group group,vec3 p) {
     return vec3(.06+.94*max(light.x,light.y)/15.);
 }
 void main() {
-    Grain grain=grains[gl_InstanceID];
-    Group group=groups[int(grain.drift.w)];
-    int slot=int(grain.pose.w);
+    // Ordinary records are pose/drift pairs. Compact records follow the indirect header.
+    vec4 entry=joined ? records[gl_InstanceID+2] :
+            vec4(records[2*gl_InstanceID].w,records[2*gl_InstanceID+1].w,0.,-1.);
+    Group group=groups[int(entry.y)];
+    int slot=int(entry.x);
     State s=history[slot];
     if(s.pose.w<0. || s.surface.w!=0. || s.surface.z<=0.) {
         gl_Position=vec4(2.,2.,2.,1.);
@@ -92,7 +94,7 @@ void main() {
     vec4 q=s.rotation;
     if(dot(s.oldRotation,q)<0.)q=-q;
     q=normalize(mix(s.oldRotation,q,alpha));
-    int local=gl_InstanceID-int(group.ranges.x);
+    int local=joined ? int(entry.z) : gl_InstanceID-int(group.ranges.x);
     uint key=uint(group.props.z)*4099u+uint(local)*3u;
     texel=corner+vec3(local%16,local/256,local/16%16)+.5;
     float scale=group.origin.w==4. ? 1. : .92;
@@ -109,7 +111,19 @@ void main() {
         }
     }
     if(group.origin.w==0. && group.scene.y>0.)scale*=smoothstep(-94.,-58.,p.y);
-    position=group.origin.xyz+(p+turn(q,corner)*scale)/16.;
+    vec3 offset=turn(q,corner)*scale;
+    if(entry.w>=0.) {
+        vec3 span=history[int(entry.w)].pose.xyz-p;
+        vec3 along=normalize(span);
+        vec3 side=normalize(cross(along,vec3(0,1,0)));
+        vec3 up=cross(side,along);
+        // Taper the ends independently. Two atlas texels across the long axis keep
+        // the grain of the original sprite instead of stretching a single texel.
+        float endScale=scale*(1.+.12*noise(key+(corner.x<0. ? 31u : 37u)));
+        offset=span*(.5+corner.x)+along*corner.x*scale+(up*corner.y+side*corner.z)*endScale;
+        texel.x+=corner.x+.5;
+    }
+    position=group.origin.xyz+(p+offset)/16.;
     sprite=group.uv;
     snow=group.props.y;
     // Keep the vanilla lightmap as the baseline. Wetness, packed contacts and occlusion share a darkening budget.

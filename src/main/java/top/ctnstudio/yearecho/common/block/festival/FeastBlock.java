@@ -29,7 +29,7 @@ import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 public final class FeastBlock extends Block {
 	public static final IntegerProperty SERVINGS = IntegerProperty.create("servings", 1, 4);
 	private static final MapCodec<FeastBlock> CODEC = simpleCodec(FeastBlock::new);
-	private static final VoxelShape FISH = box(1, 0, 3, 15, 4, 13);
+	private static final VoxelShape FISH = box(2, 0, 2, 14, 3, 14);
 	private static final VoxelShape POT = box(1.75, 0, 1.75, 14.25, 5.5, 14.25);
 	private static final VoxelShape CAKE = box(1, 0, 2, 15, 4.25, 14);
 

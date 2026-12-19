@@ -19,6 +19,7 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 			ByteBufCodecs.VAR_INT.map(Style::fromId, Style::ordinal), FirecrackerBurstPayload::style,
 			FirecrackerBurstPayload::new);
 	private static final Type<FirecrackerBurstPayload> TYPE = new Type<>(YearEcho.id("firecracker_burst"));
+	private static final Type<FirecrackerBurstPayload> PRIME_TYPE = new Type<>(YearEcho.id("firecracker_prime"));
 
 	public FirecrackerBurstPayload(Vec3 position) {
 		this(position, Style.STANDARD);
@@ -35,12 +36,13 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 
 	public static void register(RegisterPayloadHandlersEvent event, IPayloadHandler<FirecrackerBurstPayload> handler) {
 		event.registrar("1").playToClient(TYPE, STREAM_CODEC, handler);
+		event.registrar("1").optional().playToClient(PRIME_TYPE, STREAM_CODEC, handler);
 	}
 
 
 	@Override
 	public @NotNull Type<FirecrackerBurstPayload> type() {
-		return TYPE;
+		return style.isPriming() ? PRIME_TYPE : TYPE;
 	}
 
 	@Override
@@ -59,6 +61,18 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 		return "FirecrackerBurstPayload[position=" + position + ", style=" + style + "]";
 	}
 
+	// Client debris radius in blocks and speed in blocks per tick.
+	public enum Blast {
+		DEFAULT(3, .42), SNAP(3, .43), MATCH(3.4, .48), STANDARD(3.75, .55), LARGE(3.75, 1.10);
+
+		public final double radius, speed;
+
+		Blast(double radius, double speed) {
+			this.radius = radius;
+			this.speed = speed;
+		}
+	}
+
 	public enum Style {
 		STANDARD,
 		WATER,
@@ -67,7 +81,25 @@ public record FirecrackerBurstPayload(Vec3 position, Style style) implements Cus
 		STRING_POP,
 		STRING_FINALE,
 		TUBE_LAUNCH,
-		LAUNCH;
+		LAUNCH,
+		PRIME,
+		TWO_STAGE_PRIME,
+		INSTANT,
+		LARGE;
+
+		public Blast blast() {
+			return switch (this) {
+				case SNAP, STRING_POP, STRING_FINALE -> Blast.SNAP;
+				case MATCH -> Blast.MATCH;
+				case STANDARD, INSTANT, WATER -> Blast.STANDARD;
+				case LARGE -> Blast.LARGE;
+				default -> Blast.DEFAULT;
+			};
+		}
+
+		public boolean isPriming() {
+			return this == PRIME || this == TWO_STAGE_PRIME;
+		}
 
 		public static Style fromId(int id) {
 			Style[] values = values();

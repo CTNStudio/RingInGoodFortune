@@ -412,16 +412,17 @@ public class FirecrackerWorldEvents {
 				if (server.getBlockEntity(pos) instanceof FirecrackerBlockEntity blockEntity) {
 					long now = FuseState.now(server);
 					FuseState existing = blockEntity.itemFuse(server);
-					if (existing != null && existing.deadline() <= now + FuseState.DEFAULT_BLAST_DURATION) {
+					if (existing == null) {
+						FuseState next = FuseState.igniteFromBlast(now, owner, firecracker.fuseDuration());
+						PyroProgress.fuseLit(server, next);
+						blockEntity.startFuse(server, next);
+					} else if (existing.deadline() <= now + FuseState.DEFAULT_BLAST_DURATION) {
 						if (!existing.wasEnvironmentExposed()) {
 							blockEntity.startFuse(server, existing.withEnvironmentExposed(true));
 						}
 					} else {
-						FuseState next = existing != null
-								? existing : FuseState.ignite(server, owner, firecracker.fuseDuration());
-						if (existing == null) PyroProgress.fuseLit(server, next);
 						blockEntity.startFuse(server,
-								next.withRemaining(now, FuseState.DEFAULT_BLAST_DURATION).withEnvironmentExposed(true));
+								existing.withRemaining(now, FuseState.DEFAULT_BLAST_DURATION).withEnvironmentExposed(true));
 					}
 				}
 				return;

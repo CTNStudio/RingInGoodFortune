@@ -366,9 +366,10 @@ public final class FuseWireBlock extends BaseEntityBlock {
 	}
 
 	public enum Tier implements StringRepresentable {
-		STANDARD("fuse", 20, 0x45B36B),
-		FAST("fast_fuse", 10, 0xF2C94C),
-		STRONG("strong_fuse", 4, 0xE63946);
+		GREEN("green_fuse", 20, 0x45B36B),
+		YELLOW("yellow_fuse", 10, 0xF2C94C),
+		RED("red_fuse", 4, 0xE63946),
+		WHITE("white_fuse", 1, 0xFFFFFF);
 
 		public static final Codec<Tier> CODEC = StringRepresentable.fromEnum(Tier::values);
 

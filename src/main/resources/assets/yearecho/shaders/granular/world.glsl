@@ -1,3 +1,9 @@
+float worldCohesion(Group g,vec4 surface) {
+    float sand=.05+.63*surface.x;
+    float snow=.82+.17*max(0.,surface.y);
+    return mix(sand,snow,g.props.y)*(g.scene.y<0. ? .25 : 1.);
+}
+
 // World batches share a hash table of four-block tiles. All coordinates here are relative
 // to the camera's integer tile origin so large world coordinates retain sub-grain precision.
 vec3 anchor(Group g) {

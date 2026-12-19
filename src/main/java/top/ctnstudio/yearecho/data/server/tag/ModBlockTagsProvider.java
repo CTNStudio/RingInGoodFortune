@@ -18,7 +18,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
 	}
 
 	static Block[] fuses() {
-		return new Block[]{YearEchoBlocks.FUSE.get(), YearEchoBlocks.FAST_FUSE.get(), YearEchoBlocks.STRONG_FUSE.get()};
+		return new Block[]{YearEchoBlocks.GREEN_FUSE.get(), YearEchoBlocks.YELLOW_FUSE.get(), YearEchoBlocks.RED_FUSE.get(), YearEchoBlocks.WHITE_FUSE.get()};
 	}
 
 	static Block[] multiblockLanterns() {

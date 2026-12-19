@@ -56,12 +56,14 @@ public final class YearEchoBlocks {
 					bambooProperties(0.25F)));
 
 
-	public static final DeferredBlock<FuseWireBlock> FUSE = BLOCKS.register(
-			"fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.STANDARD));
-	public static final DeferredBlock<FuseWireBlock> FAST_FUSE = BLOCKS.register(
-			"fast_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.FAST));
-	public static final DeferredBlock<FuseWireBlock> STRONG_FUSE = BLOCKS.register(
-			"strong_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.STRONG));
+	public static final DeferredBlock<FuseWireBlock> GREEN_FUSE = BLOCKS.register(
+			"green_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.GREEN));
+	public static final DeferredBlock<FuseWireBlock> YELLOW_FUSE = BLOCKS.register(
+			"yellow_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.YELLOW));
+	public static final DeferredBlock<FuseWireBlock> RED_FUSE = BLOCKS.register(
+			"red_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.RED));
+	public static final DeferredBlock<FuseWireBlock> WHITE_FUSE = BLOCKS.register(
+			"white_fuse", () -> new FuseWireBlock(fuseProperties(), FuseWireBlock.Tier.WHITE));
 
 	public static final DeferredBlock<FestivalFixture.Lantern> RED_LANTERN = BLOCKS.register(
 			"red_lantern", () -> new FestivalFixture.Lantern(fuseProperties()

@@ -42,7 +42,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(YearEchoBlocks.CAISHEN_STATUE.get(), "财神像");
 		add(YearEchoBlocks.COUPLET_BANNER.get(), "横批");
 		add(YearEchoBlocks.VERTICAL_COUPLET.get(), "竖联");
-		add(YearEchoBlocks.FAST_FUSE.get(), "快速引线");
+		add(YearEchoBlocks.YELLOW_FUSE.get(), "黄色引线");
 		add(YearEchoBlocks.FIREWORK_TUBE_NORMAL.get(), "礼花");
 		add(YearEchoBlocks.FESTIVAL_LANTERN.get(), "灯笼");
 		add(YearEchoBlocks.MEDIUM_RED_LANTERN.get(), "中号灯笼");
@@ -52,7 +52,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(YearEchoBlocks.FIRECRACKER_NORMAL.get(), "鞭炮");
 		add(YearEchoBlocks.FIRECRACKER_CHAIN.get(), "挂鞭");
 		add(YearEchoBlocks.FU.get(), "福");
-		add(YearEchoBlocks.FUSE.get(), "引线");
+		add(YearEchoBlocks.GREEN_FUSE.get(), "绿色引线");
 		add(YearEchoBlocks.GUZHENG_STAND.get(), "琴架");
 		add(YearEchoBlocks.DIAMOND_PAINTING.get(), "菱形字画");
 		add(YearEchoBlocks.KITCHEN_GOD_ALTAR.get(), "祭灶台");
@@ -64,7 +64,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add("grain.yearecho.help.broom", "右键挥扫，潜行聚拢，副手簸箕接取。按住 Ctrl 滚轮调范围");
 		add("grain.yearecho.help.grain_shovel", "副手持雪、沙、沙砾或混凝土粉末。右键撒料，潜行细撒，左键抛撒，Ctrl 滚轮调量");
 		add("grain.yearecho.help.dustpan", "长按倾倒，潜行放置，空手取回。副手持握可配合扫把");
-		add("grain.yearecho.help.iron_basin", "长按倾倒，潜行放置，空手取回");
+		add("grain.yearecho.help.iron_basin", "空盆右键正放，潜行倒扣。装料后长按倾倒，潜行正放。空手取回");
 		add("grain.yearecho.radius", "清扫半径 %s 格");
 		add("grain.yearecho.rate", "每次 %s 粒");
 		add("grain.yearecho.space", "已装 %s · 剩余容量 %s");
@@ -82,7 +82,8 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(YearEchoBlocks.QIN_QIONG_PRINT.get(), "秦琼门画");
 		add(YearEchoBlocks.RED_LANTERN.get(), "灯笼");
 		add(YearEchoBlocks.RICE_CAKE.get(), "年糕");
-		add(YearEchoBlocks.STRONG_FUSE.get(), "强力引线");
+		add(YearEchoBlocks.RED_FUSE.get(), "红色引线");
+		add(YearEchoBlocks.WHITE_FUSE.get(), "白色引线");
 		add(YearEchoBlocks.FIRECRACKER_TWO_STAGE.get(), "二踢脚");
 		add(YearEchoBlocks.WHOLE_FISH.get(), "整鱼");
 		add(YearEchoBlocks.YUCHI_GONG_PRINT.get(), "尉迟恭门画");
@@ -292,6 +293,7 @@ public final class ZhCnLanguageProvider extends LanguageProvider {
 		add(YearEchoEntityTypes.FIREWORK_ROCKET.get(), "烟花火箭");
 		add(YearEchoBlocks.INCENSE_BURNER.get(), "香炉");
 		add(YearEchoBlocks.INCENSE.get(), "香");
+		add("tooltip.yearecho.fuse_speed", "燃烧速度：每格 %s 游戏刻");
 		add("tooltip.yearecho.incense_lit", "已点燃");
 		add(CreativeTabLayout.ALL_TITLE_KEY, "全部");
 		add(CreativeTabLayout.SELECT_CATEGORY_KEY, "选择分类");

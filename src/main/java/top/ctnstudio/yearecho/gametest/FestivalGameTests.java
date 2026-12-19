@@ -90,7 +90,7 @@ public final class FestivalGameTests {
 				&& new Caishen(YearEchoEntityTypes.CAISHEN.get(), level).isAlive()
 				&& new FestivalChild(YearEchoEntityTypes.FESTIVAL_CHILD.get(), level).isAlive(), "Missing festival attributes");
 		level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
-		level.setBlockAndUpdate(pos, YearEchoBlocks.FUSE.get().defaultBlockState());
+		level.setBlockAndUpdate(pos, YearEchoBlocks.GREEN_FUSE.get().defaultBlockState());
 		var wire = (FuseWireBlockEntity) level.getBlockEntity(pos);
 		helper.assertTrue(wire != null && wire.startBurningFromEdge(level, null, null) && wire.extinguish(level)
 				&& !wire.isBurning() && !wire.extinguish(level), "Extinguishing a fuse must be idempotent");
@@ -295,7 +295,7 @@ public final class FestivalGameTests {
 		var hand = InteractionHand.MAIN_HAND;
 		level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
 		var hit = new BlockHitResult(pos.getCenter(), Direction.UP, pos, false);
-		for (var wire : List.of(YearEchoBlocks.FUSE.get(), YearEchoBlocks.FAST_FUSE.get(), YearEchoBlocks.STRONG_FUSE.get())) {
+		for (var wire : List.of(YearEchoBlocks.GREEN_FUSE.get(), YearEchoBlocks.YELLOW_FUSE.get(), YearEchoBlocks.RED_FUSE.get(), YearEchoBlocks.WHITE_FUSE.get())) {
 			level.setBlockAndUpdate(pos, wire.defaultBlockState());
 			player.setItemInHand(hand, new ItemStack(YearEchoItems.INCENSE.get()));
 			level.getBlockState(pos).useItemOn(player.getItemInHand(hand), level, player, hand, hit);

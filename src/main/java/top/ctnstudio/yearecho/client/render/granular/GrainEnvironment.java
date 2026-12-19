@@ -13,6 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Blast;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
@@ -29,7 +30,11 @@ import java.util.List;
 /** One sparse, world-aligned terrain cache for all emitters. See world.glsl for the table layout. */
 final class GrainEnvironment {
 	static final int BODY = 1, SLIME = 2, STICKY = 3, ICE = 4, WATER = 5, LAVA = 6, BIN = 7;
-	static final int BRUSH = 8, FOOT = 9, BLAST = 10;
+	static final int BRUSH = 8, FOOT = 9, BLAST = 10, VESSEL = 11;
+	static Box impulse(Vec3 center, Blast blast) {
+		return new Box(center, new Vec3(blast.radius, blast.radius, blast.radius), IDENTITY,
+				new Vec3(blast.speed, 0, 0), BLAST);
+	}
 	static final Quaternionf IDENTITY = new Quaternionf();
 	private static final int TILE_LIMIT = 3072;
 	private final Long2ObjectOpenHashMap<Tile> cache = new Long2ObjectOpenHashMap<>();
@@ -48,11 +53,15 @@ final class GrainEnvironment {
 	}
 
 	static final class Box {
-		final Vec3 center, half, velocity;
+		final Vec3 center, half, velocity, angular;
 		final Quaternionf rotation;
 		final int kind;
 		Box(Vec3 center, Vec3 half, Quaternionf rotation, Vec3 velocity, int kind) {
+			this(center, half, rotation, velocity, kind, Vec3.ZERO);
+		}
+		Box(Vec3 center, Vec3 half, Quaternionf rotation, Vec3 velocity, int kind, Vec3 angular) {
 			this.center = center;
+			this.angular = angular;
 			this.half = half;
 			this.rotation = rotation;
 			this.velocity = velocity;
@@ -234,7 +243,8 @@ final class GrainEnvironment {
 	boolean needsStep() {
 		for (Tile tile : active) {
 			for (Box box : tile.moving) {
-				if (box.kind == BRUSH || box.kind == BLAST || box.velocity.lengthSqr() > .0001) return true;
+				if (box.kind == BRUSH || box.kind == BLAST || box.velocity.lengthSqr() > .0001
+						|| box.kind == VESSEL && (box.velocity.lengthSqr() > 1e-10 || box.angular.lengthSqr() > 1e-10)) return true;
 			}
 		}
 		return false;
@@ -287,6 +297,13 @@ final class GrainEnvironment {
 	private void write(Box box) {
 		vector(box.center.subtract(base), 16, 0);
 		vector(box.half, 16, 0);
+		if (box.kind == VESSEL) {
+			// The two spare w components carry angular velocity in radians/tick without widening every collider.
+			int x = Short.toUnsignedInt(Float.floatToFloat16((float)box.angular.x));
+			int y = Float.floatToFloat16((float)box.angular.y);
+			values[length - 5] = Float.intBitsToFloat(x | y << 16);
+			values[length - 1] = (float)box.angular.z;
+		}
 		rotation(box.rotation);
 		vector(box.velocity, 320, box.kind);
 	}

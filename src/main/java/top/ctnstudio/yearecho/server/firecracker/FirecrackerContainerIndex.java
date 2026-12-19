@@ -94,6 +94,10 @@ public class FirecrackerContainerIndex {
 			int count,
 			boolean matchCracker,
 			@Nullable UUID owner) {
+		detonateStackBurst(level, center, count, matchCracker ? Style.MATCH : Style.STANDARD, owner);
+	}
+
+	private static void detonateStackBurst(ServerLevel level, Vec3 center, int count, Style style, @Nullable UUID owner) {
 		int pops = Math.min(4, 1 + Math.max(0, count - 1) / 4);
 		RandomSource random = level.getRandom();
 		for (int index = 0; index < pops; index++) {
@@ -101,10 +105,10 @@ public class FirecrackerContainerIndex {
 					(random.nextDouble() - 0.5) * 0.45,
 					random.nextDouble() * 0.35,
 					(random.nextDouble() - 0.5) * 0.45);
-			if (matchCracker) {
+			if (style == Style.MATCH) {
 				FirecrackerExplosion.burstLight(level, pos, null, owner, Style.MATCH);
 			} else {
-				FirecrackerExplosion.burst(level, pos, null, owner, Style.STANDARD);
+				FirecrackerExplosion.burst(level, pos, null, owner, style);
 			}
 		}
 	}
@@ -122,7 +126,9 @@ public class FirecrackerContainerIndex {
 		if (stack.is(YearEchoItems.FIRECRACKER_LARGE.get())) {
 			FirecrackerExplosion.burstLargeCracker(level, center, null, owner);
 		} else if (stack.getItem() instanceof FirecrackerItem) {
-			detonateStackBurst(level, center, count, FirecrackerItem.isMatchCracker(stack), owner);
+			Style style = FirecrackerItem.isMatchCracker(stack) ? Style.MATCH
+					: FirecrackerExplosion.ordinaryStyle(FuseStackUtil.explosiveFuse(stack));
+			detonateStackBurst(level, center, count, style, owner);
 		} else if (stack.getItem() instanceof SnapCrackerItem) {
 			int pops = Math.min(4, 1 + Math.max(0, count - 1) / 4);
 			for (int i = 0; i < pops; i++) {

@@ -117,7 +117,7 @@ public final class ModModelProvider extends BlockStateProvider {
 		fuseWireBox(climb, inner, top, 0.0F, outer, top + 16.0F, FuseWireBlock.MODEL_HEIGHT);
 		var lit = fuseWireModel("lit");
 
-		for (var block : new FuseWireBlock[]{YearEchoBlocks.FUSE.get(), YearEchoBlocks.FAST_FUSE.get(), YearEchoBlocks.STRONG_FUSE.get()}) {
+		for (var block : new FuseWireBlock[]{YearEchoBlocks.GREEN_FUSE.get(), YearEchoBlocks.YELLOW_FUSE.get(), YearEchoBlocks.RED_FUSE.get(), YearEchoBlocks.WHITE_FUSE.get()}) {
 			var parts = getMultipartBuilder(block);
 			parts.part().modelFile(center).addModel().condition(FuseWireBlock.LIT, false).end();
 			parts.part().modelFile(lit).addModel().condition(FuseWireBlock.LIT, true).end();
@@ -148,6 +148,8 @@ public final class ModModelProvider extends BlockStateProvider {
 						.override().predicate(modLoc("sealed"), 1.0F).model(sealed).end();
 			} else if (item == YearEchoItems.DUSTPAN || item == YearEchoItems.TRASH_BIN) {
 				itemModels().withExistingParent(path, modLoc("block/" + path));
+			} else if (item == YearEchoItems.WHOLE_FISH) {
+				itemModels().getBuilder(path).parent(festival(path + "_4"));
 			} else if (item == YearEchoItems.GRAIN_SHOVEL) {
 				itemModels().withExistingParent(path, modLoc("festival/" + path));
 			} else if (item == YearEchoItems.WRITING_BRUSH) {

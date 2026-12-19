@@ -11,10 +11,15 @@ import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.IOUtilities;
 import top.ctnstudio.yearecho.YearEcho;
+import top.ctnstudio.yearecho.common.blockentity.firecracker.FirecrackerBlockEntity;
 import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
+import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.gameplay.festival.FestivalProgress;
 import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
+import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
+import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
 import top.ctnstudio.yearecho.server.firecracker.PyroProgress;
@@ -34,6 +39,7 @@ final class ChainProgressChecks {
 		BlockPos pos = helper.absolutePos(new BlockPos(0, 48, 0));
 		try {
 			wireAndBursts(helper, player, pos);
+			ordinaryChain(helper, pos);
 			containers(helper, player, pos);
 		} finally {
 			storage.set(PyroProgress.DATA_KEY, original);
@@ -46,7 +52,7 @@ final class ChainProgressChecks {
 		ServerLevel level = helper.getLevel();
 		UUID owner = player.getUUID();
 		level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
-		level.setBlockAndUpdate(pos, YearEchoBlocks.FUSE.get().defaultBlockState());
+		level.setBlockAndUpdate(pos, YearEchoBlocks.GREEN_FUSE.get().defaultBlockState());
 		var wire = (FuseWireBlockEntity) level.getBlockEntity(pos);
 		helper.assertTrue(wire != null && wire.startBurningFromEdge(level, null, owner), "Wire failed to light");
 		// Forward the active branch through 31 steps; keep only its live endpoint at the save boundary.
@@ -89,6 +95,41 @@ final class ChainProgressChecks {
 		PyroProgress.settle(level, fuse, true, container, () -> PyroProgress.stringPop(level, null, fuse.owner()));
 	}
 
+	private static void ordinaryChain(GameTestHelper helper, BlockPos pos) {
+		ServerLevel level = helper.getLevel();
+		long now = FuseState.now(level);
+		level.setBlockAndUpdate(pos, YearEchoBlocks.FIRECRACKER_NORMAL.get().defaultBlockState());
+		var block = (FirecrackerBlockEntity) level.getBlockEntity(pos);
+		var thrown = new ThrownFirecracker(YearEchoEntityTypes.FIRECRACKER_NORMAL.get(), level);
+		thrown.setPos(pos.east(2).getCenter());
+		helper.assertTrue(level.addFreshEntity(thrown), "Missing chain target");
+		try {
+			var center = pos.east().getCenter();
+			FirecrackerExplosion.burst(level, center, null, null);
+			var placed = block.itemFuse(level);
+			var projectile = FuseStackUtil.explosiveFuse(thrown.getItem());
+			helper.assertTrue(placed != null && projectile != null && placed.remaining(now) == 1 && projectile.remaining(now) == 1
+					&& FirecrackerExplosion.ordinaryStyle(placed) == Style.INSTANT
+					&& FirecrackerExplosion.ordinaryStyle(projectile) == Style.INSTANT, "Unlit targets need one instant burst");
+			FirecrackerExplosion.burst(level, center, null, null);
+			helper.assertTrue(placed.equals(block.itemFuse(level)) && projectile.equals(FuseStackUtil.explosiveFuse(thrown.getItem())),
+					"Repeated explosion replaced a pending fuse");
+
+			var lastTick = FuseState.igniteAt(now - 99, null, 100);
+			block.startFuse(level, lastTick);
+			var lit = new ItemStack(YearEchoItems.FIRECRACKER_NORMAL.get());
+			lit.set(YearEchoDataComponents.FUSE.get(), FuseState.ignite(level, null));
+			thrown.setItem(lit);
+			FirecrackerExplosion.burst(level, center, null, null);
+			var accelerated = FuseStackUtil.explosiveFuse(thrown.getItem());
+			helper.assertTrue(lastTick.id().equals(block.itemFuse(level).id()) && accelerated.remaining(now) == 1
+					&& FirecrackerExplosion.ordinaryStyle(block.itemFuse(level)) == Style.STANDARD
+					&& FirecrackerExplosion.ordinaryStyle(accelerated) == Style.STANDARD, "Already lit targets lost standard burst");
+		} finally {
+			thrown.discard();
+		}
+	}
+
 	private static void containers(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
 		ServerLevel level = helper.getLevel();
 		level.setBlockAndUpdate(pos, Blocks.BARREL.defaultBlockState());
@@ -98,7 +139,7 @@ final class ChainProgressChecks {
 		FuseState[] fuses = new FuseState[4];
 		for (int slot = 0; slot < fuses.length; slot++) {
 			fuses[slot] = FuseStackUtil.explosiveFuse(barrel.removeItemNoUpdate(slot));
-			helper.assertTrue(fuses[slot] != null, "Explosion failed to ignite the barrel");
+			helper.assertTrue(FirecrackerExplosion.ordinaryStyle(fuses[slot]) == Style.INSTANT, "Explosion failed to ignite the barrel");
 		}
 		settle(level, fuses[0], pos);
 		settle(level, fuses[1], pos.east());

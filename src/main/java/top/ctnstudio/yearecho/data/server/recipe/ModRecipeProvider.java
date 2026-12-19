@@ -153,25 +153,32 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.save(recipeOutput);
 
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, YearEchoItems.FUSE.get(), 8)
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, YearEchoItems.GREEN_FUSE.get(), 8)
 				.requires(Tags.Items.STRINGS)
 				.requires(Tags.Items.GUNPOWDERS)
 				.requires(Items.PAPER)
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(recipeOutput);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, YearEchoItems.FAST_FUSE.get(), 4)
-				.requires(YearEchoItems.FUSE.get(), 4)
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, YearEchoItems.YELLOW_FUSE.get(), 4)
+				.requires(YearEchoItems.GREEN_FUSE.get(), 4)
 				.requires(Tags.Items.DUSTS_REDSTONE)
 				.requires(Tags.Items.GUNPOWDERS)
-				.unlockedBy("has_fuse", has(YearEchoItems.FUSE.get()))
+				.unlockedBy("has_green_fuse", has(YearEchoItems.GREEN_FUSE.get()))
 				.save(recipeOutput);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, YearEchoItems.STRONG_FUSE.get(), 4)
-				.requires(YearEchoItems.FAST_FUSE.get(), 4)
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, YearEchoItems.RED_FUSE.get(), 4)
+				.requires(YearEchoItems.YELLOW_FUSE.get(), 4)
 				.requires(Items.BLAZE_POWDER)
 				.requires(Tags.Items.GUNPOWDERS)
-				.unlockedBy("has_fast_fuse", has(YearEchoItems.FAST_FUSE.get()))
+				.unlockedBy("has_yellow_fuse", has(YearEchoItems.YELLOW_FUSE.get()))
+				.save(recipeOutput);
+
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, YearEchoItems.WHITE_FUSE.get(), 4)
+				.requires(YearEchoItems.RED_FUSE.get(), 4)
+				.requires(Items.SUGAR)
+				.requires(Tags.Items.GUNPOWDERS)
+				.unlockedBy("has_red_fuse", has(YearEchoItems.RED_FUSE.get()))
 				.save(recipeOutput);
 
 		SpecialRecipeBuilder.special(StickyFirecrackerRecipe::new)

@@ -44,9 +44,10 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 		dropFirework(YearEchoBlocks.FIRECRACKER_TWO_STAGE.get());
 		dropFirework(YearEchoBlocks.FIREWORK_TUBE_LARGE.get());
 		dropSelf(YearEchoBlocks.FIRECRACKER_CHAIN.get());
-		dropSelf(YearEchoBlocks.FUSE.get());
-		dropSelf(YearEchoBlocks.FAST_FUSE.get());
-		dropSelf(YearEchoBlocks.STRONG_FUSE.get());
+		dropSelf(YearEchoBlocks.GREEN_FUSE.get());
+		dropSelf(YearEchoBlocks.YELLOW_FUSE.get());
+		dropSelf(YearEchoBlocks.RED_FUSE.get());
+		dropSelf(YearEchoBlocks.WHITE_FUSE.get());
 		dropCoatable(YearEchoBlocks.FIRECRACKER_BIG_RED.get());
 		dropSelf(YearEchoBlocks.RED_LANTERN.get());
 		dropSelf(YearEchoBlocks.INCENSE_BURNER.get());

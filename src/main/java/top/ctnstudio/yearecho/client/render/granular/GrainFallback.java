@@ -28,6 +28,11 @@ final class GrainFallback {
 	private final List<Particle> particles = new ArrayList<>();
 	private long lastTick = -1;
 	private final Long2ObjectOpenHashMap<Particle> nearby = new Long2ObjectOpenHashMap<>();
+	private final List<GrainEnvironment.Box> blasts = new ArrayList<>();
+
+	void blast(GrainEnvironment.Box impulse) {
+		if (blasts.size() < 64) blasts.add(impulse);
+	}
 
 	void clear(int mask, ToolScene tools) {
 		particles.removeIf(p -> !p.hidden() && GrainClear.matches(mask, p.state) && !tools.contains(p.position));
@@ -65,7 +70,7 @@ final class GrainFallback {
 			return support.z < 0 ? 3 : 4;
 		}
 
-		boolean tick(ClientLevel level,ToolScene tools) {
+		boolean tick(ClientLevel level, ToolScene tools, List<GrainEnvironment.Box> blasts) {
 			if (expired() || position.y<level.getMinBuildHeight()-3) return true;
 			if (hidden() || tools.contains(position)) expires = level.getGameTime() + RegionLedger.LIFETIME;
 			if (hidden()) return false;
@@ -79,10 +84,13 @@ final class GrainFallback {
 				if (snow || fluid.is(FluidTags.LAVA)) retire();
 				velocity=velocity.scale(.72).add(fluid.getFlow(level,pos).scale(.025));
 			}
-			for (var box : tools.boxes) {
-				if (box.kind!=GrainEnvironment.BLAST) continue;
-				Vec3 delta=position.subtract(box.center);
-				if (delta.lengthSqr()<9) velocity=velocity.add(delta.normalize().scale(.45));
+			for (var blast : blasts) {
+				Vec3 delta = position.subtract(blast.center);
+				double falloff = 1 - delta.length() / blast.half.x;
+				if (falloff <= 0) continue;
+				support = null;
+				double speed = blast.velocity.x * falloff * (fluid.isEmpty() ? 1 : .4);
+				velocity = velocity.add(delta.normalize().scale(speed)).add(0, speed * .6, 0);
 			}
 			var player=level.getNearestPlayer(position.x,position.y,position.z,2,false);
 			if (player!=null && player.getBoundingBox().inflate(.05).contains(position)) {
@@ -94,7 +102,8 @@ final class GrainFallback {
 				if (velocity.lengthSqr() < .0001 && level.getBlockCollisions(null, probe).iterator().hasNext()) return false;
 				support = null;
 			}
-			velocity=velocity.scale(snow?.93:.985).add(0,snow?-.021:-.04,0);
+			if (!contacts(.04, true)) velocity = velocity.scale(snow ? .93 : .985);
+			velocity = velocity.add(0, snow ? -.021 : -.04, 0);
 			var box=new AABB(position,position).inflate(.04);
 			Vec3 motion=Entity.collideBoundingBox(null,velocity,box,level,List.of());
 			position=position.add(motion);
@@ -183,7 +192,8 @@ final class GrainFallback {
 		if (!world.tools.changes.isEmpty()) for (var p : particles) p.transfer();
 		if (lastTick!=level.getGameTime()) {
 			lastTick=level.getGameTime();
-			particles.removeIf(p -> p.tick(level,world.tools));
+			particles.removeIf(p -> p.tick(level, world.tools, blasts));
+			blasts.clear();
 			nearby.clear();
 			for (var particle : particles) settle(particle,level);
 		}

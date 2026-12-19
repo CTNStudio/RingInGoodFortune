@@ -143,20 +143,14 @@ bool collide(inout State s,int base,float snow,vec3 origin) {
         s.velocity.xyz*=.5;
         return false;
     }
-    if(material==8 || material==10) {
+    if(material==10)return false; // Consumed once before prediction, never during contact iterations.
+    if(material==8) {
         vec3 force=read4(base+12).xyz;
-        if(material==10) {
-            float distanceRatio=length(p)/max(.1,halfSize.x);
-            if(distanceRatio>=1.)return false;
-            s.velocity.xyz+=normalize(p+vec3(0,.1,0))*force.x*(1.-distanceRatio)*delta;
-        } else {
-            // Multiple bristle sections may overlap. Their speed is a target, never an additive kick.
-            vec2 sweep=force.xz*min(1.,41.6/max(.001,length(force.xz)));
-            s.velocity.xz=mix(s.velocity.xz,sweep,min(1.,delta*36.));
-            s.surface.y=min(1.,max(0.,s.surface.y)+.32);
-            s.velocity.y=max(s.velocity.y,min(14.,force.y));
-        }
-        if(s.surface.y<0.)s.surface.y=0.;
+        // Multiple bristle sections may overlap. Their speed is a target, never an additive kick.
+        vec2 sweep=force.xz*min(1.,41.6/max(.001,length(force.xz)));
+        s.velocity.xz=mix(s.velocity.xz,sweep,min(1.,delta*36.));
+        s.surface.y=min(1.,max(0.,s.surface.y)+.32);
+        s.velocity.y=max(s.velocity.y,min(14.,force.y));
         s.spin.xyz+=cross(vec3(0,1,0),s.velocity.xyz)*delta*3.;
         s.spin.w=0.;
         return false;
@@ -207,6 +201,11 @@ bool collide(inout State s,int base,float snow,vec3 origin) {
     normal=turn(q,normal);
     s.pose.xyz+=normal*depth[axis];
     vec3 carrier=read4(base+12).xyz;
+    if(material==11) {
+        vec3 angular=vec3(unpackHalf2x16(floatBitsToUint(data[base+3])),data[base+7]);
+        carrier+=cross(angular*20.,s.pose.xyz-center-normal*.5);
+        if(dot(carrier,carrier)>.0001)s.spin.w=0.;
+    }
     vec3 relative=s.velocity.xyz-carrier;
     float approach=dot(relative,normal);
     if(abs(normal.y)<.1 && snow>.75 && material==0 && dot(carrier,carrier)<.001 && approach< -1.8) {
@@ -221,7 +220,11 @@ bool collide(inout State s,int base,float snow,vec3 origin) {
         if(material==2 && approach< -4.)rebound=.84;
         if(material==3) { slip=.04; rebound=0.; }
         if(material==4)slip=.998;
-        if(material==11)slip*=.8;
+        if(material==11 && normal.y>.5) {
+            // Limited traction on the floor. A sudden stop or steep tilt leaves tangential slip.
+            float friction=mix(.55,2.1,smoothstep(.65,.95,normal.y));
+            slip=max(0.,1.+approach*friction/max(.01,length(tangent)));
+        }
         s.velocity.xyz=carrier+tangent*slip-normal*(approach*rebound);
         s.spin.xyz=s.spin.xyz*.78+cross(normal,tangent)*.1;
     }
@@ -305,6 +308,22 @@ bool worldStep(inout State s,Group g) {
     s.previous.xyz=s.pose.xyz;
     s.oldRotation=s.rotation;
     if(substep==0) {
+        // Explosions lead the moving colliders in each tile. Wake sleeping or bonded grains
+        // before any early return. The uploaded speed is an impulse, independent of step count.
+        for(int i=0;i<int(data[t+4]);i++) {
+            int base=t+133+16*i;
+            if(data[base+15]!=10.)break;
+            vec3 offset=p-read4(base).xyz;
+            float distance=length(offset);
+            float falloff=1.-distance/data[base+4];
+            if(falloff<=0.)continue;
+            float speed=data[base+12]*falloff*mix(1.,.4,s.surface.x);
+            vec3 impulse=(offset/max(.001,distance)+vec3(0,.6,0))*speed;
+            s.velocity=vec4(s.velocity.xyz+impulse,0.);
+            s.spin.xyz+=cross(vec3(0,1,0),impulse)*.12;
+            s.spin.w=0.;
+            s.surface.y=max(0.,s.surface.y);
+        }
         vec2 light=tileLight(t,p).xy;
         float wet=light.y>13. ? data[t+5] : 0.;
         float heat=data[t+6]>=1. ? 1. : (light.x>11. ? data[t+6] : 0.);
@@ -329,9 +348,8 @@ bool worldStep(inout State s,Group g) {
         s.surface.y=0.;
         s.spin.w=0.;
     }
-    float stick=clamp(mix(.05+.63*s.surface.x,.82+.17*max(0.,s.surface.y),g.props.y),0.,1.);
+    float stick=clamp(worldCohesion(g,s.surface),0.,1.);
     bool gravel=g.scene.y<0.;
-    if(gravel)stick*=.25;
     if(s.spin.w>=12.) {
         if(substep!=0 || data[t+7]<.5)return true;
         vec3 saved=s.pose.xyz;
@@ -341,7 +359,7 @@ bool worldStep(inout State s,Group g) {
         s.velocity.w=floorContact ? 2. : (s.velocity.w==1. ? 1. : 0.);
         if(s.velocity.w==0. || distance(s.pose.xyz,saved)>.06)s.spin.w=0.;
         else s.pose.xyz=saved;
-        return true;
+        if(s.spin.w>=12.)return true;
     }
     s.velocity.y-=(gravel ? 286. : mix(256.,134.4,g.props.y))*delta;
     s.velocity.xyz*=exp(-mix(.3,1.45,g.props.y)*delta);
@@ -537,8 +555,7 @@ void main() {
     bodies[index].rotation=s.rotation;
     float climate=g.scene.w<2. ? g.scene.w : 0.;
     float cohesion=clamp(g.props.y+climate,0.,1.);
-    if(world)cohesion=mix(.05+.63*s.surface.x,.82+.17*max(0.,s.surface.y),g.props.y);
-    if(world && g.scene.y<0.)cohesion*=.25;
+    if(world)cohesion=worldCohesion(g,s.surface);
     bodies[index].speed=vec4(s.velocity.xyz,cohesion);
     bodies[index].omega=vec4(s.spin.xyz,0.);
     ivec3 cell=ivec3(floor(center*.5));

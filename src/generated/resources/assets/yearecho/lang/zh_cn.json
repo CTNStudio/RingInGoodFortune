@@ -175,7 +175,7 @@
   "grain.yearecho.help.broom": "右键挥扫，潜行聚拢，副手簸箕接取。按住 Ctrl 滚轮调范围",
   "grain.yearecho.help.dustpan": "长按倾倒，潜行放置，空手取回。副手持握可配合扫把",
   "grain.yearecho.help.grain_shovel": "副手持雪、沙、沙砾或混凝土粉末。右键撒料，潜行细撒，左键抛撒，Ctrl 滚轮调量",
-  "grain.yearecho.help.iron_basin": "长按倾倒，潜行放置，空手取回",
+  "grain.yearecho.help.iron_basin": "空盆右键正放，潜行倒扣。装料后长按倾倒，潜行正放。空手取回",
   "grain.yearecho.paper": "鞭炮碎纸",
   "grain.yearecho.radius": "清扫半径 %s 格",
   "grain.yearecho.rate": "每次 %s 粒",

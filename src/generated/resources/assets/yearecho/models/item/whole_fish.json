@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "yearecho:item/whole_fish"
-  }
+  "parent": "yearecho:block/festival/whole_fish_4"
 }

@@ -42,7 +42,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(YearEchoBlocks.CAISHEN_STATUE.get(), "Caishen Statue");
 		add(YearEchoBlocks.COUPLET_BANNER.get(), "Horizontal Couplet");
 		add(YearEchoBlocks.VERTICAL_COUPLET.get(), "Vertical Couplet");
-		add(YearEchoBlocks.FAST_FUSE.get(), "Fast Fuse");
+		add(YearEchoBlocks.YELLOW_FUSE.get(), "Yellow Fuse");
 		add(YearEchoBlocks.FIREWORK_TUBE_NORMAL.get(), "Aerial Salute");
 		add(YearEchoBlocks.FESTIVAL_LANTERN.get(), "Lantern");
 		add(YearEchoBlocks.MEDIUM_RED_LANTERN.get(), "Medium Lantern");
@@ -52,7 +52,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(YearEchoBlocks.FIRECRACKER_NORMAL.get(), "Firecracker");
 		add(YearEchoBlocks.FIRECRACKER_CHAIN.get(), "Hanging Firecrackers");
 		add(YearEchoBlocks.FU.get(), "Fu");
-		add(YearEchoBlocks.FUSE.get(), "Fuse");
+		add(YearEchoBlocks.GREEN_FUSE.get(), "Green Fuse");
 		add(YearEchoBlocks.GUZHENG_STAND.get(), "Guzheng Stand");
 		add(YearEchoBlocks.DIAMOND_PAINTING.get(), "Diamond Painting");
 		add(YearEchoBlocks.KITCHEN_GOD_ALTAR.get(), "Kitchen God Altar");
@@ -64,7 +64,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add("grain.yearecho.help.broom", "Use to sweep, sneak to gather. Hold a dustpan offhand. Ctrl + scroll adjusts reach.");
 		add("grain.yearecho.help.grain_shovel", "Hold snow, sand, gravel or concrete powder in your offhand. Hold use to sprinkle, sneak for less, attack to toss. Ctrl + scroll adjusts flow.");
 		add("grain.yearecho.help.dustpan", "Hold to tip, sneak to place. Use with an empty hand to pick up. Carry offhand with a broom.");
-		add("grain.yearecho.help.iron_basin", "Hold to tip, sneak to place. Use with an empty hand to pick up.");
+		add("grain.yearecho.help.iron_basin", "Use to place an empty basin, sneak to invert. When filled, hold to pour or sneak to place upright. Pick up with an empty hand.");
 		add("grain.yearecho.radius", "Radius %s blocks");
 		add("grain.yearecho.rate", "%s grains per use");
 		add("grain.yearecho.space", "%s loaded · %s space left");
@@ -82,7 +82,8 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(YearEchoBlocks.QIN_QIONG_PRINT.get(), "Qin Qiong Door Print");
 		add(YearEchoBlocks.RED_LANTERN.get(), "Lantern");
 		add(YearEchoBlocks.RICE_CAKE.get(), "Rice Cake");
-		add(YearEchoBlocks.STRONG_FUSE.get(), "Strong Fuse");
+		add(YearEchoBlocks.RED_FUSE.get(), "Red Fuse");
+		add(YearEchoBlocks.WHITE_FUSE.get(), "White Fuse");
 		add(YearEchoBlocks.FIRECRACKER_TWO_STAGE.get(), "Two-Stage Firecracker");
 		add(YearEchoBlocks.WHOLE_FISH.get(), "Whole Fish");
 		add(YearEchoBlocks.YUCHI_GONG_PRINT.get(), "Yuchi Gong Door Print");
@@ -292,6 +293,7 @@ public final class EnUsLanguageProvider extends LanguageProvider {
 		add(YearEchoEntityTypes.FIREWORK_ROCKET.get(), "Firework Rocket");
 		add(YearEchoBlocks.INCENSE_BURNER.get(), "Incense Burner");
 		add(YearEchoBlocks.INCENSE.get(), "Incense");
+		add("tooltip.yearecho.fuse_speed", "Burn time per block: %s t");
 		add("tooltip.yearecho.incense_lit", "Lit");
 		add(CreativeTabLayout.ALL_TITLE_KEY, "All");
 		add(CreativeTabLayout.SELECT_CATEGORY_KEY, "Select Category");

@@ -18,6 +18,7 @@ import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
 import top.ctnstudio.yearecho.common.gameplay.granular.GrainSync;
 import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Blast;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
@@ -57,9 +58,21 @@ public final class GranularPass {
 		return shaders != null && Boolean.TRUE.equals(shaders.invoke(iris));
 	}
 
+	// Compile and dispatch during client loading, before the first world needs particles.
+	public static void prepare() {
+		var options = GrainConfig.current();
+		if (!options.enabled() || batch != null || !RenderSystem.isOnRenderThread()) return;
+		try {
+			if (GrainBatch.supported()) batch = GrainBatch.prepare(options.limit());
+		} catch (IOException | RuntimeException | LinkageError problem) {
+			failed = true;
+			LOGGER.warn("Could not prepare grain simulation", problem);
+		}
+	}
+
 	private static GrainWorld current(ClientLevel next) {
 		if (level != next) {
-			clear();
+			if (level != null) clear();
 			level = next;
 			world = new GrainWorld(next);
 			fallback = new GrainFallback();
@@ -90,8 +103,12 @@ public final class GranularPass {
 		if (source instanceof ClientLevel client && source == Minecraft.getInstance().level) current(client).action(action);
 	}
 
-	public static void blast(Level source, Vec3 center) {
-		if (source instanceof ClientLevel client && source == Minecraft.getInstance().level) current(client).tools.blast(center);
+	public static void blast(Level source, Vec3 center, Blast blast) {
+		if (source instanceof ClientLevel client && source == Minecraft.getInstance().level) {
+			var impulse = GrainEnvironment.impulse(center, blast);
+			current(client).tools.blast(impulse);
+			fallback.blast(impulse);
+		}
 	}
 
 	public static boolean captureHand(Player player, ItemStack stack, HumanoidArm arm, PoseStack poses) {
@@ -164,7 +181,8 @@ public final class GranularPass {
 					batch.lightmap(RenderSystem.getShaderTexture(2));
 					if (light == 0) RenderSystem.setShaderTexture(2,0);
 					batch.render(MATRIX,atlas,stepSeconds,scene.getColorTextureId(),scene.getDepthTextureId(),scene.width,scene.height,world.visible());
-				}
+					if (batch.advanced()) world.tools.consumeBlasts();
+				} else world.tools.consumeBlasts();
 			}
 		} catch (IOException | RuntimeException | ReflectiveOperationException | LinkageError problem) {
 			failed = true;
@@ -172,6 +190,7 @@ public final class GranularPass {
 			if (batch != null) batch.close();
 			batch = null;
 		}
+		if (batch == null) world.tools.consumeBlasts();
 		fallback.render(level,world,eye,poses,buffers,partial,view);
 		world.observe(fallback, batch != null && !failed);
 	}

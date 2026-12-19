@@ -39,6 +39,31 @@ import java.util.HashSet;
 import java.util.List;
 
 final class SalvoChecks {
+	private static void checkLegacySalvo(GameTestHelper helper, Player player, BlockPos pos, int interval) {
+		var level = helper.getLevel();
+		var stack = new ItemStack(YearEchoItems.FIREWORK_TUBE_NORMAL.get());
+		var tube = (FireworkTubeEntity) PropPlacement.create(level, stack, player);
+		tube.setPos(pos.getCenter());
+		tube.ignite(null);
+		var legacy = tube.saveWithoutId(new CompoundTag());
+		legacy.remove("ShowLoad");
+		legacy.remove("Ignited");
+		legacy.putInt("ShowFired", 1);
+		legacy.putInt("FuseTicks", 0);
+		if (interval != 20) {
+			legacy.putString("ShowProgram", new FireworkProgram(3, interval, Collections.nCopies(4, Shot.festival())).encode());
+		}
+		tube.load(legacy);
+		for (int tick = 1; tick <= 3 * interval; tick++) {
+			tube.tick();
+			var rockets = level.getEntitiesOfClass(FireworkRocketEntity.class, new AABB(pos).inflate(3));
+			helper.assertTrue(rockets.size() == (tick % interval == 0 ? 1 : 0), "Legacy interval " + interval + " at " + tick);
+			for (var rocket : rockets) rocket.discard();
+			if (tick == interval + 2) tube.load(tube.saveWithoutId(new CompoundTag()));
+		}
+		helper.assertTrue(tube.isSpentTube(), "Legacy salvo did not finish");
+	}
+
 	static void run(GameTestHelper helper, Player player, BlockPos pos) {
 		var level = helper.getLevel();
 		var chain = (FirecrackerChainEntity) PropPlacement.create(level,
@@ -90,6 +115,9 @@ final class SalvoChecks {
 			}
 		}
 		helper.assertTrue(FireworkProgram.decode("v1;1;0;" + Shot.festival().encode()) == null, "Invalid interval accepted");
+		helper.assertTrue(FireworkProgram.DEFAULT_INTERVAL == 20, "Expected one second between shots");
+		checkLegacySalvo(helper, player, pos, 20);
+		checkLegacySalvo(helper, player, pos, 5);
 		for (var item : List.of(YearEchoItems.FIREWORK_TUBE_NORMAL.get(), YearEchoItems.FIREWORK_TUBE_LARGE.get(), YearEchoItems.FIREWORK_TUBE_LONG.get())) {
 			var stack = new ItemStack(item);
 			int count = stack.is(YearEchoItems.FIREWORK_TUBE_LARGE.get()) ? 8 : stack.is(YearEchoItems.FIREWORK_TUBE_LONG.get()) ? 6 : 4;
@@ -101,10 +129,10 @@ final class SalvoChecks {
 			int fuse = tube.getFuseTicks();
 			int seen = 0;
 			var ports = new HashSet<Vec3>();
-			for (int tick = 1; tick <= fuse + (count - 1) * 5; tick++) {
+			for (int tick = 1; tick <= fuse + (count - 1) * FireworkProgram.DEFAULT_INTERVAL; tick++) {
 				tube.tick();
 				var spawned = level.getEntitiesOfClass(FireworkRocketEntity.class, new AABB(pos).inflate(3));
-				int expected = tick >= fuse && (tick - fuse) % 5 == 0 ? 1 : 0;
+				int expected = tick >= fuse && (tick - fuse) % FireworkProgram.DEFAULT_INTERVAL == 0 ? 1 : 0;
 				helper.assertTrue(spawned.size() == expected, "Wrong volley at tick " + tick + " for " + item);
 				for (var rocket : spawned) {
 					helper.assertTrue(ports.add(rocket.position()), "Repeated launch position at shot " + seen);
@@ -199,7 +227,11 @@ final class SalvoChecks {
 		for (int round = 0; round < 2; round++) {
 			candle.use(level, player, hand);
 			helper.assertTrue(player.isUsingItem() && player.getUsedItemHand() == hand, "Offhand ignition failed");
-			for (int tick = 0; tick <= 26; tick++) candle.onUseTick(level, player, handheld, 72000 - tick);
+			for (int tick = 0; tick <= 56; tick++) {
+				candle.onUseTick(level, player, handheld, 72000 - tick);
+				int expected = tick < 16 ? 0 : 1 + (tick - 16) / 20;
+				helper.assertTrue(ShowItems.progress(handheld) == round * 3 + expected, "Handheld timing at " + tick);
+			}
 			helper.assertTrue(player.getOffhandItem().getCount() == 1 - round, "Expected one fire charge per ignition");
 			player.stopUsingItem();
 			var rockets = level.getEntitiesOfClass(FireworkRocketEntity.class, new AABB(pos).inflate(5));

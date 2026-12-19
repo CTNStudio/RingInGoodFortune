@@ -95,7 +95,7 @@ final class PaperScrap extends ToolParticle {
 		previous = position;
 		oldYaw = yaw;
 		oldTilt = tilt;
-		contacts(.013);
+		boolean supported = contacts(.013);
 		if (resting && (age + checkOffset) % 5 != 0) return false;
 		BlockPos pos = BlockPos.containing(position);
 		if (!level.hasChunkAt(pos)) return true;
@@ -117,10 +117,10 @@ final class PaperScrap extends ToolParticle {
 			if (level.getBlockCollisions(null, box.move(0, -0.012, 0)).iterator().hasNext()) return false;
 			resting = false;
 		}
-		fly();
+		if (supported) velocity = velocity.add(0, -.018, 0);
+		else fly();
 		Vec3 motion = Entity.collideBoundingBox(null, velocity, box, level, List.of());
 		position = position.add(motion);
-		contacts(.013);
 		if (motion.y != velocity.y && velocity.y < 0) {
 			velocity = new Vec3(motion.x * (0.42 - wetness * .36), 0, motion.z * (0.42 - wetness * .36));
 			spin = 0;
@@ -133,6 +133,8 @@ final class PaperScrap extends ToolParticle {
 			velocity = new Vec3(motion.x == velocity.x ? motion.x : -velocity.x * 0.2,
 					motion.y, motion.z == velocity.z ? motion.z : -velocity.z * 0.2);
 		}
+		// Resolve the vessel after terrain clipping so the pre-contact motion cannot undo its impulse.
+		contacts(.013);
 		return false;
 	}
 

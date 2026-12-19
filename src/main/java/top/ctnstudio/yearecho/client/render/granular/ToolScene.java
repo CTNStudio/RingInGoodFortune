@@ -14,7 +14,6 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.ClipContext;
-import top.ctnstudio.yearecho.common.gameplay.granular.SweepArea;
 import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -49,7 +48,7 @@ final class ToolScene {
 	final Map<Integer,Vessel> vessels = new HashMap<>();
 	private final Map<Integer,Float> tilt = new HashMap<>();
 	private final Map<Integer,Stroke> strokes = new HashMap<>();
-	private final List<Vec3> blasts = new ArrayList<>();
+	private final List<Box> blasts = new ArrayList<>();
 	private final Set<Integer> empty = new HashSet<>();
 	private double lastTime;
 
@@ -89,7 +88,9 @@ final class ToolScene {
 		return grip.subtract(new Vec3(rotation.transform(local.scale(1. / 16).toVector3f())));
 	}
 
-	void blast(Vec3 center) { if (blasts.size() < 64) blasts.add(center); }
+	void blast(Box impulse) { if (blasts.size() < 64) blasts.add(impulse); }
+	boolean hasBlasts() { return !blasts.isEmpty(); }
+	void consumeBlasts() { blasts.clear(); }
 	boolean contains(Vec3 at) {
 		for (var vessel : vessels.values()) if (vessel.center.distanceToSqr(at) < 1 && vessel.contains(at)) return true;
 		return false;
@@ -102,6 +103,8 @@ final class ToolScene {
 		float elapsed = (float)Math.clamp(now - lastTime, 0., 3.);
 		lastTime = now;
 		boxes.clear();
+		// Leading entries in each tile are one-shot impulses. Keep them until a nonzero simulation step.
+		boxes.addAll(blasts);
 		changes.clear();
 		vessels.clear();
 		blades.clear();
@@ -110,11 +113,7 @@ final class ToolScene {
 			if (player.isSpectator() || player.distanceToSqr(eye) > 128 * 128) continue;
 			Stroke stroke = strokes.get(player.getId());
 			if (stroke != null) {
-				var path = stroke.path();
-				boolean paired = path.gather() && player.getOffhandItem().is(YearEchoItems.DUSTPAN.get());
-				double reach = paired ? 1.65 : player.blockInteractionRange() + .25;
-				if (player.isShiftKeyDown() != path.gather() || player.getPosition(partial).distanceToSqr(path.center()) > reach * reach
-						|| !player.getMainHandItem().is(YearEchoItems.BROOM.get()) && !player.getOffhandItem().is(YearEchoItems.BROOM.get())) {
+				if (!stroke.path().valid(player, partial)) {
 					strokes.remove(player.getId());
 					stroke = null;
 				}
@@ -163,8 +162,6 @@ final class ToolScene {
 			walls(v, old, elapsed);
 			if (!v.held.isEmpty()) render(v, level, poses, buffers, eye);
 		}
-		for (var pos : blasts) boxes.add(new Box(pos,new Vec3(3,3,3), IDENTITY, new Vec3(5,0,0),BLAST));
-		blasts.clear();
 		empty.clear();
 		tilt.keySet().retainAll(vessels.keySet());
 		previous.clear();
@@ -235,9 +232,9 @@ final class ToolScene {
 
 	private void walls(Vessel v, Vessel old, float elapsed) {
 		if (v.pan) {
-			wall(v,old,elapsed,0,-1.8,0,7,.3,6);
-			wall(v,old,elapsed,0,.2,5.5,6,1.8,.5);
-			for (int side : new int[]{-1,1}) wall(v,old,elapsed,6.5*side,0,0,.5,1.5,6);
+			for (var part : SweepPath.PAN_WALLS) {
+				wall(v, old, elapsed, part.x(), part.y(), part.z(), part.width(), part.height(), part.depth());
+			}
 		} else {
 			wall(v,old,elapsed,0,-2.5,0,6,.5,6);
 			for (int side : new int[]{-1,1}) {
@@ -255,7 +252,12 @@ final class ToolScene {
 		Vec3 velocity = old == null || elapsed <= .001 ? Vec3.ZERO : at.subtract(old.world(local)).scale(1./elapsed);
 		double limit = v.held.isEmpty() ? 1 : .24;
 		if (velocity.lengthSqr() > limit * limit) velocity = velocity.normalize().scale(limit);
-		boxes.add(new Box(at, new Vec3(w,h,d).scale(1./16), v.rotation, velocity, 11));
+		Vec3 angular = Vec3.ZERO;
+		if (old != null && elapsed > .001) {
+			var turn = v.rotation.mul(old.rotation.conjugate(new Quaternionf()), new Quaternionf());
+			angular = new Vec3(turn.x, turn.y, turn.z).scale(Math.copySign(2. / elapsed, turn.w));
+		}
+		boxes.add(new Box(at, new Vec3(w,h,d).scale(1./16), v.rotation, velocity, VESSEL, angular));
 	}
 
 	private record Blade(Vec3 grip, Quaternionf rotation) {
@@ -315,26 +317,11 @@ final class ToolScene {
 		Vec3 floor = SweepPath.floor(player.level(), point);
 		Vec3 head = floor == null ? point : floor;
 		if (phase > 1) head = head.add(0, .32 * Math.sin(Math.PI * t), 0);
-		Vec3 tangent = path.tangent(t);
-		var rotation = new Quaternionf().rotationTo(0,0,-1,(float)tangent.x,0,(float)tangent.z);
-		double reach = Math.clamp(path.radius() * .4, .22, .72);
-		var area = new SweepArea(player.level(), path.center(), path.radius(), player.getYRot(), path.gather());
+		var rotation = path.brushRotation(t);
+		double reach = path.brushReach();
 		if (phase <= 1) {
-			Vec3 side = new Vec3(-tangent.z, 0, tangent.x);
-			int sections = (int)Math.ceil(reach / .12);
-			double half = reach / sections;
-			for (int i = 0; i < sections; i++) {
-				Vec3 at = point.add(side.scale((2*i + 1)*half - reach));
-				Vec3 support = SweepPath.floor(player.level(), at);
-				if (support == null || area.strength(support) == 0) continue;
-				Vec3 force = tangent.scale(.075 + path.radius() * .018);
-				if (path.gather()) {
-					Vec3 toPan = path.pan().subtract(at).multiply(1, 0, 1);
-					force = toPan.normalize().scale(Math.min(.12, toPan.length() * .32));
-				}
-				boxes.add(new Box(support.add(0,.135,0), new Vec3(half,.16,Math.max(.115,path.radius()*.11)),
-						rotation, force.add(0, path.gather() ? .044 : .012, 0), BRUSH));
-			}
+			path.brush(player.level(), t, rotation, (center, half, basis, force) ->
+					boxes.add(new Box(center, half, basis, force, BRUSH)));
 		}
 		ItemStack broom = player.getMainHandItem().is(YearEchoItems.BROOM.get()) ? player.getMainHandItem() : player.getOffhandItem();
 		if (!broom.is(YearEchoItems.BROOM.get())) return;

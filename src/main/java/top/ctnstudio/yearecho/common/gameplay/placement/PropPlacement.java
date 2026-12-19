@@ -37,6 +37,7 @@ import top.ctnstudio.yearecho.common.entity.firework.*;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsPropEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
 import top.ctnstudio.yearecho.common.item.firecracker.FirecrackerItem;
+import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoEntityTypes;
 import top.ctnstudio.yearecho.registry.YearEchoItems;
@@ -189,6 +190,7 @@ public final class PropPlacement {
 		if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult block) {
 			BlockPos pos = block.getBlockPos();
 			var state = level.getBlockState(pos);
+			if (stack.is(YearEchoItems.IRON_BASIN.get()) && state.is(YearEchoBlocks.TRASH_BIN.get())) return null;
 			if (stack.is(Items.BUCKET) && (state.getBlock() instanceof AbstractCauldronBlock || state.is(Blocks.POWDER_SNOW))) {
 				return null;
 			}
@@ -412,7 +414,7 @@ public final class PropPlacement {
 		} else if (hanging || player.isShiftKeyDown() && wall) {
 			up = WORLD_UP;
 			front = wall ? normal : heading;
-		} else if (player.isShiftKeyDown() && !stack.is(YearEchoItems.IRON_BASIN.get())) {
+		} else if (player.isShiftKeyDown() && !loadedBasin(stack)) {
 			up = normal.scale(-1.0);
 		}
 		front = front.subtract(up.scale(front.dot(up))).normalize();
@@ -423,8 +425,12 @@ public final class PropPlacement {
 		return stack.is(YearEchoItems.IRON_BASIN.get()) || stack.is(Items.BUCKET);
 	}
 
+	private static boolean loadedBasin(ItemStack stack) {
+		return stack.is(YearEchoItems.IRON_BASIN.get()) && GrainSnapshot.hasLoad(stack);
+	}
+
 	public static boolean canPlace(Player player, ItemStack stack) {
-		return isPlaceable(stack) && (player.isShiftKeyDown() || !stack.is(Items.FIREWORK_ROCKET) && !stack.is(YearEchoItems.IRON_BASIN.get()));
+		return isPlaceable(stack) && (player.isShiftKeyDown() || !stack.is(Items.FIREWORK_ROCKET) && !loadedBasin(stack));
 	}
 
 	public static boolean isPlaceable(ItemStack stack) {

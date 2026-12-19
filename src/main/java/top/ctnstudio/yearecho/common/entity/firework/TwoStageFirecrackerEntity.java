@@ -33,6 +33,7 @@ import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.*;
 import software.bernie.geckolib.util.GeckoLibUtil;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
 import top.ctnstudio.yearecho.network.clientbound.TwoStageBurstPayload;
 import top.ctnstudio.yearecho.registry.YearEchoBlocks;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
@@ -262,6 +263,9 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		int fuse = getFuseTicks();
 		if (fuse > 0) {
 			if (level() instanceof ServerLevel server) {
+				if (fuse == DEFAULT_FUSE_TICKS) {
+					FirecrackerExplosion.sendEffect(server, position().add(0, 0.3, 0), Style.TWO_STAGE_PRIME);
+				}
 				int nextFuse = fuse - 1;
 				setFuseTicks(nextFuse);
 				if (nextFuse == 0) {

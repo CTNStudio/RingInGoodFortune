@@ -13,6 +13,7 @@ import top.ctnstudio.yearecho.client.decoration.SparklerHand;
 import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import top.ctnstudio.yearecho.common.firework.ShowItems;
+import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.decoration.PaperItem;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -21,6 +22,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.component.Fireworks;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -67,6 +69,7 @@ public class FirecrackerClientEvents {
 	@SubscribeEvent
 	public static void clientSetup(FMLClientSetupEvent event) {
 		FestivalGiftClient.setup(event);
+		event.enqueueWork(GranularPass::prepare);
 		event.enqueueWork(() -> ItemProperties.register(
 				YearEchoItems.FIREWORK_SPARKLER.get(),
 				YearEcho.id("lit"),
@@ -156,6 +159,10 @@ public class FirecrackerClientEvents {
 	@SubscribeEvent
 	public static void showWaterproofTooltip(ItemTooltipEvent event) {
 		var stack = event.getItemStack();
+		if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof FuseWireBlock wire) {
+			event.getToolTip().add(Component.translatable("tooltip.yearecho.fuse_speed", wire.tier().burnTicks())
+					.withStyle(ChatFormatting.GRAY));
+		}
 		if (ShowItems.isSpentTube(stack)) {
 			event.getToolTip().add(Component.translatable("tooltip.yearecho.empty_tube").withStyle(ChatFormatting.GRAY));
 		}

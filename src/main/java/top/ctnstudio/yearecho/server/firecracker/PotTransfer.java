@@ -18,8 +18,6 @@ import top.ctnstudio.yearecho.registry.YearEchoDataComponents;
 import top.ctnstudio.yearecho.registry.YearEchoItemTags;
 import top.ctnstudio.yearecho.util.server.firecracker.FuseStackUtil;
 
-import java.util.UUID;
-
 public final class PotTransfer {
 	public static boolean atMouth(ServerLevel level, Vec3 foot, ItemStack stack, @Nullable Entity owner) {
 		BlockPos pos = BlockPos.containing(foot.add(0, -0.01, 0));
@@ -49,7 +47,7 @@ public final class PotTransfer {
 		ItemStack deposit = stack.copyWithCount(count);
 		FuseState fuse = FuseStackUtil.explosiveFuse(deposit);
 		if (stored.isEmpty() && fuse != null) {
-			deposit.set(YearEchoDataComponents.FUSE.get(), new FuseState(UUID.randomUUID(), fuse.duration(), fuse.deadline(), fuse.owner()));
+			deposit.set(YearEchoDataComponents.FUSE.get(), fuse.withNewId().withEnvironmentExposed(false));
 		}
 		pot.setTheItem(deposit);
 		pot.setChanged();

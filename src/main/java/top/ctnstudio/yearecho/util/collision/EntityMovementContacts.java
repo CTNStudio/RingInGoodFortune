@@ -26,6 +26,7 @@ import java.util.List;
 public final class EntityMovementContacts {
 	private static final double EPSILON = 1.0E-7;
 	private static final double PACKET_INSET = 1.0E-5F;
+	private static final double FOOT_TOLERANCE = 1.0 / 64;
 	private static final double UPWARD_SLOPE_RATIO = 0.5;
 	private static final int MAX_SLIDE_ITERATIONS = 3;
 
@@ -47,6 +48,7 @@ public final class EntityMovementContacts {
 	public static List<OrientedBox> find(Entity mover, Vec3 motion, AABB box) {
 		OrientedBox moving = at(mover, box);
 		AABB swept = moving.bounds().expandTowards(motion).expandTowards(0.0, mover.maxUpStep(), 0.0).inflate(EPSILON);
+		if (mover instanceof Player) swept = swept.expandTowards(0, -FOOT_TOLERANCE, 0);
 		List<OrientedBox> contacts = new ArrayList<>();
 		if (mover instanceof PhysicsPropEntity) {
 			for (Entity target : mover.level().getEntities(mover, swept,
@@ -69,7 +71,7 @@ public final class EntityMovementContacts {
 		for (PhysicsPropEntity target : BasinHeadLandingEvents.nearby(mover.level(), inset)) {
 			if (canCollide(mover, target)) {
 				OrientedBox contact = EntityContactBoxes.at(target);
-				if (current.intersects(contact) && !previous.intersects(contact)) {
+				if (current.intersects(contact) && !previous.intersects(contact) && !footContact(current, contact)) {
 					return true;
 				}
 			}
@@ -185,6 +187,14 @@ public final class EntityMovementContacts {
 		return contactBounds.maxY;
 	}
 
+	// A small vertical sweep catches support lost after platform motion. A wall or ceiling still
+	// intersecting the raised box cannot be mistaken for a shallow foot contact during packet validation.
+	private static boolean footContact(OrientedBox player, OrientedBox target) {
+		OrientedBox raised = player.move(new Vec3(0, FOOT_TOLERANCE, 0));
+		double hit = raised.sweep(target, new Vec3(0, -2 * FOOT_TOLERANCE, 0));
+		return hit > 0 && hit <= 1;
+	}
+
 	public static Vec3 clip(Entity mover, Vec3 motion, AABB startBox, List<VoxelShape> shapes, List<OrientedBox> contacts) {
 		OrientedBox moving = at(mover, startBox);
 		double vertical = clipVertical(motion.y, startBox, shapes, moving, contacts);
@@ -210,7 +220,12 @@ public final class EntityMovementContacts {
 		double liftY = 0.0;
 		boolean player = mover instanceof Player;
 		boolean canStep = !player || (motion.y <= EPSILON && (mover.onGround() || vertical > motion.y + EPSILON));
+		if (!canStep && motion.y <= EPSILON && (dx != 0 || dz != 0)) {
+			OrientedBox feet = OrientedBox.fromAabb(box.deflate(PACKET_INSET, 0, PACKET_INSET));
+			canStep = contacts.stream().anyMatch(target -> footContact(feet, target));
+		}
 		double maxStep = canStep ? mover.maxUpStep() : 0.0;
+		List<OrientedBox> overhead = player ? contacts : List.of();
 		for (int iter = 0; iter < MAX_SLIDE_ITERATIONS; iter++) {
 			boolean adjusted = false;
 			OrientedBox trial = translate(moving, new Vec3(dx, liftY, dz));
@@ -226,7 +241,7 @@ public final class EntityMovementContacts {
 
 				if (mtv.y > UPWARD_SLOPE_RATIO * mtvLen && (!player || canStep && dx * dx + dz * dz > EPSILON * EPSILON)) {
 					double slopeLift = (mtvLen * mtvLen) / mtv.y;
-					double allowedLift = Shapes.collide(Axis.Y, box.move(dx, liftY, dz), shapes, slopeLift);
+					double allowedLift = clipVertical(slopeLift, box.move(dx, liftY, dz), shapes, trial, overhead);
 					if (allowedLift >= slopeLift - EPSILON && (!player || liftY + slopeLift <= maxStep + EPSILON)) {
 						liftY += slopeLift;
 						trial = translate(moving, new Vec3(dx, liftY, dz));
@@ -237,7 +252,7 @@ public final class EntityMovementContacts {
 					double topY = actualContactTopY(trial, target);
 					double stepRise = topY - trial.bounds().minY;
 					if (stepRise > 0.0 && liftY + stepRise <= maxStep + EPSILON) {
-						double allowedStep = Shapes.collide(Axis.Y, box.move(dx, liftY, dz), shapes, stepRise);
+						double allowedStep = clipVertical(stepRise, box.move(dx, liftY, dz), shapes, trial, overhead);
 						OrientedBox stepped = translate(trial, new Vec3(0.0, stepRise + EPSILON, 0.0));
 						if (allowedStep >= stepRise - EPSILON && !stepped.intersects(target)) {
 							liftY += stepRise;
@@ -248,6 +263,15 @@ public final class EntityMovementContacts {
 					}
 				}
 
+				// After a long stride the shortest way out of a rim can be straight up. If headroom
+				// prevented that step, clip at the face we crossed and preserve motion along the edge.
+				if (player && mtv.y > 0 && mtv.horizontalDistanceSqr() < EPSILON * EPSILON) {
+					Vec3 across = new Vec3(dx, 0, dz);
+					var hit = moving.move(new Vec3(0, liftY, 0)).firstImpact(target, across);
+					if (hit == null) continue;
+					Vec3 normal = hit.normal().multiply(1, 0, 1).normalize();
+					mtv = normal.scale(-across.dot(normal) * (1 - hit.time()) + EPSILON);
+				}
 				if (mtv.x != 0.0 || mtv.z != 0.0) {
 					double correction = 1.0;
 					if (player) {
