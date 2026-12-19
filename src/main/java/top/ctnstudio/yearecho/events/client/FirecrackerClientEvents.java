@@ -1,5 +1,8 @@
 package top.ctnstudio.yearecho.events.client;
 
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainSync;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
+import top.ctnstudio.yearecho.client.granular.VesselIcon;
 import top.ctnstudio.yearecho.network.clientbound.GuidePayload;
 import top.ctnstudio.yearecho.client.festival.FestivalBook;
 import top.ctnstudio.yearecho.client.decoration.SparklerModel;
@@ -12,6 +15,7 @@ import top.ctnstudio.yearecho.client.decoration.SparklerHand;
 import top.ctnstudio.yearecho.client.effect.IgnitionSparks;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import top.ctnstudio.yearecho.common.firework.ShowItems;
+import top.ctnstudio.yearecho.common.block.firecracker.FuseWireBlock;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
 import top.ctnstudio.yearecho.common.decoration.PaperItem;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -44,6 +48,7 @@ import top.ctnstudio.yearecho.util.firecracker.FirecrackerWaterproof;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.component.Fireworks;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -67,7 +72,9 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void renderSparklerHand(RenderHandEvent event) {
-		SparklerHand.render(event);
+		var player = net.minecraft.client.Minecraft.getInstance().player;
+		if (player != null && GranularPass.worldHeld(player, event.getItemStack())) event.setCanceled(true);
+		else SparklerHand.render(event);
 	}
 
 	@SubscribeEvent
@@ -75,13 +82,10 @@ public class FirecrackerClientEvents {
 		PaperRenderer.open(event);
 	}
 
-	@SubscribeEvent
-	public static void sweepPaper(InputEvent.InteractionKeyMappingTriggered event) {
-		PaperDebris.sweep(event);
-	}
 
 	@SubscribeEvent
 	public static void tickPaper(ClientTickEvent.Post event) {
+		if (net.minecraft.client.Minecraft.getInstance().level == null) GranularPass.prepare();
 		PaperDebris.tick();
 	}
 
@@ -99,6 +103,7 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void renderPreviews(SubmitCustomGeometryEvent event) {
+		GranularPass.submit(event);
 		FixtureRenderer.preview(event);
 		PaperRenderer.preview(event);
 		PropPlacementPreview.render(event);
@@ -108,6 +113,8 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void registerPayload(RegisterPayloadHandlersEvent event) {
+		GrainSync.register(event, (packet, context) -> GranularPass.snapshot(context.player().level(), packet));
+		GrainMessage.Action.register(event, (packet, context) -> GranularPass.action(context.player().level(), packet));
 		GuidePayload.register(event, (payload, context) -> FestivalBook.open(payload));
 		HeldTubeLaunchPayload.register(event, (payload, context) -> HeldEffects.launchTube(payload));
 		FirecrackerBurstPayload.register(event, (payload, context) ->
@@ -120,6 +127,9 @@ public class FirecrackerClientEvents {
 
 	@SubscribeEvent
 	public static void registerDecorations(RegisterItemDecorationsEvent event) {
+		var contents = new VesselIcon();
+		event.register(ModItems.DUSTPAN.get(), contents);
+		event.register(ModItems.IRON_BASIN.get(), contents);
 		IItemDecorator fuseBar = (graphics, font, stack, itemX, itemY) -> {
 			FirecrackerFuseBar.draw(graphics, stack, itemX + 2, itemY + 13);
 			return false;
@@ -132,6 +142,10 @@ public class FirecrackerClientEvents {
 	@SubscribeEvent
 	public static void showWaterproofTooltip(ItemTooltipEvent event) {
 		var stack = event.getItemStack();
+		if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof FuseWireBlock wire) {
+			event.getToolTip().add(Component.translatable("tooltip.yearecho.fuse_speed", wire.tier().burnTicks())
+					.withStyle(ChatFormatting.GRAY));
+		}
 		if (ShowItems.isSpentTube(stack)) {
 			event.getToolTip().add(Component.translatable("tooltip.yearecho.empty_tube").withStyle(ChatFormatting.GRAY));
 		}

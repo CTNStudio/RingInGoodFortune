@@ -28,6 +28,6 @@ public final class FuseWireColorEvents {
 			public int colorInWorld(BlockState state, BlockAndTintGetter level, BlockPos pos) {
 				return color(state);
 			}
-		}), ModBlocks.FUSE.get(), ModBlocks.FAST_FUSE.get(), ModBlocks.STRONG_FUSE.get());
+		}), ModBlocks.GREEN_FUSE.get(), ModBlocks.YELLOW_FUSE.get(), ModBlocks.RED_FUSE.get(), ModBlocks.WHITE_FUSE.get());
 	}
 }

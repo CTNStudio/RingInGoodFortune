@@ -1,0 +1,74 @@
+#version 430 core
+layout(local_size_x=128) in;
+struct Group { vec4 origin, rotation, uv, ranges, props, travel, launch, scene, transfer; };
+struct Grain { vec4 pose; vec4 drift; };
+struct State { vec4 pose, previous, rotation, oldRotation, velocity, spin, surface; };
+layout(std430,binding=2) readonly buffer History { State history[]; };
+layout(std430,binding=0) readonly buffer Groups { Group groups[]; };
+layout(std430,binding=1) readonly buffer Tasks { int work[]; };
+layout(std430,binding=3) readonly buffer OutputGrains { Grain grains[]; };
+layout(std430,binding=4) buffer Coverage { uint marks[]; };
+layout(std430,binding=5) readonly buffer Environment { float data[]; };
+// One bit per four-block tile around the camera. 72 covers a 128-block radius plus a prefetch margin.
+uniform int positionOffset;
+uniform int boundsOffset;
+uniform mat4 viewProjection;
+const int width=72;
+const int header=width*width*width/32;
+void mark(vec3 position) {
+    ivec3 tile=ivec3(floor(position/4.))+width/2;
+    if(any(lessThan(tile,ivec3(0))) || any(greaterThanEqual(tile,ivec3(width))))return;
+    int index=tile.x+width*(tile.y+width*tile.z);
+    atomicOr(marks[index/32],1u<<uint(index%32));
+}
+void main() {
+    int job=int(gl_WorkGroupID.x)*3;
+    int owner=work[job];
+    int local=work[job+1]+int(gl_LocalInvocationID.x);
+    Group group=groups[owner];
+    if(local>=int(group.ranges.y))return;
+    Grain grain=grains[int(group.ranges.x)+local];
+    vec3 speed=grain.drift.xyz;
+    if(speed.y< -1e8)return;
+    int page=header+owner*3;
+    if(positionOffset>0 && speed.x>=-1e8) {
+        // Compact local coordinates are copied only for occasional, fence-backed archive samples.
+        int at=positionOffset+2*(int(group.ranges.x)+local);
+        uvec3 xyz=uvec3(ivec3(clamp(round(grain.pose.xyz*4.),vec3(-32767),vec3(32767)))) & 65535u;
+        marks[at]=xyz.x|(xyz.y<<16);
+        // Face codes share the spare high bits of the occupancy word.
+        float attachment=history[int(grain.pose.w)].surface.y;
+        uint face=uint(clamp(-attachment,0.,4.));
+        marks[at+1]=xyz.z|65536u|(face<<17);
+    }
+    if(speed.x< -1e8){ atomicOr(marks[page],3u);return; }
+    vec3 relative=group.origin.xyz+grain.pose.xyz/16.;
+    if(boundsOffset>0) {
+        // Both signs give camera-relative bounds in the same asynchronous sample.
+        vec4 clip=viewProjection*vec4(relative,1.);
+        if(all(lessThanEqual(abs(clip.xyz),vec3(clip.w+.27))))atomicAdd(marks[boundsOffset+6],1u);
+        if(dot(speed,speed)>100.)atomicAdd(marks[boundsOffset+7],1u);
+        ivec3 q=ivec3(round(relative*64.));
+        for(int axis=0;axis<3;axis++) {
+            atomicMax(marks[boundsOffset+axis],uint(max(1,1048576-q[axis])));
+            atomicMax(marks[boundsOffset+axis+3],uint(max(1,1048576+q[axis])));
+        }
+    }
+    float distance2=dot(relative,relative);
+    atomicMax(marks[page+1],uint(max(0.,1048576.-distance2)));
+    bool moving=dot(speed,speed)>2.;
+    int slot=int(grain.pose.w);
+    bool awake=history[slot].spin.w<12. || history[slot].surface.z<1. || history[slot].pose.w<0.;
+    atomicOr(marks[page],(moving ? 5u : 1u)|(awake ? 8u : 0u));
+    if(distance2>20736.)return;
+    vec3 p=relative+vec3(data[0],data[1],data[2]);
+    mark(p);
+    if(moving){
+        mark(p+speed/128.-vec3(0,.12,0));
+        mark(p+speed/64.-vec3(0,.50,0));
+    }
+    if(distance2<324. && abs(speed.y)<5. && dot(speed.xz,speed.xz)>1800.) {
+        uvec3 hit=uvec3(round(p*16.+512.));
+        atomicMax(marks[page+2],hit.x|(hit.y<<10)|(hit.z<<20));
+    }
+}

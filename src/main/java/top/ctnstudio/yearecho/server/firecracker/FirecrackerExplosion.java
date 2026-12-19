@@ -26,6 +26,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import top.ctnstudio.yearecho.common.gameplay.firecracker.fuse.FuseState;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +56,23 @@ public class FirecrackerExplosion {
 	private static final double LIGHT_KNOCKBACK_STRENGTH = 0.28;
 	private static final double LIGHT_KNOCKBACK_MIN_LIFT = 0.08;
 	private static final double CHAIN_RADIUS = 1.75;
+
+	public static Style ordinaryStyle(@Nullable FuseState fuse) {
+		return fuse != null && fuse.isBlastIgnited() ? Style.INSTANT : Style.STANDARD;
+	}
+
+	public static void sendEffect(ServerLevel level, Vec3 pos, Style style) {
+		var chunk = ChunkPos.containing(BlockPos.containing(pos));
+		var effect = new FirecrackerBurstPayload(pos, style);
+		if (!style.isPriming()) {
+			PacketDistributor.sendToPlayersTrackingChunk(level, chunk, effect);
+			return;
+		}
+		// Older clients interpret unknown burst styles as a standard explosion.
+		for (ServerPlayer player : level.getChunkSource().chunkMap.getPlayers(chunk, false)) {
+			if (player.connection.hasChannel(effect)) PacketDistributor.sendToPlayer(player, effect);
+		}
+	}
 
 	public static void burst(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
 		burst(level, pos, source, owner, DAMAGE_STANDARD, Style.STANDARD);
@@ -87,8 +105,7 @@ public class FirecrackerExplosion {
 				double falloff = 1.0 - living.distanceToSqr(pos) / (CHAIN_RADIUS * CHAIN_RADIUS);
 				pushAway(living, field, 0.06, 0.012, falloff);
 			}
-			PacketDistributor.sendToPlayersTrackingChunk(level, ChunkPos.containing(BlockPos.containing(pos)),
-					new FirecrackerBurstPayload(pos, style));
+			sendEffect(level, pos, style);
 			return;
 		}
 		if (style == Style.SNAP) {
@@ -116,7 +133,7 @@ public class FirecrackerExplosion {
 
 	public static void burstLargeCracker(ServerLevel level, Vec3 pos, @Nullable Entity source, @Nullable UUID owner) {
 		burst(level, pos, source, owner, RETREAT_RADIUS / 2.0F, KNOCKBACK_RADIUS,
-				KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, DAMAGE_LARGE_CRACKER, Style.STANDARD, 2.0F);
+				KNOCKBACK_STRENGTH, KNOCKBACK_MIN_LIFT, DAMAGE_LARGE_CRACKER, Style.LARGE, 2.0F);
 	}
 
 	private static void burst(
@@ -165,8 +182,7 @@ public class FirecrackerExplosion {
 		handleUnderwaterBlastFishing(level, pos, damageSource, ownerPlayer);
 		PyroProgress.afterDamage(level, explosion);
 
-		PacketDistributor.sendToPlayersTrackingChunk(level, ChunkPos.containing(BlockPos.containing(pos)),
-				new FirecrackerBurstPayload(pos, style));
+		sendEffect(level, pos, style);
 	}
 
 	private static void handleUnderwaterBlastFishing(

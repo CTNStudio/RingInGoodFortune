@@ -1,5 +1,7 @@
 package top.ctnstudio.yearecho.registry;
 
+import top.ctnstudio.yearecho.common.gameplay.granular.TrashBinBlock;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainBlock;
 import top.ctnstudio.yearecho.common.block.festival.CaishenStatueBlock;
 import top.ctnstudio.yearecho.common.block.festival.GuzhengStandBlock;
 import top.ctnstudio.yearecho.common.firework.ShowBlock;
@@ -29,6 +31,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModBlocks {
 	public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(YearEcho.MOD_ID);
 
+	public static final DeferredBlock<GrainBlock> DUSTPAN = BLOCKS.register("dustpan", id ->
+			new GrainBlock(blockProperties(.6f, SoundType.WOOD).noCollision().pushReaction(PushReaction.BLOCK).setId(ResourceKey.create(Registries.BLOCK, id))));
+	public static final DeferredBlock<TrashBinBlock> TRASH_BIN = BLOCKS.register("trash_bin", id ->
+			new TrashBinBlock(blockProperties(1.5f, SoundType.METAL).pushReaction(PushReaction.BLOCK).setId(ResourceKey.create(Registries.BLOCK, id))));
 	public static final DeferredBlock<FirecrackerBlock> FIRECRACKER_NORMAL = BLOCKS.register(
 			"firecracker_normal", id -> new FirecrackerBlock(bambooProperties(0.2F).setId(ResourceKey.create(Registries.BLOCK, id))));
 	public static final DeferredBlock<FirecrackerBlock> FIRECRACKER_MATCH = BLOCKS.register(
@@ -52,12 +58,14 @@ public final class ModBlocks {
 					bambooProperties(0.25F).setId(ResourceKey.create(Registries.BLOCK, id))));
 
 
-	public static final DeferredBlock<FuseWireBlock> FUSE = BLOCKS.register(
-			"fuse", id -> new FuseWireBlock(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id)), FuseWireBlock.Tier.STANDARD));
-	public static final DeferredBlock<FuseWireBlock> FAST_FUSE = BLOCKS.register(
-			"fast_fuse", id -> new FuseWireBlock(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id)), FuseWireBlock.Tier.FAST));
-	public static final DeferredBlock<FuseWireBlock> STRONG_FUSE = BLOCKS.register(
-			"strong_fuse", id -> new FuseWireBlock(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id)), FuseWireBlock.Tier.STRONG));
+	public static final DeferredBlock<FuseWireBlock> GREEN_FUSE = BLOCKS.register(
+			"green_fuse", id -> new FuseWireBlock(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id)), FuseWireBlock.Tier.GREEN));
+	public static final DeferredBlock<FuseWireBlock> YELLOW_FUSE = BLOCKS.register(
+			"yellow_fuse", id -> new FuseWireBlock(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id)), FuseWireBlock.Tier.YELLOW));
+	public static final DeferredBlock<FuseWireBlock> RED_FUSE = BLOCKS.register(
+			"red_fuse", id -> new FuseWireBlock(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id)), FuseWireBlock.Tier.RED));
+	public static final DeferredBlock<FuseWireBlock> WHITE_FUSE = BLOCKS.register(
+			"white_fuse", id -> new FuseWireBlock(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id)), FuseWireBlock.Tier.WHITE));
 
 	public static final DeferredBlock<FestivalFixture.Lantern> RED_LANTERN = BLOCKS.register(
 			"red_lantern", id -> new FestivalFixture.Lantern(fuseProperties().setId(ResourceKey.create(Registries.BLOCK, id))

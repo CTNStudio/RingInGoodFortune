@@ -201,7 +201,7 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
 		AdvancementHolder stringAndBamboo = event(saver, root, "string_and_bamboo",
 				ModItems.FIRECRACKER_CHAIN.get(), AdvancementType.TASK, false);
 		AdvancementHolder fuseChain = event(saver, root, "fuse_chain",
-				ModItems.FUSE.get(), AdvancementType.GOAL, false);
+				ModItems.GREEN_FUSE.get(), AdvancementType.GOAL, false);
 		AdvancementHolder redEnvelopeVisit = event(saver, reunionDumplingLuck, "red_envelope_visit",
 				ModItems.RED_ENVELOPE.get(), AdvancementType.TASK, false);
 		event(saver, stringAndBamboo, "nian_boss_clear",
@@ -209,11 +209,11 @@ public final class ModAdvancementProvider implements AdvancementSubProvider {
 		event(saver, redEnvelopeVisit, "lantern_festival_finale",
 				ModItems.YUANXIAO.get(), AdvancementType.CHALLENGE, false, "watch_lantern", "solve_riddle", "eat_yuanxiao");
 		event(saver, root, "five_in_one_tick",
-				ModItems.FUSE.get(), AdvancementType.CHALLENGE, false);
+				ModItems.GREEN_FUSE.get(), AdvancementType.CHALLENGE, false);
 		event(saver, fuseChain, "chain_25_bursts",
-				ModItems.FAST_FUSE.get(), AdvancementType.CHALLENGE, false);
+				ModItems.YELLOW_FUSE.get(), AdvancementType.CHALLENGE, false);
 		event(saver, fuseChain, "long_fuse_32",
-				ModItems.STRONG_FUSE.get(), AdvancementType.GOAL, false);
+				ModItems.RED_FUSE.get(), AdvancementType.GOAL, false);
 		event(saver, root, "triple_two_stage",
 				ModItems.FIRECRACKER_TWO_STAGE.get(), AdvancementType.GOAL, false);
 		event(saver, root, "waxed_underwater_firework",

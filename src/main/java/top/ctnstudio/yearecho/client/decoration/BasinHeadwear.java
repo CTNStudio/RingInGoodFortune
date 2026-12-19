@@ -76,6 +76,10 @@ public enum BasinHeadwear {
 		poses.mulPose(Axis.XP.rotationDegrees(90));
 	}
 
+	public void renderBody(PoseStack poses, SubmitNodeCollector buffers, int light) {
+		body.draw(poses, buffers, light);
+	}
+
 	public void render(PoseStack poses, SubmitNodeCollector buffers, int light) {
 		alignRim(poses);
 		body.draw(poses, buffers, light);

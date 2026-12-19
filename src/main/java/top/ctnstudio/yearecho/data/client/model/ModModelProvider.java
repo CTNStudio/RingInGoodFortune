@@ -101,6 +101,8 @@ public final class ModModelProvider extends ModelProvider {
 		}
 		blockModels.blockStateOutput.accept(red);
 		simpleBlock(blockModels, ModBlocks.KITCHEN_GOD_ALTAR.get(), festival("kitchen_god_altar"));
+		simpleBlock(blockModels, ModBlocks.TRASH_BIN.get(), YearEcho.identifier("block/trash_bin"));
+		MultiPartGenerator pan = MultiPartGenerator.multiPart(ModBlocks.DUSTPAN.get());
 		MultiPartGenerator statue = MultiPartGenerator.multiPart(ModBlocks.CAISHEN_STATUE.get());
 		MultiPartGenerator stand = MultiPartGenerator.multiPart(ModBlocks.GUZHENG_STAND.get());
 		for (Direction facing : Direction.Plane.HORIZONTAL) {
@@ -110,6 +112,8 @@ public final class ModModelProvider extends ModelProvider {
 				case WEST -> Quadrant.R270;
 				default -> Quadrant.R0;
 			};
+			pan.with(new ConditionBuilder().term(BlockStateProperties.HORIZONTAL_FACING, facing).build(),
+					BlockModelGenerators.plainVariant(YearEcho.identifier("block/dustpan")).with(VariantMutator.Y_ROT.withValue(rotation)));
 			statue.with(new ConditionBuilder().term(BlockStateProperties.HORIZONTAL_FACING, facing).build(),
 					BlockModelGenerators.plainVariant(festival("caishen_statue")).with(VariantMutator.Y_ROT.withValue(rotation)));
 			for (boolean installed : List.of(false, true)) {
@@ -119,6 +123,7 @@ public final class ModModelProvider extends ModelProvider {
 						BlockModelGenerators.plainVariant(festival(model)).with(VariantMutator.Y_ROT.withValue(rotation)));
 			}
 		}
+		blockModels.blockStateOutput.accept(pan);
 		blockModels.blockStateOutput.accept(statue);
 		blockModels.blockStateOutput.accept(stand);
 		for (var block : List.of(
@@ -165,7 +170,7 @@ public final class ModModelProvider extends ModelProvider {
 						{inner, top, 0.0F, outer, climbTop, climbDepth}}));
 		blockModels.modelOutput.accept(lit, wireModel(texture, new float[0][]));
 
-		for (var block : List.of(ModBlocks.FUSE, ModBlocks.FAST_FUSE, ModBlocks.STRONG_FUSE)) {
+		for (var block : List.of(ModBlocks.GREEN_FUSE, ModBlocks.YELLOW_FUSE, ModBlocks.RED_FUSE, ModBlocks.WHITE_FUSE)) {
 			MultiPartGenerator parts = MultiPartGenerator.multiPart(block.get());
 			parts.with(new ConditionBuilder().term(FuseWireBlock.LIT, false).build(),
 					BlockModelGenerators.plainVariant(center));
@@ -197,6 +202,18 @@ public final class ModModelProvider extends ModelProvider {
 				continue;
 			}
 			Identifier model = YearEcho.identifier("item/" + item.getId().getPath());
+			if (item == ModItems.DUSTPAN || item == ModItems.TRASH_BIN || item == ModItems.GRAIN_SHOVEL) {
+				String folder = item == ModItems.GRAIN_SHOVEL ? "festival/" : "block/";
+				blockModels.modelOutput.accept(model, parentModel(YearEcho.identifier(folder + item.getId().getPath())));
+				itemModels.itemModelOutput.accept(item.get(), ItemModelUtils.plainModel(model));
+				continue;
+			}
+			if (item == ModItems.WHOLE_FISH) {
+				blockModels.modelOutput.accept(model, parentModel(festival(item.getId().getPath() + "_4")));
+				itemModels.itemModelOutput.accept(item.get(), ItemModelUtils.plainModel(model));
+				continue;
+			}
+
 			if (item == ModItems.MEDIUM_RED_LANTERN || item == ModItems.LARGE_RED_LANTERN
 					|| item == ModItems.MEDIUM_FESTIVAL_LANTERN || item == ModItems.LARGE_FESTIVAL_LANTERN) {
 				blockModels.modelOutput.accept(model, fixtureItem(item.getId().getPath().replaceFirst("^(medium|large)_", "")));
@@ -248,9 +265,13 @@ public final class ModModelProvider extends ModelProvider {
 	}
 
 	private static ModelInstance fixtureItem(String name) {
+		return parentModel(YearEcho.identifier("festival/" + ModGeoResources.path(name)));
+	}
+
+	private static ModelInstance parentModel(Identifier parent) {
 		return () -> {
 			JsonObject model = new JsonObject();
-			model.addProperty("parent", YearEcho.identifier("festival/" + ModGeoResources.path(name)).toString());
+			model.addProperty("parent", parent.toString());
 			return model;
 		};
 	}

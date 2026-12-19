@@ -84,6 +84,11 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 	}
 
 	public void setItem(ItemStack stack) {
+		var fuse = stack.get(ModDataComponents.FUSE.get());
+		if (fuse != null && !isLit() && isAddedToLevel() && level() instanceof ServerLevel server
+				&& stack.is(ModItems.FIRECRACKER_NORMAL.get()) && fuse.remaining(FuseState.now(server)) == fuse.duration()) {
+			FirecrackerExplosion.sendEffect(server, getBoundingBox().getCenter(), Style.PRIME);
+		}
 		entityData.set(DATA_ITEM_STACK, stack.isEmpty() ? new ItemStack(ModItems.FIRECRACKER_NORMAL.get()) : stack.copyWithCount(1));
 	}
 
@@ -114,7 +119,8 @@ public class ThrownFirecracker extends PhysicsPropEntity implements GeoEntity {
 		} else if (isMatchCracker()) {
 			FirecrackerExplosion.burstLight(server, pos, this, owner, Style.MATCH);
 		} else {
-			FirecrackerExplosion.burst(server, pos, this, owner, Style.STANDARD);
+			FuseState fuse = getItem().get(ModDataComponents.FUSE.get());
+			FirecrackerExplosion.burst(server, pos, this, owner, FirecrackerExplosion.ordinaryStyle(fuse));
 		}
 	}
 

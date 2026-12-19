@@ -34,7 +34,6 @@ import top.ctnstudio.yearecho.common.blockentity.firecracker.FirecrackerBlockEnt
 import top.ctnstudio.yearecho.common.blockentity.firecracker.FuseWireBlockEntity;
 import top.ctnstudio.yearecho.common.blockentity.geo.GeoPropBlockEntity;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
-import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
 import top.ctnstudio.yearecho.common.entity.firework.*;
 import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
 import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
@@ -202,11 +201,6 @@ public class FirecrackerWorldEvents {
 			}
 			return;
 		}
-		if (GranularPile.heap(event.getEntity(), event.getHand(), event.getHitVec())) {
-			event.setCanceled(true);
-			event.setCancellationResult(InteractionResult.SUCCESS);
-			return;
-		}
 		if (ShowBlock.interact(event.getLevel(), event.getPos(), event.getEntity(), event.getHand())) {
 			event.setCanceled(true);
 			event.setCancellationResult(InteractionResult.SUCCESS);
@@ -268,7 +262,6 @@ public class FirecrackerWorldEvents {
 		ServerPlayer launcher = explosion.getIndirectSourceEntity() instanceof ServerPlayer player ? player : null;
 
 		BlastField field = FirecrackerExplosion.fieldFor(explosion, server, center, power);
-		GranularPile.scatter(server, field, Math.min(8, range));
 		List<Entity> bodies = server.getEntities((Entity) null, new AABB(center, center).inflate(range),
 				entity -> entity instanceof PhysicsBody && entity.isAlive() && entity.position().distanceToSqr(center) <= rangeSqr);
 		event.getAffectedEntities().removeIf(entity -> entity instanceof PhysicsItemEntity && entity.position().distanceToSqr(center) <= rangeSqr);
@@ -419,16 +412,17 @@ public class FirecrackerWorldEvents {
 				if (server.getBlockEntity(pos) instanceof FirecrackerBlockEntity blockEntity) {
 					long now = FuseState.now(server);
 					FuseState existing = blockEntity.itemFuse(server);
-					if (existing != null && existing.deadline() <= now + FuseState.DEFAULT_BLAST_DURATION) {
+					if (existing == null) {
+						FuseState next = FuseState.igniteFromBlast(now, owner, firecracker.fuseDuration());
+						PyroProgress.fuseLit(server, next);
+						blockEntity.startFuse(server, next);
+					} else if (existing.deadline() <= now + FuseState.DEFAULT_BLAST_DURATION) {
 						if (!existing.wasEnvironmentExposed()) {
 							blockEntity.startFuse(server, existing.withEnvironmentExposed(true));
 						}
 					} else {
-						FuseState next = existing != null
-								? existing : FuseState.ignite(server, owner, firecracker.fuseDuration());
-						if (existing == null) PyroProgress.fuseLit(server, next);
 						blockEntity.startFuse(server,
-								next.withRemaining(now, FuseState.DEFAULT_BLAST_DURATION).withEnvironmentExposed(true));
+								existing.withRemaining(now, FuseState.DEFAULT_BLAST_DURATION).withEnvironmentExposed(true));
 					}
 				}
 				return;

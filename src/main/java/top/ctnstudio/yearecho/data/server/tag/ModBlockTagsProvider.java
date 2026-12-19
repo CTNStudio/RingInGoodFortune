@@ -17,7 +17,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
 	}
 
 	static Block[] fuses() {
-		return new Block[]{ModBlocks.FUSE.get(), ModBlocks.FAST_FUSE.get(), ModBlocks.STRONG_FUSE.get()};
+		return new Block[]{ModBlocks.GREEN_FUSE.get(), ModBlocks.YELLOW_FUSE.get(), ModBlocks.RED_FUSE.get(), ModBlocks.WHITE_FUSE.get()};
 	}
 
 	static Block[] multiblockLanterns() {

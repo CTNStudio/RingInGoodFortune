@@ -11,6 +11,7 @@ import com.geckolib.animation.*;
 import com.geckolib.animation.object.PlayState;
 import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Style;
 import top.ctnstudio.yearecho.network.clientbound.TwoStageBurstPayload;
 import top.ctnstudio.yearecho.registry.ModBlocks;
 import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
@@ -267,6 +268,9 @@ public class TwoStageFirecrackerEntity extends FireworkCarrierEntity implements 
 		int fuse = getFuseTicks();
 		if (fuse > 0) {
 			if (level() instanceof ServerLevel server) {
+				if (fuse == DEFAULT_FUSE_TICKS) {
+					FirecrackerExplosion.sendEffect(server, position().add(0, 0.3, 0), Style.TWO_STAGE_PRIME);
+				}
 				int nextFuse = fuse - 1;
 				setFuseTicks(nextFuse);
 				if (nextFuse == 0) {

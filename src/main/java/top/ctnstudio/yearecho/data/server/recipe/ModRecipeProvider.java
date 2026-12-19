@@ -121,6 +121,17 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.unlockedBy("has_heavy_weighted_pressure_plate", has(Items.HEAVY_WEIGHTED_PRESSURE_PLATE))
 				.save(output);
 
+		shaped(RecipeCategory.TOOLS, ModItems.GRAIN_SHOVEL.get())
+				.pattern("III").pattern(" I ").pattern(" S ").define('I', Items.IRON_INGOT).define('S', Items.STICK)
+				.unlockedBy("has_iron", has(Items.IRON_INGOT)).save(output);
+		shaped(RecipeCategory.TOOLS, ModItems.DUSTPAN.get())
+				.pattern(" S ").pattern("I I").pattern("WWW").define('I', Items.IRON_NUGGET)
+				.define('S', Items.STICK).define('W', Items.OAK_SLAB)
+				.unlockedBy("has_slab", has(Items.OAK_SLAB)).save(output);
+		shaped(RecipeCategory.DECORATIONS, ModItems.TRASH_BIN.get())
+				.pattern("I I").pattern("I I").pattern("WWW").define('I', Items.IRON_INGOT).define('W', Items.OAK_SLAB)
+				.unlockedBy("has_iron", has(Items.IRON_INGOT)).save(output);
+
 		shaped(RecipeCategory.TOOLS, ModItems.BROOM.get())
 				.pattern(" S ")
 				.pattern(" S ")
@@ -146,25 +157,32 @@ public final class ModRecipeProvider extends RecipeProvider {
 				.save(output);
 
 
-		shapeless(RecipeCategory.MISC, ModItems.FUSE.get(), 8)
+		shapeless(RecipeCategory.MISC, ModItems.GREEN_FUSE.get(), 8)
 				.requires(Tags.Items.STRINGS)
 				.requires(Tags.Items.GUNPOWDERS)
 				.requires(Items.PAPER)
 				.unlockedBy("has_gunpowder", has(Tags.Items.GUNPOWDERS))
 				.save(output);
 
-		shapeless(RecipeCategory.MISC, ModItems.FAST_FUSE.get(), 4)
-				.requires(ModItems.FUSE.get(), 4)
+		shapeless(RecipeCategory.MISC, ModItems.YELLOW_FUSE.get(), 4)
+				.requires(ModItems.GREEN_FUSE.get(), 4)
 				.requires(Tags.Items.DUSTS_REDSTONE)
 				.requires(Tags.Items.GUNPOWDERS)
-				.unlockedBy("has_fuse", has(ModItems.FUSE.get()))
+				.unlockedBy("has_green_fuse", has(ModItems.GREEN_FUSE.get()))
 				.save(output);
 
-		shapeless(RecipeCategory.MISC, ModItems.STRONG_FUSE.get(), 4)
-				.requires(ModItems.FAST_FUSE.get(), 4)
+		shapeless(RecipeCategory.MISC, ModItems.RED_FUSE.get(), 4)
+				.requires(ModItems.YELLOW_FUSE.get(), 4)
 				.requires(Items.BLAZE_POWDER)
 				.requires(Tags.Items.GUNPOWDERS)
-				.unlockedBy("has_fast_fuse", has(ModItems.FAST_FUSE.get()))
+				.unlockedBy("has_yellow_fuse", has(ModItems.YELLOW_FUSE.get()))
+				.save(output);
+
+		shapeless(RecipeCategory.MISC, ModItems.WHITE_FUSE.get(), 4)
+				.requires(ModItems.RED_FUSE.get(), 4)
+				.requires(Items.SUGAR)
+				.requires(Tags.Items.GUNPOWDERS)
+				.unlockedBy("has_red_fuse", has(ModItems.RED_FUSE.get()))
 				.save(output);
 
 		SpecialRecipeBuilder.special(StickyFirecrackerRecipe::new)

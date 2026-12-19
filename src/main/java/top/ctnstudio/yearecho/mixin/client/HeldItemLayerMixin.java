@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.mixin.client;
 
+import top.ctnstudio.yearecho.client.render.granular.GranularPass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -25,7 +26,7 @@ public abstract class HeldItemLayerMixin {
 		if (!(state instanceof AvatarRenderState avatar)) return;
 		var level = Minecraft.getInstance().level;
 		if (level != null && level.getEntity(avatar.id) instanceof Player player
-				&& HeldEffects.thirdPerson(player, stack, arm, poses, collector, light)) {
+				&& (GranularPass.captureHand(player, stack, arm, poses) || HeldEffects.thirdPerson(player, stack, arm, poses, collector, light))) {
 			poses.popPose();
 			callback.cancel();
 		}

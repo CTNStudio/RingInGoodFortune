@@ -7,7 +7,7 @@ import java.util.StringJoiner;
 public final class FireworkProgram {
 	public static final int MAX_LENGTH = 2048;
 	public static final int MAX_SHOTS = 8;
-	public static final int DEFAULT_INTERVAL = 5;
+	public static final int DEFAULT_INTERVAL = 20;
 	public static final int GOLD = 0xffc338;
 	public static final int RED = 0xe52a24;
 	public enum Trigger { TIMER, APEX, IMPACT }

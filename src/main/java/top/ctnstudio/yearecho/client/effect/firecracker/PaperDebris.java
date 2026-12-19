@@ -1,23 +1,24 @@
 package top.ctnstudio.yearecho.client.effect.firecracker;
 
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import top.ctnstudio.yearecho.network.clientbound.FirecrackerBurstPayload.Blast;
 import net.minecraft.client.Minecraft;
+import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
+import top.ctnstudio.yearecho.client.render.granular.GranularPass;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.core.BlockPos;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.client.event.InputEvent;
-import top.ctnstudio.yearecho.registry.ModItems;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 
 public final class PaperDebris {
 	private static final int MAX_SCRAPS = 4096;
@@ -35,25 +36,35 @@ public final class PaperDebris {
 		world = null;
 	}
 
+	public static void clearLoose(Predicate<Vec3> contained) {
+		SCRAPS.removeIf(scrap -> !scrap.hidden() && !contained.test(scrap.position));
+	}
+
 	private static int flyingSlots() {
 		int slots = MAX_FLYING;
 		for (PaperScrap scrap : SCRAPS) {
-			if (!scrap.resting) slots--;
+			if (!scrap.hidden() && !scrap.resting) slots--;
 		}
 		return Math.max(0, slots);
 	}
 
 	public static void burst(Level level, Vec3 origin, int count) {
-		burst(level, origin, count, RANGE);
+		burst(level, origin, count, RANGE, Blast.DEFAULT);
+	}
+
+	static void burst(Level level, Vec3 origin, int count, Blast blast) {
+		burst(level, origin, count, RANGE, blast);
 	}
 
 	static void rocketBurst(Level level, Vec3 origin) {
-		burst(level, origin, 20, AIR_RANGE);
+		burst(level, origin, 20, AIR_RANGE, Blast.DEFAULT);
 	}
 
-	private static void burst(Level level, Vec3 origin, int count, int range) {
+	private static void burst(Level level, Vec3 origin, int count, int range, Blast blast) {
 		Minecraft client = Minecraft.getInstance();
-		if (level != client.level || client.player == null || (count == 0 && SCRAPS.isEmpty())) return;
+		if (level != client.level || client.player == null) return;
+		GranularPass.blast(level, origin, blast);
+		if (count == 0 && SCRAPS.isEmpty()) return;
 		if (client.player.distanceToSqr(origin) > range * range) return;
 		if (world != level) {
 			clear();
@@ -64,27 +75,48 @@ public final class PaperDebris {
 		if (detail == ParticleStatus.MINIMAL) return;
 		if (detail == ParticleStatus.DECREASED) count /= 2;
 
-		int slots = disturb(SCRAPS, origin, flyingSlots());
-		count = Math.min(count, slots);
+		int slots = flyingSlots();
+		count = reserveScraps(Math.min(count, slots));
+		disturb(SCRAPS, origin, slots - count, blast);
 		if (count == 0) return;
-		int overflow = SCRAPS.size() + count - MAX_SCRAPS;
-		if (overflow > 0) SCRAPS.subList(0, overflow).clear();
 		Vec3 spawn = origin.add(0, 0.04, 0);
 		int light = PaperScrap.lightAt(level, BlockPos.containing(spawn));
 		for (int index = 0; index < count; index++) SCRAPS.add(new PaperScrap(spawn, level.getRandom(), light));
 	}
 
-	static int disturb(List<PaperScrap> scraps, Vec3 origin, int slots) {
-		int wakeBudget = Math.min(24, slots);
-		for (PaperScrap scrap : scraps) {
-			if (wakeBudget <= 0) break;
-			if (!scrap.resting || scrap.position.distanceToSqr(origin) >= 9) continue;
-			Vec3 delta = scrap.position.subtract(origin);
-			scrap.kick(new Vec3(delta.x, 0, delta.z), 0.24 * (1 - delta.length() / 3));
-			wakeBudget--;
-			slots--;
+	private static int reserveScraps(int count) {
+		if (count == 0 || SCRAPS.size() + count <= MAX_SCRAPS) return count;
+		// Retired scraps stay visible for ten ticks. Only replace each one once.
+		count = Math.min(count, MAX_SCRAPS + MAX_FLYING - SCRAPS.size());
+		int available = MAX_SCRAPS - SCRAPS.size();
+		for (var scrap : SCRAPS) {
+			if (scrap.retiring()) available++;
 		}
-		return slots;
+		for (var scrap : SCRAPS) {
+			if (available >= count) break;
+			if (scrap.retiring() || scrap.hidden() || GranularPass.inVessel(scrap.position)) continue;
+			scrap.retire();
+			available++;
+		}
+		return Math.min(count, available);
+	}
+
+	static int disturb(List<PaperScrap> scraps, Vec3 origin, int slots, Blast blast) {
+		List<PaperScrap> resting = new ArrayList<>();
+		for (PaperScrap scrap : scraps) {
+			if (scrap.hidden() || scrap.position.distanceToSqr(origin) >= blast.radius * blast.radius) continue;
+			if (!scrap.resting) blast(scrap, origin, blast);
+			else if (slots > 0 && !scrap.retiring()) resting.add(scrap);
+		}
+		if (resting.size() > slots) resting.sort(Comparator.comparingDouble(scrap -> scrap.position.distanceToSqr(origin)));
+		int count = Math.min(slots, resting.size());
+		for (int i = 0; i < count; i++) blast(resting.get(i), origin, blast);
+		return slots - count;
+	}
+
+	private static void blast(PaperScrap scrap, Vec3 origin, Blast blast) {
+		Vec3 delta = scrap.position.subtract(origin);
+		scrap.kick(delta.multiply(1, 0, 1), (blast == Blast.DEFAULT ? .4 : blast.speed) * (1 - delta.length() / blast.radius));
 	}
 
 	public static void tick() {
@@ -104,7 +136,7 @@ public final class PaperDebris {
 		var nearby = new Long2ObjectOpenHashMap<List<Contact>>();
 		int slots = flyingSlots();
 		for (PaperScrap scrap : SCRAPS) {
-			if (scrap.resting && slots == 0) continue;
+			if (scrap.hidden() || scrap.resting && slots == 0) continue;
 			int x = Mth.floor(scrap.position.x) >> 2;
 			int y = Mth.floor(scrap.position.y) >> 2;
 			int z = Mth.floor(scrap.position.z) >> 2;
@@ -126,7 +158,7 @@ public final class PaperDebris {
 	private static List<Contact> contactsIn(AABB cell) {
 		var contacts = new ArrayList<Contact>();
 		AABB padded = cell.inflate(0.5);
-		for (Entity entity : world.getEntities((Entity) null, padded.inflate(4), entity -> entity.isAlive() && !entity.isSpectator())) {
+		for (Entity entity : world.getEntities((Entity) null, padded.inflate(4), entity -> entity.isAlive() && !entity.isSpectator() && !(entity instanceof FlyingBasinEntity))) {
 			Vec3 movement = entity.position().subtract(entity.xo, entity.yo, entity.zo);
 			if (movement.lengthSqr() > 16) continue; // Ignore teleports.
 			AABB bounds = entity.getBoundingBox().inflate(0.08);
@@ -137,26 +169,33 @@ public final class PaperDebris {
 		return contacts;
 	}
 
-	public static void sweep(InputEvent.InteractionKeyMappingTriggered event) {
-		Minecraft client = Minecraft.getInstance();
-		if (!event.isUseItem() || client.player == null || client.player.isSpectator() || world != client.level
-				|| !client.player.getItemInHand(event.getHand()).is(ModItems.BROOM.get())
-				|| !(client.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
-		if (sweepAt(hit.getLocation())) {
-			event.setCanceled(true);
-			event.setSwingHand(true);
-			client.player.playSound(SoundEvents.BRUSH_GENERIC, 0.7F, 1.1F);
+	public static void restore(Level level, Vec3 at, int count, int lifetime) {
+		if (world != level) {
+			clear();
+			world = level;
+		}
+		int light = PaperScrap.lightAt(level, BlockPos.containing(at));
+		for (int i = 0; i < count && SCRAPS.size() < MAX_SCRAPS; i++) {
+			var scrap = new PaperScrap(at.offsetRandom(level.getRandom(), .11f), level.getRandom(), light);
+			scrap.resume(lifetime);
+			SCRAPS.add(scrap);
 		}
 	}
 
-	private static boolean sweepAt(Vec3 target) {
-		return SCRAPS.removeIf(scrap -> scrap.resting && Math.abs(scrap.position.y - target.y) < 0.55
-				&& scrap.position.distanceToSqr(target) <= 1.5 * 1.5);
+	public static void observe(Level level, BiPredicate<Vec3, Integer> inside) {
+		if (level != world) return;
+		for (var scrap : SCRAPS) {
+			if (!scrap.hidden() && scrap.drawScale(0) >= 1 && inside.test(scrap.position, scrap.remaining())) scrap.resumeLifetime();
+		}
+	}
+
+	public static void transfer() {
+		for (var scrap : SCRAPS) scrap.transfer();
 	}
 
 	static boolean visible(PaperScrap scrap, Vec3 camera) {
 		int range = scrap.resting ? RANGE : AIR_RANGE;
-		return scrap.position.distanceToSqr(camera) <= range * range;
+		return !scrap.hidden() && scrap.position.distanceToSqr(camera) <= range * range;
 	}
 
 	static List<PaperScrap> visibleIn(Level level) {

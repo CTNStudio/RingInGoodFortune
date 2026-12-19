@@ -148,7 +148,7 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 		Vec3 origin = EntityContactBoxes.localToWorldPosition(this, local, 1.0F);
 		if (!ShowItems.launch(server, source, origin, flightDirection(), inheritedFireworks, program, fired,
 				null, this, fired + 1 == capacity)) {
-			waitTicks = FireworkProgram.DEFAULT_INTERVAL;
+			waitTicks = salvoInterval();
 			return;
 		}
 		entityData.set(FIRED, ++fired);
@@ -158,8 +158,12 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 			clearChainDetonation();
 			clearBurningFuse();
 		} else {
-			waitTicks = program == null ? FireworkProgram.DEFAULT_INTERVAL : program.interval();
+			waitTicks = salvoInterval();
 		}
+	}
+
+	private int salvoInterval() {
+		return program == null ? FireworkProgram.DEFAULT_INTERVAL : program.interval();
 	}
 
 	private static final double CONTACT_MARGIN = 0.1;
@@ -376,6 +380,10 @@ public abstract class FireworkCarrierEntity extends PhysicsPropEntity implements
 			entityData.set(LOAD, legacy);
 			entityData.set(FIRED, fired);
 			if (inheritedFireworks != null) setFireworks(inheritedFireworks);
+		}
+		boolean ignited = tag.contains("Ignited") ? tag.getBooleanOr("Ignited", false) : this instanceof FireworkTubeEntity;
+		if (!tag.contains("ShowWait") && ignited && tag.getIntOr("FuseTicks", 0) == 0 && entityData.get(FIRED) > 0 && !isSpentTube()) {
+			waitTicks = salvoInterval();
 		}
 	}
 

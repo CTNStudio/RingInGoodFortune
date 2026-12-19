@@ -1,5 +1,6 @@
 package top.ctnstudio.yearecho.registry;
 
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
 import top.ctnstudio.yearecho.common.firework.LongFireworkTubeItem;
 import top.ctnstudio.yearecho.common.decoration.ClusterLantern;
 import top.ctnstudio.yearecho.common.decoration.IncenseItem;
@@ -44,9 +45,10 @@ public final class ModItems {
 			"lighter",
 			id -> new LighterItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
 	public static final DeferredItem<BlockItem> FIRECRACKER_CHAIN = registerFirecrackerPropItem(ModBlocks.FIRECRACKER_CHAIN);
-	public static final DeferredItem<BlockItem> FUSE = ITEMS.registerSimpleBlockItem(ModBlocks.FUSE);
-	public static final DeferredItem<BlockItem> FAST_FUSE = ITEMS.registerSimpleBlockItem(ModBlocks.FAST_FUSE);
-	public static final DeferredItem<BlockItem> STRONG_FUSE = ITEMS.registerSimpleBlockItem(ModBlocks.STRONG_FUSE);
+	public static final DeferredItem<BlockItem> GREEN_FUSE = ITEMS.registerSimpleBlockItem(ModBlocks.GREEN_FUSE);
+	public static final DeferredItem<BlockItem> YELLOW_FUSE = ITEMS.registerSimpleBlockItem(ModBlocks.YELLOW_FUSE);
+	public static final DeferredItem<BlockItem> RED_FUSE = ITEMS.registerSimpleBlockItem(ModBlocks.RED_FUSE);
+	public static final DeferredItem<BlockItem> WHITE_FUSE = ITEMS.registerSimpleBlockItem(ModBlocks.WHITE_FUSE);
 
 	public static final DeferredItem<FestivalGuideItem> FESTIVAL_GUIDE =
 			ITEMS.register("festival_guide", id -> new FestivalGuideItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(1)));
@@ -62,7 +64,10 @@ public final class ModItems {
 	public static final DeferredItem<Item> FIRECRACKER_LARGE = ITEMS.registerSimpleItem("firecracker_large");
 	public static final DeferredItem<SkyMonkeyItem> SKY_MONKEY =
 			ITEMS.register("sky_monkey", id -> new SkyMonkeyItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))));
-	public static final DeferredItem<Item> BROOM = ITEMS.registerSimpleItem("broom", properties -> properties.stacksTo(1));
+	public static final DeferredItem<GrainTool> BROOM = ITEMS.registerItem("broom", GrainTool::new, properties -> properties.stacksTo(1));
+	public static final DeferredItem<GrainTool> GRAIN_SHOVEL = ITEMS.registerItem("grain_shovel", GrainTool::new, properties -> properties.stacksTo(1));
+	public static final DeferredItem<GrainTool> DUSTPAN = ITEMS.registerItem("dustpan", GrainTool::new, properties -> properties.stacksTo(1));
+	public static final DeferredItem<BlockItem> TRASH_BIN = ITEMS.registerSimpleBlockItem(ModBlocks.TRASH_BIN);
 	public static final DeferredItem<Item> RED_PAPER = ITEMS.registerSimpleItem("red_paper");
 	public static final DeferredItem<Item> WRITING_BRUSH = ITEMS.registerSimpleItem("writing_brush");
 	public static final DeferredItem<Item> GUZHENG = ITEMS.registerSimpleItem("guzheng");

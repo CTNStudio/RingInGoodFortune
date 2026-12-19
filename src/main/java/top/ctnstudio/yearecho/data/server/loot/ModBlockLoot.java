@@ -37,15 +37,18 @@ public final class ModBlockLoot extends BlockLootSubProvider {
 	protected void generate() {
 		dropFirecracker(ModBlocks.FIRECRACKER_NORMAL.get(), ModItems.FIRECRACKER_NORMAL.get());
 		dropFirecracker(ModBlocks.FIRECRACKER_MATCH.get(), ModItems.FIRECRACKER_MATCH.get());
+		dropSelf(ModBlocks.TRASH_BIN.get());
+		add(ModBlocks.DUSTPAN.get(), LootTable.lootTable());
 		dropSelf(ModBlocks.FIREWORK_RACK.get());
 		dropSelf(ModBlocks.FIREWORK_WORKBENCH.get());
 		dropFirework(ModBlocks.FIREWORK_TUBE_NORMAL.get());
 		dropFirework(ModBlocks.FIRECRACKER_TWO_STAGE.get());
 		dropFirework(ModBlocks.FIREWORK_TUBE_LARGE.get());
 		dropSelf(ModBlocks.FIRECRACKER_CHAIN.get());
-		dropSelf(ModBlocks.FUSE.get());
-		dropSelf(ModBlocks.FAST_FUSE.get());
-		dropSelf(ModBlocks.STRONG_FUSE.get());
+		dropSelf(ModBlocks.GREEN_FUSE.get());
+		dropSelf(ModBlocks.YELLOW_FUSE.get());
+		dropSelf(ModBlocks.RED_FUSE.get());
+		dropSelf(ModBlocks.WHITE_FUSE.get());
 		dropCoatable(ModBlocks.FIRECRACKER_BIG_RED.get());
 		dropSelf(ModBlocks.RED_LANTERN.get());
 		dropSelf(ModBlocks.INCENSE_BURNER.get());

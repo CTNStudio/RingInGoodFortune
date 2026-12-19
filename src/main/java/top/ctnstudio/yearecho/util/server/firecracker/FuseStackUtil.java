@@ -42,7 +42,7 @@ public final class FuseStackUtil {
 		} else {
 			int duration = FirecrackerItem.isMatchCracker(stack)
 					? FuseState.MATCH_CRACKER_DURATION : FuseState.STANDARD_DURATION;
-			next = FuseState.ignite(level, owner, duration).withRemaining(now, blastDuration);
+			next = FuseState.igniteFromBlast(now, owner, duration);
 			PyroProgress.fuseLit(level, next);
 		}
 		ItemStack lit = stack.copy();

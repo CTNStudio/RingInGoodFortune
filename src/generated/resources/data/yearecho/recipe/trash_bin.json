@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "W": "minecraft:oak_slab"
+  },
+  "pattern": [
+    "I I",
+    "I I",
+    "WWW"
+  ],
+  "result": {
+    "count": 1,
+    "id": "yearecho:trash_bin"
+  }
+}

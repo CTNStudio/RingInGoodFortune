@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_nugget",
+    "S": "minecraft:stick",
+    "W": "minecraft:oak_slab"
+  },
+  "pattern": [
+    " S ",
+    "I I",
+    "WWW"
+  ],
+  "result": {
+    "count": 1,
+    "id": "yearecho:dustpan"
+  }
+}

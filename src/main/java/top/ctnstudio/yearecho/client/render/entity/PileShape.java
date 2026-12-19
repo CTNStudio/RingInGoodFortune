@@ -1,23 +1,13 @@
 package top.ctnstudio.yearecho.client.render.entity;
 
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainSculpture;
 import top.ctnstudio.yearecho.client.granular.GrainConfig;
 import top.ctnstudio.yearecho.client.render.granular.GrainBatch;
 
 final class PileShape {
-	static void sculpted(PileUv.Vertex out, GrainSculpture shape) {
-		for (var part : shape.boxes()) {
-			PileUv.box(out, part.east() - 8, part.up(), part.south() - 8, part.width(), part.height(), part.depth());
-		}
-	}
-
 	static void draw(PileUv.Vertex out, int units, int mode) {
 		int detail = GrainConfig.current().detail;
 		if (mode == GrainBatch.WALL) {
 			box(out, 0, -3.34f, 0, (float) Math.sqrt(units), 1);
-		} else if (mode == GrainBatch.CLUMP || mode == GrainBatch.PACKED) {
-			float side = (float) Math.cbrt(units);
-			box(out, 0, 0, 0, side, side);
 		} else if (mode == GrainBatch.BASIN) {
 			box(out, 0, -2, 0, 10, units / 100f);
 		} else if (mode == GrainBatch.LOOSE) {

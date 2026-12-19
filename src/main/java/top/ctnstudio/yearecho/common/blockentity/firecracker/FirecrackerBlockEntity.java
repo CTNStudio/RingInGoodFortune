@@ -60,6 +60,9 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 		int duration = getBlockState().getBlock() instanceof FirecrackerBlock firecracker
 				? firecracker.fuseDuration() : FuseState.STANDARD_DURATION;
 		startFuse(server, FuseState.ignite(server, owner, duration));
+		if (getBlockState().is(ModBlocks.FIRECRACKER_NORMAL.get())) {
+			FirecrackerExplosion.sendEffect(server, Vec3.atBottomCenterOf(worldPosition).add(0, 0.3, 0), Style.PRIME);
+		}
 		PyroProgress.fuseLit(server, fuse);
 		return true;
 	}
@@ -211,7 +214,7 @@ public class FirecrackerBlockEntity extends BlockEntity implements GeoBlockEntit
 				if (matchCracker) {
 					FirecrackerExplosion.burstLight(server, Vec3.atCenterOf(worldPosition), null, owner, Style.MATCH);
 				} else {
-					FirecrackerExplosion.burst(server, Vec3.atCenterOf(worldPosition), null, owner, Style.STANDARD);
+					FirecrackerExplosion.burst(server, Vec3.atCenterOf(worldPosition), null, owner, FirecrackerExplosion.ordinaryStyle(fuse));
 				}
 			});
 		} else {

@@ -10,6 +10,7 @@ public final class ModParticleEffects {
 	public static final Identifier WATER_FIRECRACKER_BURST = YearEcho.identifier("water_firecracker_burst");
 	public static final Identifier FIRECRACKER_MATCH_BURST = YearEcho.identifier("firecracker_match_burst");
 	public static final Identifier FIRECRACKER_SNAP_BURST = YearEcho.identifier("firecracker_snap_burst");
+	public static final Identifier FIRECRACKER_SNAP_FRAGMENTS = YearEcho.identifier("firecracker_snap_fragments");
 	public static final Identifier FIRECRACKER_SPARK = YearEcho.identifier("firecracker_spark");
 	public static final Identifier FIREWORK_LAUNCH_SPARK = YearEcho.identifier("firework_launch_spark");
 	public static final Identifier SPARKLER_STAR = YearEcho.identifier("sparkler_star");

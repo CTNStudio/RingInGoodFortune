@@ -1,33 +1,158 @@
 package top.ctnstudio.yearecho.gametest;
 
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
+import top.ctnstudio.yearecho.common.gameplay.granular.RegionLedger;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import org.joml.Vector3f;
+import top.ctnstudio.yearecho.common.gameplay.placement.PropPlacement;
 import net.minecraft.world.entity.player.Player;
+import top.ctnstudio.yearecho.common.entity.firework.LargeFireworkTubeEntity;
+import top.ctnstudio.yearecho.common.entity.physics.PhysicsItemEntity;
+import top.ctnstudio.yearecho.common.entity.projectile.firecracker.ThrownFirecracker;
+import top.ctnstudio.yearecho.server.physics.GrainToolContacts;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
+import net.minecraft.world.phys.Vec3;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainMessage;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.SnowLayerBlock;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import org.joml.Quaternionf;
-import top.ctnstudio.yearecho.server.firecracker.FirecrackerExplosion;
-import top.ctnstudio.yearecho.server.firecracker.FuseExposure;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainCell;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainClear;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
+import top.ctnstudio.yearecho.common.gameplay.granular.SweepArea;
+import top.ctnstudio.yearecho.common.gameplay.granular.SweepPath;
+import top.ctnstudio.yearecho.registry.ModItems;
+import net.minecraft.world.item.context.UseOnContext;
 import top.ctnstudio.yearecho.common.entity.firecracker.FlyingBasinEntity;
 import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
-import top.ctnstudio.yearecho.common.gameplay.granular.PilePhysics;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainSculpture;
 import top.ctnstudio.yearecho.registry.ModEntityTypes;
 
+import java.util.List;
+
 public final class GranularChecks {
+	public static void toolContacts(GameTestHelper helper) {
+		BlockPos origin = new BlockPos(0, 56, 0);
+		PropPhysicsGameTests.inTickingArea(helper, origin, 5, 5, () -> {
+			var level = helper.getLevel();
+			BlockPos base = helper.absolutePos(origin);
+			for (BlockPos pos : BlockPos.betweenClosed(base.offset(-3,-1,-3), base.offset(3,-1,3))) {
+				level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+			}
+			// The first of three interpolated poses used to exceed the unit-axis tolerance
+			// even in an empty area. Exercise the held pan independently of the paired stroke.
+			var carrier = helper.makeMockPlayer(GameType.SURVIVAL);
+			carrier.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DUSTPAN.get()));
+			carrier.snapTo(base.getBottomCenter(), 207.4f, 0);
+			GrainToolContacts.tick(level, carrier);
+			checkObstruction(helper, base, false);
+			checkObstruction(helper, base, true);
+			var player = helper.makeMockPlayer(GameType.SURVIVAL);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.BROOM.get()));
+			player.snapTo(base.getBottomCenter(), 0, 60);
+			Vec3 aim = player.pick(player.blockInteractionRange(), 1, false).getLocation();
+			var path = new SweepPath(aim, new Vec3(0,0,1), 1.5, false, false);
+			player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND);
+			Vec3 direction = path.tangent(.05);
+			checkHit(helper, player, path.point(.05).add(direction.scale(.16)), direction, "brush");
+			player.stopUsingItem();
+			player.setShiftKeyDown(true);
+			player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.DUSTPAN.get()));
+			helper.runAfterDelay(1, () -> {
+				carrier.snapTo(base.getBottomCenter().add(.13, 0, 0), 208.4f, 0);
+				GrainToolContacts.tick(level, carrier);
+				GrainToolContacts.tick(level, player);
+				Vec3 floor = SweepPath.target(player, player.pick(player.blockInteractionRange(), 1, false).getLocation(), 1);
+				helper.runAfterDelay(1, () -> {
+					carrier.snapTo(base.getBottomCenter().add(.26, 0, 0), 222.4f, 0);
+					GrainToolContacts.tick(level, carrier);
+					player.snapTo(base.getBottomCenter().add(0, 0, .2), 0, 60);
+					checkHit(helper, player, floor.add(.36, 0, .52), new Vec3(0, 0, 1), "pan");
+					helper.succeed();
+				});
+			});
+		});
+	}
+
+	private static void checkObstruction(GameTestHelper helper, BlockPos base, boolean blocked) {
+		var level = helper.getLevel();
+		var player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.BROOM.get()));
+		player.snapTo(base.getBottomCenter(), 0, 30);
+		Vec3 aim = player.pick(player.blockInteractionRange(), 1, false).getLocation();
+		var path = new SweepPath(aim, new Vec3(0, 0, 1), 1.5, false, false);
+		player.getMainHandItem().use(level, player, InteractionHand.MAIN_HAND);
+		var target = new ThrownFirecracker(ModEntityTypes.FIRECRACKER_NORMAL.get(), level);
+		target.setPos(path.point(.05).add(path.tangent(.05).scale(.16 + target.getBbWidth() / 2)));
+		target.setDeltaMovement(Vec3.ZERO);
+		var wall = BlockPos.betweenClosed(base.offset(-1, 0, 1), base.offset(0, 1, 1));
+		try {
+			helper.assertTrue(level.addFreshEntity(target), "Brush obstruction fixture spawn");
+			// The brush starts on open ground. A wall can appear before the bristles reach the target.
+			if (blocked) for (BlockPos pos : wall) level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+			GrainToolContacts.tick(level, player);
+			helper.assertTrue(target.getDeltaMovement().equals(Vec3.ZERO) == blocked, "Brush obstruction=" + blocked);
+		} finally {
+			target.discard();
+			if (blocked) for (BlockPos pos : wall) level.removeBlock(pos, false);
+		}
+	}
+
+	private static void checkHit(GameTestHelper helper, Player player, Vec3 front, Vec3 direction, String tool) {
+		var level = helper.getLevel();
+		var light = new ThrownFirecracker(ModEntityTypes.FIRECRACKER_NORMAL.get(), level);
+		var heavy = new LargeFireworkTubeEntity(ModEntityTypes.FIREWORK_TUBE_LARGE.get(), level);
+		var fixed = new LargeFireworkTubeEntity(ModEntityTypes.FIREWORK_TUBE_LARGE.get(), level);
+		var item = PhysicsItemEntity.create(level, new ItemStack(Items.STONE), 40);
+		var miss = new ThrownFirecracker(ModEntityTypes.FIRECRACKER_NORMAL.get(), level);
+		var graze = new ThrownFirecracker(ModEntityTypes.FIRECRACKER_NORMAL.get(), level);
+		light.setPos(front.add(direction.scale(light.getBbWidth() / 2)));
+		heavy.setPos(front.add(direction.scale(.3125)));
+		fixed.mount(BlockPos.containing(front), new Vec3(0,1,0));
+		fixed.setPos(heavy.position());
+		item.setPos(front.add(direction.scale(.15625)));
+		miss.setPos(light.position().add(0,.5,0));
+		// Overlap only the top .001 block of the moving shell or brush.
+		graze.setPos(light.position().add(0, tool.equals("brush") ? .294 : .224, 0));
+		var bodies = List.of(light, heavy, fixed, item, miss, graze);
+		try {
+			for (var body : bodies) {
+				body.setDeltaMovement(Vec3.ZERO);
+				helper.assertTrue(level.addFreshEntity(body), "Tool fixture spawn");
+			}
+			light.canSleepAfterMotion(true, 0);
+			light.sleepPhysics();
+			helper.assertTrue(light.isPhysicsSleeping(), "Expected sleeping target");
+			GrainToolContacts.tick(level, player);
+			double fast = light.getDeltaMovement().dot(direction);
+			double slow = heavy.getDeltaMovement().dot(direction);
+			double grazing = graze.getDeltaMovement().length();
+			helper.assertTrue(grazing < fast * .4, tool + " grazing contact too strong " + grazing);
+			helper.assertTrue(!light.isPhysicsSleeping() && fast > slow && slow > .001,
+					tool + " velocities light=" + fast + " heavy=" + slow);
+			helper.assertTrue(Math.abs(heavy.getAngVelX()) + Math.abs(heavy.getAngVelZ()) > .01, tool + " missed torque");
+			helper.assertTrue(item.getDeltaMovement().dot(direction) > .001, tool + " missed physical item");
+			helper.assertTrue(miss.getDeltaMovement().equals(Vec3.ZERO) && fixed.getDeltaMovement().equals(Vec3.ZERO),
+					tool + " affected a separate or fixed body");
+			GrainToolContacts.tick(level, player);
+			helper.assertTrue(light.getDeltaMovement().dot(direction) == fast, tool + " applied twice");
+		} finally {
+			for (var body : bodies) body.discard();
+		}
+	}
+
 	public static void granularBasins(GameTestHelper helper) {
 		if (Boolean.getBoolean("yearecho.granularLoad")) {
 			PropPhysicsGameTests.inTickingArea(helper, new BlockPos(0, 66, 0), 16, 16, () -> GranularLoad.run(helper));
@@ -36,129 +161,169 @@ public final class GranularChecks {
 		PropPhysicsGameTests.inTickingArea(helper, new BlockPos(0, 44, 0), 6, 6, () -> exercise(helper));
 	}
 
-	private static void exercise(GameTestHelper helper) {
-		var block = GrainSculpture.solid(4096);
-		for (int cut = 0; cut < 16; cut++) block = block.edit(-1, 8.5, 8.5, 18, 0, 0, false);
-		helper.assertTrue(block.reserve() == 16 && block.edit(17, 8.5, 8.5, -18, 0, 0, false) == block, "Tunnel blocked");
-		block = block.edit(8.5, 18, 8.5, 0, -20, 0, false).edit(8.5, 5.5, -2, 0, 0, 19, false);
-		helper.assertTrue(block.reserve() == 18 && block.boxes().stream().mapToInt(box -> box.width() * box.depth() * box.height()).sum() == 4078, "Carved mesh volume");
-		helper.assertTrue(GrainSculpture.decode(block.encode(), 12) == null, "Accepted impossible geometry");
-		var world = helper.getLevel();
-		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-		var origin = helper.absolutePos(new BlockPos(0, 44, 0));
-		var bounds = new AABB(origin).inflate(6);
-		for (var tile : BlockPos.betweenClosed(origin.offset(-5, 0, -5), origin.offset(5, 4, 5))) {
-			world.setBlockAndUpdate(tile, Blocks.AIR.defaultBlockState());
-		}
-		for (var tile : BlockPos.betweenClosed(origin.offset(-5, -1, -5), origin.offset(5, -1, 5))) {
-			world.setBlockAndUpdate(tile, Blocks.STONE.defaultBlockState());
-		}
+	private static void checkBasinPlacement(GameTestHelper helper, Player player, BlockHitResult hit,
+	                                        boolean sneak, GrainSnapshot cargo, int expectedUp) {
 		var hand = InteractionHand.MAIN_HAND;
-		player.setPos(origin.getCenter());
-		var red = new ItemStack(Items.RED_SAND, 2);
-		player.setItemInHand(hand, red);
-		var basin = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(), world);
-		basin.setPos(origin.getCenter());
-		basin.setBucket(true);
-		helper.assertTrue(!GranularPile.fill(basin, player, hand) && red.getCount() == 2, "Bucket consumed sand");
-		basin.setBucket(false);
-		helper.assertTrue(!GranularPile.accepts(Blocks.SUSPICIOUS_SAND.defaultBlockState()), "Archaeology state allowed");
-		helper.assertTrue(world.addFreshEntity(basin), "Basin not spawned");
+		var stack = new ItemStack(ModItems.IRON_BASIN.get());
+		GrainTool.identify(stack, 117);
+		cargo.write(stack);
+		player.setItemInHand(hand, stack);
+		player.setShiftKeyDown(sneak);
+		var preview = PropPlacement.createPreview(player, stack);
+		helper.assertTrue(Boolean.TRUE.equals(PropPlacement.updatePreview(player, stack, hit, preview, 1)), "Missing basin preview");
+		helper.assertTrue(PropPlacement.place(player, hand, hit).consumesAction() && stack.isEmpty(), "Basin placement failed");
+		var placed = helper.getLevel().getEntitiesOfClass(FlyingBasinEntity.class, new AABB(hit.getBlockPos().above()));
+		helper.assertTrue(placed.size() == 1, "Expected one basin");
+		var basin = placed.getFirst();
+		for (var prop : List.of(preview, basin)) {
+			float up = prop.getPhysicsRotation(1).transformUnitPositiveY(new Vector3f()).y;
+			helper.assertTrue(up * expectedUp > .999, "Basin orientation " + up + " expected " + expectedUp);
+		}
+		player.setShiftKeyDown(false);
 		basin.interact(player, hand, Vec3.ZERO);
-		helper.assertTrue(red.getCount() == 1 && !GranularPile.fill(basin, player, hand), "Basin dose not exclusive");
-		var piles = world.getEntitiesOfClass(GranularPile.class, bounds);
-		helper.assertTrue(piles.stream().mapToInt(GranularPile::units).sum() == 4096 && piles.stream().allMatch(pile -> pile.material().is(Blocks.RED_SAND)), "Overflow not conserved");
-		var overflow = piles.stream().filter(pile -> pile.units() == 3596).findFirst().orElseThrow();
-		helper.assertTrue(overflow.sourceId() == basin.getId() && overflow.motionRevision() > 0
-				&& overflow.position().distanceTo(basin.position()) > .35 && overflow.visualVelocity().x > .08,
-				"Missing rim or launch event for overflow");
-		var right = PilePhysics.pour(new Quaternionf().rotateZ(1.13f), Vec3.ZERO, 500, false);
-		var left = PilePhysics.pour(new Quaternionf().rotateZ(-1.13f), Vec3.ZERO, 500, false);
-		helper.assertTrue(right.released > 0 && right.released == left.released && Math.abs(right.offset.x + left.offset.x) < .001, "Tilt asymmetric");
-		helper.assertTrue(PilePhysics.pour(new Quaternionf(), Vec3.ZERO, 500, false).released == 0, "Stationary leak");
-		var gentle = PilePhysics.pour(new Quaternionf().rotateZ(.65f), Vec3.ZERO, 500, false);
-		helper.assertTrue(gentle.released > 0 && gentle.released < right.released, "Discharge did not follow tilt");
+		helper.assertTrue(basin.isRemoved() && GrainTool.vesselId(player.getMainHandItem()) == 117
+				&& GrainSnapshot.read(player.getMainHandItem()).equals(cargo), "Basin pickup changed load");
+	}
+
+	private static void exercise(GameTestHelper helper) {
+		var world = helper.getLevel();
+		var player = helper.makeMockPlayer(GameType.SURVIVAL);
+		var origin = helper.absolutePos(new BlockPos(0,44,0));
+		var hand = InteractionHand.MAIN_HAND;
+		player.setPos(origin.north(2).getCenter());
+		world.setBlockAndUpdate(origin.below(), Blocks.STONE.defaultBlockState());
+		var hit = new BlockHitResult(origin.getBottomCenter(),Direction.UP,origin.below(),false);
+		var snowball = new Snowball(world, player, new ItemStack(Items.SNOWBALL));
+		var wallHit = new BlockHitResult(origin.getCenter(), Direction.WEST, origin, false);
+		var burst = GrainMessage.snowImpactAction(snowball, wallHit);
+		helper.assertTrue(burst != null && burst.kind() == GrainMessage.SNOW_IMPACT && burst.extra() > 0
+				&& burst.direction().equals(new Vec3(-1, 0, 0)) && Block.stateById(burst.value()).is(Blocks.SNOW_BLOCK), "Snowball impact");
+		snowball.setItem(new ItemStack(ModItems.SKY_MONKEY.get()));
+		helper.assertTrue(GrainMessage.snowImpactAction(snowball, wallHit) == null, "Custom projectile scattered snow");
+		var wallSnow = new GrainSnapshot(List.of(new GrainSnapshot.Bin(2 << 26, Blocks.SNOW_BLOCK.defaultBlockState(), 18)));
+		helper.assertTrue(wallSnow.equals(GrainSnapshot.load(wallSnow.save(), false)), "Wall normal lost on reload");
+		var shovel = new ItemStack(ModItems.GRAIN_SHOVEL.get());
+		var powder = new ItemStack(Items.BLUE_CONCRETE_POWDER, 2);
+		player.setItemInHand(hand,shovel);
+		player.setItemInHand(InteractionHand.OFF_HAND,powder);
+		GrainTool.configure(shovel, 10);
+		GrainTool.configure(shovel, 99);
+		helper.assertTrue(GrainTool.amount(shovel)==176,"Unsafe configuration");
+		helper.assertTrue(GrainTool.output(player.getOffhandItem()).is(Blocks.BLUE_CONCRETE_POWDER), "Offhand powder lost its color");
+		for (var item : List.of(Items.GRAVEL, Items.SAND, Items.SNOW_BLOCK, Items.RED_SAND, Items.WHITE_CONCRETE_POWDER)) {
+			var sample = new ItemStack(item);
+			helper.assertTrue(GrainTool.output(sample).is(Block.byItem(item)), "Offhand sample " + item);
+		}
+		helper.assertTrue(GrainTool.output(new ItemStack(Items.SNOW)).is(Blocks.SNOW_BLOCK)
+				&& GrainTool.output(new ItemStack(Items.POWDER_SNOW_BUCKET)).is(Blocks.POWDER_SNOW)
+				&& GrainTool.isPowder(Blocks.POWDER_SNOW.defaultBlockState())
+				&& GrainTool.isSnow(Blocks.POWDER_SNOW.defaultBlockState()), "Snow samples");
+		helper.assertTrue(GrainTool.output(ItemStack.EMPTY).isAir()
+				&& GrainTool.output(new ItemStack(Items.STONE)).isAir()
+				&& GrainTool.output(new ItemStack(Items.SUSPICIOUS_SAND)).isAir(), "Invalid sample changed selection");
+		shovel.useOn(new UseOnContext(player,hand,hit));
+		player.stopUsingItem();
+		helper.assertTrue(powder.getCount()==2 && world.isEmptyBlock(origin),"Shovel consumed blocks or created a deposit");
+		player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+		helper.assertTrue(!shovel.useOn(new UseOnContext(player, hand, hit)).consumesAction() && !player.isUsingItem(),
+				"Empty offhand reused the last sample");
+		var cargo = new GrainSnapshot(List.of(new GrainSnapshot.Bin(0, Blocks.SNOW_BLOCK.defaultBlockState(), 24),
+				new GrainSnapshot.Bin(1, Blocks.BLUE_CONCRETE_POWDER.defaultBlockState(), 15),
+				new GrainSnapshot.Bin(2, Blocks.SNOW_BLOCK.defaultBlockState(), 11),
+				new GrainSnapshot.Bin(3, Blocks.AIR.defaultBlockState(), 5)));
+		helper.assertTrue(GrainSnapshot.load(cargo.save(), true).equals(cargo) && cargo.total() == 55, "Layered cargo reload");
+		helper.assertTrue(!new GrainSnapshot(List.of(new GrainSnapshot.Bin(0, Blocks.STONE.defaultBlockState(), 1))).valid(true), "Unknown material");
+		helper.assertTrue(!new GrainSnapshot(List.of(new GrainSnapshot.Bin(4, Blocks.SAND.defaultBlockState(), 1))).valid(true), "Bad layer");
+		var archive = new RegionLedger();
+		var first = archive.update(42, 12, 0, cargo);
+		helper.assertTrue(first.equals(archive.update(42, 14, 0, GrainSnapshot.EMPTY)), "Stale update overwrote a newer region");
+		var restored = RegionLedger.read(archive.save());
+		helper.assertTrue(restored.namespace().equals(archive.namespace()) && first.equals(restored.find(42, 15)), "Region lost on reload");
+		helper.assertTrue(restored.find(42, 13 + RegionLedger.LIFETIME) == null, "Expired region returned");
+		var mixed = new GrainSnapshot(List.of(new GrainSnapshot.Bin(2 << 26, Blocks.SNOW_BLOCK.defaultBlockState(), 7, 43),
+				new GrainSnapshot.Bin(1, Blocks.BLUE_CONCRETE_POWDER.defaultBlockState(), 8, 74), cargo.bins().getLast()));
+		helper.assertTrue(GrainSnapshot.load(mixed.save(), false).equals(mixed), "Lifetime lost on reload");
+		var generation = archive.namespace();
+		archive.update(43, 15, 0, mixed);
+		archive.clear(GrainClear.SNOW);
+		helper.assertTrue(!generation.equals(archive.namespace()) && archive.find(43, 16).snapshot().total() == 13, "Snow clear");
+		archive.clear(GrainClear.PAPER);
+		helper.assertTrue(archive.find(43, 16).snapshot().total() == 8, "Paper clear");
+		archive.clear(GrainClear.SAND);
+		helper.assertTrue(archive.find(43, 16) == null, "Powder clear");
+		var commands = world.getServer().getCommands().getDispatcher();
+		var source = world.getServer().createCommandSourceStack().withLevel(world);
+		helper.assertTrue(!commands.parse("yearecho clear snow", source).getReader().canRead()
+				&& commands.parse("yearecho clear", source.withPermission(PermissionSet.NO_PERMISSIONS)).getReader().canRead(), "Clear permissions");
+		var basin = new FlyingBasinEntity(ModEntityTypes.FLYING_BASIN.get(),world);
+		basin.setPos(origin.getBottomCenter());
+		basin.vesselId(117);
+		basin.cargo(cargo);
+		world.addFreshEntity(basin);
+		player.setItemInHand(hand,powder);
+		basin.interact(player, hand, Vec3.ZERO);
+		helper.assertTrue(powder.getCount()==2 && basin.isAlive(),"Filled basin from a vanilla stack");
+		player.setItemInHand(hand,ItemStack.EMPTY);
+		basin.interact(player, hand, Vec3.ZERO);
+		helper.assertTrue(GrainTool.vesselId(player.getMainHandItem())==117 && !basin.isAlive(),"Basin handoff");
+		helper.assertTrue(GrainSnapshot.read(player.getMainHandItem()).equals(cargo), "Basin lost cargo");
+		helper.assertTrue(PropPlacement.place(player, hand, hit) == InteractionResult.PASS, "Loaded basin intercepted pouring");
+		player.getMainHandItem().useOn(new UseOnContext(player, hand, hit));
+		helper.assertTrue(player.isUsingItem(), "Loaded basin did not tip");
+		player.stopUsingItem();
+		checkBasinPlacement(helper, player, hit, false, GrainSnapshot.EMPTY, 1);
+		checkBasinPlacement(helper, player, hit, true, GrainSnapshot.EMPTY, -1);
+		checkBasinPlacement(helper, player, hit, true, cargo, 1);
+		var pan = new ItemStack(ModItems.DUSTPAN.get());
+		GrainTool.identify(pan,221);
+		cargo.write(pan);
+		player.setItemInHand(hand,pan);
 		player.setShiftKeyDown(true);
-		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_SHOVEL));
-		player.setItemInHand(hand, new ItemStack(Items.SNOW));
-		var hit = new BlockHitResult(origin.east(3).getBottomCenter(), Direction.UP, origin.east(3).below(), false);
-		helper.assertTrue(GranularPile.heap(player, hand, hit) && player.getItemInHand(hand).isEmpty(), "Snow placement");
-		helper.runAfterDelay(8, () -> {
-			var contents = world.getEntitiesOfClass(GranularPile.class, bounds, pile -> pile.basinId() == basin.getId());
-			helper.assertTrue(contents.size() == 1 && contents.get(0).units() == 500, "Horizontal basin leaked");
-			basin.setPhysicsRotation(new Quaternionf().rotateX((float) Math.PI));
-		});
-		GranularPile[] impact = new GranularPile[1];
-		helper.runAfterDelay(55, () -> {
-			var rest = world.getEntitiesOfClass(GranularPile.class, bounds);
-			for (var pile : rest) {
-				helper.assertTrue(pile.resting() && !pile.isPushable() && !pile.canBeCollidedWith(null),
-						"Pile not settled: ticks=" + pile.tickCount + " basin=" + pile.basinId() + " count=" + pile.units()
-								+ " pos=" + pile.position() + " velocity=" + pile.getDeltaMovement() + " rest=" + pile.resting());
-			}
-			helper.assertTrue(rest.stream().mapToInt(GranularPile::units).sum() == 4608, "Lost materials after inversion");
-			var snow = rest.stream().filter(pile -> pile.material().is(Blocks.SNOW)).findFirst().orElseThrow();
-			player.setItemInHand(hand, new ItemStack(Items.STICK));
-			player.setPos(snow.position().add(.02, 2, .02));
-			player.setXRot(90);
-			player.setShiftKeyDown(false);
-			snow.interact(player, hand, Vec3.ZERO);
-			helper.assertTrue(snow.sculpture() != null && snow.sculpture().reserve() == 1 && snow.units() == 512, "Carve failed");
-			helper.assertTrue(FuseExposure.exposure(world, snow.position(), snow.getBoundingBox()) > 0, "Snow pile did not wet the fuse");
-			GranularPile restored = new GranularPile(ModEntityTypes.GRANULAR_PILE.get(), world);
-			var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, world.registryAccess());
-			snow.saveWithoutId(output);
-			restored.load(TagValueInput.create(ProblemReporter.DISCARDING, world.registryAccess(), output.buildResult()));
-			helper.assertTrue(restored.resting() && restored.material() == snow.material() && restored.units() == 512, "Save/load lost snow");
-			helper.assertTrue(restored.sculpture() != null && restored.sculpture().encode().equals(snow.sculpture().encode()), "Sculpture lost on load");
-			player.setShiftKeyDown(true);
-			snow.interact(player, hand, Vec3.ZERO);
-			helper.assertTrue(snow.sculpture().reserve() == 0 && snow.units() == 512, "Refill duplicated material");
-			player.setItemInHand(hand, ItemStack.EMPTY);
-			restored.interact(player, hand, Vec3.ZERO);
-			helper.assertTrue(restored.compacted() && restored.grainMode() == 3 && restored.units() == 512, "Packing lost material");
-			var packed = new GranularPile(ModEntityTypes.GRANULAR_PILE.get(), world);
-			var packedTag = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, world.registryAccess());
-			restored.saveWithoutId(packedTag);
-			packed.load(TagValueInput.create(ProblemReporter.DISCARDING, world.registryAccess(), packedTag.buildResult()));
-			helper.assertTrue(packed.compacted() && packed.resting(), "Lost compaction on reload");
-			packed.interact(player, hand, Vec3.ZERO);
-			helper.assertTrue(!packed.resting() && packed.grainMode() == 5 && packed.getDeltaMovement().lengthSqr() > 0, "Snow clump not thrown");
-			FirecrackerExplosion.burst(world, snow.position(), null, null);
-			helper.assertTrue(!snow.resting() && snow.units() == 256, "Snow never scattered");
-			world.setBlockAndUpdate(origin.east(4), Blocks.STONE.defaultBlockState());
-			snow.setPos(origin.east(3).getCenter());
-			snow.setDeltaMovement(.34, .01, 0);
-			impact[0] = snow;
-			var doubleLayer = new ItemStack(Items.SNOW);
-			doubleLayer.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(SnowLayerBlock.LAYERS, 2));
-			player.setItemInHand(hand, doubleLayer);
-			var reserve = origin.west(4);
-			helper.assertTrue(GranularPile.heap(player, hand, new BlockHitResult(reserve.getCenter().add(0, -.5, 0),
-					Direction.UP, reserve.below(), false)), "Separate shovel fixture");
-		});
-		helper.runAfterDelay(62, () -> {
-			var snow = impact[0];
-			helper.assertTrue(snow.grainMode() == 4 && snow.surface() == Direction.WEST,
-					"Wall adhesion: mode=" + snow.grainMode() + " pos=" + snow.position() + " face=" + snow.surface()
-							+ " velocity=" + snow.getDeltaMovement() + " wall=" + world.getBlockState(origin.east(4)));
-			world.removeBlock(origin.east(4), false);
-		});
-		helper.runAfterDelay(110, () -> {
-			var rest = world.getEntitiesOfClass(GranularPile.class, bounds);
-			helper.assertTrue(rest.stream().allMatch(GranularPile::resting) && rest.stream().mapToInt(GranularPile::units).sum() == 5632, "Redeposition");
-			player.setItemInHand(hand, new ItemStack(Items.IRON_SHOVEL));
-			int before = player.getInventory().countItem(Items.SNOW);
-			var whole = rest.stream().filter(pile -> pile.material().is(Blocks.SNOW) && pile.units() == 1024
-					&& pile.material().getValue(SnowLayerBlock.LAYERS) == 2).findFirst();
-			helper.assertTrue(whole.isPresent(), "Missing recoverable layer");
-			var pile = whole.orElseThrow();
-			pile.interact(player, hand, Vec3.ZERO);
-			pile.interact(player, hand, Vec3.ZERO);
-			helper.assertTrue(pile.isRemoved() && player.getInventory().countItem(Items.SNOW) == before + 1, "Recovery duplicated or lost material");
-			rest.forEach(GranularPile::discard);
-			basin.discard();
-			helper.succeed();
-		});
+		pan.useOn(new UseOnContext(player,hand,hit));
+		helper.assertTrue(world.getBlockEntity(origin) instanceof GrainCell cell && cell.key()==221
+				&& cell.cargo().equals(cargo) && cell.saveWithoutMetadata(world.registryAccess()).contains("PanLoad"),"Pan dropped cargo");
+		helper.assertTrue(world.getBlockState(origin).getCollisionShape(world, origin).isEmpty(), "Placed pan blocks walking");
+		var oldPan = new GrainCell(origin, world.getBlockState(origin));
+		var saved = new CompoundTag();
+		var contents = new CompoundTag();
+		var layers = new ListTag();
+		var layer = new CompoundTag();
+		var material = new CompoundTag();
+		material.putString("Name", "minecraft:sand");
+		layer.put("State", material);
+		layer.putInt("Amount", 25);
+		layers.add(layer);
+		contents.put("Layers", layers);
+		contents.putInt("Paper", 4);
+		saved.put("Contents", contents);
+		oldPan.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, world.registryAccess(), saved));
+		helper.assertTrue(oldPan.cargo().total() == 29 && oldPan.cargo().bins().getLast().paper(), "Old pan load lost contents");
+		player.setItemInHand(hand,ItemStack.EMPTY);
+		player.setShiftKeyDown(false);
+		var panHit = new BlockHitResult(origin.getBottomCenter().add(0, .16, 0), Direction.UP, origin, false);
+		world.getBlockState(origin).useWithoutItem(world, player, panHit);
+		helper.assertTrue(GrainTool.vesselId(player.getMainHandItem())==221 && world.isEmptyBlock(origin),"Pan handoff");
+		helper.assertTrue(GrainSnapshot.read(player.getMainHandItem()).equals(cargo), "Pan pickup lost cargo");
+		GrainSnapshot.EMPTY.write(player.getMainHandItem());
+		helper.assertTrue(GrainSnapshot.read(player.getMainHandItem()).empty() && GrainTool.vesselId(player.getMainHandItem()) == 221, "Clear lost vessel identity");
+		player.setItemInHand(hand, new ItemStack(ModItems.BROOM.get()));
+		player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.DUSTPAN.get()));
+		player.setShiftKeyDown(true);
+		Vec3 far = player.position().add(0, 0, 4);
+		helper.assertTrue(SweepPath.target(player, far, 1).subtract(player.position()).horizontalDistance() <= 1.201,
+				"Paired dustpan reached too far");
+		player.setShiftKeyDown(false);
+		helper.assertTrue(SweepPath.target(player, far, 1).equals(far), "Ordinary broom lost its target");
+		var area = new SweepArea(player,origin.getBottomCenter(),1.5);
+		helper.assertTrue(area.strength(area.center.add(1,0,0))>0 && area.strength(area.center.add(1.2,0,1.2))==0,"Sweep circle");
+		helper.assertTrue(world.getEntitiesOfClass(GranularPile.class,new AABB(origin).inflate(6)).isEmpty(),"Server grain spawned");
+		var sweep = new SweepPath(area.center, area.forward, area.radius, false, false);
+		var reverse = new SweepPath(area.center, area.forward, area.radius, false, true);
+		helper.assertTrue(sweep.point(1).distanceTo(reverse.point(0)) < .001 && sweep.tangent(.5).dot(reverse.tangent(.5)) < -.99,
+				"Broom did not reverse across the same arc");
+		var gather = new SweepPath(area.center, area.forward, area.radius, true, false);
+		helper.assertTrue(gather.point(1).distanceTo(gather.pan()) < .35 && gather.point(0).distanceTo(gather.pan()) > 1,
+				"Brush missed the mouth of the dustpan");
+		helper.succeed();
 	}
 }

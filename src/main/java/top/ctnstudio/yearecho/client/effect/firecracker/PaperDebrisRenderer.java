@@ -45,10 +45,10 @@ public final class PaperDebrisRenderer {
 			center = scrap.previous.lerp(scrap.position, partial).subtract(camera).add(0, scrap.lift, 0);
 			yaw = scrap.oldYaw + (scrap.yaw - scrap.oldYaw) * partial;
 			tilt = scrap.oldTilt + (scrap.tilt - scrap.oldTilt) * partial;
-			halfWidth = scrap.halfWidth;
-			halfLength = scrap.halfLength;
+			halfWidth = scrap.halfWidth * scrap.drawScale(partial);
+			halfLength = scrap.halfLength * scrap.drawScale(partial);
 			color = scrap.color;
-			alpha = scrap.opacity();
+			alpha = 255;
 			light = scrap.light;
 		}
 

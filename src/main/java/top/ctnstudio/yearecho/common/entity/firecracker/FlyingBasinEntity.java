@@ -39,7 +39,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import top.ctnstudio.yearecho.common.entity.granular.GranularPile;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainTool;
+import top.ctnstudio.yearecho.common.gameplay.granular.GrainSnapshot;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
@@ -88,6 +89,17 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 	private static final int TNT_RESTORE_GRACE_TICKS = 2;
 	private static final double TNT_CONTACT_TOLERANCE = 0.06;
 	private static final double TNT_POSITION_EPSILON_SQR = 1.0E-8;
+	private static final EntityDataAccessor<Integer> VESSEL = SynchedEntityData.defineId(FlyingBasinEntity.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<ItemStack> CARGO = SynchedEntityData.defineId(FlyingBasinEntity.class, EntityDataSerializers.ITEM_STACK);
+	public GrainSnapshot cargo() { return GrainSnapshot.read(entityData.get(CARGO)); }
+	public void cargo(GrainSnapshot snapshot) {
+		ItemStack contents = snapshot.empty() ? ItemStack.EMPTY : new ItemStack(ModItems.IRON_BASIN.get());
+		if (!snapshot.empty()) snapshot.write(contents);
+		entityData.set(CARGO, contents);
+	}
+	public int vesselId() { return entityData.get(VESSEL); }
+	public void vesselId(int id) { entityData.set(VESSEL, id); }
+
 	private static final EntityDataAccessor<Boolean> IS_BUCKET = SynchedEntityData.defineId(
 			FlyingBasinEntity.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Optional<UUID>> TNT_SUPPORT = SynchedEntityData.defineId(
@@ -388,6 +400,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 	protected void defineSynchedData(SynchedEntityData.Builder builder) {
 		super.defineSynchedData(builder);
 		builder.define(IS_BUCKET, false);
+		builder.define(VESSEL, 0);
+		builder.define(CARGO, ItemStack.EMPTY);
 		builder.define(TNT_SUPPORT, Optional.empty());
 	}
 
@@ -693,6 +707,10 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 
 	private void equipOntoHead(ServerLevel server, ServerPlayer target) {
 		ItemStack helmet = isBucket() ? new ItemStack(Items.BUCKET) : new ItemStack(ModItems.IRON_BASIN.get());
+		if (!isBucket()) {
+			GrainTool.identify(helmet, vesselId());
+			cargo().write(helmet);
+		}
 		target.setItemSlot(EquipmentSlot.HEAD, helmet);
 		server.playSound(null, target.getX(), target.getY() + target.getEyeHeight(), target.getZ(),
 				SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.7F, 1.6F);
@@ -715,8 +733,19 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 
 	@Override
 	public @NotNull InteractionResult interact(@NotNull Player player, @NotNull InteractionHand hand, Vec3 hitPosition) {
-		if (GranularPile.fill(this, player, hand)) return InteractionResult.SUCCESS;
-		ItemStack item = new ItemStack(isBucket() ? Items.BUCKET : ModItems.IRON_BASIN.get());
+		if (!isBucket() && !isRemoved() && !player.isSpectator() && PropInteractionUtil.hasEmptyInteractionHand(player, hand)) {
+			if (level() instanceof ServerLevel server) {
+				var basin = new ItemStack(ModItems.IRON_BASIN.get());
+				GrainTool.identify(basin, vesselId());
+				cargo().write(basin);
+				player.setItemInHand(hand, basin);
+				discard();
+				server.playSound(null, blockPosition(), SoundEvents.LANTERN_BREAK, SoundSource.BLOCKS, .7f, 1.1f);
+			}
+			return InteractionResult.SUCCESS;
+		}
+		if (!isBucket()) return InteractionResult.PASS;
+		ItemStack item = new ItemStack(Items.BUCKET);
 		return PropInteractionUtil.recover(this, player, hand, item, SoundEvents.LANTERN_BREAK, 0.7F, 1.1F);
 	}
 
@@ -789,6 +818,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		super.readAdditionalSaveData(values);
 		CompoundTag tag = values.read("flying_basin_entity", CompoundTag.CODEC).orElseGet(CompoundTag::new);
 		setBucket(tag.getBooleanOr(IS_BUCKET_TAG, false));
+		vesselId(tag.getIntOr("VesselId", 0));
+		cargo(GrainSnapshot.load(tag.getCompoundOrEmpty("BasinLoad"), true));
 		if (tag.getBooleanOr("Inverted", false)) {
 			setPhysicsRotation(getPhysicsRotation(1.0F).rotateZ((float) Math.PI));
 		}
@@ -816,6 +847,8 @@ public class FlyingBasinEntity extends PhysicsPropEntity implements GeoEntity {
 		super.addAdditionalSaveData(values);
 		CompoundTag tag = new CompoundTag();
 		tag.putBoolean(IS_BUCKET_TAG, isBucket());
+		tag.putInt("VesselId", vesselId());
+		if (!cargo().empty()) tag.put("BasinLoad", cargo().save());
 		if (tntSupport != null) {
 			tag.store(TNT_SUPPORT_TAG, UUIDUtil.CODEC, tntSupport);
 			if (lastTntTop != null) {

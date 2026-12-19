@@ -1,10 +1,10 @@
 package top.ctnstudio.yearecho.client.render.entity;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 import com.mojang.blaze3d.vertex.PoseStack;
-import top.ctnstudio.yearecho.common.gameplay.granular.GrainSculpture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.tags.BlockTags;
-import top.ctnstudio.yearecho.client.render.granular.GranularPass;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -27,7 +27,6 @@ public final class GranularRenderer extends EntityRenderer<GranularPile, Granula
 		private int units;
 		private Quaternionf rotation;
 		private int id, mode;
-		private GrainSculpture sculpture;
 		private double lift;
 		private float partialTick;
 		private boolean snow;
@@ -41,11 +40,9 @@ public final class GranularRenderer extends EntityRenderer<GranularPile, Granula
 	public void extractRenderState(GranularPile pile, State state, float partialTick) {
 		super.extractRenderState(pile, state, partialTick);
 		state.units = pile.units();
-		state.sculpture = pile.sculpture();
 		state.id = pile.getId();
 		state.partialTick = partialTick;
 		state.mode = pile.grainMode();
-		state.lift = pile.grainLift();
 		state.snow = pile.material().is(BlockTags.SNOW);
 		state.sprite = Minecraft.getInstance().getModelManager().getBlockStateModelSet()
 				.getParticleMaterial(pile.material(), Minecraft.getInstance().level, pile.blockPosition()).sprite();
@@ -53,18 +50,23 @@ public final class GranularRenderer extends EntityRenderer<GranularPile, Granula
 				? EntityContactBoxes.rotation(basin, partialTick) : pile.grainRotation(partialTick);
 	}
 
+	public static void grain(BlockState material, PoseStack poses, SubmitNodeCollector collector, int light, float size) {
+		var client = Minecraft.getInstance();
+		var sprite = client.getModelManager().getBlockStateModelSet().getParticleMaterial(material, client.level, BlockPos.ZERO).sprite();
+		collector.submitCustomGeometry(poses, RenderTypes.entitySolid(sprite.atlasLocation()), (pose, buffer) -> {
+			var vertices = new PileVertices(pose, buffer, sprite, light);
+			PileUv.box(vertices, -size/2, -size/2, -size/2, size/2, size/2, size/2);
+		});
+	}
+
 	@Override
 	public void submit(State state, PoseStack poses, SubmitNodeCollector collector, CameraRenderState camera) {
 		if (state.units <= 0) return;
-		if (state.sculpture == null && GranularPass.enqueue(state.id, state.units, state.mode, new Vec3(state.x, state.y + state.lift, state.z).subtract(camera.pos),
-				state.rotation, state.sprite, state.lightCoords, state.snow, state.partialTick)) return;
 		poses.pushPose();
-		poses.translate(0, state.lift, 0);
 		poses.mulPose(state.rotation);
 		collector.submitCustomGeometry(poses, RenderTypes.entitySolid(state.sprite.atlasLocation()), (pose, buffer) -> {
 			var vertices = new PileVertices(pose, buffer, state.sprite, state.lightCoords);
-			if (state.sculpture != null) PileShape.sculpted(vertices, state.sculpture);
-			else PileShape.draw(vertices, state.units, state.mode);
+			PileShape.draw(vertices, state.units, state.mode);
 		});
 		poses.popPose();
 	}
